@@ -2712,11 +2712,12 @@ function renderWeek(){
   });
 }
 
-function scheduleRowHTML(day="الاثنين",time="18:00"){
+function scheduleRowHTML(day="الاثنين",time="18:00",sequence=0){
   const safeDay=days.includes(day)?day:"الاثنين";
   const safeTime=TIME_RE.test(String(time))?String(time):"18:00";
+  const safeSequence=Number.isInteger(Number(sequence))&&Number(sequence)>=0?Number(sequence):0;
   const opts=days.map(d=>`<option ${d===safeDay?"selected":""}>${d}</option>`).join("");
-  return `<div class="row">
+  return `<div class="row" data-schedule-order="${safeSequence}">
     <select class="schedule-day" aria-label="يوم الحصة" onchange="updateStudentTimeZoneHint()">${opts}</select>
     <input class="schedule-time" type="time" value="${safeTime}" aria-label="وقت الحصة" required oninput="updateStudentTimeZoneHint()">
     <button type="button" class="small-btn remove" onclick="removeScheduleRow(this)">حذف</button>
@@ -2724,25 +2725,35 @@ function scheduleRowHTML(day="الاثنين",time="18:00"){
 }
 function setScheduleRows(schedules){
   const box=document.getElementById("scheduleRows");box.innerHTML="";
-  (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach(s=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time)));
+  (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach((s,index)=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time,index)));
 }
 function nextScheduleDay(day){
   const index=days.indexOf(day);
   return index<0?"الاثنين":days[(index+1)%days.length];
 }
+function scheduleRowsInLogicalOrder(box=document.getElementById("scheduleRows")){
+  return [...box.querySelectorAll(".row")].map((row,index)=>{
+    const stored=Number(row.dataset.scheduleOrder);
+    return {row,index,order:Number.isFinite(stored)?stored:index};
+  }).sort((a,b)=>a.order-b.order||a.index-b.index).map(item=>item.row);
+}
 function addScheduleRow(){
   const box=document.getElementById("scheduleRows");
-  const scheduleDays=box.querySelectorAll(".schedule-day");
-  const previousDay=scheduleDays[scheduleDays.length-1]?.value;
-  box.insertAdjacentHTML("beforeend",scheduleRowHTML(nextScheduleDay(previousDay)));
+  const rows=scheduleRowsInLogicalOrder(box),previousRow=rows[rows.length-1];
+  const previousDay=previousRow?.querySelector(".schedule-day")?.value;
+  const nextOrder=rows.reduce((max,row,index)=>{
+    const stored=Number(row.dataset.scheduleOrder);
+    return Math.max(max,Number.isFinite(stored)?stored:index);
+  },-1)+1;
+  box.insertAdjacentHTML("beforeend",scheduleRowHTML(nextScheduleDay(previousDay),"18:00",nextOrder));
 }
 function removeScheduleRow(btn){
-  const rows=document.querySelectorAll(".row");
+  const rows=document.querySelectorAll("#scheduleRows .row");
   if(rows.length<=1){alert("يجب أن يكون للحصة موعد واحد على الأقل.");return}
   btn.closest(".row").remove();
 }
 function readSchedules(){
-  return [...document.querySelectorAll(".row")].map(r=>({
+  return scheduleRowsInLogicalOrder().map(r=>({
     day:r.querySelector(".schedule-day").value,
     time:r.querySelector(".schedule-time").value
   }));

@@ -39,5 +39,5 @@ x.runTick();assert.equal(x.counts().ticks,1);
 x.hide(false);x.syncWorldClockTimer(true);assert.equal(x.counts().starts,2);assert.equal(x.counts().ticks,2);
 x.section("schedule");x.syncWorldClockTimer();assert.equal(x.counts().stops,2);
 x.section("world");x.syncWorldClockTimer();x.logout();x.syncWorldClockTimer(true);assert.equal(x.counts().stops,3);assert.equal(x.counts().ticks,2);
-assert.match(app,/visibilitychange",\(\)=>\{syncWorldClockTimer\(true\);requestAutoRefresh\(\)\}/);
+assert.match(app,/visibilitychange",\(\)=>\{syncWorldClockTimer\(true\);refreshDailyOverviewClock\(\);requestAutoRefresh\(\)\}/);
 console.log("World clock rendering: 24 base conversions, unchanged DOM reuse, date/zone/remount invalidation and background timer suspension passed.");

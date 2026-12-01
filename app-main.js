@@ -2726,7 +2726,16 @@ function setScheduleRows(schedules){
   const box=document.getElementById("scheduleRows");box.innerHTML="";
   (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach(s=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time)));
 }
-function addScheduleRow(){document.getElementById("scheduleRows").insertAdjacentHTML("beforeend",scheduleRowHTML())}
+function nextScheduleDay(day){
+  const index=days.indexOf(day);
+  return index<0?"الاثنين":days[(index+1)%days.length];
+}
+function addScheduleRow(){
+  const box=document.getElementById("scheduleRows");
+  const scheduleDays=box.querySelectorAll(".schedule-day");
+  const previousDay=scheduleDays[scheduleDays.length-1]?.value;
+  box.insertAdjacentHTML("beforeend",scheduleRowHTML(nextScheduleDay(previousDay)));
+}
 function removeScheduleRow(btn){
   const rows=document.querySelectorAll(".row");
   if(rows.length<=1){alert("يجب أن يكون للحصة موعد واحد على الأقل.");return}

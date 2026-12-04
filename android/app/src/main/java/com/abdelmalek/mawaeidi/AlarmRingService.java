@@ -21,6 +21,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import org.json.JSONObject;
@@ -62,6 +63,7 @@ public class AlarmRingService extends Service {
             handler.removeCallbacksAndMessages(null);
             handler.postDelayed(this::stopSelf, MAX_RING_MILLIS);
         } catch (Exception error) {
+            Log.e("MawaeidiAlarm", "Could not start ringing", error);
             stopSelf();
         }
         return START_NOT_STICKY;

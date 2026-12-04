@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -38,8 +39,14 @@ final class AlarmScheduler {
                 openApp,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
-            manager.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAt, showIntent), fireIntent);
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                manager.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAt, showIntent), fireIntent);
+                return true;
+            } catch (SecurityException error) {
+                Log.w("MawaeidiAlarm", "Exact alarm access changed during scheduling", error);
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, fireIntent);
         } else {
             manager.set(AlarmManager.RTC_WAKEUP, triggerAt, fireIntent);

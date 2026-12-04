@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -12,7 +13,6 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -59,8 +59,7 @@ public class AlarmRingService extends Service {
             alarm = new JSONObject(raw == null ? "{}" : raw);
             startForeground(NOTIFICATION_ID, buildNotification(alarm, raw));
             acquireWakeLock();
-            boolean soundStarted = startSound();
-            AlarmStore.recordDeliveryResult(this, alarm, soundStarted ? "ringing" : "sound_failed");
+            startSound(alarm);
             startVibration();
             handler.removeCallbacksAndMessages(null);
             handler.postDelayed(this::stopSelf, MAX_RING_MILLIS);
@@ -104,7 +103,6 @@ public class AlarmRingService extends Service {
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
-            .setSilent(true)
             .setContentIntent(fullScreenIntent)
             .setFullScreenIntent(fullScreenIntent, true)
             .addAction(R.drawable.ic_alarm_notification, "غفوة 5 دقائق", snoozeIntent)
@@ -141,50 +139,81 @@ public class AlarmRingService extends Service {
     private void acquireWakeLock() {
         PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (powerManager == null) return;
-        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mawaeidi:LessonAlarm");
+        if (wakeLock == null) {
+            wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mawaeidi:LessonAlarm");
+            wakeLock.setReferenceCounted(false);
+        }
         wakeLock.acquire(MAX_RING_MILLIS + 15000L);
     }
 
-    private boolean startSound() {
+    private void startSound(JSONObject alarm) {
+        releasePlayer();
+        AudioAttributes attributes = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build();
+        requestAlarmAudioFocus(attributes);
+        Uri selected = AlarmTone.selectedUri(this);
+        Uri standard = AlarmTone.defaultUri();
+        Uri bundled = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + getPackageName() + "/" + R.raw.fallback_alarm);
+        Uri[] tones = { selected, standard != null && !standard.equals(selected) ? standard : null, bundled };
+        playSound(alarm, attributes, tones, 0);
+    }
+
+    private void requestAlarmAudioFocus(AudioAttributes attributes) {
+        if (focusRequest != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         try {
             audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            AudioAttributes attributes = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-            if (audioManager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            if (audioManager != null) {
+                AudioFocusRequest request = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(attributes)
                     .build();
-                audioManager.requestAudioFocus(focusRequest);
+                if (audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    focusRequest = request;
+                }
             }
-            Uri selected = AlarmTone.selectedUri(this);
-            if (playSound(selected, attributes)) return true;
-            Uri standard = AlarmTone.defaultUri();
-            if (standard != null && !standard.equals(selected) && playSound(standard, attributes)) return true;
-            Uri notification = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            return notification != null && !notification.equals(selected) && playSound(notification, attributes);
-        } catch (Exception error) {
-            Log.w("MawaeidiAlarm", "Could not play the alarm tone", error);
-            return false;
+        } catch (RuntimeException error) {
+            Log.w("MawaeidiAlarm", "Could not request audio focus", error);
         }
     }
 
-    private boolean playSound(Uri sound, AudioAttributes attributes) {
-        if (sound == null) return false;
-        MediaPlayer candidate = new MediaPlayer();
-        try {
-            candidate.setAudioAttributes(attributes);
-            candidate.setDataSource(this, sound);
-            candidate.setLooping(true);
-            candidate.prepare();
-            candidate.start();
-            player = candidate;
-            return true;
-        } catch (Exception unavailable) {
-            candidate.release();
-            return false;
+    private void playSound(JSONObject alarm, AudioAttributes attributes, Uri[] tones, int firstTone) {
+        for (int index = firstTone; index < tones.length; index++) {
+            if (tones[index] == null) continue;
+            int nextTone = index + 1;
+            try {
+                player = new MediaPlayer();
+                player.setAudioAttributes(attributes);
+                player.setDataSource(this, tones[index]);
+                player.setLooping(true);
+                player.setOnPreparedListener(prepared -> {
+                    if (player != prepared) return;
+                    try {
+                        prepared.start();
+                    } catch (RuntimeException error) {
+                        fallbackSound(prepared, alarm, attributes, tones, nextTone);
+                        return;
+                    }
+                    AlarmStore.recordDeliveryResult(this, alarm, "ringing");
+                });
+                player.setOnErrorListener((failed, what, extra) -> {
+                    fallbackSound(failed, alarm, attributes, tones, nextTone);
+                    return true;
+                });
+                player.prepareAsync();
+                return;
+            } catch (Exception unavailable) {
+                releasePlayer();
+            }
         }
+        AlarmStore.recordDeliveryResult(this, alarm, "sound_failed");
+        Log.w("MawaeidiAlarm", "No alarm tone could be played");
+    }
+
+    private void fallbackSound(MediaPlayer failed, JSONObject alarm, AudioAttributes attributes, Uri[] tones, int nextTone) {
+        if (player != failed) return;
+        releasePlayer();
+        playSound(alarm, attributes, tones, nextTone);
     }
 
     private void startVibration() {
@@ -198,13 +227,16 @@ public class AlarmRingService extends Service {
         }
     }
 
-    private void cleanUp() {
-        handler.removeCallbacksAndMessages(null);
+    private void releasePlayer() {
         if (player != null) {
-            try { player.stop(); } catch (Exception ignored) {}
             player.release();
             player = null;
         }
+    }
+
+    private void cleanUp() {
+        handler.removeCallbacksAndMessages(null);
+        releasePlayer();
         if (vibrator != null) vibrator.cancel();
         if (audioManager != null && focusRequest != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             audioManager.abandonAudioFocusRequest(focusRequest);

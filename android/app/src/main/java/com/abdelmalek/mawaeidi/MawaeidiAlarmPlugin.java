@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.view.View;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.database.Cursor;
@@ -175,11 +176,13 @@ public class MawaeidiAlarmPlugin extends Plugin {
     public void setEnabled(PluginCall call) {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
         String userId = safeText(call.getString("userId", ""), 120);
-        if (!enabled) {
-            AlarmScheduler.cancelStored(getContext());
-            AlarmStore.replaceAlarms(getContext(), new JSONArray());
+        synchronized (AlarmStore.class) {
+            if (!enabled || !AlarmStore.isOwnedBy(getContext(), userId)) {
+                AlarmScheduler.cancelStored(getContext());
+                AlarmStore.replaceAlarms(getContext(), new JSONArray());
+            }
+            AlarmStore.setEnabled(getContext(), enabled, userId);
         }
-        AlarmStore.setEnabled(getContext(), enabled, userId);
         call.resolve(stateObject());
     }
 
@@ -201,10 +204,8 @@ public class MawaeidiAlarmPlugin extends Plugin {
             return;
         }
 
-        AlarmScheduler.cancelStored(getContext());
         String userId = safeText(call.getString("userId", ""), 120);
-        AlarmStore.replaceAlarms(getContext(), sanitized, userId);
-        int scheduled = AlarmStore.isEnabled(getContext()) ? AlarmScheduler.scheduleAll(getContext(), sanitized) : 0;
+        int scheduled = AlarmScheduler.replaceLessonAlarms(getContext(), sanitized, userId);
         JSObject result = stateObject();
         result.put("scheduledCount", scheduled);
         call.resolve(result);
@@ -212,27 +213,40 @@ public class MawaeidiAlarmPlugin extends Plugin {
 
     @PluginMethod
     public void cancelAll(PluginCall call) {
-        AlarmScheduler.cancelStored(getContext());
-        AlarmStore.replaceAlarms(getContext(), new JSONArray());
+        synchronized (AlarmStore.class) {
+            AlarmScheduler.cancelStored(getContext());
+            AlarmStore.replaceAlarms(getContext(), new JSONArray());
+        }
         call.resolve(stateObject());
     }
 
     @PluginMethod
     public void testAlarm(PluginCall call) {
-        int delay = Math.max(2, Math.min(30, call.getInt("delaySeconds", 3)));
+        if (!AlarmScheduler.canScheduleExact(getContext())) {
+            call.reject("اسمح بالمنبّه الدقيق قبل الاختبار.", "exact_alarm_required");
+            return;
+        }
+        if (!notificationsAllowed()) {
+            call.reject("اسمح بالإشعارات لإيقاف المنبّه بعد الاختبار.", "alarm_notifications_required");
+            return;
+        }
+        int delay = Math.max(2, Math.min(30, call.getInt("delaySeconds", 10)));
         long fireAt = System.currentTimeMillis() + delay * 1000L;
         try {
             JSONObject alarm = new JSONObject();
-            alarm.put("id", "native-test|" + fireAt);
+            alarm.put("id", "native-test|manual");
             alarm.put("fireAt", fireAt);
             alarm.put("startsAt", fireAt);
             alarm.put("occurrenceTime", "");
             alarm.put("leadMinutes", 0);
             alarm.put("title", "اختبار منبّه مواعيدي");
-            alarm.put("lessonName", "المنبّه يعمل بصوت واهتزاز");
+            alarm.put("lessonName", "اختبار صوت المنبّه والاهتزاز");
             alarm.put("body", "جرّب زر الإيقاف أو الغفوة لمدة 5 دقائق.");
-            AlarmStore.addAlarm(getContext(), alarm);
-            boolean scheduled = AlarmScheduler.schedule(getContext(), alarm);
+            boolean scheduled;
+            synchronized (AlarmStore.class) {
+                scheduled = AlarmScheduler.schedule(getContext(), alarm);
+                if (scheduled) AlarmStore.addAlarm(getContext(), alarm);
+            }
             JSObject result = stateObject();
             result.put("scheduled", scheduled);
             result.put("fireAt", fireAt);
@@ -310,6 +324,8 @@ public class MawaeidiAlarmPlugin extends Plugin {
         state.put("exactAlarmAllowed", AlarmScheduler.canScheduleExact(getContext()));
         state.put("fullScreenAllowed", fullScreenAllowed());
         state.put("batteryOptimizationIgnored", batteryOptimizationIgnored());
+        AudioManager audioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null) state.put("alarmVolumeMuted", audioManager.getStreamVolume(AudioManager.STREAM_ALARM) == 0);
         AlarmStore.appendDiagnostics(getContext(), state, userId);
         state.put("soundTitle", AlarmTone.title(getContext()));
         return state;
@@ -340,7 +356,7 @@ public class MawaeidiAlarmPlugin extends Plugin {
         if (source == null) return null;
         String id = safeText(source.optString("id", ""), 220);
         long fireAt = source.optLong("fireAt", 0L);
-        if (id.isEmpty() || fireAt <= now + 5000L || fireAt > now + MAX_FUTURE_MILLIS) return null;
+        if (id.isEmpty() || fireAt <= now || fireAt > now + MAX_FUTURE_MILLIS) return null;
         JSONObject alarm = new JSONObject();
         alarm.put("id", id);
         alarm.put("fireAt", fireAt);

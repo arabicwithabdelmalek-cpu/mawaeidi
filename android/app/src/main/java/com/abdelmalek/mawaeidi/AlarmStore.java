@@ -68,6 +68,10 @@ final class AlarmStore {
         return preferences(context).getBoolean(KEY_ENABLED, false);
     }
 
+    static boolean isOwnedBy(Context context, String userId) {
+        return userId.equals(preferences(context).getString(KEY_USER, ""));
+    }
+
     static synchronized void setEnabled(Context context, boolean enabled, String userId) {
         SharedPreferences prefs = preferences(context);
         SharedPreferences.Editor editor = prefs.edit().putBoolean(KEY_ENABLED, enabled);

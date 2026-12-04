@@ -33,8 +33,9 @@ public class AlarmActionReceiver extends BroadcastReceiver {
             snoozed.put("fireAt", fireAt);
             snoozed.put("leadMinutes", 0);
             snoozed.put("title", "انتهت الغفوة — حان وقت الحصة");
-            AlarmStore.addAlarm(context, snoozed);
-            AlarmScheduler.schedule(context, snoozed);
+            synchronized (AlarmStore.class) {
+                if (AlarmScheduler.schedule(context, snoozed)) AlarmStore.addAlarm(context, snoozed);
+            }
         } catch (Exception ignored) {}
     }
 }

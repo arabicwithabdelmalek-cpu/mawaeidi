@@ -27,6 +27,17 @@ assert.match(app,/function nativeAlarmPayload\(/);
 assert.match(app,/NATIVE_ALARM_HORIZON_DAYS=42/);
 assert.match(app,/window\.MawaeidiNative\.syncFromApp/);
 assert.match(app,/function nativeOccurrenceCanAlert/);
+const payloadStart=app.indexOf("function nativeAlarmPayload(");
+const buildPayload=new Function("Date","currentDateKey","addDaysToDateKey","datedOccurrencesForDate",
+  "lessons","nativeOccurrenceCanAlert","wallTimeToInstant","SCHEDULE_TIMEZONE","nativeLessonReminderLeads",
+  "notificationLeadText","fmt","currentUser","savedNotificationLeads","NATIVE_ALARM_HORIZON_DAYS","NATIVE_ALARM_LIMIT",
+  app.slice(payloadStart,app.indexOf("\n}",payloadStart)+2)+"\nreturn nativeAlarmPayload"
+)(
+  {now:()=>10000},()=>"2026-12-04",date=>date,
+  ()=>[{time:"08:00",lesson:{id:"near-by",name:"حصة"}}],[],()=>true,
+  ()=>new Date(311000),"Africa/Cairo",()=>[5],String,String,{id:"user"},()=>[5],0,450
+);
+assert.equal(buildPayload().alarms[0]?.fireAt,11000,"sync must include an alarm one second from its trigger");
 
 const bridge=read("native-bridge.js");
 for(const method of ["getAlarmState","enableAlarms","disableAlarms","syncFromApp","testAlarm","getAppInfo","checkForUpdates","openUpdate"]){
@@ -136,6 +147,9 @@ const alarmService=read("android/app/src/main/java/com/abdelmalek/mawaeidi/Alarm
 assert.match(alarmService,/AlarmTone\.selectedUri\(this\)/);
 assert.match(alarmService,/AlarmTone\.defaultUri\(\)/);
 assert.match(alarmService,/setLooping\(true\)/);
+assert.match(alarmService,/R\.raw\.fallback_alarm/);
+assert.equal(read("android/app/src/main/res/raw/fallback_alarm.ogg").slice(0,4),"OggS");
+assert.doesNotMatch(alarmService,/setSilent\(true\)/,"Alarm notification must be eligible to appear on screen");
 
 const service=read("android/app/src/main/java/com/abdelmalek/mawaeidi/AlarmRingService.java");
 assert.match(service,/setLooping\(true\)/);

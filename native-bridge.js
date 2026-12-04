@@ -207,7 +207,7 @@
       return {scheduled:true,...result};
     },
     async chooseAlarmTone(){return invoke("chooseAlarmTone")},
-    async testAlarm(){return invoke("testAlarm",{delaySeconds:3})},
+    async testAlarm(){return invoke("testAlarm",{delaySeconds:10})},
     async getAppInfo(){return native?invoke("getAppInfo"):{packageName:"web",versionName:"web",versionCode:0}},
     async checkForUpdates({force=false,render=true}={}){
       if(!native||platform!=="android")return {available:false,reason:"unsupported_platform"};

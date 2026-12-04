@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
+import java.util.HashSet;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -44,14 +46,18 @@ final class AlarmScheduler {
                 return true;
             } catch (SecurityException error) {
                 Log.w("MawaeidiAlarm", "Exact alarm access changed during scheduling", error);
+            } catch (RuntimeException error) {
+                Log.e("MawaeidiAlarm", "Android rejected the exact alarm schedule", error);
+                return false;
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        try {
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, fireIntent);
-        } else {
-            manager.set(AlarmManager.RTC_WAKEUP, triggerAt, fireIntent);
+            return true;
+        } catch (RuntimeException error) {
+            Log.e("MawaeidiAlarm", "Android rejected the alarm schedule", error);
+            return false;
         }
-        return true;
     }
 
     static void cancel(Context context, JSONObject alarm) {
@@ -81,16 +87,51 @@ final class AlarmScheduler {
         return scheduled;
     }
 
-    static void rescheduleStored(Context context) {
-        JSONArray current = AlarmStore.getAlarms(context);
-        JSONArray future = new JSONArray();
-        long now = System.currentTimeMillis();
-        for (int index = 0; index < current.length(); index++) {
-            JSONObject alarm = current.optJSONObject(index);
-            if (alarm != null && alarm.optLong("fireAt", 0L) > now) future.put(alarm);
+    static int replaceLessonAlarms(Context context, JSONArray lessons, String userId) {
+        synchronized (AlarmStore.class) {
+            if (!AlarmStore.isEnabled(context)) return 0;
+            Set<String> incomingIds = new HashSet<>();
+            JSONArray next = new JSONArray();
+            for (int index = 0; index < lessons.length(); index++) {
+                JSONObject lesson = lessons.optJSONObject(index);
+                if (lesson != null) {
+                    incomingIds.add(lesson.optString("id"));
+                    next.put(lesson);
+                }
+            }
+
+            JSONArray previous = AlarmStore.getAlarms(context);
+            boolean sameOwner = AlarmStore.isOwnedBy(context, userId);
+            long now = System.currentTimeMillis();
+            for (int index = 0; index < previous.length(); index++) {
+                JSONObject alarm = previous.optJSONObject(index);
+                if (alarm == null) continue;
+                String id = alarm.optString("id");
+                if (sameOwner && incomingIds.contains(id)) continue;
+                if (sameOwner && (id.startsWith("native-test|") || id.contains("|snooze|"))) {
+                    if (alarm.optLong("fireAt") > now) next.put(alarm);
+                    continue;
+                }
+                // An already-due alarm may have been handed off to its receiver.
+                if (!sameOwner || alarm.optLong("fireAt") > now) cancel(context, alarm);
+            }
+            AlarmStore.replaceAlarms(context, next, userId);
+            return scheduleAll(context, lessons);
         }
-        AlarmStore.replaceAlarms(context, future);
-        if (AlarmStore.isEnabled(context)) scheduleAll(context, future);
+    }
+
+    static void rescheduleStored(Context context) {
+        synchronized (AlarmStore.class) {
+            JSONArray current = AlarmStore.getAlarms(context);
+            JSONArray future = new JSONArray();
+            long now = System.currentTimeMillis();
+            for (int index = 0; index < current.length(); index++) {
+                JSONObject alarm = current.optJSONObject(index);
+                if (alarm != null && alarm.optLong("fireAt", 0L) > now) future.put(alarm);
+            }
+            AlarmStore.replaceAlarms(context, future);
+            if (AlarmStore.isEnabled(context)) scheduleAll(context, future);
+        }
     }
 
     private static PendingIntent firePendingIntent(Context context, JSONObject alarm, int baseFlag) {

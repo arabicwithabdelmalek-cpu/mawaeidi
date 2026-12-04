@@ -179,7 +179,7 @@ function nativeLessonReminderLeads(lesson){
   return savedNotificationLeads();
 }
 function nativeAlarmPayload(){
-  const alarms=[],now=Date.now()+15000,start=currentDateKey();
+  const alarms=[],now=Date.now(),start=currentDateKey();
   for(let dayOffset=0;dayOffset<=NATIVE_ALARM_HORIZON_DAYS;dayOffset++){
     const date=addDaysToDateKey(start,dayOffset);
     for(const occurrence of datedOccurrencesForDate(date,lessons)){
@@ -694,6 +694,7 @@ function nativeNotificationSettingsMarkup(state){
     <section class="native-alarm-tone" aria-label="نغمة منبّه الحصص">
       <h3>صوت المنبّه على هذا الهاتف</h3>
       <div class="native-alarm-tone-name" aria-live="polite">${esc(state.soundTitle||"نغمة المنبّه الافتراضية")}</div>
+      ${state.alarmVolumeMuted?'<p class="tool-status error">صوت المنبّه على الهاتف مضبوط على صفر. ارفعه من إعدادات الصوت.</p>':""}
       <button type="button" id="chooseNativeAlarmTone" onclick="chooseNativeAlarmTone(this)">اختيار نغمة من الهاتف</button>
       <p>اختر نغمة من أصوات المنبّه الموجودة على جهازك. سيتم استخدامها في كل الحصص، حتى عند غلق التطبيق. ويمكن اختبارها من الزر أسفل الصفحة.</p>
     </section>
@@ -705,7 +706,7 @@ function nativeNotificationSettingsMarkup(state){
     </div>
     <div class="native-alarm-actions">
       <button type="button" class="${enabled?"tool-danger":"tool-primary"}" id="notificationToggle" onclick="${enabled?"disableNotifications()":"enableNotifications()"}">${enabled?"إيقاف المنبّه":"تفعيل المنبّه"}</button>
-      <button type="button" class="tool-secondary" id="notificationTest" onclick="testNotificationNow()">اختبار بعد 3 ثوانٍ</button>
+      <button type="button" class="tool-secondary" id="notificationTest" onclick="testNotificationNow()">اختبار بعد 10 ثوانٍ</button>
     </div>
     <p class="install-help">بعد التفعيل تُحفظ المنبّهات على الهاتف نفسه، لذلك تعمل دون إنترنت. ويُعاد ترتيبها تلقائيًا عند فتح التطبيق أو وصول تعديل أثناء تشغيله.</p>
   </div>`;
@@ -943,11 +944,22 @@ async function testNotificationNow(){
     const button=document.getElementById("notificationTest");if(button)button.disabled=true;
     const status=document.querySelector(".tool-status");
     try{
-      await window.MawaeidiNative.testAlarm();
-      if(status){status.className="tool-status on";status.textContent="سيعمل منبّه تجريبي بعد 3 ثوانٍ. جرّب الإيقاف والغفوة من شاشة المنبّه."}
+      const result=await window.MawaeidiNative.testAlarm();
+      if(!result?.scheduled)throw new Error("test_alarm_not_scheduled");
+      if(status){
+        status.className=result.alarmVolumeMuted?"tool-status error":"tool-status on";
+        status.textContent=result.alarmVolumeMuted
+          ?"تمت جدولة الاختبار، لكن صوت المنبّه مضبوط على صفر. ارفعه من إعدادات الصوت وأعد الاختبار."
+          :"تمت جدولة الاختبار بعد 10 ثوانٍ. اقفل الشاشة الآن لاختبار الرنين وهي مقفلة.";
+      }
     }catch(error){
       console.error("تعذّر اختبار منبّه التطبيق.",error);
-      if(status){status.className="tool-status error";status.textContent="تعذّر تشغيل الاختبار. فعّل الإشعارات والمنبّه الدقيق أولًا."}
+      if(status){
+        status.className="tool-status error";
+        status.textContent=error?.code==="exact_alarm_required"?"اسمح بالمنبّه الدقيق من الإعدادات أدناه ثم أعد الاختبار."
+          :error?.code==="alarm_notifications_required"?"اسمح بالإشعارات من الإعدادات أدناه لتتمكّن من إيقاف المنبّه التجريبي."
+          :"تعذّرت جدولة المنبّه التجريبي. حاول مرة أخرى.";
+      }
     }finally{notificationBusy=false;if(button)button.disabled=false}
     return;
   }

@@ -2663,13 +2663,32 @@ function reminderCenterModel(now,start,getItems,defaultLeads){
 function reminderCenterDate(timestamp){
   return new Intl.DateTimeFormat("ar-EG",{timeZone:SCHEDULE_TIMEZONE,weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}).format(new Date(timestamp));
 }
+function nativeReminderActivityMarkup(state){
+  const next=state.nextLessonAlarm,last=state.lastLessonAlarm;
+  const nextText=state.enabled&&Number.isFinite(next?.fireAt)
+    ?[next.lessonName,reminderCenterDate(next.fireAt)].filter(Boolean).join(" · ")
+    :state.enabled?"لا يوجد تنبيه محفوظ لحصة قادمة.":"المنبّه متوقف.";
+  const statuses={
+    received:"وصل إلى التطبيق",
+    ringing:"بدأ تشغيل النغمة",
+    sound_failed:"وصل إلى التطبيق وتعذّر تشغيل النغمة",
+    service_failed:"وصل إلى التطبيق وتعذّر تشغيل خدمة المنبّه"
+  };
+  const lastText=Number.isFinite(last?.receivedAt)
+    ?[statuses[last.status]||statuses.received,reminderCenterDate(last.receivedAt)].join(" · ")
+    :"لم يُسجّل وصول تنبيه حصة بعد.";
+  return `<div class="tool-card">
+    <div class="reminder-center-row"><span><strong>المنبّه القادم المحفوظ على الهاتف</strong><small>${esc(nextText)}</small></span></div>
+    <div class="reminder-center-row"><span><strong>آخر تنبيه حصة وصل للتطبيق</strong><small>${esc(lastText)}</small></span></div>
+  </div>`;
+}
 async function openReminderCenter(){
   if(!currentUser||!cloudReady){alert("انتظر حتى يكتمل تحميل حسابك.");return}
   const owner=currentUser.id,sequence=++reminderCenterSequence,session=sessionSequence;
   openToolDialog("مركز التنبيهات","جاهزية الجهاز ومواعيد التنبيه المتوقعة.",'<div class="tool-status">جارٍ التحقق من حالة الجهاز…</div>');
   const native=Boolean(window.MawaeidiNative?.isNative);
   let state={enabled:false,error:"تعذّرت قراءة الحالة"};
-  try{state=native?await window.MawaeidiNative.getAlarmState():await readNotificationState()}catch{}
+  try{state=native?await window.MawaeidiNative.getAlarmState(owner):await readNotificationState()}catch{}
   if(currentUser?.id!==owner||sessionSequence!==session||sequence!==reminderCenterSequence||!document.getElementById("toolBackdrop").classList.contains("show")||document.getElementById("toolTitle").textContent!=="مركز التنبيهات")return;
   const ready=native?Boolean(state.available&&state.enabled&&state.notificationsAllowed&&state.exactAlarmAllowed):Boolean(state.enabled&&state.permission==="granted"&&!state.error);
   const summary=ready?"الجهاز جاهز للتنبيهات":state.enabled?"التنبيهات مفعّلة لكن الجاهزية غير مؤكدة":"التنبيهات غير مفعّلة أو تعذّر التحقق";
@@ -2681,9 +2700,10 @@ async function openReminderCenter(){
   const warnings=model.tight.slice(0,6).map(a=>'<div class="reminder-center-row"><span><strong>'+esc(a.first)+' ← '+esc(a.second)+'</strong><small>'+esc(reminderCenterDate(a.at))+'</small></span><strong>'+ (a.gap<0?"تداخل "+Math.abs(a.gap)+" د":a.gap===0?"بلا فاصل":a.gap+" د")+'</strong></div>').join("");
   document.getElementById("toolBody").innerHTML='<div class="tool-status '+(ready?"on":"")+'">'+esc(summary)+'</div><div class="reminder-center-diagnostics">'+diagnostics.map(line=>'<span>'+esc(line)+'</span>').join("")+'</div>'+
     '<div class="tool-actions"><button type="button" class="tool-primary" onclick="openNotificationSettings()">إعدادات التنبيهات واختبارها</button><button type="button" class="tool-secondary" onclick="openReminderCenter()">تحديث الحالة</button></div>'+
+    (native&&state.available?nativeReminderActivityMarkup(state):"")+
     '<div class="tool-card"><h3>التنبيهات المتوقعة · 7 أيام ('+model.alerts.length+')</h3><p>تقدير من جدول حصصك وإعدادات هذا الجهاز، وليس تأكيدًا على تسليم التنبيه أو جدولته في النظام.</p>'+(rows||'<p>لا توجد تنبيهات متوقعة في هذه الفترة.</p>')+(model.alerts.length>12?'<p>تُعرض أقرب 12 تنبيهًا فقط.</p>':'')+'</div>'+
     '<div class="tool-card"><h3>حصص متتالية · 10 دقائق أو أقل</h3>'+(warnings||'<p>لا توجد فواصل قصيرة بين الحصص القادمة خلال أسبوع.</p>')+'</div>'+
-    '<p class="install-help">سجل التسليم الفعلي غير متاح حاليًا. قد تؤثر أذونات النظام والاتصال والبطارية في وصول الإشعار.</p>';
+    (native?"":'<p class="install-help">سجل التسليم الفعلي غير متاح حاليًا. قد تؤثر أذونات النظام والاتصال والبطارية في وصول الإشعار.</p>');
 }
 
 

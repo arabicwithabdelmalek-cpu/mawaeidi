@@ -173,9 +173,9 @@
         throw error;
       }
     },
-    async getAlarmState(){
+    async getAlarmState(userId){
       if(!native)return {available:false,enabled:false,pendingCount:0};
-      try{return {available:true,...await invoke("getState")}}
+      try{return {available:true,...await invoke("getState",userId?{userId}:{})}}
       catch(error){console.warn("تعذّرت قراءة حالة منبّه التطبيق.",error);return {available:false,enabled:false,pendingCount:0,error:error?.message||"native_alarm_unavailable"}}
     },
     async enableAlarms(payload){

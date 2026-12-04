@@ -12,11 +12,14 @@ public class AlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String raw = intent == null ? null : intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_JSON);
         if (raw == null || raw.isEmpty()) return;
+        JSONObject alarm = null;
         try {
-            JSONObject alarm = new JSONObject(raw);
+            alarm = new JSONObject(raw);
+            AlarmStore.recordDelivery(context, alarm);
             AlarmStore.removeAlarm(context, alarm.optString("id", ""));
             ContextCompat.startForegroundService(context, AlarmRingService.startIntent(context, raw));
         } catch (Exception error) {
+            AlarmStore.recordDeliveryResult(context, alarm, "service_failed");
             Log.e("MawaeidiAlarm", "Could not start the alarm service", error);
         }
     }

@@ -21,6 +21,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import org.json.JSONObject;
@@ -53,15 +54,19 @@ public class AlarmRingService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String raw = intent == null ? "" : intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_JSON);
+        JSONObject alarm = null;
         try {
-            JSONObject alarm = new JSONObject(raw == null ? "{}" : raw);
+            alarm = new JSONObject(raw == null ? "{}" : raw);
             startForeground(NOTIFICATION_ID, buildNotification(alarm, raw));
             acquireWakeLock();
-            startSound();
+            boolean soundStarted = startSound();
+            AlarmStore.recordDeliveryResult(this, alarm, soundStarted ? "ringing" : "sound_failed");
             startVibration();
             handler.removeCallbacksAndMessages(null);
             handler.postDelayed(this::stopSelf, MAX_RING_MILLIS);
         } catch (Exception error) {
+            AlarmStore.recordDeliveryResult(this, alarm, "service_failed");
+            Log.e("MawaeidiAlarm", "Could not start ringing", error);
             stopSelf();
         }
         return START_NOT_STICKY;
@@ -140,7 +145,7 @@ public class AlarmRingService extends Service {
         wakeLock.acquire(MAX_RING_MILLIS + 15000L);
     }
 
-    private void startSound() {
+    private boolean startSound() {
         try {
             audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             AudioAttributes attributes = new AudioAttributes.Builder()
@@ -154,14 +159,14 @@ public class AlarmRingService extends Service {
                 audioManager.requestAudioFocus(focusRequest);
             }
             Uri selected = AlarmTone.selectedUri(this);
-            if (!playSound(selected, attributes)) {
-                Uri standard = AlarmTone.defaultUri();
-                if (standard != null && !standard.equals(selected) && playSound(standard, attributes)) return;
-                Uri notification = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-                if (notification != null && !notification.equals(selected)) playSound(notification, attributes);
-            }
+            if (playSound(selected, attributes)) return true;
+            Uri standard = AlarmTone.defaultUri();
+            if (standard != null && !standard.equals(selected) && playSound(standard, attributes)) return true;
+            Uri notification = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            return notification != null && !notification.equals(selected) && playSound(notification, attributes);
         } catch (Exception error) {
-            // Vibration and the on-screen stop/snooze controls remain available.
+            Log.w("MawaeidiAlarm", "Could not play the alarm tone", error);
+            return false;
         }
     }
 

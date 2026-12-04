@@ -41,7 +41,7 @@ public class MawaeidiAlarmPlugin extends Plugin {
 
     @PluginMethod
     public void getState(PluginCall call) {
-        call.resolve(stateObject());
+        call.resolve(stateObject(safeText(call.getString("userId", ""), 120)));
     }
 
     @PluginMethod
@@ -202,7 +202,8 @@ public class MawaeidiAlarmPlugin extends Plugin {
         }
 
         AlarmScheduler.cancelStored(getContext());
-        AlarmStore.replaceAlarms(getContext(), sanitized);
+        String userId = safeText(call.getString("userId", ""), 120);
+        AlarmStore.replaceAlarms(getContext(), sanitized, userId);
         int scheduled = AlarmStore.isEnabled(getContext()) ? AlarmScheduler.scheduleAll(getContext(), sanitized) : 0;
         JSObject result = stateObject();
         result.put("scheduledCount", scheduled);
@@ -299,13 +300,17 @@ public class MawaeidiAlarmPlugin extends Plugin {
     }
 
     private JSObject stateObject() {
+        return stateObject("");
+    }
+
+    private JSObject stateObject(String userId) {
         JSObject state = new JSObject();
         state.put("enabled", AlarmStore.isEnabled(getContext()));
         state.put("notificationsAllowed", notificationsAllowed());
         state.put("exactAlarmAllowed", AlarmScheduler.canScheduleExact(getContext()));
         state.put("fullScreenAllowed", fullScreenAllowed());
         state.put("batteryOptimizationIgnored", batteryOptimizationIgnored());
-        state.put("pendingCount", AlarmStore.pendingCount(getContext()));
+        AlarmStore.appendDiagnostics(getContext(), state, userId);
         state.put("soundTitle", AlarmTone.title(getContext()));
         return state;
     }

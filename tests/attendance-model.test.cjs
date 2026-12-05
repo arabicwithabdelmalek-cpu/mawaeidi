@@ -1,0 +1,49 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("../schedule-time.js");
+require("../lesson-model.js");
+require("../session-state.js");
+require("../attendance-model.js");
+
+const {studentNames,monthlySessions,summarize}=globalThis.MawaeidiAttendanceModel;
+const {normalizeLesson}=globalThis.MawaeidiLessonModel;
+const {lessonWithSessionStatus}=globalThis.MawaeidiSessionState;
+
+assert.deepEqual(studentNames(["محمد، عمر","كمال\n   نور","  "]),["محمد","عمر","كمال","نور"]);
+const group={active_since:"2026-12-01"};
+const lesson=normalizeLesson({id:"group",studentType:"group",groupStudents:["محمد","عمر"],schedules:[
+  {day:"الأربعاء",time:"14:00"},{day:"السبت",time:"14:00"}
+]});
+const december={start:"2026-12-01",end:"2026-12-31"};
+const original=monthlySessions({group,lesson,records:[],...december});
+assert.equal(original.length,9);
+assert.equal(original[0].date,"2026-12-02");
+assert.equal(original[0].students.length,2);
+assert.equal(summarize(original,"2026-12-02").pending,1);
+
+const tracked={...original[0],students:original[0].students.map((student,index)=>({
+  ...student,status:index?"excused":"present",note:index?"بعذر":""
+}))};
+const saved={source_date:tracked.date,source_time:"14:00:00",
+  session_date:tracked.date,session_time:"14:00:00",topic:"مراجعة",students:tracked.students,revision:1};
+const movedLesson=lessonWithSessionStatus(lesson,{
+  date:tracked.date,time:tracked.time,kind:"base"
+},"rescheduled","2027-01-02","16:00");
+const evolved=lessonWithSessionStatus({...movedLesson,groupStudents:["كمال"]},{
+  date:"2026-12-05",time:"14:00",kind:"base"
+},"cancelled_counted");
+const dec=monthlySessions({group,lesson:evolved,records:[saved],...december});
+assert.equal(dec.some(session=>session.id===tracked.id),false);
+assert.equal(summarize(dec,"2026-12-05").cancelled,1);
+const jan=monthlySessions({group,lesson:evolved,records:[saved],start:"2027-01-01",end:"2027-01-31"});
+const moved=jan.find(session=>session.id===tracked.id);
+assert.equal(moved.date,"2027-01-02");
+assert.equal(moved.time,"16:00");
+assert.equal(moved.topic,"مراجعة");
+assert.deepEqual(moved.students.map(student=>student.name),["محمد","عمر"]);
+assert.equal(summarize(jan,"2027-01-06").rate,50);
+assert.equal(summarize(jan,"2027-01-06").complete,1);
+assert.equal(summarize(jan,"2027-01-06").excused,1);
+assert.equal(monthlySessions({group:{active_since:null},lesson,records:[saved],...december}).length,1);
+assert.equal(monthlySessions({group,lesson:null,records:[saved],...december})[0].students.length,2);
+console.log("Monthly attendance recurrence, moves, cancellations, roster history, and summary checks passed");

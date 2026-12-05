@@ -2019,6 +2019,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 <link rel="stylesheet" href="./ipad-pwa.css?v=1">
 <link rel="stylesheet" href="./iphone-pwa.css?v=1">
 <link rel="stylesheet" href="./header-refinement.css?v=4">
+<link rel="stylesheet" href="./attendance.css?v=1">
 
 <style>
 /* Schedule concurrency conflict review — isolated from existing site styling. */
@@ -2320,6 +2321,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
       <button type="button" id="scheduleSectionButton" class="active" aria-pressed="true" aria-controls="scheduleWorkspace" onclick="setSection('schedule',this)">المواعيد</button>
       <button type="button" id="worldClockSectionButton" aria-pressed="false" aria-controls="worldClockView" onclick="setSection('world',this)">الساعة العالمية</button>
       <button type="button" id="studentsSectionButton" aria-pressed="false" aria-controls="studentsView" onclick="setSection('students')">الطلاب</button>
+      <button type="button" id="attendanceSectionButton" aria-pressed="false" aria-controls="attendanceView" onclick="setSection('attendance')">الحضور والغياب</button>
     </nav>
 
     <div class="workspace" id="scheduleWorkspace">
@@ -2437,6 +2439,30 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 
     <section id="worldClockView" class="world-clock-page" aria-label="الساعة العالمية" hidden>
       <div id="worldClockPageMount"></div>
+    </section>
+
+    <section id="attendanceView" aria-labelledby="attendanceHeading" hidden>
+      <header class="attendance-heading">
+        <h2 id="attendanceHeading">الحضور والغياب</h2>
+        <div class="attendance-filters">
+          <label>المجموعة<select id="attendanceGroup" disabled></select></label>
+          <div class="attendance-month-filter">
+            <label for="attendanceMonth">الشهر</label>
+            <div class="attendance-month-controls">
+              <button type="button" class="btn" data-attendance-month="-1" aria-label="الشهر السابق">‹</button>
+              <input type="month" id="attendanceMonth" min="1900-01" max="9999-12" placeholder="YYYY-MM">
+              <button type="button" class="btn" data-attendance-month="1" aria-label="الشهر التالي">›</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="attendance-exports">
+        <button type="button" class="btn" data-attendance-export="html" disabled>تنزيل HTML</button>
+        <button type="button" class="btn" data-attendance-export="pdf" disabled>طباعة / حفظ PDF</button>
+        <label><input type="checkbox" id="attendanceIncludeNotes"> تضمين ملاحظات الطلاب</label>
+      </div>
+      <p class="attendance-loading" id="attendanceStatus" role="status"></p>
+      <div id="attendanceContent"></div>
     </section>
 
     <section id="studentsView" class="students-view" aria-labelledby="studentsHeading" hidden>
@@ -2630,7 +2656,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
       <div class="grid">
         <div class="field">
           <label for="type">نوع الحصة</label>
-          <select id="type" >
+          <select id="type" onchange="toggleFields()">
             <option value="teach">أُدرِّس</option>
             <option value="learn">أدرس</option>
           </select>
@@ -2664,8 +2690,19 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
           <input id="name" placeholder="مثلاً: أحمد">
         </div>
         <div class="field full" id="groupField" style="display:none">
-          <label for="groupStudents">طلاب المجموعة</label>
-          <textarea id="groupStudents" placeholder="كل اسم في سطر أو افصل بينهم بفاصلة"></textarea>
+          <div id="existingGroupField" class="attendance-existing-group" hidden>
+            <label for="existingGroupSelect">إضافة موعد لمجموعة موجودة</label>
+            <select id="existingGroupSelect" onchange="openExistingGroupSchedule(this.value)"></select>
+          </div>
+          <fieldset class="attendance-roster">
+            <legend>طلاب المجموعة</legend>
+            <div id="groupStudents"></div>
+            <button id="addGroupStudentButton" type="button" class="btn" onclick="addGroupStudentField('',true)">＋ إضافة طالب</button>
+          </fieldset>
+          <div id="attendanceToggleField" class="attendance-toggle-field" hidden>
+            <label><input id="groupAttendanceEnabled" type="checkbox"> تفعيل الحضور والغياب لهذه المجموعة</label>
+            <small id="groupAttendanceHint" aria-live="polite"></small>
+          </div>
         </div>
         <div class="field full lesson-timezone-field">
           <label for="studentTimeZoneInput">بلد الطالب / المنطقة الزمنية</label>
@@ -2803,7 +2840,9 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 <script src="./lesson-model.js?v=1" defer></script>
 <script src="./session-state.js?v=1" defer></script>
 <script src="./world-clock-model.js?v=1" defer></script>
-<script src="./app-main.js?v=29" defer></script>
+<script src="./attendance-model.js?v=1" defer></script>
+<script src="./attendance.js?v=1" defer></script>
+<script src="./app-main.js?v=30" defer></script>
 <script src="./account.js?v=3" defer></script>
 <script src="./account-page.js?v=6" defer></script>
 <script src="./day-order.js?v=3" defer></script>

@@ -74,16 +74,16 @@ async function main(){
   assert.match(sql,/grant execute on function public\.mawaeidi_save_schedule_if_unchanged/);
   assert.match(sql,/older clients can still write/);
   assert.doesNotMatch(app,/cloud\.from\("mawaeidi_data"\)\.upsert\(/);
-  assert.match(app,/window\.MawaeidiScheduleSync\.save\(cloud,expected,draft\)/);
+  assert.match(app,/window\.MawaeidiScheduleSync\.save\(client,expected,draft\)/);
   assert.match(app,/pendingScheduleConflict=\{userId:ownerId,draft,downloaded:false\}/);
   assert.match(app,/lastCloudLessons=data\?cloneBackupValue\(data\.lessons\):null/);
   assert.match(app,/resetScheduleConflict\(\)/);
   assert.match(html,/id="scheduleConflictDownload"/);
   assert.match(html,/id="scheduleConflictRefresh" disabled/);
   assert.match(html,/schedule-concurrency\.js\?v=1/);
-  assert.ok(html.indexOf("schedule-concurrency.js?v=1")<html.indexOf("app-main.js?v=29"));
+  assert.ok(html.indexOf("schedule-concurrency.js?v=1")<html.indexOf("app-main.js?v=30"));
   assert.match(worker,/schedule-concurrency\.js\?v=1/);
-  assert.match(worker,/app-main\.js\?v=29/);
+  assert.match(worker,/app-main\.js\?v=30/);
   console.log("Schedule compare-and-swap conflict and draft recovery checks passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

@@ -10,7 +10,7 @@ assert.deepEqual(state({start:600,end:660},630),{ongoing:true,remaining:30,elaps
 const nodes=new Map();let writes=0,edits=0,adds=0,weeks=0;
 const card={dataset:{},classList:{toggle(){}},contains:()=>false,querySelector(sel){if(!nodes.has(sel))nodes.set(sel,{focus(){},onclick:null,textContent:"",value:0});return nodes.get(sel)},set innerHTML(value){writes++;nodes.clear();this.markup=value}};
 const document={getElementById:()=>card,activeElement:null,querySelector:()=>({})};
-const render=new Function("document","openEdit","openQuickAddForToday","setView","studentTimeInline","dailyLessonEndLabel","fmt","esc","dailyDurationText",extract("nextLessonCardState")+"\n"+extract("updateNextLessonClock")+"\n"+extract("renderNextLessonCard")+"\nreturn renderNextLessonCard")(document,()=>edits++,()=>adds++,()=>weeks++,()=>"",()=>"11:00",t=>t,s=>String(s),m=>String(m));
+const render=new Function("document","openEdit","openQuickAddForToday","setView","studentTimeInline","dailyLessonEndLabel","fmt","esc","dailyDurationText","openAddChooser","currentDateKey",extract("nextLessonCardState")+"\n"+extract("updateNextLessonClock")+"\n"+extract("renderNextLessonCard")+"\nreturn renderNextLessonCard")(document,()=>edits++,()=>adds++,()=>weeks++,()=>"",()=>"11:00",t=>t,s=>String(s),m=>String(m),addLesson=>addLesson(),()=>"2026-11-26");
 const model={total:1,next:{item:{date:"2026-11-26",time:"10:00",lesson:{id:"a",name:"Student",type:"teach",duration:60}},start:600,end:660}};
 render(model,540);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"60");
 render(model,541);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"59");
@@ -27,7 +27,7 @@ const clock=new Function("Date","document","currentSection","currentView","curre
 fakeNow=new Date("2026-11-26T09:59:30Z");clock();assert.equal(tickCalls,1);assert.equal(lastState.remaining,0.5);
 fakeNow=new Date("2026-11-26T10:00:00Z");clock();assert.equal(headerCalls,1);
 fakeNow=new Date("2026-11-26T11:00:00Z");clock();assert.equal(headerCalls,2);
-assert.match(app,/setInterval\(refreshDailyOverviewClock,1000\)/);
+assert.match(app,/setInterval\(\(\)=>\{refreshDailyOverviewClock\(\);eventsWorkspace\?\.renderHome\(\)\},1000\)/);
 assert.match(app,/window\.addEventListener\("pageshow",refreshDailyOverviewClock\)/);
 console.log("Next lesson card countdown, week view timer, resume, ongoing progress, stable DOM and actions passed.");
 

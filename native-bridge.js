@@ -38,7 +38,7 @@
   }
   function fingerprint(payload){
     const alarms=Array.isArray(payload?.alarms)?payload.alarms:[];
-    return JSON.stringify([payload?.userId||"",payload?.enabled!==false,alarms.map(item=>[item.id,item.fireAt])]);
+    return JSON.stringify([payload?.userId||"",payload?.enabled!==false,payload?.eventsReady,payload?.eventVersions,alarms.map(item=>[item.id,item.fireAt])]);
   }
   function normalizedVersion(value){return String(value||"").trim().replace(/^v/i,"").split("+")[0]}
   function versionParts(value){
@@ -201,6 +201,8 @@
       const result=await invoke("replaceAlarms",{
         userId:payload?.userId||"",
         generatedAt:Date.now(),
+        eventsReady:payload?.eventsReady===true,
+        eventVersions:payload?.eventVersions||{},
         alarms:Array.isArray(payload?.alarms)?payload.alarms:[]
       });
       lastAlarmFingerprint=nextFingerprint;

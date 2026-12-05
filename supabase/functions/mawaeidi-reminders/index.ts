@@ -204,7 +204,64 @@ Deno.serve(async request => {
     let stale = 0;
     let errors = 0;
 
+    // Handle one-time appointments independently of the recurring lesson reminders.
+    const eventsByUser = new Map<string, { id: string; title: string; starts_at: Date; lead: number }[]>();
+    const retryStart = new Date(baseMinute.getTime() - 2 * 60000).toISOString();
+    const windowEnd = new Date().toISOString();
+    try {
+      for (const lead of [1440, 60, 0]) {
+        const events = await sql<{ id: string; user_id: string; title: string; starts_at: Date; lead: number }[]>`
+          select id, user_id, title, starts_at, ${lead}::int as lead
+          from public.mawaeidi_events
+          where cardinality(reminder_leads) > 0 and ${lead}::smallint = any(reminder_leads)
+            and starts_at >= ${retryStart}::timestamptz + make_interval(mins => ${lead}::int)
+            and starts_at <= ${windowEnd}::timestamptz + make_interval(mins => ${lead}::int)
+        `;
+        for (const event of events) {
+          if (!eventsByUser.has(event.user_id)) eventsByUser.set(event.user_id, []);
+          eventsByUser.get(event.user_id)!.push(event);
+        }
+      }
+    } catch (error) {
+      console.error("Unable to load one-time appointment reminders", error);
+      errors++;
+    }
+
     subscriptionsLoop: for (const subscription of rows) {
+      for (const event of eventsByUser.get(subscription.user_id) || []) {
+        const eventKey = "event:" + event.id;
+        const occurrenceAt = new Date(event.starts_at);
+        const claimId = await claimReminder(sql, subscription.id, eventKey, occurrenceAt, event.lead);
+        if (!claimId) continue;
+        try {
+          const local = timeParts(occurrenceAt, "Africa/Cairo");
+          await webpush.sendNotification({
+            endpoint: subscription.endpoint,
+            keys: { p256dh: subscription.p256dh, auth: subscription.auth_key }
+          }, JSON.stringify({
+            title: event.lead === 1440 ? "موعد بعد يوم" : event.lead === 60 ? "موعد بعد ساعة" : "حان وقت الموعد",
+            body: `${event.title} · ${displayTime(local.time)}`,
+            url: config.app_url,
+            timestamp: occurrenceAt.getTime(),
+            tag: `mawaeidi-${eventKey}-${occurrenceAt.toISOString()}-${event.lead}`
+          }), { TTL: Math.max(120, event.lead * 60), urgency: "high", timeout: 10000 });
+          await markReminderSent(sql, claimId);
+          sent++;
+        } catch (error) {
+          const statusCode = Number((error as { statusCode?: unknown })?.statusCode);
+          if (statusCode === 404 || statusCode === 410) {
+            const { error: deleteError } = await db.from("mawaeidi_push_subscriptions").delete().eq("id", subscription.id);
+            if (!deleteError) {
+              stale++;
+              continue subscriptionsLoop;
+            }
+          }
+          await markReminderFailed(sql, claimId, error);
+          errors++;
+          console.error("Unable to send one-time appointment reminder", error);
+        }
+      }
+
       const defaultLeads = normalizeReminderLeads(
         subscription.lead_minutes_list,
         [subscription.lead_minutes]

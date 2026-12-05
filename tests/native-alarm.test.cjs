@@ -30,14 +30,16 @@ assert.match(app,/function nativeOccurrenceCanAlert/);
 const payloadStart=app.indexOf("function nativeAlarmPayload(");
 const buildPayload=new Function("Date","currentDateKey","addDaysToDateKey","datedOccurrencesForDate",
   "lessons","nativeOccurrenceCanAlert","wallTimeToInstant","SCHEDULE_TIMEZONE","nativeLessonReminderLeads",
-  "notificationLeadText","fmt","currentUser","savedNotificationLeads","NATIVE_ALARM_HORIZON_DAYS","NATIVE_ALARM_LIMIT",
+  "notificationLeadText","fmt","currentUser","savedNotificationLeads","NATIVE_ALARM_HORIZON_DAYS","NATIVE_ALARM_LIMIT","eventsWorkspace",
   app.slice(payloadStart,app.indexOf("\n}",payloadStart)+2)+"\nreturn nativeAlarmPayload"
 )(
   {now:()=>10000},()=>"2026-12-04",date=>date,
   ()=>[{time:"08:00",lesson:{id:"near-by",name:"حصة"}}],[],()=>true,
-  ()=>new Date(311000),"Africa/Cairo",()=>[5],String,String,{id:"user"},()=>[5],0,450
+  ()=>new Date(311000),"Africa/Cairo",()=>[5],String,String,{id:"user"},()=>[5],0,450,{alarms:()=>[{id:"event|fixture",fireAt:10500}],ready:()=>true,versions:()=>({fixture:1})}
 );
-assert.equal(buildPayload().alarms[0]?.fireAt,11000,"sync must include an alarm one second from its trigger");
+assert.equal(buildPayload().alarms[0]?.id,"event|fixture");
+assert.equal(buildPayload().eventsReady,true);
+assert.equal(buildPayload().alarms[1]?.fireAt,11000,"sync must include an alarm one second from its trigger");
 
 const bridge=read("native-bridge.js");
 for(const method of ["getAlarmState","enableAlarms","disableAlarms","syncFromApp","testAlarm","getAppInfo","checkForUpdates","openUpdate"]){

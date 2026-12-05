@@ -2162,6 +2162,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 @media(max-width:380px){#monthView .month-calendar{gap:3px;padding-inline:6px}#monthView .month-day small{font-size:9px}#monthView .month-legend{gap:5px 10px;font-size:11px}.reminder-center-row{grid-template-columns:1fr;gap:5px}}
 </style>
 
+<link rel="stylesheet" href="./events.css?v=1">
 </head>
 <body class="auth-pending">
 
@@ -2219,7 +2220,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
         </div>
       </div>
       <div class="header-actions">
-        <button type="button" class="sync-status" id="syncStatus" onclick="refreshFromCloud()" title="تحديث المواعيد من السحابة" aria-label="جارٍ تحميل المواعيد؛ اضغط للتحديث">
+        <button type="button" class="sync-status" id="syncStatus" onclick="refreshFromCloud();eventsWorkspace?.refresh(true)" title="تحديث المواعيد من السحابة" aria-label="جارٍ تحميل المواعيد؛ اضغط للتحديث">
           <span class="sync-icon" aria-hidden="true">↻</span>
           <span class="sync-text" id="syncStatusText">جارٍ التحميل</span>
         </button>
@@ -2260,7 +2261,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
           </div>
         </details>
         <input id="backupFile" type="file" accept=".mwb,application/octet-stream,.zip,application/zip,.json,application/json" onchange="importBackup(event)" hidden>
-        <button type="button" class="add-btn" id="primaryActionButton" onclick="handlePrimaryAction()">＋ إضافة حصة</button>
+        <button type="button" class="add-btn" id="primaryActionButton" onclick="handlePrimaryAction()">＋ إضافة</button>
       </div>
     </header>
 
@@ -2283,6 +2284,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
       </section>
     </section>
 
+    <section id="eventHome" class="ev-home" aria-label="أقرب موعد" hidden></section>
     <div class="controls">
       <div class="filters">
         <button type="button" class="filter active" aria-pressed="true" onclick="setFilter('all',this)">الكل</button>
@@ -2761,13 +2763,14 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.min.js" defer></script>
 <script src="./backup-manager.js?v=3" defer></script>
 <script src="./students/student-registry.js?v=18" defer></script>
-<script src="./native-bridge.js?v=4" defer></script>
+<script src="./native-bridge.js?v=5" defer></script>
 <script src="./schedule-concurrency.js?v=1" defer></script>
 <script src="./schedule-time.js?v=1" defer></script>
 <script src="./lesson-model.js?v=1" defer></script>
 <script src="./session-state.js?v=1" defer></script>
 <script src="./world-clock-model.js?v=1" defer></script>
-<script src="./app-main.js?v=23" defer></script>
+<script src="./events.js?v=1" defer></script>
+<script src="./app-main.js?v=24" defer></script>
 <script src="./account.js?v=1" defer></script>
 <script src="./account-page.js?v=6" defer></script>
 <script src="./activity-tracker.js?v=2" defer></script>

@@ -96,26 +96,62 @@
     return counts;
   }
 
-  function summarize(sessions, today){
+  function markedCount(counts){
+    return counts.present + counts.excused + counts.absent;
+  }
+
+  function attendanceRate(counts){
+    const total = markedCount(counts);
+    return total ? Math.round(counts.present * 100 / total) : null;
+  }
+
+  function needsRecording(session, today, time="23:59"){
+    return !session.cancelled && (session.date < today || (session.date === today && session.time <= time)) &&
+      (!session.students.length || session.students.some(student => !Object.hasOwn(statuses, student.status)));
+  }
+
+  function weeklyAttendance(sessions){
+    const calendar = root.MawaeidiScheduleTime;
+    const weeks = new Map();
+    for(const session of sessions){
+      if(session.cancelled) continue;
+      const counts = sessionCounts(session);
+      if(!markedCount(counts)) continue;
+      const weekday = new Date(session.date + "T12:00:00Z").getUTCDay();
+      const start = calendar.addDaysToDateKey(session.date, -((weekday + 6) % 7));
+      const week = weeks.get(start) || {start, end:calendar.addDaysToDateKey(start, 6), present:0, excused:0, absent:0};
+      for(const key of Object.keys(statuses)) week[key] += counts[key];
+      weeks.set(start, week);
+    }
+    return [...weeks.values()].sort((a,b) => a.start.localeCompare(b.start));
+  }
+
+  function studentAbsences(sessions, studentId){
+    return sessions.flatMap(session => {
+      if(session.cancelled) return [];
+      const student = session.students.find(item => item.id === studentId);
+      if(student?.status !== "excused" && student?.status !== "absent") return [];
+      return [{date:session.date, time:session.time, status:student.status, note:student.note}];
+    });
+  }
+
+  function summarize(sessions, today, currentStudents=[], time){
     const totals = {present:0, excused:0, absent:0, complete:0, pending:0, cancelled:0};
-    const students = new Map();
+    const emptyRow = student => ({id:student.id, name:student.name, present:0, excused:0, absent:0});
+    const students = new Map(roster(currentStudents).map(student => [student.id, emptyRow(student)]));
     for(const session of sessions){
       if(session.cancelled){totals.cancelled++;continue}
-      if(session.students.length && session.students.every(student => Object.hasOwn(statuses, student.status))){
-        totals.complete++;
-      }else if(session.date <= today){
-        totals.pending++;
-      }
+      if(needsRecording(session,today,time)) totals.pending++;
+      if(session.students.length && session.students.every(student => Object.hasOwn(statuses, student.status))) totals.complete++;
       for(const student of session.students){
-        const row = students.get(student.id) || {name:student.name, present:0, excused:0, absent:0};
+        const row = students.get(student.id) || emptyRow(student);
         if(Object.hasOwn(statuses, student.status)){row[student.status]++;totals[student.status]++}
         students.set(student.id, row);
       }
     }
-    const total = totals.present + totals.excused + totals.absent;
-    return {...totals, rate: total ? Math.round(totals.present * 100 / total) : null,
+    return {...totals, rate:attendanceRate(totals),
       students: [...students.values()].sort((a,b) => a.name.localeCompare(b.name,"ar"))};
   }
 
-  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, monthlySessions, sessionCounts, summarize});
+  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, monthlySessions, sessionCounts, markedCount, attendanceRate, needsRecording, studentAbsences, weeklyAttendance, summarize});
 })(typeof window !== "undefined" ? window : globalThis);

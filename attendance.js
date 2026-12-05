@@ -6,7 +6,8 @@
   const number = new Intl.NumberFormat("ar-EG");
   const shortDate = new Intl.DateTimeFormat("ar-EG", {day:"numeric",month:"numeric",timeZone:"UTC"});
   const stateEntries = Object.entries(model.statuses);
-  const percent = value => value === null ? "—" : number.format(value) + "٪";
+  const percentNumber = new Intl.NumberFormat("ar-EG",{style:"percent"});
+  const percent = value => value === null ? "—" : percentNumber.format(value / 100);
   const share = (value, count) => count ? value / count * 100 : 0;
   const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
     ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[char]);
@@ -18,22 +19,23 @@
     const intro = view.querySelector("#attendanceIntro");
     const back = view.querySelector("[data-attendance-action='groups']");
     const filters = view.querySelector("#attendanceFilters");
-    const exportPanel = view.querySelector("#attendanceExports");
+    const exportButton = view.querySelector("#attendanceExport");
     const panel = view.querySelector("#attendanceContent");
     const status = view.querySelector("#attendanceStatus");
-    const exports = [...view.querySelectorAll("[data-attendance-export]")];
     let owner = null, sequence = 0, report = null, editor = null, selectedGroup = "";
+    let pendingOnly = false, absenceSort = false;
 
     function showHeading(name=""){
       heading.textContent = name || "الحضور والغياب";
       intro.textContent = name ? "كشف الحضور الشهري" : "اختَر مجموعة لفتح كشف الحضور.";
-      back.hidden = filters.hidden = exportPanel.hidden = !name;
+      back.hidden = filters.hidden = !name;
     }
 
     function open(){
       selectedGroup = "";
       report = null;
       month.value = "";
+      pendingOnly = absenceSort = false;
       showHeading();
       panel.replaceChildren();
       refresh();
@@ -50,7 +52,7 @@
       showHeading();
       panel.replaceChildren();
       panel.removeAttribute("aria-busy");
-      exports.forEach(button => button.disabled = true);
+      exportButton.disabled = true;
     }
 
     async function configuration(userId, lessonId){
@@ -95,7 +97,7 @@
       const {start, end} = bounds(selectedMonth);
       status.textContent = selectedGroup ? "جارٍ تحميل الكشف…" : "جارٍ تحميل المجموعات…";
       panel.setAttribute("aria-busy", "true");
-      exports.forEach(button => button.disabled = true);
+      exportButton.disabled = true;
       try{
         const {data, error} = await cloud.from(groupsTable).select("lesson_id,name,active_since")
           .eq("user_id", userId).order("name");
@@ -124,10 +126,11 @@
         const records = await savedSessions(userId, group.lesson_id, lesson, start, end);
         if(!isCurrent()) return;
         const sessions = model.monthlySessions({group, lesson, records, start, end});
-        const totals = model.summarize(sessions, today());
-        report = {group, name:lesson?.name || group.name, period:selectedMonth, sessions, totals, active:Boolean(group.active_since && lesson?.studentType === "group" && lesson?.type === "teach")};
+        const day = today(), time = root.MawaeidiScheduleTime.currentTimeKey();
+        const totals = model.summarize(sessions, day, lesson?.groupStudents, time);
+        report = {group, name:lesson?.name || group.name, period:selectedMonth, day, time, sessions, totals, active:Boolean(group.active_since && lesson?.studentType === "group" && lesson?.type === "teach")};
         renderReport(report);
-        exports.forEach(button => button.disabled = !sessions.length);
+        exportButton.disabled = !sessions.length && !totals.students.length;
       }catch(error){
         if(!isCurrent()) return;
         console.error("تعذّر تحميل كشف الحضور.", error);
@@ -163,95 +166,153 @@
       panel.innerHTML = `<ul class="attendance-groups" aria-label="المجموعات">${cards}</ul>`;
     }
 
-    function studentSummary(totals){
+    function studentSummary(totals, interactive=false){
       if(!totals.students.length) return "";
-      const students = totals.students.map(student => `<tr><th scope="row">${escape(student.name)}</th>${stateEntries.map(([key]) => `<td class="attendance-${key}">${number.format(student[key])}</td>`).join("")}</tr>`).join("");
-      return `<table class="attendance-students"><thead><tr><th scope="col">الطالب</th><th scope="col">حضور</th><th scope="col">غياب بعذر</th><th scope="col">غياب دون عذر</th></tr></thead><tbody>${students}</tbody></table>`;
+      const rows = interactive && absenceSort
+        ? totals.students.slice().sort((a,b) => b.absent - a.absent || b.excused - a.excused || a.name.localeCompare(b.name,"ar"))
+        : totals.students;
+      const students = rows.map(student => {
+        const name = escape(student.name);
+        const label = interactive ? `<button type="button" class="attendance-student-link" data-attendance-student="${escape(student.id)}">${name}</button>` : name;
+        return `<tr><th scope="row">${label}</th>${stateEntries.map(([key]) => `<td class="attendance-${key}">${number.format(student[key])}</td>`).join("")}</tr>`;
+      }).join("");
+      return `<table class="attendance-students"><thead><tr><th scope="col">الطالب</th><th scope="col">حضور</th><th scope="col">غياب بعذر</th><th scope="col"${interactive && absenceSort ? ' aria-sort="descending"' : ""}>غياب دون عذر</th></tr></thead><tbody>${students}</tbody></table>`;
     }
 
-    function sessionState(session, counts = model.sessionCounts(session)){
+    function sessionState(session){
       if(session.cancelled) return ["cancelled",session.status === "cancelled_counted" ? "إلغاء متأخر" : "ملغاة"];
-      if(!counts.unrecorded && session.students.length) return ["complete","مكتمل"];
-      if(counts.unrecorded < session.students.length) return ["partial","مُسجّل جزئيًا"];
-      return session.date > today() ? ["upcoming","قادمة"] : ["pending","لم يُسجّل"];
+      const counts = model.sessionCounts(session);
+      if(!counts.unrecorded && session.students.length) return ["complete","اكتمل التسجيل"];
+      if(counts.unrecorded < session.students.length) return ["partial","تسجيل جزئي"];
+      const time = root.MawaeidiScheduleTime.currentTimeKey();
+      return model.needsRecording(session,today(),time) ? ["pending","بانتظار التسجيل"] : ["upcoming","قادمة"];
     }
 
     function sessionBadge(session){
       const [variant,label] = sessionState(session);
+      return statusChip(variant,label);
+    }
+
+    function statusChip(variant,label){
       return `<span class="attendance-chip attendance-${variant}">${label}</span>`;
     }
 
-    function headlineMetrics(totals){
-      const items = [
-        ["نسبة الحضور",percent(totals.rate)],
-        ["كشوف مكتملة",number.format(totals.complete)],
-        ["بانتظار التسجيل",number.format(totals.pending)],
-        ["حصص ملغاة",number.format(totals.cancelled)]
-      ];
-      return `<dl class="attendance-metrics">${items.map(([label,value]) => `<div class="attendance-metric"><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
+    function metricMarkup(items){
+      return `<dl class="attendance-metrics">${items.map(({label,value,caption,action}) => `<div class="attendance-metric">
+        <dt>${label}</dt><dd>${value}</dd>
+        ${caption ? `<small>${caption}</small>` : ""}
+        ${action || ""}
+      </div>`).join("")}</dl>`;
+    }
+
+    function rateMetric(totals){
+      const count = model.markedCount(totals);
+      return {label:"نسبة الحضور",value:percent(model.attendanceRate(totals)),
+        caption:count ? `حضور في ${number.format(totals.present)} من ${number.format(count)} حالة مسجّلة` : "لا توجد تسجيلات لهذه الفترة"};
+    }
+
+    function headlineMetrics(totals, interactive=false){
+      return metricMarkup([
+        rateMetric(totals),
+        {label:"حصص اكتمل تسجيلها",value:number.format(totals.complete)},
+        {label:"بانتظار التسجيل",value:number.format(totals.pending),action:interactive && totals.pending ?
+          '<button type="button" class="attendance-text-action" data-attendance-filter="pending" aria-controls="attendanceSessionList">عرض الحصص</button>' : ""},
+        {label:"حصص ملغاة",value:number.format(totals.cancelled)}
+      ]);
+    }
+
+    function studentMetrics(student){
+      return metricMarkup([rateMetric(student), ...stateEntries.map(([key,label]) => ({label,value:number.format(student[key])}))]);
     }
 
     function distribution(totals){
-      const count = totals.present + totals.excused + totals.absent;
-      const segments = stateEntries.filter(([key]) => totals[key] > 0).map(([key]) =>
-        `<span class="attendance-${key}" style="--part:${share(totals[key],count)}%"></span>`).join("");
-      const legend = stateEntries.map(([key,label]) => `<li class="attendance-${key}"><i class="attendance-key" aria-hidden="true"></i><span>${label}</span><strong>${number.format(totals[key])}</strong></li>`).join("");
-      return `<div class="attendance-distribution">
-        <div class="attendance-distribution-total"><strong>${number.format(count)}</strong><span>حالة مسجّلة</span></div>
-        <div class="attendance-composition" aria-hidden="true">${segments}</div>
-        <ul class="attendance-legend">${legend}</ul>
-      </div>`;
+      const count = model.markedCount(totals);
+      if(!count) return '<p class="attendance-chart-empty">يظهر توزيع الحضور والغياب بعد تسجيل الحضور.</p>';
+      return `<ul class="attendance-distribution">${stateEntries.map(([key,label]) => {
+        const rate = share(totals[key],count);
+        return `<li class="attendance-${key}">
+          <div class="attendance-distribution-label"><span>${label}</span><strong>${number.format(totals[key])} <small>${percent(Math.round(rate))}</small></strong></div>
+          <div class="attendance-track" aria-hidden="true"><span style="--part:${rate}%"></span></div>
+        </li>`;
+      }).join("")}</ul>`;
     }
 
-    function attendanceTrend(sessions){
-      const recorded = sessions.filter(session => !session.cancelled).map(session => ({session, counts:model.sessionCounts(session)}))
-        .filter(({session,counts}) => counts.unrecorded < session.students.length);
-      if(!recorded.length) return '<p class="attendance-chart-empty">هيظهر الرسم بعد تسجيل حضور أول حصة.</p>';
-      const columns = recorded.map(({session,counts}) => {
-        const count = session.students.length;
-        const parts = stateEntries.slice().reverse().map(([key]) => `<i class="attendance-${key}" style="--part:${share(counts[key],count)}%"></i>`).join("");
-        const values = stateEntries.map(([key,label]) => `${label} ${number.format(counts[key])}`);
-        values.push(`لم يُسجّل ${number.format(counts.unrecorded)}`);
-        const label = `${dateLabel(session.date)}، ${timeLabel(session.time)}، ${values.join("، ")}`;
-        const date = shortDate.format(new Date(session.date + "T12:00:00Z"));
-        return `<button type="button" class="attendance-column" data-attendance-session="${escape(session.id)}" aria-label="${escape(label)}" title="${escape(label)}">
-          <span class="attendance-bars" aria-hidden="true">${parts}</span><span class="attendance-column-date" aria-hidden="true">${date}</span>
-        </button>`;
-      }).join("");
-      return `<div class="attendance-trend">
-        <div class="attendance-axis" aria-hidden="true"><span>١٠٠٪</span><span>٥٠٪</span><span>٠٪</span></div>
-        <div class="attendance-columns">${columns}</div>
-      </div>`;
+    function attendanceTrend(weeks, period){
+      const {start,end} = bounds(period);
+      return `<ul class="attendance-weekly">${weeks.map(week => {
+        const label = [week.start < start ? start : week.start, week.end > end ? end : week.end]
+          .map(date => shortDate.format(new Date(date + "T12:00:00Z"))).join(" – ");
+        const rate = model.attendanceRate(week);
+        return `<li><div class="attendance-distribution-label"><span>${escape(label)}</span><strong>${percent(rate)}</strong></div>
+          <div class="attendance-track" aria-hidden="true"><span style="--part:${rate}%"></span></div></li>`;
+      }).join("")}</ul>`;
     }
 
-    function renderReport({sessions, totals, active}){
-      const entries = sessions.map(session => `<li class="attendance-session">
+    function renderSessions(){
+      const list = view.querySelector("#attendanceSessionList");
+      const displayed = pendingOnly
+        ? report.sessions.filter(session => model.needsRecording(session,report.day,report.time))
+        : report.sessions;
+      view.querySelectorAll(".attendance-session-controls button").forEach(button =>
+        button.setAttribute("aria-pressed",String((button.dataset.attendanceFilter === "pending") === pendingOnly)));
+      if(!displayed.length){
+        list.innerHTML = `<p class="attendance-muted">${pendingOnly ? "لا توجد حصص بانتظار التسجيل." : "لا توجد حصص في هذا الشهر."}</p>`;
+        return;
+      }
+      list.innerHTML = `<ul class="attendance-sessions">${displayed.map(session => `<li class="attendance-session">
         <div class="attendance-session-main">
-          <div class="attendance-session-title"><strong>${escape(dateLabel(session.date))}</strong><span class="attendance-session-time">${escape(timeLabel(session.time))}</span>${sessionBadge(session)}</div>
+          <div class="attendance-session-title"><strong>${escape(dateLabel(session.date))}</strong><span class="attendance-session-time">${escape(timeLabel(session.time))}</span></div>
           ${session.topic ? `<p>${escape(session.topic)}</p>` : ""}
         </div>
+        <div class="attendance-session-state">${sessionBadge(session)}</div>
         <div class="attendance-session-actions">
           ${session.cancelled ? "" : `<button type="button" class="attendance-button" data-attendance-session="${escape(session.id)}">${session.revision ? "فتح الكشف" : "تسجيل الحضور"}</button>`}
           ${session.schedule ? `<button type="button" class="attendance-cancel-button" data-attendance-status="${escape(session.id)}">${session.cancelled ? "تعديل الحالة" : "إلغاء الحصة"}</button>` : ""}
         </div>
-      </li>`).join("");
+      </li>`).join("")}</ul>`;
+    }
+
+    function renderReport({sessions, totals, active, period}){
+      const weeks = model.weeklyAttendance(sessions);
+      const showTrend = weeks.length > 1;
       panel.innerHTML = `
         ${active ? "" : '<p class="attendance-archive-note">التسجيل متوقف لهذه المجموعة. الكشوف المحفوظة متاحة هنا.</p>'}
-        ${headlineMetrics(totals)}
-        <div class="attendance-charts">
+        ${headlineMetrics(totals,true)}
+        <div class="attendance-charts${showTrend ? " attendance-charts-with-trend" : ""}">
           <section class="attendance-card">
             <div class="attendance-card-title"><h3>توزيع الحضور والغياب</h3><p>من الحالات المسجّلة هذا الشهر</p></div>
             ${distribution(totals)}
           </section>
-          <section class="attendance-card">
-            <div class="attendance-card-title"><h3>الحضور حسب الحصة</h3>
-              ${totals.rate !== null ? '<p>اضغط على العمود لفتح الكشف. الجزء الرمادي يعني حالات لم تُسجّل في الحصة.</p>' : ""}
-            </div>
-            ${attendanceTrend(sessions)}
-          </section>
+          ${showTrend ? `<section class="attendance-card">
+            <div class="attendance-card-title"><h3>الحضور حسب الأسبوع</h3><p>نسبة الحضور بين الحالات المسجّلة في كل أسبوع</p></div>
+            ${attendanceTrend(weeks,period)}
+          </section>` : ""}
         </div>
-        <section class="attendance-card"><div class="attendance-card-title"><h3>حصص الشهر</h3></div>${sessions.length ? `<ul class="attendance-sessions">${entries}</ul>` : '<p class="attendance-muted">لا توجد حصص في هذا الشهر.</p>'}</section>
-        ${totals.students.length ? `<section class="attendance-card"><div class="attendance-card-title"><h3>ملخص الطلاب</h3></div>${studentSummary(totals)}</section>` : ""}`;
+        <section class="attendance-card" aria-labelledby="attendanceSessionsHeading">
+          <div class="attendance-card-title attendance-card-tools"><h3 id="attendanceSessionsHeading" tabindex="-1">حصص الشهر</h3>
+            <div class="attendance-session-controls" role="group" aria-label="عرض الحصص">
+              <button type="button" class="attendance-button" data-attendance-filter="all">كل الحصص</button>
+              <button type="button" class="attendance-button" data-attendance-filter="pending">بانتظار التسجيل</button>
+            </div>
+          </div>
+          <div id="attendanceSessionList"></div>
+        </section>
+        ${totals.students.length ? `<section class="attendance-card">
+          <div class="attendance-card-title attendance-card-tools"><h3>متابعة الطلاب</h3>
+            <button type="button" class="attendance-button" data-attendance-action="sort" aria-pressed="${absenceSort}" aria-controls="attendanceStudentTable">الأكثر غيابًا بدون عذر</button>
+          </div>
+          <div id="attendanceStudentTable">${studentSummary(totals,true)}</div>
+        </section>` : ""}`;
+      renderSessions();
+    }
+
+    function openStudent(student){
+      const data = report;
+      openDialog(student.name,`${data.name} · ${monthLabel(data.period)}`,
+        `<div class="attendance-student-overview">${studentMetrics(student)}
+          <button type="button" class="attendance-button attendance-button-primary" id="attendanceStudentExport">تصدير تقرير الطالب</button>
+        </div>`);
+      doc.getElementById("attendanceStudentExport").addEventListener("click",() => openExport(student.id));
     }
 
     function openEditor(session){
@@ -330,10 +391,8 @@
       }
     }
 
-    function reportDocument(data, includeNotes){
-      const title = escape(data.name);
-      const period = escape(monthLabel(data.period));
-      const details = data.sessions.map(session => {
+    function classSessionDetails(data, includeNotes){
+      return data.sessions.filter(session => session.cancelled || session.revision || model.markedCount(model.sessionCounts(session))).map(session => {
         const rows = session.students.map(student => {
           const key = Object.hasOwn(model.statuses, student.status) ? student.status : "pending";
           return `<tr><th scope="row">${escape(student.name)}</th><td><span class="attendance-chip attendance-${key}">${model.statuses[key] || "لم يُسجّل"}</span></td>${includeNotes ? `<td class="topic">${escape(student.note) || "—"}</td>` : ""}</tr>`;
@@ -349,12 +408,31 @@
           </table>`}
         </section>`;
       }).join("");
+    }
+
+    function absenceDetails(sessions, student, includeNotes){
+      const values = model.studentAbsences(sessions,student.id);
+      if(!values.length) return "<p>لا توجد حالات غياب مسجّلة في هذه الفترة.</p>";
+      const rows = values.map(entry => `<tr><th scope="row">${escape(dateLabel(entry.date))} · ${escape(timeLabel(entry.time))}</th>
+        <td>${statusChip(entry.status,model.statuses[entry.status])}</td>${includeNotes ? `<td class="topic">${escape(entry.note) || "—"}</td>` : ""}</tr>`).join("");
+      return `<table class="report-session-students"><thead><tr><th scope="col">موعد الحصة</th><th scope="col">الحالة</th>${includeNotes ? '<th scope="col">الملاحظة</th>' : ""}</tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function reportDocument(data, {student, details, includeNotes}){
+      const title = escape(data.name);
+      const period = escape(monthLabel(data.period));
+      const reportType = student ? "تقرير حضور الطالب" : "تقرير حضور الفصل";
+      const name = student ? escape(student.name) : title;
+      const totals = student || data.totals;
+      const body = details ? (student
+        ? absenceDetails(data.sessions,student,includeNotes)
+        : classSessionDetails(data,includeNotes) || "<p>لا توجد تفاصيل حصص مسجّلة في هذه الفترة.</p>") : "";
       return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>تقرير الحضور والغياب · ${title} · ${period}</title>
+        <title>${reportType} · ${name} · ${period}</title>
         <style>
           :root{
-            --ink:#1c2e3a;--muted:#526773;--primary:#2f5d7c;--strong:#1c4158;--line:#d5e0e6;--soft:#f2f6f8;--blue:#e8f1f6;
-            --att-green:#31756c;--att-amber:#a87836;--att-red:#985468;--att-empty:#ecf2f5;
+            --ink:#24364b;--muted:#536479;--primary:#244d76;--strong:#21374f;--line:#dce4ed;--soft:#f5f7fa;--blue:#eaf1f9;
+            --att-present:#356393;--att-excused:#956127;--att-absent:#99483e;--att-empty:#edf1f5;
             background:var(--soft); color:var(--ink); font:15px/1.65 "Cairo","Segoe UI",Tahoma,Arial,sans-serif;
           }
           *{box-sizing:border-box}
@@ -375,21 +453,18 @@
           .attendance-metric dt{color:var(--muted);font-size:.87rem;font-weight:700}
           .attendance-metric dd{margin:0;color:var(--strong);font-size:1.45rem;font-weight:800;line-height:1.4}
           .attendance-metric:first-child dd{color:var(--primary)}
-          .attendance-distribution{display:grid;gap:6px}
-          .attendance-distribution-total{display:flex;align-items:baseline;gap:7px}
-          .attendance-distribution-total strong{font-size:1.35rem;color:var(--strong)}
-          .attendance-distribution-total span{font-size:.82rem;color:var(--muted)}
-          .attendance-composition{display:flex;height:11px;background:var(--att-empty);border-radius:5px;overflow:hidden}
-          .attendance-composition span{flex:0 0 var(--part);background:var(--att-status)}
-          .attendance-legend{list-style:none;margin:0;padding:0}
-          .attendance-legend li{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:5px;padding:3px 0;font-size:.82rem;line-height:1.45}
-          .attendance-key{width:8px;height:8px;border-radius:50%;background:var(--att-status)}
-          .attendance-present{--att-status:var(--att-green);--att-state:#e8f4f1}
-          .attendance-excused,.attendance-partial{--att-status:var(--att-amber);--att-state:#f8eee3}
-          .attendance-absent,.attendance-cancelled{--att-status:var(--att-red);--att-state:#fbedee}
-          .attendance-complete{--att-status:var(--att-green);--att-state:#e8f4f1}
+          .attendance-metric small,.attendance-chart-empty{color:var(--muted)}
+          .attendance-distribution{display:grid;gap:6px;list-style:none;margin:0;padding:0}
+          .attendance-distribution-label{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.85rem}
+          .attendance-distribution-label small{color:var(--muted);font-size:.78rem}
+          .attendance-track{height:6px;margin-top:2px;background:var(--att-empty);border-radius:4px;overflow:hidden}
+          .attendance-track span{display:block;width:var(--part);height:100%;background:var(--att-status);border-radius:inherit}
+          .attendance-present{--att-status:var(--att-present);--att-state:#eaf1f9}
+          .attendance-excused,.attendance-partial{--att-status:var(--att-excused);--att-state:#f7efe4}
+          .attendance-absent,.attendance-cancelled{--att-status:var(--att-absent);--att-state:#f9eeeb}
+          .attendance-complete{--att-status:#2d6454;--att-state:#e8f2ed}
           .attendance-upcoming{--att-status:var(--primary);--att-state:var(--blue)}
-          .attendance-chip{display:inline-block;padding:1px 7px;border-radius:5px;background:var(--att-state,var(--att-empty));color:var(--att-status,var(--muted));font-size:.8rem;font-weight:750;line-height:1.5}
+          .attendance-chip{display:inline-block;padding:1px 7px;border-radius:5px;background:var(--att-state,var(--att-empty));color:var(--att-status,var(--muted));font-size:.8rem;font-weight:750;line-height:1.5;white-space:nowrap}
           .report-contents + .report-contents{margin-block-start:20px}
           table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:.92rem}
           th,td{padding:6px 8px;border-block-end:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:anywhere}
@@ -425,37 +500,103 @@
           }
         </style></head><body><main>
           <header class="report-header">
-            <div class="report-masthead"><h1>تقرير الحضور والغياب</h1><span class="report-brand">مواعيدي</span></div>
-            <p class="report-group">${title}</p><p class="report-period"><span>${period}</span><span>· توقيت مصر</span></p>
+            <div class="report-masthead"><h1>${reportType}</h1><span class="report-brand">مواعيدي</span></div>
+            <p class="report-group">${name}</p>
+            <p class="report-period">${student ? `<span>${title} ·</span>` : ""}<span>${period}</span><span>· توقيت مصر</span></p>
           </header>
           <div class="report-overview">
-            <section class="report-summary"><h2>ملخص الشهر</h2>${headlineMetrics(data.totals)}</section>
-            <section class="report-breakdown"><h2>توزيع الحالات المسجّلة</h2>${distribution(data.totals)}</section>
+            <section class="report-summary"><h2>ملخص الشهر</h2>${student ? studentMetrics(student) : headlineMetrics(totals)}</section>
+            <section class="report-breakdown"><h2>توزيع الحالات المسجّلة</h2>${distribution(totals)}</section>
           </div>
-          <section class="report-contents"><h2>ملخص الطلاب</h2>${studentSummary(data.totals) || "<p>لا توجد حالات حضور مسجّلة.</p>"}</section>
-          <section class="report-contents"><h2>تفاصيل الحصص</h2>${details}</section>
+          ${student ? "" : `<section class="report-contents"><h2>ملخص الطلاب</h2>${studentSummary(totals) || "<p>لا توجد بيانات طلاب لهذه الفترة.</p>"}</section>`}
+          ${body ? `<section class="report-contents"><h2>${student ? "تواريخ الغياب" : "تفاصيل الحصص"}</h2>${body}</section>` : ""}
         </main></body></html>`;
     }
 
-    function exportReport(mode){
-      if(!report || account() !== owner || !report.sessions.length) return;
-      const markup = reportDocument(report, view.querySelector("#attendanceIncludeNotes").checked);
-      if(mode === "html"){
-        const title = report.name.replace(/[\\/:*?"<>|]/g,"-").slice(0,65);
-        root.MawaeidiBackup.download(new Blob([markup],{type:"text/html;charset=utf-8"}), `الحضور-${title}-${report.period}.html`);
-        return;
-      }
-      const printWindow = root.open("", "_blank");
-      if(!printWindow){
-        status.textContent = "اسمح بفتح نافذة للطباعة ثم أعد المحاولة.";
-        return;
-      }
-      printWindow.opener = null;
-      printWindow.document.open();
-      printWindow.document.write(markup);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
+    function openExport(studentId=""){
+      if(!report || account() !== owner || exportButton.disabled) return;
+      const {group, name, period, totals} = report;
+      const userId = owner;
+      const students = totals.students;
+      const names = new Map();
+      const duplicateCounts = new Map();
+      for(const student of students) names.set(student.name,(names.get(student.name) || 0) + 1);
+      const studentOptions = students.map(student => {
+        const order = (duplicateCounts.get(student.name) || 0) + 1;
+        duplicateCounts.set(student.name,order);
+        const label = names.get(student.name) > 1 ? `${student.name} (${number.format(order)})` : student.name;
+        return `<option value="${escape(student.id)}"${student.id === studentId ? " selected" : ""}>${escape(label)}</option>`;
+      }).join("");
+      const isStudent = Boolean(studentId);
+      openDialog("تصدير تقرير",`${name} · ${monthLabel(period)}`,`
+        <form class="attendance-export-form" id="attendanceExportForm">
+          <fieldset class="attendance-export-choices"><legend>نوع التقرير</legend>
+            <label><input type="radio" name="kind" value="class"${isStudent ? "" : " checked"}> تقرير الفصل</label>
+            <label><input type="radio" name="kind" value="student"${isStudent ? " checked" : ""}${students.length ? "" : " disabled"}> تقرير الطالب</label>
+          </fieldset>
+          <label class="attendance-export-student"${isStudent ? "" : " hidden"}>الطالب
+            <select name="student"${isStudent ? " required" : " disabled"}><option value="">اختَر طالبًا من الفصل</option>${studentOptions}</select>
+          </label>
+          <fieldset class="attendance-export-choices"><legend>الصيغة</legend>
+            <label><input type="radio" name="format" value="pdf" checked> PDF</label>
+            <label><input type="radio" name="format" value="html"> HTML</label>
+          </fieldset>
+          <div class="attendance-export-details">
+            <label><input type="checkbox" name="details"><span id="attendanceExportDetailsLabel">${isStudent ? "إضافة تواريخ الغياب" : "إضافة تفاصيل الحصص"}</span></label>
+            <label data-export-notes hidden><input type="checkbox" name="notes" disabled> تضمين الملاحظات</label>
+          </div>
+          <p class="attendance-save-status" role="status"></p>
+          <div class="attendance-editor-actions"><button type="submit" class="attendance-button attendance-button-primary">طباعة / حفظ PDF</button></div>
+        </form>`);
+      const form = doc.getElementById("attendanceExportForm");
+      const fields = form.elements;
+      const submit = form.querySelector('[type="submit"]');
+      const feedback = form.querySelector(".attendance-save-status");
+      form.addEventListener("change",event => {
+        const isStudentReport = fields.kind.value === "student";
+        fields.student.closest("label").hidden = fields.student.disabled = !isStudentReport;
+        fields.student.required = isStudentReport;
+        if(event.target.name === "kind"){
+          fields.details.checked = fields.notes.checked = false;
+          form.querySelector("#attendanceExportDetailsLabel").textContent = isStudentReport ? "إضافة تواريخ الغياب" : "إضافة تفاصيل الحصص";
+        }
+        fields.notes.disabled = !fields.details.checked;
+        fields.notes.closest("label").hidden = fields.notes.disabled;
+        if(fields.notes.disabled) fields.notes.checked = false;
+        submit.textContent = fields.format.value === "html" ? "تنزيل HTML" : "طباعة / حفظ PDF";
+      });
+      form.addEventListener("submit",event => {
+        event.preventDefault();
+        if(userId !== account() || !report || report.group.lesson_id !== group.lesson_id || report.period !== period || exportButton.disabled){
+          feedback.textContent = "افتح التقرير من الكشف الحالي وحاول مرة أخرى.";
+          return;
+        }
+        const student = fields.kind.value === "student" ? report.totals.students.find(row => row.id === fields.student.value) : null;
+        if(fields.kind.value === "student" && !student){
+          feedback.textContent = "اختَر طالبًا من الفصل.";
+          return;
+        }
+        const markup = reportDocument(report,{student,details:fields.details.checked,includeNotes:!fields.notes.disabled && fields.notes.checked});
+        if(fields.format.value === "html"){
+          const title = (student?.name || report.name).replace(/[\\/:*?"<>|]/g,"-").slice(0,65);
+          const kind = student ? "طالب" : "فصل";
+          root.MawaeidiBackup.download(new Blob([markup],{type:"text/html;charset=utf-8"}), `الحضور-${kind}-${title}-${period}.html`);
+          closeDialog();
+          return;
+        }
+        const printWindow = root.open("", "_blank");
+        if(!printWindow){
+          feedback.textContent = "اسمح بفتح نافذة للطباعة ثم أعد المحاولة.";
+          return;
+        }
+        printWindow.opener = null;
+        printWindow.document.open();
+        printWindow.document.write(markup);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        closeDialog();
+      });
     }
 
     function shiftMonth(increment){
@@ -471,7 +612,7 @@
     view.addEventListener("click", event => {
       const button = event.target.closest("button");
       if(!button) return;
-      if(button.dataset.attendanceExport) exportReport(button.dataset.attendanceExport);
+      if(button.dataset.attendanceAction === "export") openExport();
       if(button.dataset.attendanceMonth) shiftMonth(Number(button.dataset.attendanceMonth));
       if(button.dataset.attendanceAction === "schedule") openSchedule();
       if(button.dataset.attendanceAction === "new-group") addGroup();
@@ -487,9 +628,28 @@
       }
       if(panel.getAttribute("aria-busy") === "true") return;
       if(button.dataset.attendanceGroup){
+        pendingOnly = absenceSort = false;
         selectedGroup = button.dataset.attendanceGroup;
         panel.replaceChildren();
         refresh({focusHeading:true});
+        return;
+      }
+      if(!report) return;
+      if(button.dataset.attendanceFilter){
+        pendingOnly = button.dataset.attendanceFilter === "pending";
+        renderSessions();
+        if(button.classList.contains("attendance-text-action")) view.querySelector("#attendanceSessionsHeading").focus();
+        return;
+      }
+      if(button.dataset.attendanceAction === "sort"){
+        absenceSort = !absenceSort;
+        button.setAttribute("aria-pressed",String(absenceSort));
+        view.querySelector("#attendanceStudentTable").innerHTML = studentSummary(report.totals,true);
+        return;
+      }
+      if(button.dataset.attendanceStudent){
+        const student = report.totals.students.find(item => item.id === button.dataset.attendanceStudent);
+        if(student) openStudent(student);
         return;
       }
       if(button.dataset.attendanceStatus){

@@ -37,6 +37,9 @@ const evolved=lessonWithSessionStatus({...movedLesson,groupStudents:["كمال"]
 const dec=monthlySessions({group,lesson:evolved,records:[saved],...december});
 assert.equal(dec.some(session=>session.id===tracked.id),false);
 assert.equal(summarize(dec,"2026-12-05").cancelled,1);
+const cancelled=dec.find(session=>session.cancelled);
+assert.equal(cancelled.status,"cancelled_counted");
+assert.equal(cancelled.schedule.kind,"base");
 const jan=monthlySessions({group,lesson:evolved,records:[saved],start:"2027-01-01",end:"2027-01-31"});
 const moved=jan.find(session=>session.id===tracked.id);
 assert.equal(moved.date,"2027-01-02");
@@ -46,6 +49,12 @@ assert.deepEqual(moved.students.map(student=>student.name),["محمد","عمر"]
 assert.equal(summarize(jan,"2027-01-06").rate,50);
 assert.equal(summarize(jan,"2027-01-06").complete,1);
 assert.equal(summarize(jan,"2027-01-06").excused,1);
+assert.equal(moved.schedule.kind,"replacement");
+const cancelReplacement=lessonWithSessionStatus(evolved,moved.schedule,"cancelled_unpaid");
+const afterCancel=monthlySessions({group,lesson:cancelReplacement,records:[saved],start:"2027-01-01",end:"2027-01-31"});
+assert.equal(afterCancel.find(session=>session.id===tracked.id).status,"cancelled_unpaid");
+assert.equal(summarize(afterCancel,"2027-01-06").cancelled,1);
+assert.equal(summarize(afterCancel,"2027-01-06").present,0);
 assert.equal(monthlySessions({group:{active_since:null},lesson,records:[saved],...december}).length,1);
 assert.equal(monthlySessions({group,lesson:null,records:[saved],...december})[0].students.length,2);
 console.log("Monthly attendance recurrence, moves, cancellations, roster history, and summary checks passed");

@@ -11,14 +11,33 @@
   const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
     ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[char]);
 
-  function create({view, cloud, account, lessons, today, bounds, monthLabel, dateLabel, timeLabel, openDialog, closeDialog, openSchedule, addGroup}){
+  function create({view, cloud, account, lessons, today, bounds, monthLabel, dateLabel, timeLabel, openDialog, closeDialog, openSchedule, openStatus, addGroup}){
     const doc = view.ownerDocument;
     const month = view.querySelector("#attendanceMonth");
-    const groupSelect = view.querySelector("#attendanceGroup");
+    const heading = view.querySelector("#attendanceHeading");
+    const intro = view.querySelector("#attendanceIntro");
+    const back = view.querySelector("[data-attendance-action='groups']");
+    const filters = view.querySelector("#attendanceFilters");
+    const exportPanel = view.querySelector("#attendanceExports");
     const panel = view.querySelector("#attendanceContent");
     const status = view.querySelector("#attendanceStatus");
     const exports = [...view.querySelectorAll("[data-attendance-export]")];
-    let owner = null, sequence = 0, report = null, editor = null;
+    let owner = null, sequence = 0, report = null, editor = null, selectedGroup = "";
+
+    function showHeading(name=""){
+      heading.textContent = name || "الحضور والغياب";
+      intro.textContent = name ? "كشف الحضور الشهري" : "اختَر مجموعة لفتح كشف الحضور.";
+      back.hidden = filters.hidden = exportPanel.hidden = !name;
+    }
+
+    function open(){
+      selectedGroup = "";
+      report = null;
+      month.value = "";
+      showHeading();
+      panel.replaceChildren();
+      refresh();
+    }
 
     function reset(){
       sequence++;
@@ -27,7 +46,8 @@
       editor = null;
       status.textContent = "";
       month.value = "";
-      groupSelect.replaceChildren();
+      selectedGroup = "";
+      showHeading();
       panel.replaceChildren();
       panel.removeAttribute("aria-busy");
       exports.forEach(button => button.disabled = true);
@@ -62,7 +82,7 @@
       }
     }
 
-    async function refresh(){
+    async function refresh({focusHeading=false, focusGroup=""}={}){
       if(view.hidden) return;
       const userId = account();
       if(owner !== userId) reset();
@@ -73,8 +93,7 @@
       if(!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month.value)) month.value = today().slice(0,7);
       const selectedMonth = month.value;
       const {start, end} = bounds(selectedMonth);
-      const selectedGroup = groupSelect.value;
-      status.textContent = "جارٍ تحميل الكشف…";
+      status.textContent = selectedGroup ? "جارٍ تحميل الكشف…" : "جارٍ تحميل المجموعات…";
       panel.setAttribute("aria-busy", "true");
       exports.forEach(button => button.disabled = true);
       try{
@@ -83,18 +102,25 @@
         if(error) throw error;
         if(!isCurrent()) return;
         const currentLessons = new Map(lessons().map(lesson => [lesson.id, lesson]));
-        groupSelect.replaceChildren(...data.map(group => new Option(
-          currentLessons.get(group.lesson_id)?.name || group.name, group.lesson_id
-        )));
-        const group = data.find(item => item.lesson_id === selectedGroup) || data[0];
-        groupSelect.disabled = !group;
+        const group = data.find(item => item.lesson_id === selectedGroup);
         if(!group){
+          selectedGroup = "";
           report = null;
-          panel.innerHTML = '<div class="attendance-empty"><h3>ابدأ بمجموعة</h3><p>فعّل الحضور والغياب عند إضافة حصة مجموعة أو تعديلها من المواعيد.</p><div class="attendance-empty-actions"><button type="button" data-attendance-action="new-group" class="attendance-button attendance-button-primary">إضافة حصة مجموعة</button><button type="button" data-attendance-action="schedule" class="attendance-button">فتح المواعيد</button></div></div>';
+          showHeading();
+          if(!data.length){
+            panel.innerHTML = '<div class="attendance-empty"><h3>ابدأ بمجموعة</h3><p>فعّل الحضور والغياب عند إضافة حصة مجموعة أو تعديلها من المواعيد.</p><div class="attendance-empty-actions"><button type="button" data-attendance-action="new-group" class="attendance-button attendance-button-primary">إضافة حصة مجموعة</button><button type="button" data-attendance-action="schedule" class="attendance-button">فتح المواعيد</button></div></div>';
+            return;
+          }
+          renderGroups(data, currentLessons);
+          if(focusGroup){
+            const card = [...panel.querySelectorAll("[data-attendance-group]")].find(button => button.dataset.attendanceGroup === focusGroup);
+            (card || heading).focus();
+          }
           return;
         }
-        groupSelect.value = group.lesson_id;
         const lesson = currentLessons.get(group.lesson_id);
+        showHeading(lesson?.name || group.name);
+        if(focusHeading) heading.focus();
         const records = await savedSessions(userId, group.lesson_id, lesson, start, end);
         if(!isCurrent()) return;
         const sessions = model.monthlySessions({group, lesson, records, start, end});
@@ -106,13 +132,35 @@
         if(!isCurrent()) return;
         console.error("تعذّر تحميل كشف الحضور.", error);
         report = null;
-        panel.innerHTML = '<div class="attendance-empty"><p>تعذّر تحميل كشف الحضور. حاول مرة أخرى.</p><button type="button" data-attendance-action="refresh" class="attendance-button">إعادة المحاولة</button></div>';
+        panel.innerHTML = '<div class="attendance-empty"><p>تعذّر تحميل بيانات الحضور. حاول مرة أخرى.</p><button type="button" data-attendance-action="refresh" class="attendance-button">إعادة المحاولة</button></div>';
       }finally{
         if(isCurrent()){
           status.textContent = "";
           panel.removeAttribute("aria-busy");
         }
       }
+    }
+
+    function renderGroups(groups, currentLessons){
+      const ordered = groups.slice().sort((a,b) => Number(Boolean(b.active_since && currentLessons.has(b.lesson_id))) - Number(Boolean(a.active_since && currentLessons.has(a.lesson_id))));
+      const cards = ordered.map(group => {
+        const lesson = currentLessons.get(group.lesson_id);
+        const active = Boolean(group.active_since && lesson?.studentType === "group" && lesson?.type === "teach");
+        const name = escape(lesson?.name || group.name);
+        const count = lesson?.studentType === "group" ? model.studentNames(lesson.groupStudents).length : null;
+        const days = [...new Set((lesson?.schedules || []).map(entry => entry.day))];
+        const schedule = days.length > 3 ? days.slice(0,3).join("، ") + " +" + number.format(days.length - 3) : days.join("، ");
+        return `<li><button type="button" class="attendance-group-card" data-attendance-group="${escape(group.lesson_id)}">
+          <span class="attendance-group-top">
+            ${count === null ? '<span></span>' : `<span class="attendance-group-count">${number.format(count)} طالب</span>`}
+            <span class="attendance-chip ${active ? "attendance-complete" : ""}">${active ? "التسجيل مفعّل" : "أرشيف"}</span>
+          </span>
+          <strong>${name}</strong>
+          ${active && schedule ? `<span class="attendance-group-schedule">${escape(schedule)}</span>` : ""}
+          <span class="attendance-group-link">عرض كشف الحضور <span aria-hidden="true">‹</span></span>
+        </button></li>`;
+      }).join("");
+      panel.innerHTML = `<ul class="attendance-groups" aria-label="المجموعات">${cards}</ul>`;
     }
 
     function studentSummary(totals){
@@ -122,7 +170,7 @@
     }
 
     function sessionState(session, counts = model.sessionCounts(session)){
-      if(session.cancelled) return ["cancelled","ملغاة"];
+      if(session.cancelled) return ["cancelled",session.status === "cancelled_counted" ? "إلغاء متأخر" : "ملغاة"];
       if(!counts.unrecorded && session.students.length) return ["complete","مكتمل"];
       if(counts.unrecorded < session.students.length) return ["partial","مُسجّل جزئيًا"];
       return session.date > today() ? ["upcoming","قادمة"] : ["pending","لم يُسجّل"];
@@ -145,22 +193,21 @@
 
     function distribution(totals){
       const count = totals.present + totals.excused + totals.absent;
-      const present = share(totals.present,count);
-      const excused = share(totals.present + totals.excused,count);
+      const segments = stateEntries.filter(([key]) => totals[key] > 0).map(([key]) =>
+        `<span class="attendance-${key}" style="--part:${share(totals[key],count)}%"></span>`).join("");
       const legend = stateEntries.map(([key,label]) => `<li class="attendance-${key}"><i class="attendance-key" aria-hidden="true"></i><span>${label}</span><strong>${number.format(totals[key])}</strong></li>`).join("");
       return `<div class="attendance-distribution">
-        <div class="attendance-donut" aria-hidden="true" style="--present:${present}%;--excused:${excused}%;--end:${count ? 100 : 0}%">
-          <strong>${number.format(count)}</strong><span>حالة مسجّلة</span>
-        </div>
+        <div class="attendance-distribution-total"><strong>${number.format(count)}</strong><span>حالة مسجّلة</span></div>
+        <div class="attendance-composition" aria-hidden="true">${segments}</div>
         <ul class="attendance-legend">${legend}</ul>
       </div>`;
     }
 
     function attendanceTrend(sessions){
-      const active = sessions.filter(session => !session.cancelled);
-      if(!active.length) return '<p class="attendance-muted">لا توجد حصص لعرضها في الرسم.</p>';
-      const columns = active.map(session => {
-        const counts = model.sessionCounts(session);
+      const recorded = sessions.filter(session => !session.cancelled).map(session => ({session, counts:model.sessionCounts(session)}))
+        .filter(({session,counts}) => counts.unrecorded < session.students.length);
+      if(!recorded.length) return '<p class="attendance-chart-empty">هيظهر الرسم بعد تسجيل حضور أول حصة.</p>';
+      const columns = recorded.map(({session,counts}) => {
         const count = session.students.length;
         const parts = stateEntries.slice().reverse().map(([key]) => `<i class="attendance-${key}" style="--part:${share(counts[key],count)}%"></i>`).join("");
         const values = stateEntries.map(([key,label]) => `${label} ${number.format(counts[key])}`);
@@ -183,7 +230,10 @@
           <div class="attendance-session-title"><strong>${escape(dateLabel(session.date))}</strong><span class="attendance-session-time">${escape(timeLabel(session.time))}</span>${sessionBadge(session)}</div>
           ${session.topic ? `<p>${escape(session.topic)}</p>` : ""}
         </div>
-        ${session.cancelled ? "" : `<button type="button" class="attendance-button" data-attendance-session="${escape(session.id)}">${session.revision ? "فتح الكشف" : "تسجيل الحضور"}</button>`}
+        <div class="attendance-session-actions">
+          ${session.cancelled ? "" : `<button type="button" class="attendance-button" data-attendance-session="${escape(session.id)}">${session.revision ? "فتح الكشف" : "تسجيل الحضور"}</button>`}
+          ${session.schedule ? `<button type="button" class="attendance-cancel-button" data-attendance-status="${escape(session.id)}">${session.cancelled ? "تعديل الحالة" : "إلغاء الحصة"}</button>` : ""}
+        </div>
       </li>`).join("");
       panel.innerHTML = `
         ${active ? "" : '<p class="attendance-archive-note">التسجيل متوقف لهذه المجموعة. الكشوف المحفوظة متاحة هنا.</p>'}
@@ -195,7 +245,7 @@
           </section>
           <section class="attendance-card">
             <div class="attendance-card-title"><h3>الحضور حسب الحصة</h3>
-              ${sessions.some(session => !session.cancelled) ? '<p>الرمادي للحالات غير المسجّلة. اضغط على العمود لفتح كشف الحصة.</p>' : ""}
+              ${totals.rate !== null ? '<p>اضغط على العمود لفتح الكشف. الجزء الرمادي يعني حالات لم تُسجّل في الحصة.</p>' : ""}
             </div>
             ${attendanceTrend(sessions)}
           </section>
@@ -304,7 +354,7 @@
         <style>
           :root{
             --ink:#1c2e3a;--muted:#526773;--primary:#2f5d7c;--strong:#1c4158;--line:#d5e0e6;--soft:#f2f6f8;--blue:#e8f1f6;
-            --att-green:#2f766f;--att-amber:#94612f;--att-red:#a04d51;--att-empty:#ecf2f5;
+            --att-green:#31756c;--att-amber:#a87836;--att-red:#985468;--att-empty:#ecf2f5;
             background:var(--soft); color:var(--ink); font:15px/1.65 "Cairo","Segoe UI",Tahoma,Arial,sans-serif;
           }
           *{box-sizing:border-box}
@@ -325,11 +375,12 @@
           .attendance-metric dt{color:var(--muted);font-size:.87rem;font-weight:700}
           .attendance-metric dd{margin:0;color:var(--strong);font-size:1.45rem;font-weight:800;line-height:1.4}
           .attendance-metric:first-child dd{color:var(--primary)}
-          .attendance-distribution{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:11px}
-          .attendance-donut{position:relative;isolation:isolate;display:grid;justify-items:center;align-content:center;width:97px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--att-green) 0 var(--present),var(--att-amber) var(--present) var(--excused),var(--att-red) var(--excused) var(--end),var(--att-empty) var(--end) 100%)}
-          .attendance-donut::before{content:"";position:absolute;z-index:-1;inset:13%;border-radius:50%;background:#fff}
-          .attendance-donut strong{font-size:1.35rem;line-height:1.3}
-          .attendance-donut span{font-size:.69rem;color:var(--muted)}
+          .attendance-distribution{display:grid;gap:6px}
+          .attendance-distribution-total{display:flex;align-items:baseline;gap:7px}
+          .attendance-distribution-total strong{font-size:1.35rem;color:var(--strong)}
+          .attendance-distribution-total span{font-size:.82rem;color:var(--muted)}
+          .attendance-composition{display:flex;height:11px;background:var(--att-empty);border-radius:5px;overflow:hidden}
+          .attendance-composition span{flex:0 0 var(--part);background:var(--att-status)}
           .attendance-legend{list-style:none;margin:0;padding:0}
           .attendance-legend li{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:5px;padding:3px 0;font-size:.82rem;line-height:1.45}
           .attendance-key{width:8px;height:8px;border-radius:50%;background:var(--att-status)}
@@ -416,8 +467,7 @@
       refresh();
     }
 
-    month.addEventListener("change", refresh);
-    groupSelect.addEventListener("change", refresh);
+    month.addEventListener("change", () => refresh());
     view.addEventListener("click", event => {
       const button = event.target.closest("button");
       if(!button) return;
@@ -426,10 +476,31 @@
       if(button.dataset.attendanceAction === "schedule") openSchedule();
       if(button.dataset.attendanceAction === "new-group") addGroup();
       if(button.dataset.attendanceAction === "refresh") refresh();
+      if(button.dataset.attendanceAction === "groups"){
+        const previous = selectedGroup;
+        selectedGroup = "";
+        report = null;
+        showHeading();
+        panel.replaceChildren();
+        refresh({focusGroup:previous});
+        return;
+      }
+      if(panel.getAttribute("aria-busy") === "true") return;
+      if(button.dataset.attendanceGroup){
+        selectedGroup = button.dataset.attendanceGroup;
+        panel.replaceChildren();
+        refresh({focusHeading:true});
+        return;
+      }
+      if(button.dataset.attendanceStatus){
+        const session = report?.sessions.find(item => item.id === button.dataset.attendanceStatus);
+        if(session?.schedule) openStatus(session.schedule,session.cancelled ? "" : "cancelled_unpaid");
+        return;
+      }
       const session = report?.sessions.find(item => item.id === button.dataset.attendanceSession);
-      if(session && panel.getAttribute("aria-busy") !== "true") openEditor(session);
+      if(session) openEditor(session);
     });
-    return {reset, refresh, configuration};
+    return {reset, open, refresh, configuration};
   }
   root.MawaeidiAttendance = Object.freeze({create});
 })(window);

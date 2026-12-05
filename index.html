@@ -2019,7 +2019,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 <link rel="stylesheet" href="./ipad-pwa.css?v=1">
 <link rel="stylesheet" href="./iphone-pwa.css?v=1">
 <link rel="stylesheet" href="./header-refinement.css?v=4">
-<link rel="stylesheet" href="./attendance.css?v=2">
+<link rel="stylesheet" href="./attendance.css?v=3">
 
 <style>
 /* Schedule concurrency conflict review — isolated from existing site styling. */
@@ -2424,6 +2424,13 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
         </div>
         <div class="source-legend" id="sourceLegend"></div>
       </div>
+      <div class="week-status-toolbar">
+        <div class="week-time-switch" role="group" aria-label="تصفية حصص الأسبوع حسب الحالة">
+          <button type="button" class="active" id="weekAllSessions" aria-pressed="true" onclick="setWeekCancellationFilter(false)">كل الحصص</button>
+          <button type="button" id="weekCancelledSessions" aria-pressed="false" onclick="setWeekCancellationFilter(true)">الملغاة <span id="weekCancelledCount"></span></button>
+        </div>
+        <span>اضغط على حالة الحصة لتسجيل الإلغاء أو تعديله.</span>
+      </div>
       <div class="week-table-wrap" tabindex="0" aria-label="الجدول الأسبوعي؛ يمكن تمريره أفقيًا على الشاشات الصغيرة">
         <div class="week-grid" id="weekGrid" role="table" aria-label="مواعيد الأسبوع مرتبة حسب الوقت"></div>
       </div>
@@ -2445,11 +2452,11 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
       <header class="attendance-heading">
         <div class="attendance-heading-main">
           <div>
-            <h2 id="attendanceHeading">الحضور والغياب</h2>
-            <p>الكشف الشهري للمجموعات</p>
+            <button type="button" class="attendance-back" data-attendance-action="groups" hidden><span aria-hidden="true">‹</span> كل المجموعات</button>
+            <h2 id="attendanceHeading" tabindex="-1">الحضور والغياب</h2>
+            <p id="attendanceIntro">اختَر مجموعة لفتح كشف الحضور.</p>
           </div>
-          <div class="attendance-filters">
-            <label>المجموعة<select id="attendanceGroup" disabled></select></label>
+          <div class="attendance-filters" id="attendanceFilters" hidden>
             <div class="attendance-month-filter">
               <label for="attendanceMonth">الشهر</label>
               <div class="attendance-month-controls">
@@ -2460,7 +2467,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
             </div>
           </div>
         </div>
-        <div class="attendance-exports">
+        <div class="attendance-exports" id="attendanceExports" hidden>
           <div class="attendance-export-buttons">
             <button type="button" class="attendance-button attendance-button-primary" data-attendance-export="pdf" disabled>طباعة / حفظ PDF</button>
             <button type="button" class="attendance-button" data-attendance-export="html" disabled>تنزيل HTML</button>
@@ -2850,9 +2857,9 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 <script src="./lesson-model.js?v=1" defer></script>
 <script src="./session-state.js?v=1" defer></script>
 <script src="./world-clock-model.js?v=1" defer></script>
-<script src="./attendance-model.js?v=2" defer></script>
-<script src="./attendance.js?v=2" defer></script>
-<script src="./app-main.js?v=31" defer></script>
+<script src="./attendance-model.js?v=3" defer></script>
+<script src="./attendance.js?v=3" defer></script>
+<script src="./app-main.js?v=32" defer></script>
 <script src="./account.js?v=3" defer></script>
 <script src="./account-page.js?v=6" defer></script>
 <script src="./day-order.js?v=3" defer></script>

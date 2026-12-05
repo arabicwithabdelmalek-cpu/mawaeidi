@@ -39,12 +39,17 @@
     const visible = new Map();
     const inMonth = date => date >= start && date <= end;
 
-    if(lesson?.studentType === "group" && lesson.type === "teach" && group.active_since){
+    const scheduled = new Map();
+    if(lesson){
       for(let date = start; date <= end; date = schedule.addDaysToDateKey(date, 1)){
         for(const occurrence of state.datedOccurrencesForDate(date, [lesson])){
+          if(occurrence.record?.status === "rescheduled") continue;
+          const id = sourceKey(occurrence);
+          scheduled.set(id, occurrence);
           const dateOfOrigin = occurrence.sourceDate || occurrence.date;
-          if(dateOfOrigin < group.active_since || occurrence.record?.status === "rescheduled") continue;
-          visible.set(sourceKey(occurrence), occurrence);
+          if(lesson.studentType === "group" && lesson.type === "teach" && group.active_since && dateOfOrigin >= group.active_since){
+            visible.set(id, occurrence);
+          }
         }
       }
     }
@@ -73,6 +78,8 @@
       time: occurrence.time,
       sourceDate: occurrence.sourceDate || occurrence.date,
       sourceTime: occurrence.sourceTime || occurrence.time,
+      schedule: scheduled.get(id),
+      status: occurrence.record?.status || "default",
       cancelled: cancelledStatuses.includes(occurrence.record?.status),
       topic: occurrence.saved?.topic || "",
       students: occurrence.saved?.students || names,

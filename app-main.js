@@ -42,7 +42,15 @@ const studentsWorkspace=window.MawaeidiStudents.create({
   root:document.getElementById("studentsView"),
   cloud
 });
-function resetStudentWorkspace(){studentsWorkspace.reset()}
+const attendanceWorkspace=window.MawaeidiAttendance?.create({
+  view:document.getElementById("attendanceView"), cloud,
+  account:()=>cloudReady?currentUser?.id||null:null,
+  lessons:()=>lessons, today:()=>currentDateKey(), bounds:monthBounds, monthLabel,
+  dateLabel:formatSessionDate, timeLabel:fmt, openDialog:openToolDialog, closeDialog:closeToolDialog,
+  openSchedule:()=>setSection("schedule"),
+  addGroup:()=>{setSection("schedule");openNew();document.getElementById("studentType").value="group";toggleFields()}
+});
+function resetStudentWorkspace(){studentsWorkspace.reset();attendanceWorkspace?.reset()}
 
 function makeId(){
   if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID();
@@ -1718,6 +1726,7 @@ async function refreshFromCloud(silent=false){
       return true;
     }
     if(data&&applyRemoteRow(data,"تم تحديث المواعيد"))return true;
+    if(currentSection==="attendance")attendanceWorkspace?.refresh();
     setSync("saved","البيانات محدّثة");
     return true;
   }catch(error){
@@ -1912,7 +1921,7 @@ async function logout(){
   closeDrawer();closeToolDialog();render();showAuth();
   setAuthMessage("تم تسجيل الخروج.");
 }
-async function persist(silent=false){
+async function persist(silent=false,attendanceChange=null){
   if(!cloud||!currentUser||!cloudReady){
     if(!silent)alert("لم يكتمل الاتصال بحسابك بعد.");
     return false;
@@ -1929,7 +1938,13 @@ async function persist(silent=false){
   setSync("saving","جارٍ الحفظ");
   try{
     if(!window.MawaeidiScheduleSync)throw new Error("schedule_guard_unavailable");
-    const result=await window.MawaeidiScheduleSync.save(cloud,expected,draft);
+    const client=attendanceChange?{
+      rpc:(_name,args)=>cloud.rpc("mawaeidi_save_schedule_with_attendance",{
+        ...args,p_lesson_id:attendanceChange.lessonId,p_name:attendanceChange.name,
+        p_enabled:attendanceChange.enabled,p_existing_lesson:attendanceChange.existing
+      })
+    }:cloud;
+    const result=await window.MawaeidiScheduleSync.save(client,expected,draft);
     if(sequence!==sessionSequence||currentUser?.id!==ownerId)return false;
     if(result.status==="conflict"){
       pendingScheduleConflict={userId:ownerId,draft,downloaded:false};
@@ -2030,7 +2045,7 @@ function currentDateKey(...args){return window.MawaeidiScheduleTime.currentDateK
 function currentTimeKey(...args){return window.MawaeidiScheduleTime.currentTimeKey(...args)}
 function addDaysToDateKey(...args){return window.MawaeidiScheduleTime.addDaysToDateKey(...args)}
 function monthBounds(period){
-  if(!validMonthKey(period))period=currentDateKey().slice(0,7);
+  if(!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(period))period=currentDateKey().slice(0,7);
   const [year,month]=period.split("-").map(Number);
   const start=`${year}-${String(month).padStart(2,"0")}-01`;
   const end=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
@@ -2172,8 +2187,10 @@ function updateSectionChrome(){
  document.getElementById("scheduleWorkspace").hidden=currentSection!=="schedule";
  document.getElementById("worldClockView").hidden=currentSection!=="world";
  document.getElementById("studentsView").hidden=currentSection!=="students";
+ const attendance=document.getElementById("attendanceView");
+ if(attendance)attendance.hidden=currentSection!=="attendance";
  document.querySelectorAll(".workspace-switch button").forEach(button=>{
-  const active=(currentSection==="schedule"&&button.id==="scheduleSectionButton")||(currentSection==="world"&&button.id==="worldClockSectionButton")||(currentSection==="students"&&button.id==="studentsSectionButton");
+  const active=(currentSection==="schedule"&&button.id==="scheduleSectionButton")||(currentSection==="world"&&button.id==="worldClockSectionButton")||(currentSection==="students"&&button.id==="studentsSectionButton")||(currentSection==="attendance"&&button.id==="attendanceSectionButton");
   button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
  });
  const btn=document.getElementById("primaryActionButton");btn.hidden=currentSection!=="schedule";
@@ -2181,10 +2198,11 @@ function updateSectionChrome(){
  syncWorldClockTimer();
 }
 function setSection(section){
- currentSection=["schedule","world","students"].includes(section)?section:"schedule";
+ currentSection=["schedule","world","students","attendance"].includes(section)?section:"schedule";
  updateSectionChrome();
  if(currentSection==="schedule")refreshDailyOverviewClock();
  if(currentSection==="world")openWorldClock();
+ if(currentSection==="attendance")attendanceWorkspace?.refresh();
  if(currentSection==="students"&&currentUser&&cloudReady)studentsWorkspace.activate(currentUser);
 }
 function filtered(){return lessons.filter(l=>l&&(currentFilter==="all"||l.type===currentFilter))}
@@ -2313,6 +2331,7 @@ function renderDailyDashboard(model){
 }
 function render(){
   updateSectionChrome();
+  if(currentSection==="attendance")attendanceWorkspace?.refresh();
   const nowDate=new Date(),today=currentDateKey(nowDate),list=filtered(),items=datedOccurrencesForDate(today,list);
   dailyOverviewDate=today;dailyOverviewMinute=currentTimeKey(nowDate);
   const model=dailyOverviewModel(items,mins(dailyOverviewMinute));
@@ -2790,9 +2809,65 @@ function validateLessonReminderChoice(changedInput){
   return true;
 }
 
+function addGroupStudentField(name="",focus=false){
+  const list=document.getElementById("groupStudents");
+  const row=document.createElement("div");
+  row.className="attendance-roster-row";
+  const input=document.createElement("input");
+  input.value=name;input.placeholder="اسم الطالب";input.setAttribute("aria-label","اسم الطالب");
+  const remove=document.createElement("button");
+  remove.type="button";remove.className="btn";remove.textContent="إزالة";
+  remove.addEventListener("click",()=>{
+    const next=row.nextElementSibling||row.previousElementSibling;
+    if(!next){input.value="";input.focus();return}
+    row.remove();next.querySelector("input").focus();
+  });
+  row.append(input,remove);list.append(row);
+  if(focus)input.focus();
+}
+function setGroupStudentFields(names){
+  const list=document.getElementById("groupStudents");
+  list.replaceChildren();
+  const students=window.MawaeidiAttendanceModel.studentNames(names);
+  (students.length?students:[""]).forEach(name=>addGroupStudentField(name));
+}
+let attendanceConfigRequest=0;
+function setGroupAttendanceField(lesson=null){
+  const checkbox=document.getElementById("groupAttendanceEnabled");
+  const hint=document.getElementById("groupAttendanceHint");
+  const request=++attendanceConfigRequest;
+  checkbox.checked=false;checkbox.disabled=false;
+  checkbox.dataset.initial="false";hint.textContent="";
+  if(!lesson||lesson.studentType!=="group"||lesson.type!=="teach"||!currentUser||!cloudReady||!attendanceWorkspace)return;
+  checkbox.disabled=true;
+  hint.textContent="جارٍ تحميل إعداد الحضور…";
+  const userId=currentUser.id;
+  attendanceWorkspace.configuration(userId,lesson.id).then(enabled=>{
+    if(request!==attendanceConfigRequest||currentUser?.id!==userId)return;
+    checkbox.checked=enabled;checkbox.dataset.initial=String(enabled);checkbox.disabled=false;
+    hint.textContent="";
+  }).catch(()=>{
+    if(request!==attendanceConfigRequest||currentUser?.id!==userId)return;
+    hint.textContent="تعذّر تحميل إعداد الحضور. أعد فتح الحصة للمحاولة.";
+  });
+}
+function openExistingGroupSchedule(id){
+  if(!lessons.some(lesson=>lesson.id===id&&lesson.studentType==="group"))return;
+  openEdit(id);
+  document.getElementById("drawerTitle").textContent="إضافة موعد للمجموعة";
+  document.getElementById("drawerSub").textContent="أضف الموعد الأسبوعي في السطر الجديد أسفل المواعيد.";
+  addScheduleRow();
+  scheduleRowsInLogicalOrder().at(-1)?.querySelector("select")?.focus();
+}
 function toggleFields(){
   const st=document.getElementById("studentType").value;
   const src=document.getElementById("lessonSource").value;
+  const isTeaching=document.getElementById("type").value==="teach";
+  document.getElementById("attendanceToggleField").hidden=st!=="group"||!isTeaching;
+  const available=editingId?[]:lessons.filter(lesson=>lesson.studentType==="group"&&(lesson.type==="teach")===isTeaching);
+  const picker=document.getElementById("existingGroupSelect");
+  picker.replaceChildren(new Option("اختر المجموعة",""),...available.map(lesson=>new Option(lesson.name,lesson.id)));
+  document.getElementById("existingGroupField").hidden=!available.length;
   document.getElementById("groupField").style.display=st==="group"?"flex":"none";
   document.getElementById("centerField").style.display=src==="center"?"flex":"none";
   document.getElementById("nameLabel").textContent=st==="group"?"اسم المجموعة / عنوان الدرس":"اسم الطالب / عنوان الدرس";
@@ -2832,7 +2907,8 @@ function openNew(){
   document.getElementById("drawerSub").textContent="أدخل بيانات الحصة مرة واحدة، ثم أضف كل مواعيدها.";
   document.getElementById("copyBtn").style.display="none";
   document.getElementById("deleteBtn").style.display="none";
-  ["name","subject","platform","notes","groupStudents","centerName"].forEach(id=>document.getElementById(id).value="");
+  ["name","subject","platform","notes","centerName"].forEach(id=>document.getElementById(id).value="");
+  setGroupStudentFields([]);setGroupAttendanceField();
   setLessonTimeZoneField("");
   document.getElementById("type").value="teach";
   document.getElementById("studentType").value="individual";
@@ -2961,7 +3037,7 @@ function openEdit(id){
   document.getElementById("studentType").value=l.studentType||"individual";
   document.getElementById("lessonSource").value=l.lessonSource||"private";
   document.getElementById("name").value=l.name||"";
-  document.getElementById("groupStudents").value=Array.isArray(l.groupStudents)?l.groupStudents.join("\n"):"";
+  setGroupStudentFields(l.groupStudents);setGroupAttendanceField(l);
   setLessonTimeZoneField(l.studentTimeZone||"");
   document.getElementById("centerName").value=l.centerName||"";
   document.getElementById("subject").value=l.subject||"";
@@ -3007,7 +3083,9 @@ async function saveLesson(){
   const reminderMode=document.getElementById("lessonReminderMode").value;
   const reminderLeads=checkedNotificationLeads(".lesson-reminder-lead");
   const duration=Number(document.getElementById("duration").value);
-  const groupStudents=document.getElementById("groupStudents").value.split(/[\n،,]+/).map(x=>x.trim()).filter(Boolean);
+  const groupStudents=st==="group"?window.MawaeidiAttendanceModel.studentNames(
+    [...document.querySelectorAll("#groupStudents input")].map(input=>input.value)
+  ):[];
   const lesson={
     id:editingId||makeId(),
     type:document.getElementById("type").value,
@@ -3040,13 +3118,19 @@ async function saveLesson(){
     box.innerHTML="<strong>يوجد تعارض:</strong><br>"+c.map(x=>`${x.day} ${fmt(x.time)} مع ${esc(x.name)} (${fmt(x.exTime)})`).join("<br>");
     box.style.display="block";return;
   }
+  const attendanceCheckbox=document.getElementById("groupAttendanceEnabled");
+  const canTrack=st==="group"&&lesson.type==="teach";
+  const wasEnabled=attendanceCheckbox.dataset.initial==="true";
+  const enabled=canTrack&&attendanceCheckbox.checked;
+  const attendanceChange=enabled!==wasEnabled||(enabled&&lesson.name!==existingLesson?.name)
+    ?{lessonId:lesson.id,name:lesson.name,enabled,existing:Boolean(existingLesson)}:null;
   const old=lessons;
   const saveButton=document.getElementById("saveLessonBtn");
   lessonSaveInFlight=true;
   if(saveButton){saveButton.disabled=true;saveButton.textContent="جارٍ الحفظ…";}
   try{
     lessons=editingId?lessons.map(l=>l.id===editingId?lesson:l):[...lessons,lesson];
-    if(!await persist()){lessons=old;return}
+    if(!await persist(false,attendanceChange)){lessons=old;return}
     render();closeDrawer();
   }catch(error){
     lessons=old;
@@ -3060,7 +3144,7 @@ async function saveLesson(){
 function copyLessonById(id){
   const o=lessons.find(l=>l.id===id);if(!o)return;
   openEdit(id);
-  editingId=null;
+  editingId=null;setGroupAttendanceField();toggleFields();
   document.getElementById("drawerTitle").textContent="نسخ الحصة";
   document.getElementById("drawerSub").textContent="عدّل الاسم أو الموعد ثم احفظ النسخة الجديدة.";
   document.getElementById("name").value=(o.name||"حصة")+" - نسخة";

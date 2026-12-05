@@ -1,0 +1,105 @@
+(function installAttendanceModel(root){
+  "use strict";
+
+  const statuses = Object.freeze({
+    present: "حاضر",
+    excused: "غائب بعذر",
+    absent: "غائب بدون عذر"
+  });
+  const cancelledStatuses = ["cancelled_unpaid", "cancelled_counted"];
+  const key = (date, time) => date + "|" + time.slice(0, 5);
+  const sourceKey = item => key(item.sourceDate || item.date, item.sourceTime || item.time);
+  const recordKey = record => key(record.source_date, record.source_time);
+
+  function studentNames(value){
+    const names = Array.isArray(value) ? value : [value];
+    return names.flatMap(name => typeof name === "string" ? name.split(/[\n،,]+/) : [])
+      .map(name => name.trim()).filter(Boolean);
+  }
+
+  function roster(names){
+    const counts = new Map();
+    return studentNames(names).map(name => {
+      const normalized = name.normalize("NFC").replace(/\s+/g, " ");
+      const count = (counts.get(normalized) || 0) + 1;
+      counts.set(normalized, count);
+      return {id: JSON.stringify([normalized, count]), name, status: "", note: ""};
+    });
+  }
+
+  function replacements(lesson){
+    return new Map((lesson?.sessionRecords || []).filter(item => item.kind === "replacement")
+      .map(item => [key(item.sourceDate, item.sourceTime), item]));
+  }
+
+  function monthlySessions({group, lesson, records, start, end}){
+    const schedule = root.MawaeidiScheduleTime;
+    const state = root.MawaeidiSessionState;
+    const moved = replacements(lesson);
+    const visible = new Map();
+    const inMonth = date => date >= start && date <= end;
+
+    if(lesson?.studentType === "group" && lesson.type === "teach" && group.active_since){
+      for(let date = start; date <= end; date = schedule.addDaysToDateKey(date, 1)){
+        for(const occurrence of state.datedOccurrencesForDate(date, [lesson])){
+          const dateOfOrigin = occurrence.sourceDate || occurrence.date;
+          if(dateOfOrigin < group.active_since || occurrence.record?.status === "rescheduled") continue;
+          visible.set(sourceKey(occurrence), occurrence);
+        }
+      }
+    }
+
+    // Saved rosters travel with a replacement date and survive weekly schedule edits.
+    for(const record of records){
+      const id = recordKey(record);
+      const replacement = moved.get(id);
+      const baseRecord = state.baseSessionRecord(lesson, record.source_date, record.source_time.slice(0, 5));
+      const wasMoved = record.session_date !== record.source_date || record.session_time !== record.source_time;
+      const date = replacement?.date || (lesson && wasMoved ? record.source_date : record.session_date);
+      const time = (replacement?.time || (lesson && wasMoved ? record.source_time : record.session_time)).slice(0, 5);
+      if(inMonth(date)) visible.set(id, {
+        date, time,
+        sourceDate: record.source_date,
+        sourceTime: record.source_time.slice(0, 5),
+        record: replacement || baseRecord,
+        saved: record
+      });
+    }
+
+    const names = roster(lesson?.groupStudents);
+    return [...visible.entries()].map(([id, occurrence]) => ({
+      id,
+      date: occurrence.date,
+      time: occurrence.time,
+      sourceDate: occurrence.sourceDate || occurrence.date,
+      sourceTime: occurrence.sourceTime || occurrence.time,
+      cancelled: cancelledStatuses.includes(occurrence.record?.status),
+      topic: occurrence.saved?.topic || "",
+      students: occurrence.saved?.students || names,
+      revision: occurrence.saved?.revision || 0
+    })).sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  }
+
+  function summarize(sessions, today){
+    const totals = {present:0, excused:0, absent:0, complete:0, pending:0, cancelled:0};
+    const students = new Map();
+    for(const session of sessions){
+      if(session.cancelled){totals.cancelled++;continue}
+      if(session.students.length && session.students.every(student => Object.hasOwn(statuses, student.status))){
+        totals.complete++;
+      }else if(session.date <= today){
+        totals.pending++;
+      }
+      for(const student of session.students){
+        const row = students.get(student.id) || {name:student.name, present:0, excused:0, absent:0};
+        if(Object.hasOwn(statuses, student.status)){row[student.status]++;totals[student.status]++}
+        students.set(student.id, row);
+      }
+    }
+    const total = totals.present + totals.excused + totals.absent;
+    return {...totals, rate: total ? Math.round(totals.present * 100 / total) : null,
+      students: [...students.values()].sort((a,b) => a.name.localeCompare(b.name,"ar"))};
+  }
+
+  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, monthlySessions, summarize});
+})(typeof window !== "undefined" ? window : globalThis);

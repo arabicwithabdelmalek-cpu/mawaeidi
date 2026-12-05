@@ -18,7 +18,7 @@ assert.equal(makeDraftName(()=>"mawaeidi-unsaved-schedule-2026.zip"),
 const sandbox={window:{}};
 vm.runInNewContext(moduleJs,sandbox);
 const api=sandbox.window.MawaeidiScheduleSync;
-const start=app.indexOf("async function persist(silent=false){");
+const start=app.indexOf("async function persist(silent=false,attendanceChange=null){");
 const stop=app.indexOf("function getOccurrences(",start);
 assert.ok(start>=0&&stop>start);
 const source=app.slice(start,stop);
@@ -55,6 +55,19 @@ async function main(){
  assert.equal(await saved.model.persist(),true);
  assert.equal(JSON.stringify(saved.model.getState().lastCloudLessons),JSON.stringify(edit));
  assert.equal(saved.model.getState().lastCloudUpdatedAt,"2026-11-18T12:00:00.000001Z");
+
+ let attendanceRequest;
+ const attendance=setup({expected:base,lessons:edit,cloud:{
+   async rpc(name,args){
+     attendanceRequest={name,args};
+     return {data:{status:"saved",updated_at:"2026-12-05T12:00:00Z"},error:null};
+   }
+ }});
+ assert.equal(await attendance.model.persist(false,{lessonId:"second",name:"الثانية",enabled:true,existing:false}),true);
+ assert.equal(attendanceRequest.name,"mawaeidi_save_schedule_with_attendance");
+ assert.equal(attendanceRequest.args.p_lesson_id,"second");
+ assert.equal(attendanceRequest.args.p_enabled,true);
+ assert.equal(JSON.stringify(attendanceRequest.args.p_expected_lessons),JSON.stringify(base));
 
  const remote=[...base,{id:"remote",name:"من جهاز آخر"}];
  let requests=0;

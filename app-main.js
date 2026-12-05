@@ -2816,7 +2816,10 @@ function addGroupStudentField(name="",focus=false){
   const input=document.createElement("input");
   input.value=name;input.placeholder="اسم الطالب";input.setAttribute("aria-label","اسم الطالب");
   const remove=document.createElement("button");
-  remove.type="button";remove.className="btn";remove.textContent="إزالة";
+  remove.type="button";remove.className="attendance-button attendance-remove-student";remove.textContent="إزالة";
+  const labelRemove=()=>remove.setAttribute("aria-label",input.value.trim()?"إزالة "+input.value.trim():"إزالة خانة الطالب");
+  labelRemove();
+  input.addEventListener("input",labelRemove);
   remove.addEventListener("click",()=>{
     const next=row.nextElementSibling||row.previousElementSibling;
     if(!next){input.value="";input.focus();return}

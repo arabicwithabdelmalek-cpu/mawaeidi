@@ -5,7 +5,7 @@ require("../lesson-model.js");
 require("../session-state.js");
 require("../attendance-model.js");
 
-const {studentNames,monthlySessions,summarize}=globalThis.MawaeidiAttendanceModel;
+const {studentNames,monthlySessions,sessionCounts,summarize}=globalThis.MawaeidiAttendanceModel;
 const {normalizeLesson}=globalThis.MawaeidiLessonModel;
 const {lessonWithSessionStatus}=globalThis.MawaeidiSessionState;
 
@@ -19,11 +19,13 @@ const original=monthlySessions({group,lesson,records:[],...december});
 assert.equal(original.length,9);
 assert.equal(original[0].date,"2026-12-02");
 assert.equal(original[0].students.length,2);
+assert.deepEqual(sessionCounts(original[0]),{present:0,excused:0,absent:0,unrecorded:2});
 assert.equal(summarize(original,"2026-12-02").pending,1);
 
 const tracked={...original[0],students:original[0].students.map((student,index)=>({
   ...student,status:index?"excused":"present",note:index?"بعذر":""
 }))};
+assert.deepEqual(sessionCounts(tracked),{present:1,excused:1,absent:0,unrecorded:0});
 const saved={source_date:tracked.date,source_time:"14:00:00",
   session_date:tracked.date,session_time:"14:00:00",topic:"مراجعة",students:tracked.students,revision:1};
 const movedLesson=lessonWithSessionStatus(lesson,{

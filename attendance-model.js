@@ -80,6 +80,15 @@
     })).sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
   }
 
+  function sessionCounts(session){
+    const counts = {present:0, excused:0, absent:0, unrecorded:0};
+    for(const student of session.students){
+      const key = Object.hasOwn(statuses, student.status) ? student.status : "unrecorded";
+      counts[key]++;
+    }
+    return counts;
+  }
+
   function summarize(sessions, today){
     const totals = {present:0, excused:0, absent:0, complete:0, pending:0, cancelled:0};
     const students = new Map();
@@ -101,5 +110,5 @@
       students: [...students.values()].sort((a,b) => a.name.localeCompare(b.name,"ar"))};
   }
 
-  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, monthlySessions, summarize});
+  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, monthlySessions, sessionCounts, summarize});
 })(typeof window !== "undefined" ? window : globalThis);

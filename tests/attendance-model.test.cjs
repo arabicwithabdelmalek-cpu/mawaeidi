@@ -5,7 +5,7 @@ require("../lesson-model.js");
 require("../session-state.js");
 require("../attendance-model.js");
 
-const {studentNames,monthlySessions,sessionCounts,summarize}=globalThis.MawaeidiAttendanceModel;
+const {studentNames,monthlySessions,sessionCounts,summarize,weeklyAttendance,studentAbsences,needsRecording,attendanceRate}=globalThis.MawaeidiAttendanceModel;
 const {normalizeLesson}=globalThis.MawaeidiLessonModel;
 const {lessonWithSessionStatus}=globalThis.MawaeidiSessionState;
 
@@ -57,4 +57,20 @@ assert.equal(summarize(afterCancel,"2027-01-06").cancelled,1);
 assert.equal(summarize(afterCancel,"2027-01-06").present,0);
 assert.equal(monthlySessions({group:{active_since:null},lesson,records:[saved],...december}).length,1);
 assert.equal(monthlySessions({group,lesson:null,records:[saved],...december})[0].students.length,2);
+const nextWeek={...tracked,date:"2026-12-09",students:[{...tracked.students[0],status:"absent",note:"ملاحظة خاصة بالأول"}]};
+const reportingSessions=[tracked,original[1],nextWeek,{...tracked,date:"2026-12-16",cancelled:true}];
+const reportWeeks=weeklyAttendance(reportingSessions);
+assert.deepEqual(reportWeeks.map(week=>[week.start,attendanceRate(week)]),[["2026-11-30",50],["2026-12-07",0]]);
+assert.deepEqual(studentAbsences(reportingSessions,tracked.students[1].id),[
+  {date:tracked.date,time:tracked.time,status:"excused",note:"بعذر"}
+]);
+assert.deepEqual(studentAbsences(reportingSessions,tracked.students[0].id),[
+  {date:"2026-12-09",time:tracked.time,status:"absent",note:"ملاحظة خاصة بالأول"}
+]);
+const rosterOnly=summarize([],"2026-12-01",["محمد","محمد"]);
+assert.equal(rosterOnly.students.length,2);
+assert.notEqual(rosterOnly.students[0].id,rosterOnly.students[1].id);
+assert.equal(rosterOnly.rate,null);
+assert.equal(needsRecording(original[0],"2026-12-02","13:00"),false);
+assert.equal(needsRecording(original[0],"2026-12-02","14:00"),true);
 console.log("Monthly attendance recurrence, moves, cancellations, roster history, and summary checks passed");

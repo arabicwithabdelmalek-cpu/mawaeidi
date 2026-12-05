@@ -2019,7 +2019,7 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 <link rel="stylesheet" href="./ipad-pwa.css?v=1">
 <link rel="stylesheet" href="./iphone-pwa.css?v=1">
 <link rel="stylesheet" href="./header-refinement.css?v=4">
-<link rel="stylesheet" href="./attendance.css?v=3">
+<link rel="stylesheet" href="./attendance.css?v=4">
 
 <style>
 /* Schedule concurrency conflict review — isolated from existing site styling. */
@@ -2465,14 +2465,8 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
                 <button type="button" class="attendance-button attendance-month-arrow" data-attendance-month="1" aria-label="الشهر التالي">›</button>
               </div>
             </div>
+            <button type="button" class="attendance-button attendance-button-primary" id="attendanceExport" data-attendance-action="export" disabled>تصدير تقرير</button>
           </div>
-        </div>
-        <div class="attendance-exports" id="attendanceExports" hidden>
-          <div class="attendance-export-buttons">
-            <button type="button" class="attendance-button attendance-button-primary" data-attendance-export="pdf" disabled>طباعة / حفظ PDF</button>
-            <button type="button" class="attendance-button" data-attendance-export="html" disabled>تنزيل HTML</button>
-          </div>
-          <label><input type="checkbox" id="attendanceIncludeNotes"> تضمين ملاحظات الطلاب</label>
         </div>
       </header>
       <p class="attendance-loading" id="attendanceStatus" role="status"></p>
@@ -2857,8 +2851,8 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 <script src="./lesson-model.js?v=1" defer></script>
 <script src="./session-state.js?v=1" defer></script>
 <script src="./world-clock-model.js?v=1" defer></script>
-<script src="./attendance-model.js?v=3" defer></script>
-<script src="./attendance.js?v=3" defer></script>
+<script src="./attendance-model.js?v=4" defer></script>
+<script src="./attendance.js?v=4" defer></script>
 <script src="./app-main.js?v=32" defer></script>
 <script src="./account.js?v=3" defer></script>
 <script src="./account-page.js?v=6" defer></script>

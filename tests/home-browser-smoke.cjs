@@ -54,6 +54,20 @@ async function noOverflow(page){
   });
   assert.deepEqual(problems,[]);
 }
+async function nextActionHover(page,selector){
+  const button=page.locator(selector);
+  const colors=()=>button.evaluate(element=>{
+    const style=getComputedStyle(element);
+    return {background:style.backgroundColor,text:style.color};
+  });
+  await page.mouse.move(0,0);
+  const normal=await colors();
+  await button.hover();
+  const hovered=await colors();
+  assert.match(hovered.background,/^rgb\(/,"Hover background must stay opaque");
+  assert.notEqual(hovered.background,normal.background,"Hover must use the darker primary color");
+  assert.equal(hovered.text,normal.text,"Hover must keep the label visible");
+}
 (async()=>{
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const origin="http://127.0.0.1:"+server.address().port;
@@ -90,12 +104,14 @@ async function noOverflow(page){
       if(width>900){assert.ok(Math.abs(hero.height-nextCard.height)<2,"Hero cards must be the same height");assert.ok(hero.height<=265,"Hero should be compact: "+hero.height)}
       else{assert.ok(hero.height<=135,"Mobile calligraphy banner should be compact: "+hero.height)}
       console.log("Compact hero "+width+"px: "+hero.height.toFixed(1)+" / "+nextCard.height.toFixed(1)+"px");
+      await nextActionHover(page,"#nextCard .next-edit");
       await page.locator("#nextCard .next-edit").click();
       await visible(page,"#drawerTitle");assert.equal(await page.locator("#drawerTitle").textContent(),"تعديل الحصة");
       await page.evaluate(()=>closeDrawer());
       await page.evaluate(()=>window.__homeFixture([]));
       await visible(page,"#nextCard .next-add");await visible(page,"#todayView .daily-empty");
       await noOverflow(page);
+      await nextActionHover(page,"#nextCard .next-add");
       await page.locator("#nextCard .next-week").click();
       await visible(page,"#weekView");
       await page.locator('.tab[aria-controls="todayView"]').click();

@@ -89,7 +89,7 @@ function sessionMarkup(item){
   });
   return article;
 }
-function renderAgenda(occurrences){
+function renderAgenda(occurrences,eventsForDate=()=>[],eventCard){
   const mount=document.getElementById("ipadWeekAgenda");
   if(!mount)return;
   const remembered=new Map([...mount.querySelectorAll("details[data-day]")]
@@ -99,28 +99,30 @@ function renderAgenda(occurrences){
   const current=typeof selectedWeekOffset!=="undefined"&&selectedWeekOffset===0;
   for(const day of orderedDays()){
     const date=typeof weekDateForDay==="function"?weekDateForDay(day):"";
+    const events=eventsForDate(date);
     const items=(occurrences||[]).filter(o=>o.day===day)
       .sort((a,b)=>String(a.time).localeCompare(String(b.time)));
     const active=items.filter(o=>!(typeof occurrenceIsInactive==="function"&&occurrenceIsInactive(o))).length;
     const details=document.createElement("details");
     details.className="ipad-agenda-day"+(current&&today===day?" today":"");
     details.dataset.day=day;
-    details.open=remembered.has(day)?remembered.get(day):items.length>0;
+    details.open=remembered.has(day)?remembered.get(day):items.length+events.length>0;
     const summary=document.createElement("summary");
     const dateLabel=typeof formatSessionDate==="function"?formatSessionDate(date,true):date;
     summary.innerHTML='<span class="ipad-agenda-day-label"><strong>'+htmlEscape(day)+
       '</strong><small>'+htmlEscape(dateLabel)+(current&&today===day?" · اليوم":"")+'</small></span>'+
-      '<span class="ipad-agenda-count">'+(active?active+" حصة":"لا توجد حصص")+'</span>'+
+      '<span class="ipad-agenda-count">'+([active?active+" حصة":"",events.length?events.length+" موعد":""].filter(Boolean).join(" · ")||"لا توجد مواعيد")+'</span>'+
       '<span class="ipad-agenda-chevron" aria-hidden="true"></span>';
     details.appendChild(summary);
     const content=document.createElement("div");
     content.className="ipad-agenda-content";
-    if(!items.length){
+    if(!items.length&&!events.length){
       const message=document.createElement("p");
       message.className="ipad-agenda-empty";
       message.textContent="لا توجد حصص في هذا اليوم.";
       content.appendChild(message);
     }else items.forEach(item=>content.appendChild(sessionMarkup(item)));
+    events.forEach(event=>content.appendChild(eventCard(event)));
     const add=document.createElement("button");
     add.type="button";
     add.className="ipad-agenda-add";

@@ -12,15 +12,15 @@ const ipad=read("ipad-pwa.js");
 const worker=read("sw.js");
 assert.match(index,/viewport-fit=cover/);
 assert.match(index,/\.\/ipad-pwa\.css\?v=1/);
-assert.match(index,/\.\/ipad-pwa\.js\?v=1/);
-assert.ok(index.indexOf("ipad-pwa.js?v=1")<index.indexOf("app-main.js?v=32"),
+assert.match(index,/\.\/ipad-pwa\.js\?v=2/);
+assert.ok(index.indexOf("ipad-pwa.js?v=2")<index.indexOf("app-main.js?v=33"),
   "iPad enhancement must load before core render");
-assert.match(app,/window\.mawaeidiIPadRenderAgenda\?\.\(occ\)/);
+assert.match(app,/window\.mawaeidiIPadRenderAgenda\?\.\(occ,/);
 assert.match(app,/navigator\.platform==="MacIntel"&&navigator\.maxTouchPoints>1/);
 assert.match(order,/window\.mawaeidiIPadArrangeAgenda\?\.\(\)/);
 assert.match(worker,/CACHE_NAME=CACHE_PREFIX\+"v[1-9]\d*"/);
 assert.match(worker,/ipad-pwa\.css\?v=1/);
-assert.match(worker,/ipad-pwa\.js\?v=1/);
+assert.match(worker,/ipad-pwa\.js\?v=2/);
 assert.match(ipad,/sessionStatusButtonMarkup\(item\)/);
 assert.match(ipad,/openQuickAdd\(day,"18:00"\)/);
 assert.match(ipad,/openEdit\(lesson\.id\)/);

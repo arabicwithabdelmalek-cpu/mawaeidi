@@ -1,0 +1,66 @@
+.ev-home, .ev-card, .ev-light, .ev-form fieldset {
+  border: 1px solid #cbdbe3;
+  border-radius: 12px;
+}
+.ev-home[hidden] { display: none; }
+.ev-home {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-block: 18px;
+  padding: 14px 18px;
+  background: #f5f9fb;
+  border-inline-start: 4px solid #2c5a74;
+}
+.ev-home-copy, .ev-card > span:first-child, .ev-chooser button { display: grid; gap: 4px; min-width: 0; text-align: start; }
+.ev-home-copy > span, .ev-home-copy small, .ev-card small, .ev-chooser small, .ev-help, .ev-optional, .ev-preview { color: #4e6674; }
+.ev-home-copy strong { color: #1b3c50; font-size: 1.12rem; overflow-wrap: anywhere; }
+.ev-home-actions, .ev-form-actions, .ev-options { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ev-home-actions > span { color: #2c5a74; font-weight: 700; }
+.ev-light, .ev-card {
+  background: #fff;
+  color: #234c65;
+  padding: 8px 12px;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ev-light:hover, .ev-card:hover { background: #e6eff3; color: #193e56; border-color: #789bad; }
+.ev-light:focus-visible, .ev-card:focus-visible, .ev-save:focus-visible, .ev-delete:focus-visible { outline: 2px solid #245b7b; outline-offset: 2px; }
+.ev-card {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: start;
+  margin-block: 4px;
+  border-inline-start: 3px solid #507e9b;
+}
+.ev-card strong, .ev-card small { overflow-wrap: anywhere; }
+.ev-tag { flex: 0 0 auto; border-radius: 6px; background: #e5eef3; padding: 2px 5px; font-size: .76em; color: #244f66; white-space: nowrap; }
+.week-slot .ev-card { padding: 6px; flex-wrap: wrap; }
+#monthView .month-day.has-event small { color: #244f66; white-space: normal; text-align: center; line-height: 1.25; }
+.ev-chooser, .ev-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.ev-chooser button { padding: 14px; }
+.ev-form { display: grid; gap: 12px; }
+.ev-form label:not(.ev-options label) { display: block; font-weight: 700; min-width: 0; color: #23465b; }
+.ev-form label > :is(input,textarea):not([type=checkbox]) { display: block; width: 100%; margin-block-start: 5px; min-width: 0; }
+.ev-form textarea { border: 1px solid #cbdbe3; border-radius: 10px; padding: 10px; color: #193e56; font: inherit; resize: vertical; }
+.ev-form fieldset { min-width: 0; margin: 0; padding: 10px 12px; background: #f5f9fb; }
+.ev-form legend { padding-inline: 4px; font-weight: 700; }
+.ev-options label { display: inline-flex; gap: 6px; min-height: 38px; align-items: center; background: #fff; border: 1px solid #cbdbe3; border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+.ev-options input { inline-size: 18px; block-size: 18px; accent-color: #2c5a74; }
+.ev-optional { font-size: .8em; font-weight: 400; }
+.ev-help, .ev-preview, .ev-feedback { margin: 6px 0 0; font-size: .9em; }
+.ev-feedback:empty, .ev-preview:empty { display: none; }
+.ev-meeting-link { color: #245b7b; justify-self: start; }
+.ev-delete { margin-inline-start: auto; background: #fff; color: #912e34; border: 1px solid #e2bcc0; border-radius: 10px; padding: 8px 12px; min-height: 44px; font: inherit; cursor: pointer; }
+.ev-delete:hover { background: #f9eded; color: #70232a; }
+.ev-form .ev-save { background: #2c5a74; border-color: #2c5a74; color: #fff; }
+.ev-form .ev-save:hover { background: #21485f; border-color: #21485f; color: #fff; }
+@media (max-width: 460px) { .ev-chooser, .ev-form-grid { grid-template-columns: 1fr; } }

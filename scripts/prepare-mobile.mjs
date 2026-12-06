@@ -12,6 +12,8 @@ const rootFiles = [
   "app-main.js",
   "backup-manager.js",
   "day-order.js",
+  "events.js",
+  "events.css",
   "manifest.webmanifest",
   "mobile-app.css",
   "native-bridge.js",

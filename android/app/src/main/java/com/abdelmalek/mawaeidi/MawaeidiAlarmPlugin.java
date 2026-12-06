@@ -205,7 +205,9 @@ public class MawaeidiAlarmPlugin extends Plugin {
         }
 
         String userId = safeText(call.getString("userId", ""), 120);
-        int scheduled = AlarmScheduler.replaceLessonAlarms(getContext(), sanitized, userId);
+        boolean eventsReady = Boolean.TRUE.equals(call.getBoolean("eventsReady", false));
+        JSONObject eventVersions = call.getObject("eventVersions", new JSObject());
+        int scheduled = AlarmScheduler.replaceLessonAlarms(getContext(), sanitized, userId, eventsReady, eventVersions);
         JSObject result = stateObject();
         result.put("scheduledCount", scheduled);
         call.resolve(result);

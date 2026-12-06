@@ -87,7 +87,17 @@ final class AlarmScheduler {
         return scheduled;
     }
 
-    static int replaceLessonAlarms(Context context, JSONArray lessons, String userId) {
+    private static boolean retainExtraAlarm(String id, boolean eventsReady, JSONObject eventVersions) {
+        if (!id.startsWith("event|")) return id.startsWith("native-test|") || id.contains("|snooze|");
+        if (!eventsReady) return true;
+        if (!id.contains("|snooze|")) return false;
+        String[] parts = id.split("\\|", 5);
+        return parts.length == 5 && parts[2].equals(eventVersions.optString(parts[1]));
+    }
+
+    static int replaceLessonAlarms(
+        Context context, JSONArray lessons, String userId, boolean eventsReady, JSONObject eventVersions
+    ) {
         synchronized (AlarmStore.class) {
             if (!AlarmStore.isEnabled(context)) return 0;
             Set<String> incomingIds = new HashSet<>();
@@ -108,7 +118,7 @@ final class AlarmScheduler {
                 if (alarm == null) continue;
                 String id = alarm.optString("id");
                 if (sameOwner && incomingIds.contains(id)) continue;
-                if (sameOwner && (id.startsWith("native-test|") || id.contains("|snooze|"))) {
+                if (sameOwner && retainExtraAlarm(id, eventsReady, eventVersions)) {
                     if (alarm.optLong("fireAt") > now) next.put(alarm);
                     continue;
                 }

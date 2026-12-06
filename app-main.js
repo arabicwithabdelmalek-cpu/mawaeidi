@@ -42,11 +42,23 @@ const cloud=window.supabase?.createClient
     auth:{persistSession:true,autoRefreshToken:true,...(window.MawaeidiNative?.authStorage?{storage:window.MawaeidiNative.authStorage}:{})}
   })
   :null;
+const eventsWorkspace=window.MawaeidiEvents?.create({
+  cloud, account:()=>cloudReady?currentUser?.id||null:null,
+  wallTime:(date,time)=>wallTimeToInstant(date,time,SCHEDULE_TIMEZONE),
+  dateLabel:formatSessionDate, timeLabel:fmt, openDialog:openToolDialog, closeDialog:closeToolDialog,
+  notifyLabel:"فعّل منبّه التطبيق من الأدوات عشان الموبايل يرن.",
+  onChange:()=>{renderWeek();renderMonth();queueNativeAlarmSync(true);}
+});
+function scheduledEvents(date){return currentFilter==="all"?eventsWorkspace?.forDate(date)||[]:[]}
+function openAddChooser(addLesson,date,time){
+  if(eventsWorkspace)eventsWorkspace.chooser(addLesson,date,time);
+  else addLesson();
+}
 const studentsWorkspace=window.MawaeidiStudents.create({
   root:document.getElementById("studentsView"),
   cloud
 });
-function resetStudentWorkspace(){studentsWorkspace.reset()}
+function resetStudentWorkspace(){eventsWorkspace?.reset();studentsWorkspace.reset()}
 
 function makeId(){
   if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID();
@@ -205,11 +217,15 @@ function nativeAlarmPayload(){
       }
     }
   }
+  const horizon=now+365*86400000;
+  alarms.push(...(eventsWorkspace?.alarms(now,horizon)||[]));
   alarms.sort((left,right)=>left.fireAt-right.fireAt||left.id.localeCompare(right.id));
   return {
     userId:currentUser?.id||"",
     timezone:SCHEDULE_TIMEZONE,
     defaultLeads:savedNotificationLeads(),
+    eventsReady:eventsWorkspace?.ready()||false,
+    eventVersions:eventsWorkspace?.versions(now,horizon)||{},
     alarms:alarms.slice(0,NATIVE_ALARM_LIMIT)
   };
 }
@@ -1907,6 +1923,9 @@ async function refreshFromCloud(silent=false){
     refreshInFlight=false;
   }
 }
+function syncOneTimeEvents(){
+  if(document.visibilityState==="visible"&&navigator.onLine)void eventsWorkspace?.refresh();
+}
 function requestAutoRefresh(){
   if(document.visibilityState!=="visible"||backupInFlight||!currentUser||!cloudReady||!navigator.onLine)return;
   const now=Date.now();
@@ -2060,6 +2079,7 @@ async function activateSession(user){
     if(pendingScheduleConflict)showScheduleConflict();
     else setSync("saved","محفوظ سحابيًا");
     startRealtime(user);
+    void eventsWorkspace?.refresh(true);
     queueNativeAlarmSync(true);
     refreshNotificationMenuStatus();
     if(currentSection==="students")await studentsWorkspace.activate(user);
@@ -2347,7 +2367,7 @@ async function saveSessionStatus(button){
 }
 function handlePrimaryAction(){
   if(currentSection==="students")studentsWorkspace.openNew();
-  else if(currentSection==="schedule")openNew();
+  else if(currentSection==="schedule")openAddChooser(openNew);
 }
 function updateSectionChrome(){
  if(currentSection!=="students")studentsWorkspace.deactivate();
@@ -2359,7 +2379,7 @@ function updateSectionChrome(){
   button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
  });
  const btn=document.getElementById("primaryActionButton");btn.hidden=currentSection!=="schedule";
- if(!btn.hidden)btn.textContent="＋ إضافة حصة";
+ if(!btn.hidden)btn.textContent="＋ إضافة";
  syncWorldClockTimer();
 }
 function setSection(section){
@@ -2397,20 +2417,20 @@ function renderNativeWeekAgenda(occurrences,anchor=selectedWeekAnchor(),today=to
   const currentWeek=selectedWeekOffset===0;
   days.forEach(day=>{
     const date=weekDateForDay(day,anchor);
-    const items=occurrences.filter(item=>item.day===day);
+    const items=occurrences.filter(item=>item.day===day),events=scheduledEvents(date);
     const activeCount=items.filter(item=>!occurrenceIsInactive(item)).length;
     const details=document.createElement("details");
     details.className="native-agenda-day";
     if(currentWeek&&day===today)details.classList.add("is-today");
     details.dataset.agendaDate=date;
-    details.open=nativeWeekExpandedDays.has(date)?nativeWeekExpandedDays.get(date):items.length>0;
+    details.open=nativeWeekExpandedDays.has(date)?nativeWeekExpandedDays.get(date):items.length+events.length>0;
     details.addEventListener("toggle",()=>nativeWeekExpandedDays.set(date,details.open));
     const summary=document.createElement("summary");
-    summary.innerHTML=`<span class="native-agenda-heading"><strong>${esc(day)}</strong><small>${esc(formatSessionDate(date,true))}${currentWeek&&day===today?" · اليوم":""}</small></span><span class="native-agenda-count">${activeCount?activeCount+" حصة":items.length?"لا توجد حصص نشطة":"لا توجد حصص"}</span><span class="native-agenda-chevron" aria-hidden="true"></span>`;
+    summary.innerHTML=`<span class="native-agenda-heading"><strong>${esc(day)}</strong><small>${esc(formatSessionDate(date,true))}${currentWeek&&day===today?" · اليوم":""}</small></span><span class="native-agenda-count">${[activeCount?activeCount+" حصة":"",events.length?events.length+" موعد":""].filter(Boolean).join(" · ")||"لا توجد مواعيد"}</span><span class="native-agenda-chevron" aria-hidden="true"></span>`;
     details.appendChild(summary);
     const content=document.createElement("div");
     content.className="native-agenda-day-content";
-    if(!items.length){
+    if(!items.length&&!events.length){
       const empty=document.createElement("p");
       empty.className="native-agenda-empty";
       empty.textContent="اليوم بدون مواعيد. يمكنك إضافة حصة جديدة.";
@@ -2446,9 +2466,10 @@ function renderNativeWeekAgenda(occurrences,anchor=selectedWeekAnchor(),today=to
     const add=document.createElement("button");
     add.type="button";
     add.className="native-agenda-add";
-    add.textContent="＋ إضافة حصة لهذا اليوم";
-    add.setAttribute("aria-label",`إضافة حصة يوم ${day}`);
-    add.addEventListener("click",()=>{openNew();setScheduleRows([{day,time:"18:00"}]);});
+    add.textContent="＋ إضافة لهذا اليوم";
+    add.setAttribute("aria-label",`إضافة موعد أو حصة يوم ${day}`);
+    add.addEventListener("click",()=>openAddChooser(()=>{openNew();setScheduleRows([{day,time:"18:00"}])},date,"18:00"));
+    events.forEach(event=>content.appendChild(eventsWorkspace.card(event)));
     content.appendChild(add);
     details.appendChild(content);
     mount.appendChild(details);
@@ -2627,18 +2648,21 @@ function renderMonth(){
   document.getElementById("monthSummary").textContent=model.total+" حصة · "+dailyDurationText(model.minutes)+" · "+model.freeDays+" يوم بلا حصص";
   root.innerHTML=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"].map(x=>'<span class="month-weekday" title="'+x+'">'+x.slice(0,3)+'</span>').join("")+model.cells.map(c=>{
     if(!c)return '<span class="month-blank" aria-hidden="true"></span>';
-    const level=c.count>=5?"high":c.count>=3?"medium":c.count?"low":"empty";
-    return '<button type="button" class="month-day '+level+(c.today?" is-today":"")+'" data-day="'+c.key+'" aria-pressed="'+(c.key===monthSelected)+'"'+(c.today?' aria-current="date"':"")+' aria-label="'+c.key+'، '+c.count+' حصة"><strong>'+c.day+'</strong><small>'+(c.count?c.count+" حصة":"—")+'</small></button>';
+    const eventCount=scheduledEvents(c.key).length;
+    const level=c.count>=5?"high":c.count>=3?"medium":c.count||eventCount?"low":"empty";
+    const countLabel=[c.count?c.count+" حصة":"",eventCount?eventCount+" موعد":""].filter(Boolean).join(" · ");
+    return '<button type="button" class="month-day '+level+(eventCount?" has-event":"")+(c.today?" is-today":"")+'" data-day="'+c.key+'" aria-pressed="'+(c.key===monthSelected)+'"'+(c.today?' aria-current="date"':"")+' aria-label="' +c.key+'، '+(countLabel||"فارغ")+'"><strong>'+c.day+'</strong><small>'+(countLabel||"—")+'</small></button>';
   }).join("");
   const selected=model.cells.find(c=>c?.key===monthSelected);
   document.getElementById("monthSelectedLabel").textContent=formatSessionDate(monthSelected);
   root.querySelectorAll("[data-day]").forEach(btn=>btn.onclick=()=>{monthSelected=btn.dataset.day;renderMonth();root.querySelector('[data-day="'+monthSelected+'"]')?.focus({preventScroll:true})});
   if(focusedDay)root.querySelector('[data-day="'+focusedDay+'"]')?.focus({preventScroll:true});
-  const items=selected?.items||[];
+  const items=selected?.items||[],events=scheduledEvents(monthSelected);
   agenda.innerHTML=items.length?items.map((item,i)=>{
     const status=sessionStatusInfo(occurrenceStatus(item));
     return '<button type="button" class="month-lesson" data-index="'+i+'"><span><strong>'+esc(item.lesson.name||"حصة")+'</strong><small>'+esc(fmt(item.time))+' · '+esc(dailyDurationText(Number(item.lesson.duration||60)))+'</small></span><span class="month-status '+esc(status.className)+'">'+esc(status.short)+'</span></button>';
-  }).join(""):'<p class="month-empty-message">لا توجد حصص في هذا اليوم حسب التصفية الحالية.</p>';
+  }).join(""):events.length?"":'<p class="month-empty-message">لا توجد مواعيد في هذا اليوم حسب التصفية الحالية.</p>';
+  events.forEach(event=>agenda.appendChild(eventsWorkspace.card(event)));
   agenda.querySelectorAll("[data-index]").forEach(btn=>btn.onclick=()=>{
     const o=items[Number(btn.dataset.index)];if(o)openSessionStatus(o.lesson.id,o.date,o.time,o.kind,o.recordId||"");
   });
@@ -2746,10 +2770,10 @@ function renderNextLessonCard(model,now){
       card.innerHTML=`
         <div class="next-card-top"><div class="label">مواعيد اليوم</div><span class="next-card-context">بتوقيت مصر</span></div>
         <div class="next-empty-symbol" aria-hidden="true">✓</div>
-        <div class="name">${hasLessons?"لا توجد حصص أخرى اليوم":"يوم بلا مواعيد"}</div>
+        <div class="name">${hasLessons?"لا توجد حصص أخرى اليوم":"يوم بلا حصص"}</div>
         <div class="meta">${hasLessons?"يمكنك مراجعة جدول الأسبوع أو إضافة موعد جديد.":"أضف حصة أو راجع بقية الأسبوع."}</div>
-        <div class="next-card-footer"><button type="button" class="next-card-action next-add">＋ إضافة حصة</button><button type="button" class="next-card-link next-week">عرض الأسبوع</button></div>`;
-      card.querySelector(".next-add").onclick=()=>openQuickAddForToday();
+        <div class="next-card-footer"><button type="button" class="next-card-action next-add">＋ إضافة</button><button type="button" class="next-card-link next-week">عرض الأسبوع</button></div>`;
+      card.querySelector(".next-add").onclick=()=>openAddChooser(openQuickAddForToday,currentDateKey());
       card.querySelector(".next-week").onclick=()=>{const tab=document.querySelector('.tab[aria-controls="weekView"]');if(tab)setView("week",tab)};
       card.dataset.cardKey=key;
       if(hadFocus)card.querySelector(".next-add").focus({preventScroll:true});
@@ -2906,7 +2930,15 @@ function renderWeek(){
     ?`<span class="legend-title">الجهة</span>${sourceNames.map(name=>`<span class="source-chip" style="--source-color:${sourceColorFromLabel(name)}"><i class="source-line" aria-hidden="true"></i>${esc(name)}</span>`).join("")}`
     :"";
 
-  const times=layout.times;
+  const eventSlots=new Map();
+  if(currentFilter==="all")for(const [day,date] of dateByDay){
+    for(const event of scheduledEvents(date)){
+      const key=event.time+"|"+day;
+      if(!eventSlots.has(key))eventSlots.set(key,[]);
+      eventSlots.get(key).push(event);
+    }
+  }
+  const times=eventSlots.size?[...new Set([...layout.times,...[...eventSlots.values()].map(slot=>slot[0].time)])].sort():layout.times;
   grid.classList.toggle("is-empty",!times.length);
   if(!times.length){
     grid.removeAttribute("aria-rowcount");
@@ -2945,15 +2977,16 @@ function renderWeek(){
     row.appendChild(timeCell);
     days.forEach(day=>{
       const items=layout.slots.get(`${time}|${day}`)||[];
+      const events=eventSlots.get(`${time}|${day}`)||[];
       const slot=document.createElement("div");
-      slot.className="week-slot"+(isCurrentWeek&&day===tn?" today":"")+(items.length?"":" is-empty");
+      slot.className="week-slot"+(isCurrentWeek&&day===tn?" today":"")+(items.length||events.length?"":" is-empty");
       slot.dataset.weekDay=day;slot.dataset.weekTime=time;slot.dataset.weekDate=dateByDay.get(day);
       slot.setAttribute("role","cell");
-      slot.setAttribute("aria-label",items.length?`${day}، ${timeLabel}، ${items.length} حصة`:`${day}، ${timeLabel}، فارغ`);
+      slot.setAttribute("aria-label",`${day}، ${timeLabel}، ${[items.length?items.length+" حصة":"",events.length?events.length+" موعد":""].filter(Boolean).join("، ")||"فارغ"}`);
       slot.ondragover=e=>{if(!draggedWeekContext)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move";slot.classList.add("drag-over")};
       slot.ondragleave=e=>{if(!slot.contains(e.relatedTarget))slot.classList.remove("drag-over")};
       slot.ondrop=e=>{e.preventDefault();slot.classList.remove("drag-over");if(draggedWeekContext)openWeekMoveDialog(draggedWeekContext,day,time)};
-      if(!items.length){
+      if(!items.length&&!events.length){
         const add=document.createElement("button");
         add.type="button";
         add.className="quick-add-slot";
@@ -2962,6 +2995,7 @@ function renderWeek(){
         add.onclick=()=>openQuickAdd(day,time);
         slot.appendChild(add);
       }
+      events.forEach(event=>slot.appendChild(eventsWorkspace.card(event)));
       items.forEach(o=>{
         const l=o.lesson,kind=l.type==="teach"?"أُدرِّس":"أدرس",src=sourceLabel(l),srcColor=sourceColor(l);
         const details=[`${l.duration} دقيقة`,l.subject,l.platform].filter(Boolean).map(esc).join(" · ");
@@ -3509,7 +3543,8 @@ function refreshDailyOverviewClock(){
     if(timeline.dataset.statusKey!==statusKey)renderTimeline(items);
   }
 }
-setInterval(refreshDailyOverviewClock,1000);
+setInterval(()=>{refreshDailyOverviewClock();eventsWorkspace?.renderHome()},1000);
+if(eventsWorkspace)setInterval(syncOneTimeEvents,60000);
 
 window.addEventListener("mawaeidi-native-resume",async()=>{
   refreshDailyOverviewClock();
@@ -3521,6 +3556,9 @@ window.addEventListener("mawaeidi-native-resume",async()=>{
   refreshNotificationMenuStatus();
 });
 window.addEventListener("online",requestAutoRefresh);
+window.addEventListener("online",syncOneTimeEvents);
+window.addEventListener("focus",syncOneTimeEvents);
+document.addEventListener("visibilitychange",syncOneTimeEvents);
 window.addEventListener("online",()=>{if(window.MawaeidiNative?.isNative)restoreNativeSession();});
 window.addEventListener("offline",()=>{if(currentUser)setSync("error","غير متصل بالإنترنت")});
 window.addEventListener("beforeinstallprompt",event=>{

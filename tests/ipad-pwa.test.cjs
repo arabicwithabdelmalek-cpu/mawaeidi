@@ -13,7 +13,7 @@ const worker=read("sw.js");
 assert.match(index,/viewport-fit=cover/);
 assert.match(index,/\.\/ipad-pwa\.css\?v=1/);
 assert.match(index,/\.\/ipad-pwa\.js\?v=2/);
-assert.ok(index.indexOf("ipad-pwa.js?v=2")<index.indexOf("app-main.js?v=33"),
+assert.ok(index.indexOf("ipad-pwa.js?v=2")<index.indexOf("app-main.js?v=34"),
   "iPad enhancement must load before core render");
 assert.match(app,/window\.mawaeidiIPadRenderAgenda\?\.\(occ,/);
 assert.match(app,/navigator\.platform==="MacIntel"&&navigator\.maxTouchPoints>1/);

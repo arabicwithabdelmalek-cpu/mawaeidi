@@ -86,6 +86,8 @@ async function nextActionHover(page,selector){
       assert.deepEqual(errors,[],"Unexpected errors during fixture setup");
       await visible(page,"#todayView .daily-overview");await visible(page,"#nextCard .next-edit");
       assert.equal(await page.locator("#dailyTotal").textContent(),"3");
+      assert.equal(await page.locator("#dailyLearn").textContent(),"٤٥ د");
+      assert.equal(await page.locator("#dailyLearnCount").textContent(),"١ حصة دراسة");
       assert.match(await page.locator("#nextCard .label").textContent(),/الجارية/);
       assert.equal(await page.locator("#nextRemainingTime").textContent(),"30 د");
       assert.equal(await page.locator("#todayView .timeline-row").count(),4);
@@ -109,6 +111,8 @@ async function nextActionHover(page,selector){
       await visible(page,"#drawerTitle");assert.equal(await page.locator("#drawerTitle").textContent(),"تعديل الحصة");
       await page.evaluate(()=>closeDrawer());
       await page.evaluate(()=>window.__homeFixture([]));
+      assert.equal(await page.locator("#dailyLearn").textContent(),"٠ د");
+      assert.equal(await page.locator("#dailyLearnCount").textContent(),"٠ حصة دراسة");
       await visible(page,"#nextCard .next-add");await visible(page,"#todayView .daily-empty");
       await noOverflow(page);
       await nextActionHover(page,"#nextCard .next-add");

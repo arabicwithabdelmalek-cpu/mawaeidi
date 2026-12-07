@@ -2337,9 +2337,10 @@ function dailyOverviewModel(items,now){
   const next=active.filter(x=>!x.finished&&x.end>now).sort((a,b)=>a.start-b.start)[0]||null;
   return {total:active.length,completed,remaining:active.length-completed,teachCount,learnCount,teachMinutes,learnMinutes,gap,next};
 }
-function dailyDurationText(value){
+const formatStudyNumber=new Intl.NumberFormat("ar-EG-u-nu-arab",{useGrouping:false}).format;
+function dailyDurationText(value,formatNumber=String){
   const minutes=Math.max(0,Math.round(value)),hours=Math.floor(minutes/60),rest=minutes%60;
-  return hours?hours+" س"+(rest?" "+rest+" د":""):rest+" د";
+  return hours?formatNumber(hours)+" س"+(rest?" "+formatNumber(rest)+" د":""):formatNumber(rest)+" د";
 }
 function dailyMinuteLabel(value){
   const minute=Math.max(0,Math.min(1439,value));
@@ -2350,7 +2351,7 @@ function renderDailyDashboard(model){
   put("dailyTotal",model.total);
   put("dailyRemaining",model.remaining+" حصة متبقية");
   put("dailyTeach",dailyDurationText(model.teachMinutes));put("dailyTeachCount",model.teachCount+" حصة تدريس");
-  put("dailyLearn",dailyDurationText(model.learnMinutes));put("dailyLearnCount",model.learnCount+" حصة دراسة");
+  put("dailyLearn",dailyDurationText(model.learnMinutes,formatStudyNumber));put("dailyLearnCount",formatStudyNumber(model.learnCount)+" حصة دراسة");
   put("dailyGap",model.gap?dailyDurationText(model.gap.minutes):"—");
   put("dailyGapRange",model.gap?dailyMinuteLabel(model.gap.start)+" – "+dailyMinuteLabel(model.gap.end):"لا يوجد فراغ بين الحصص المتبقية");
   put("dailyProgressText",model.total?model.completed+" من "+model.total+" حصة منتهية حسب الجدول":"لا توجد حصص في هذا التصنيف");

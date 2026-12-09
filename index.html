@@ -2211,20 +2211,17 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
 
 <link rel="stylesheet" href="./events.css?v=1">
 <style>
-/* Android download card: browser home only. */
+/* Keep the Android download shortcut beside the navigation, out of the schedule. */
+.app > .workspace-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 0;flex-wrap:wrap}
+.app > .workspace-toolbar > .workspace-switch{margin:0;min-width:0;max-width:100%}
 #mawaeidiDownload[hidden]{display:none!important}
-#mawaeidiDownload{display:flex;align-items:center;gap:15px;margin:14px 0 0;padding:15px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(110deg,#fff 25%,#F0F7F5);box-shadow:var(--shadow-soft)}
-#mawaeidiDownload .md-icon{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:13px;background:#E2F0EB;color:#2F766F}
-#mawaeidiDownload .md-copy{flex:1;min-width:0}
-#mawaeidiDownload h2{font-size:16px;font-weight:800;color:var(--ink);margin:0;line-height:1.5}
-#mawaeidiDownload p{font-size:12px;color:var(--muted);margin:3px 0 0;line-height:1.75}
-#mawaeidiDownload .md-actions{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
-#mawaeidiDownload .md-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 17px;border-radius:10px;background:#28665E;color:#fff;text-decoration:none;font-size:13px;font-weight:800;transition:background .15s}
-#mawaeidiDownload .md-button:hover{background:#1F504A;color:#fff}
+#mawaeidiDownload{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+#mawaeidiDownload .md-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 14px;border:1px solid #B9D6CC;border-radius:10px;background:#EAF5F0;color:#1D6157;text-decoration:none;font-size:12.5px;font-weight:800;white-space:nowrap;transition:background .15s,border-color .15s}
+#mawaeidiDownload .md-button:hover{background:#DFF0E9;border-color:#83B7A7;color:#1D6157}
 #mawaeidiDownload a:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
-#mawaeidiDownload .md-version{font-size:10px;color:var(--muted);text-decoration:none}
+#mawaeidiDownload .md-version{font-size:10px;color:var(--muted);text-decoration:none;white-space:nowrap}
 #mawaeidiDownload .md-version:hover{text-decoration:underline}
-@media(max-width:600px){#mawaeidiDownload{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;padding:12px;margin-top:10px}#mawaeidiDownload .md-icon{width:42px;height:42px}#mawaeidiDownload .md-actions{grid-column:1/-1;align-items:stretch;text-align:center}#mawaeidiDownload h2{font-size:14px}#mawaeidiDownload p{font-size:11px}}
+@media(max-width:760px){.app > .workspace-toolbar{margin-top:12px;gap:8px}.app > .workspace-toolbar > .workspace-switch{width:100%}#mawaeidiDownload{margin-inline-start:auto;gap:8px}#mawaeidiDownload .md-button{min-height:44px;padding-inline:12px}}
 </style>
 </head>
 <body class="auth-pending">
@@ -2334,12 +2331,18 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
       </div>
     </header>
 
+    <div class="workspace-toolbar">
     <nav class="workspace-switch" aria-label="أقسام مواعيدي">
       <button type="button" id="scheduleSectionButton" class="active" aria-pressed="true" aria-controls="scheduleWorkspace" onclick="setSection('schedule',this)">المواعيد</button>
       <button type="button" id="worldClockSectionButton" aria-pressed="false" aria-controls="worldClockView" onclick="setSection('world',this)">الساعة العالمية</button>
       <button type="button" id="studentsSectionButton" aria-pressed="false" aria-controls="studentsView" onclick="setSection('students')">الطلاب</button>
       <button type="button" id="attendanceSectionButton" aria-pressed="false" aria-controls="attendanceView" onclick="setSection('attendance')">الحضور والغياب</button>
     </nav>
+      <div id="mawaeidiDownload" aria-label="تحميل تطبيق مواعيدي لنظام Android" hidden>
+        <a class="md-button" aria-label="تحميل تطبيق مواعيدي لنظام Android" id="mawaeidiDownloadLink" href="https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>تحميل التطبيق</span></a>
+        <a class="md-version" id="mawaeidiDownloadVersion" href="https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases" target="_blank" rel="noopener noreferrer">الإصدارات المتاحة · APK</a>
+      </div>
+    </div>
 
     <div class="workspace" id="scheduleWorkspace">
 
@@ -2355,14 +2358,6 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
     </section>
 
     <section id="eventHome" class="ev-home" aria-label="أقرب موعد" hidden></section>
-    <section id="mawaeidiDownload" aria-labelledby="mawaeidiDownloadTitle" hidden>
-      <span class="md-icon" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10 5h4M11 19h2M12 8v6m-3-3 3 3 3-3"/></svg></span>
-      <div class="md-copy"><h2 id="mawaeidiDownloadTitle">مواعيدي على هاتفك</h2><p>تابع جدولك وحصصك، واستفد من تنبيهات المواعيد على هاتفك بنظام Android.</p></div>
-      <div class="md-actions">
-        <a class="md-button" id="mawaeidiDownloadLink" href="https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>تحميل تطبيق Android</span></a>
-        <a class="md-version" id="mawaeidiDownloadVersion" href="https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases" target="_blank" rel="noopener noreferrer">الإصدارات المتاحة · APK</a>
-      </div>
-    </section>
     <div class="controls">
       <div class="filters">
         <button type="button" class="filter active" aria-pressed="true" onclick="setFilter('all',this)">الكل</button>
@@ -2905,7 +2900,9 @@ document.addEventListener("DOMContentLoaded",()=>{
         const asset=release.assets.find(item=>item?.name===filename&&item.browser_download_url===expected&&/^sha256:[a-f0-9]{64}$/i.test(item.digest||""));
         if(!asset)continue;
         link.href=expected;
-        version.textContent="الإصدار "+tag.replace(/^v/,"")+" · "+(asset.size/1048576).toFixed(1)+" MB";
+        version.textContent=tag.replace(/^v/,"")+" · "+(asset.size/1048576).toFixed(1)+" MB";
+        version.dir="ltr";
+        version.title="تفاصيل الإصدار";
         version.href=releaseBase+"tag/"+tag;
         break;
       }

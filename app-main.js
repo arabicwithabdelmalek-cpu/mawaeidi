@@ -3157,6 +3157,10 @@ function setGroupStudentFields(names){
   const students=window.MawaeidiAttendanceModel.studentNames(names);
   (students.length?students:[""]).forEach(name=>addGroupStudentField(name));
 }
+function readGroupStudentFields(){
+  const inputs=document.querySelectorAll("#groupStudents input");
+  return window.MawaeidiAttendanceModel.studentNames(Array.from(inputs,input=>input.value));
+}
 let attendanceConfigRequest=0;
 function setGroupAttendanceField(lesson=null){
   const checkbox=document.getElementById("groupAttendanceEnabled");
@@ -3248,9 +3252,11 @@ function nativeLessonValidateStep(step){
   if(step===1){
     const name=document.getElementById("name")?.value.trim()||"";
     const type=document.getElementById("studentType")?.value;
-    const group=document.getElementById("groupStudents")?.value.split(/[\n،,]+/).map(x=>x.trim()).filter(Boolean)||[];
     if(type==="individual"&&!name)return nativeLessonReportError("اكتب اسم الطالب أو عنوان الحصة أولًا.","name");
-    if(type==="group"&&!group.length)return nativeLessonReportError("أضف اسم طالب واحدًا على الأقل في المجموعة.","groupStudents");
+    if(type==="group"&&!readGroupStudentFields().length){
+      document.querySelector("#groupStudents input")?.focus();
+      return nativeLessonReportError("أضف اسم طالب واحدًا على الأقل في المجموعة.");
+    }
     if(document.getElementById("lessonSource")?.value==="center"&&!document.getElementById("centerName")?.value.trim())return nativeLessonReportError("اكتب اسم المركز للحصة التابعة للمركز.","centerName");
     if(document.getElementById("studentTimeZoneInput")?.value.trim()&&!readLessonTimeZone())return nativeLessonReportError("اختر منطقة زمنية صحيحة من الاقتراحات.","studentTimeZoneInput");
   }
@@ -3500,9 +3506,7 @@ async function saveLesson(){
   const reminderMode=document.getElementById("lessonReminderMode").value;
   const reminderLeads=checkedNotificationLeads(".lesson-reminder-lead");
   const duration=Number(document.getElementById("duration").value);
-  const groupStudents=st==="group"?window.MawaeidiAttendanceModel.studentNames(
-    [...document.querySelectorAll("#groupStudents input")].map(input=>input.value)
-  ):[];
+  const groupStudents=st==="group"?readGroupStudentFields():[];
   const lesson={
     id:editingId||makeId(),
     type:document.getElementById("type").value,

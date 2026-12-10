@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 require("../schedule-time.js");require("../world-clock-model.js");
 const time=global.MawaeidiScheduleTime,world=global.MawaeidiWorldClockModel;
-const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource();
 function extract(n){const i=app.indexOf("\nfunction "+n+"(")+1;assert.ok(i>0,n);return app.slice(i,app.indexOf("\n}",i)+2)}
 const build=new Function("time","world",[
  'let currentUser={id:"fixture"},cloudReady=true,currentSection="world",worldClockInterval=null;',

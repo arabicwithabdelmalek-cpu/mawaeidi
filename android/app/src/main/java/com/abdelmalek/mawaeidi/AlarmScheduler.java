@@ -144,6 +144,25 @@ final class AlarmScheduler {
         }
     }
 
+    private static final long REFRESH_INTERVAL_MILLIS = 15 * 60 * 1000L;
+    private static long lastRefreshAt = 0L;
+
+    /**
+     * Re-registers every stored future alarm with AlarmManager. Registrations can be
+     * dropped by the system (vendor battery managers, app updates, clock changes);
+     * the stored list is the source of truth, and setAlarmClock with the same
+     * PendingIntent simply replaces an existing registration, so this is idempotent.
+     * Throttled so frequent app resumes do not re-register hundreds of alarms each time.
+     */
+    static void rescheduleStoredIfDue(Context context, boolean force) {
+        synchronized (AlarmScheduler.class) {
+            long now = System.currentTimeMillis();
+            if (!force && now - lastRefreshAt < REFRESH_INTERVAL_MILLIS) return;
+            lastRefreshAt = now;
+        }
+        rescheduleStored(context);
+    }
+
     private static PendingIntent firePendingIntent(Context context, JSONObject alarm, int baseFlag) {
         String id = alarm.optString("id", "alarm");
         Intent intent = new Intent(context, AlarmReceiver.class)

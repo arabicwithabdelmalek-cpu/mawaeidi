@@ -1,0 +1,37 @@
+// مواعيدي — ثوابت التطبيق: مفاتيح التخزين، إعدادات Supabase، التنبيهات، المنطقة الزمنية.
+// جزء من app/ (كان سابقًا app-main.js). تُحمَّل الأجزاء بالترتيب في index.html وتتشارك النطاق العام.
+const days=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
+const LEGACY_STORAGE_KEY="mawaeidi_arabic_v7";
+const MIGRATION_KEY_PREFIX="mawaeidi_cloud_migration_";
+const SUPABASE_URL="https://nvefdkkjkyalpsrgoffj.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_t0pqtkV0-3Wj0htl-eGR9w_BsifiUDE";
+const STUDENTS_TABLE="mawaeidi_students";
+const STUDENT_PHOTO_BUCKET="mawaeidi-student-photos";
+const STUDENT_PHOTO_SIGNED_SECONDS=60*60;
+const TIME_RE=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const SOURCE_COLORS=["#4F7693","#4F7B75","#6A7D89","#9A7749","#776D86","#718064","#8A6666","#60758A"];
+const PRIVATE_SOURCE_COLOR="#9B7449";
+const BACKUP_FORMAT="mawaeidi-backup";
+const BACKUP_VERSION=3;
+const MAX_BACKUP_BYTES=window.MawaeidiBackup?.limits.maxEncryptedBytes||256*1024*1024+53;
+const MAX_BACKUP_LESSONS=2000;
+const MAX_SESSION_RECORDS=5000;
+const MAX_SESSION_NOTE_LENGTH=1000;
+const AUTO_REFRESH_THROTTLE_MS=15000;
+const HISTORY_TABLE="mawaeidi_history";
+const PUSH_SUBSCRIPTIONS_TABLE="mawaeidi_push_subscriptions";
+const VAPID_PUBLIC_KEY="BCV1YqoeembJvO664BNkaJbrK_wMZGl5I1EQv1EgjeJO30kWIdEtQswrebKG7qt1jSKVQ0GtqLPipzHI1XGzFc8";
+const DEFAULT_NOTIFICATION_LEAD=15;
+const DEFAULT_NOTIFICATION_LEADS=[60,15];
+const NOTIFICATION_LEAD_OPTIONS=[5,10,15,30,60];
+const MAX_NOTIFICATION_LEADS=3;
+const NOTIFICATION_LEAD_KEY="mawaeidi-notification-lead-v1";
+const NOTIFICATION_LEADS_KEY="mawaeidi-notification-leads-v2";
+const WEEK_TIME_MODE_KEY="mawaeidi-week-time-mode-v1";
+const WEEK_DENSITY_KEY="mawaeidi-week-density-v1";
+const WORLD_CLOCK_ZONES_KEY="mawaeidi-world-clock-zones-v1";
+const WORLD_CLOCK_BASE_KEY="mawaeidi-world-clock-base-v1";
+const WORLD_CLOCK_SETTINGS_TABLE="mawaeidi_world_clock_settings";
+const WORLD_CLOCK_LEGACY_OWNER_KEY="mawaeidi-world-clock-v1-owner";
+const SCHEDULE_TIMEZONE="Africa/Cairo";
+const SESSION_RECORD_STATUSES=["default","completed","cancelled_unpaid","cancelled_counted","free","rescheduled"];

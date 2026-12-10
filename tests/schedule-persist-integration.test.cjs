@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const path=require("node:path");
 
 const root=path.resolve(__dirname,"..");
-const app=fs.readFileSync(path.join(root,"app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource(root);
 const moduleJs=fs.readFileSync(path.join(root,"schedule-concurrency.js"),"utf8");
 const draftDownload=app.split("\n").find(line=>line.includes('fullBackupFilename("mawaeidi-unsaved-schedule")'));
 assert.ok(draftDownload,"Conflict dialog must offer a draft download");

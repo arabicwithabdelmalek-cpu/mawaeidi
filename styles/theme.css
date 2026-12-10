@@ -1,0 +1,1115 @@
+/* مواعيدي — تحسينات الواجهة: الحركة، الهاتف، الألوان، والخطوط. نُقل من <style> داخل index.html دون تغيير. */
+
+/* ===== mawaeidi-unified-trash-style ===== */
+.unified-trash{display:grid;gap:12px}
+.unified-trash-filters{display:flex;gap:7px;flex-wrap:wrap}
+.unified-trash-filter{min-height:36px;padding:7px 12px;border:1px solid #d8e3e9;border-radius:9px;background:#f7fafc;color:#566c7b;font-size:11px;font-weight:800;cursor:pointer}
+.unified-trash-filter[aria-pressed="true"]{border-color:#264e68;background:#234b66;color:white}
+.unified-trash-info{padding:10px 13px;border-radius:10px;background:#f5f8fa;color:#5b6e78;font-size:11px;line-height:1.8}
+.unified-trash-items{display:grid;gap:8px;max-height:55vh;overflow-y:auto}
+.unified-trash-item{padding:13px;border:1px solid #e0e8ee;border-radius:11px;background:#fff}
+.unified-trash-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.unified-trash-heading strong{color:#233f50;font-size:13px}
+.unified-trash-item p{margin:5px 0;color:#6d7f89;font-size:10px;line-height:1.75}
+.unified-trash-controls{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}
+.unified-trash-controls button{padding:7px 12px;border:1px solid #d3dfe6;border-radius:8px;background:#fff;color:#234b66;font-size:11px;font-weight:800;cursor:pointer}
+.unified-trash-controls button.danger{border-color:#f0d9d9;background:#fff7f7;color:#ab4c4c}
+.unified-trash-controls button:disabled{opacity:.55;cursor:wait}
+.unified-trash-empty{padding:36px 14px;text-align:center;color:#60727e;font-size:12px}
+@media(max-width:520px){
+ .unified-trash-filter{flex:1;white-space:nowrap;padding-inline:8px;font-size:10px}
+ .unified-trash-heading{flex-direction:column}
+ .unified-trash-controls button{flex:1}
+}
+
+/* ===== mawaeidi-motion-refinement-v1 ===== */
+/* Motion-only polish: original colors, typography, and layout stay untouched. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mawaeidi-section-reveal {
+    from { opacity: .65; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* A quiet reveal only when a workspace becomes visible. */
+  #scheduleWorkspace:not([hidden]),
+  #worldClockView:not([hidden]),
+  #studentsView:not([hidden]) {
+    animation: mawaeidi-section-reveal .28s cubic-bezier(.2,.7,.2,1) both;
+  }
+
+  /* Smooth state changes, without altering button appearance. */
+  .workspace-switch button,
+  .tab, .filter,
+  .week-time-switch button,
+  .week-density-switch button,
+  .unified-trash-filter {
+    transition: background-color .2s ease, color .2s ease,
+                box-shadow .2s ease, transform .2s cubic-bezier(.2,.7,.2,1);
+  }
+
+  .add-btn, button.primary, button.secondary, button.danger,
+  .tool-actions button, .quick-actions button,
+  .unified-trash-controls button {
+    transition: transform .18s cubic-bezier(.2,.7,.2,1),
+                box-shadow .18s ease, background-color .18s ease,
+                border-color .18s ease;
+  }
+
+  /* Preserve existing modal and drawer positions, refining only their timing. */
+  .drawer { transition: transform .28s cubic-bezier(.22,1,.36,1); }
+  .tool-dialog { transition: transform .24s cubic-bezier(.22,1,.36,1); }
+  .backdrop, .tool-backdrop { transition: opacity .22s ease; }
+
+  .lesson {
+    transition: border-color .2s ease, box-shadow .2s ease,
+                transform .2s cubic-bezier(.2,.7,.2,1);
+  }
+  input, select, textarea {
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+
+  /* Hover movement is available only to actual mouse/trackpad pointers. */
+  @media (hover: hover) and (pointer: fine) {
+    .workspace-switch button:hover,
+    .tab:hover, .filter:hover {
+      transform: translateY(-1px);
+    }
+    .lesson:hover { transform: translateY(-2px); }
+    .add-btn:hover,
+    button.primary:hover:not(:disabled),
+    button.secondary:hover:not(:disabled),
+    button.danger:hover:not(:disabled),
+    .tool-actions button:hover:not(:disabled),
+    .quick-actions button:hover:not(:disabled),
+    .unified-trash-controls button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+  }
+
+  .workspace-switch button:active,
+  .tab:active, .filter:active,
+  .add-btn:active:not(:disabled),
+  button.primary:active:not(:disabled),
+  button.secondary:active:not(:disabled),
+  button.danger:active:not(:disabled) {
+    transform: scale(.985);
+  }
+}
+
+/* ===== mawaeidi-mobile-ux-review-v1 ===== */
+/* Phone-only refinements. Existing palette, brand font, and card styling are unchanged. */
+@media (max-width: 760px) {
+  /* Prevent the brand and account/actions from squeezing into a single narrow row. */
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .header .identity { align-self: flex-start; min-width: 0; }
+  .header-actions {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .header-actions .account-menu-trigger {
+    max-width: min(190px, 42vw);
+    min-height: 44px;
+    min-width: 0;
+  }
+  .header-actions #syncStatus { width: 44px; height: 44px; flex: 0 0 44px; }
+  .header-actions .data-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .header-actions #primaryActionButton { min-height: 44px; }
+
+  /* Keep the existing three workspace tabs, but give them comfortable touch areas. */
+  .workspace-switch button {
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  /* Preserve horizontal timetable comparison instead of squeezing calendar cells. */
+  .week-table-wrap,
+  .world-timeline-scroll {
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .week-navigation button,
+  .week-time-switch button,
+  .week-density-switch button { min-height: 42px; }
+  .world-swap-zone { min-width: 44px; min-height: 44px; }
+
+  /* Inputs remain legible and avoid focus zoom on iOS Safari. */
+  .auth-fields input,
+  .drawer input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .drawer select,
+  .drawer textarea,
+  .account-page .account-field input,
+  #studentsView .control,
+  .world-zone-picker select,
+  .world-convert-when input,
+  .world-base-control-v2 input { font-size: 16px; }
+
+  /* Keep long account emails inside the profile header on narrow screens. */
+  .account-hero > div { min-width: 0; overflow-wrap: anywhere; }
+  #studentsView dialog { max-height: calc(100dvh - 20px); }
+  .world-base-control-v2 input { height: 44px !important; }
+  #studentsView .icon-button { min-width: 40px; min-height: 40px; }
+  #studentsView .student-insights > summary { min-height: 44px; }
+  #studentsView .data-actions summary { min-height: 44px; }
+}
+@media (max-width: 520px) {
+  /* Account, sync and tools on the first action row; add action remains full width. */
+  .header-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px max-content;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-actions .account-menu-trigger {
+    width: 100%;
+    max-width: none !important;
+    justify-content: flex-start;
+  }
+  .header-actions #primaryActionButton {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .workspace-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .workspace-switch button {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+
+  /* Filtering and day/week controls no longer compete for the same row. */
+  .controls { flex-wrap: wrap; gap: 9px; }
+  .controls > .filters,
+  .controls > .tabs {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .controls .filter,
+  .controls .tab {
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+
+  /* Student actions, dialogs and clock sections keep their existing visual styling. */
+  #studentsView .registry-head { padding: 15px 14px 13px; }
+  #studentsView .page-actions .data-actions > summary {
+    width: 100%;
+    min-height: 44px;
+  }
+  #studentsView .page-actions .btn { min-height: 44px; }
+  #studentsView .student-open { min-height: 44px; }
+  .world-clock-section > header { flex-wrap: wrap; }
+}
+@media (max-width: 390px) {
+  /* Give the current-time text room beside the analog clock on compact phones. */
+  .world-hero-now {
+    grid-template-columns: 90px minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+  .world-hero-now .world-analog-clock {
+    width: 90px !important;
+    height: 90px !important;
+  }
+  .world-hero-now .world-home-time { font-size: 28px !important; }
+  .world-clock-section { padding: 13px; }
+}
+
+/* ===== mawaeidi-medium-screen-ux-review-v1 ===== */
+/* Responsive layout safeguard for compact laptop and landscape tablet widths.
+   Does not affect phones (<=760px) or large desktop screens (>=981px). */
+@media (min-width: 761px) and (max-width: 980px) {
+  /* Existing world clock layout reserves 350px for the clock and can
+     squeeze the timezone form into the remaining narrow grid column. */
+  #worldClockView .world-hero-content-v2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 18px !important;
+  }
+  #worldClockView .world-hero-copy-v2 {
+    min-width: 0;
+    max-width: 100% !important;
+  }
+  #worldClockView .world-hero-now {
+    justify-self: stretch !important;
+    justify-content: flex-start !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+  #worldClockView .world-base-control-v2 {
+    max-width: 100% !important;
+  }
+
+  /* Keep the converter usable without narrowing its two timezone inputs. */
+  #worldClockView .world-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #worldClockView .world-clock-section {
+    min-width: 0;
+  }
+  #worldClockView .world-clock-section > header {
+    flex-wrap: wrap;
+  }
+}
+
+/* ===== mawaeidi-tools-schedule-ux-v1 ===== */
+/* Small workflow improvements; leave the established identity untouched. */
+#todayView .panel-head { flex-wrap: wrap; }
+.today-header-actions { display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap; }
+.today-quick-add { min-height:32px;padding:6px 10px;cursor:pointer; }
+.lesson[role="button"]:focus-visible { outline:3px solid rgba(35,75,110,.30);outline-offset:2px; }
+.drawer-foot .primary:disabled { opacity:.65;cursor:wait; }
+@media(max-width:520px) {
+  .today-header-actions { width:100%;justify-content:space-between; }
+  .today-quick-add { min-height:40px; }
+}
+
+/* ===== mawaeidi-backup-trash-ux-v1 ===== */
+/* A brief progress notice for backup downloads; no layout or theme changes. */
+.backup-status-toast{
+  position:fixed;z-index:140;inset-inline-start:16px;bottom:16px;
+  width:max-content;max-width:min(370px,calc(100vw - 32px));
+  padding:11px 15px;border:1px solid var(--line);border-radius:10px;
+  background:#fff;color:var(--primary);box-shadow:var(--shadow);
+  font-size:12px;font-weight:800;line-height:1.7;pointer-events:none;
+}
+.backup-status-toast[hidden]{display:none!important}
+.backup-status-toast.error{color:var(--danger)}
+.unified-trash-retry{margin-top:12px;min-height:40px;padding:8px 13px;
+  border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--primary);
+  font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.unified-trash-filter:focus-visible,.unified-trash-retry:focus-visible{
+  outline:3px solid rgba(35,75,110,.28);outline-offset:2px;
+}
+
+/* ===== mawaeidi-color-system-v2 ===== */
+/* Unified color system — visual only; no layout changes. */
+:root{
+  --surface:#FFFFFF;
+  --surface-soft:#F7FAFC;
+  --surface-muted:#EEF3F6;
+  --surface-blue:#EAF2F7;
+  --line-strong:#C4D3DC;
+  --primary-hover:#254E69;
+  --primary-soft:#E9F1F6;
+  --primary-soft-2:#DDEAF2;
+  --success:#2F766F;
+  --success-bg:#E6F3F0;
+  --success-border:#B7D9D2;
+  --info:#3D6F96;
+  --info-bg:#E9F1F7;
+  --info-border:#C8DAE7;
+  --warning:#986331;
+  --warning-bg:#F7EBDD;
+  --warning-border:#E5CBAA;
+  --neutral:#66757F;
+  --neutral-bg:#EEF2F4;
+  --neutral-border:#D9E1E6;
+  --purple:#665B84;
+  --purple-bg:#F0EEF6;
+  --purple-border:#D8D2E8;
+}
+
+/* Page shell + authentication */
+body{background:var(--paper);color:var(--ink)}
+.auth-gate,.startup-gate{
+  background:
+    radial-gradient(circle at 15% 10%,rgba(79,118,147,.16),transparent 31%),
+    linear-gradient(145deg,#EAF1F5,#F9FBFC 54%,#E2EBF0)
+}
+.shell{
+  background:
+    radial-gradient(circle at 7% 2%,rgba(79,118,147,.10),transparent 25%),
+    linear-gradient(180deg,#F7FAFC 0%,var(--paper) 100%)
+}
+.header{border-bottom-color:rgba(47,93,124,.15)}
+.sync-status:hover{background:rgba(255,255,255,.72);color:var(--primary)}
+.sync-status::before{background:#8DA2B1;box-shadow:0 0 0 3px rgba(141,162,177,.14)}
+.sync-status.saved::before{background:var(--success);box-shadow:0 0 0 3px rgba(47,118,111,.14)}
+.sync-status.saving::before{background:var(--accent)}
+.data-menu>summary:hover,.data-menu[open]>summary{border-color:var(--line-strong);background:var(--surface);color:var(--primary)}
+.data-popover{background:var(--surface);box-shadow:0 18px 42px rgba(27,61,84,.14)}
+.data-action:hover{background:var(--surface-muted)}
+.data-state{background:var(--surface-muted);color:var(--muted)}
+.brand h1::after{background:linear-gradient(90deg,#8FAABD,var(--primary))}
+.add-btn{background:var(--primary);box-shadow:5px 5px 0 rgba(47,93,124,.16)}
+.add-btn:hover{background:var(--primary-hover)}
+
+/* Main hero, switches, cards */
+.hero-copy{background:radial-gradient(circle at 8% 18%,rgba(91,135,166,.18),transparent 29%),linear-gradient(135deg,#355F7E,var(--primary-2));box-shadow:0 18px 42px rgba(27,61,84,.18)}
+.next{border-top-color:#7899AF;background:rgba(252,253,254,.97)}
+.next[role="button"]:hover{border-color:#A9BDC9}
+.next .label{background:var(--primary);color:#EFF5F8}
+.tab:hover,.filter:hover,.workspace-switch button:hover{background:var(--primary-soft);color:var(--primary)}
+.tab.active,.filter.active,.workspace-switch button.active{background:var(--primary);color:#fff;box-shadow:0 5px 14px rgba(47,93,124,.14)}
+.filter.teach-filter.active{background:var(--teach)}
+.filter.learn-filter.active{background:var(--learn)}
+.workspace-switch{background:rgba(252,253,254,.94);box-shadow:0 5px 16px rgba(27,61,84,.045)}
+.panel{background:rgba(252,253,254,.96);box-shadow:0 14px 38px rgba(27,61,84,.075)}
+.panel.side{border-top-color:#7899AF}
+.t-time{border-color:var(--line-strong);background:var(--surface-muted);color:var(--primary)}
+.lesson{background:var(--surface)}
+.lesson:hover{border-color:#ADBDC7}
+.pill{background:var(--neutral-bg);color:var(--neutral)}
+.icon-btn{background:var(--surface)}
+.icon-btn:hover{border-color:var(--line-strong)}
+.empty{color:#83909A}
+.stat{background:var(--surface-muted)}
+.track{background:#DCE6EB}
+.fill{background:linear-gradient(90deg,var(--primary),#7396AC)}
+
+/* Teaching / learning semantic colors */
+.lesson.teach,.week-card.teach{border-color:var(--teach-border);background:var(--teach-bg)}
+.lesson.learn,.week-card.learn{border-color:var(--learn-border);background:var(--learn-bg)}
+.week-kind.teach{border-color:var(--teach-border);background:#F1F8F6;color:var(--teach)}
+.week-kind.learn{border-color:var(--learn-border);background:#FCF6EE;color:var(--learn)}
+.legend-chip.teach{border-color:var(--teach-border);background:var(--teach-bg);color:var(--teach)}
+.legend-chip.learn{border-color:var(--learn-border);background:var(--learn-bg);color:var(--learn)}
+
+/* Week view */
+.week-navigation,.week-time-switch,.week-density-switch{background:var(--surface-muted)}
+.week-navigation button,.week-time-switch button,.week-density-switch button{color:var(--muted)}
+.week-navigation button:hover,.week-navigation button:focus-visible,
+.week-time-switch button:hover,.week-time-switch button:focus-visible,
+.week-density-switch button:hover,.week-density-switch button:focus-visible{background:var(--surface);color:var(--primary)}
+.week-navigation .week-current{border-color:var(--line-strong);background:var(--surface)}
+.week-time-switch button.active,.week-density-switch button.active{background:var(--primary);color:#fff;box-shadow:0 3px 9px rgba(47,93,124,.13)}
+.week-smart-summary{background:var(--surface-soft)}
+.week-summary-card{background:var(--surface)}
+.week-summary-card span{color:#72828E}
+.week-time-toolbar{background:var(--surface)}
+.week-legend{background:#F6F9FB}
+.source-chip{color:#5E6E79}
+.week-table-wrap{scrollbar-color:#AABCC8 #E8EFF3}
+.week-grid{background:var(--surface)}
+.week-corner,.week-day-head{background:var(--surface-muted);color:var(--primary)}
+.week-corner{background:#E2EBF0;color:#566B79}
+.week-day-head.today{background:var(--primary-soft-2);box-shadow:inset 0 4px 0 #5680A0}
+.week-day-head .count{border-color:var(--line-strong);background:var(--surface)}
+.week-day-label small{color:#748692}
+.week-time-label{background:var(--surface-muted);color:var(--primary)}
+.week-gap-control{background:var(--surface-soft)}
+.week-gap-control button{border-color:#B8C8D2;background:var(--surface);color:#71848F}
+.week-gap-control button:hover,.week-gap-control button:focus-visible{border-color:#7899AF;color:var(--primary)}
+.week-slot{background:var(--surface)}
+.week-slot.today{background:#F0F6F9}
+.week-slot.drag-over{background:var(--success-bg);box-shadow:inset 0 0 0 2px #76A99E}
+.quick-add-slot{color:#7E909B}
+.quick-add-slot:hover,.quick-add-slot:focus-visible{border-color:#AEC2CF;background:rgba(255,255,255,.82);color:var(--primary)}
+.quick-add-note,.session-status-note{background:var(--surface-muted);color:var(--muted)}
+.quick-actions button{background:var(--surface);color:#5D6E79}
+.move-scope span{background:var(--surface);color:#5D6E79}
+.move-scope input:checked+span{border-color:#8DADBF;background:var(--primary-soft);color:var(--primary)}
+
+/* Lesson/session states */
+.session-status-chip{border-color:var(--neutral-border);background:var(--neutral-bg);color:var(--neutral)}
+.session-status-chip::before{background:#899BA7}
+.session-status-chip:hover,.session-status-chip:focus-visible{border-color:#8CA8BA;box-shadow:0 0 0 3px rgba(47,93,124,.10)}
+.session-status-chip.completed{border-color:var(--success-border);background:var(--success-bg);color:var(--success)}
+.session-status-chip.completed::before{background:var(--success)}
+.session-status-chip.ongoing{border-color:var(--info-border);background:var(--info-bg);color:var(--info)}
+.session-status-chip.ongoing::before{background:var(--info);box-shadow:0 0 0 4px rgba(61,111,150,.13)}
+.session-status-chip.cancelled{border-color:#E5C4C4;background:var(--danger-bg);color:var(--danger)}
+.session-status-chip.cancelled::before{background:var(--danger)}
+.session-status-chip.counted-cancel{border-color:var(--warning-border);background:var(--warning-bg);color:var(--warning)}
+.session-status-chip.counted-cancel::before{background:var(--warning)}
+.session-status-chip.rescheduled{border-color:var(--info-border);background:var(--info-bg);color:var(--info)}
+.session-status-chip.rescheduled::before{background:var(--info)}
+.session-status-chip.free{border-color:var(--purple-border);background:var(--purple-bg);color:var(--purple)}
+.session-status-chip.free::before{background:var(--purple)}
+.session-status-current,.session-status-option{background:var(--surface)}
+.session-status-option{border-color:var(--line-strong)}
+.session-status-option:hover{border-color:#9FB6C4;background:var(--surface-soft)}
+.session-status-option:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.session-reschedule-fields{border-color:#AFC2CE;background:#F5F8FA}
+
+/* Forms, drawers, dialogs */
+.drawer{background:#EEF3F6;box-shadow:-22px 0 70px rgba(27,61,84,.18)}
+.drawer-head,.drawer-foot,.section,.close{background:var(--surface)}
+input,select,textarea{border-color:var(--line-strong);background:var(--surface)}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(47,93,124,.12)}
+.secondary{background:var(--surface);color:#5D6E79}
+.danger{background:var(--danger-bg);color:var(--danger)}
+.tool-dialog{border-color:rgba(47,93,124,.18);background:var(--surface-soft);box-shadow:0 26px 80px rgba(27,61,84,.22)}
+.tool-head,.tool-card,.tool-field select,.tool-actions .tool-secondary{background:var(--surface)}
+.lead-option{border-color:var(--line-strong);background:var(--surface-soft);color:#5D6E79}
+.lead-option:hover{border-color:#9FB6C4;background:var(--primary-soft)}
+.notification-feature,.tool-status,.install-help{background:var(--surface-muted);color:#566B79}
+.tool-status::before{background:#8DA2B1}
+.history-item{background:var(--surface)}
+.history-restore{border-color:var(--line-strong);background:var(--surface-soft)}
+.timezone-field-hint{background:#F4F7F9;color:#687985}
+.timezone-field-hint.warn{background:var(--warning-bg);color:var(--warning)}
+.student-time-pill{border-color:#C5D4DE!important;background:#F1F6F9!important;color:#41677F!important}
+
+/* World clock */
+.world-clock-hero{background:linear-gradient(135deg,#1B3D54 0%,#2F5D7C 52%,#4B7D98 100%);box-shadow:0 8px 22px rgba(27,61,84,.12)}
+.world-hero-kicker::before{background:#D8B56B;box-shadow:0 0 0 4px rgba(216,181,107,.14)}
+.world-analog-clock::after,.world-clock-center{background:#D8B56B}
+.world-clock-center{border-color:#fff}
+.world-clock-section{background:var(--surface);box-shadow:0 4px 14px rgba(27,61,84,.025)}
+.world-section-badge{background:var(--surface-muted);color:#587589}
+.world-clock-empty{border-color:var(--line-strong);background:var(--surface-soft);color:#71828C}
+.world-clock-card{border-color:#DCE5EA;background:linear-gradient(180deg,#FDFEFE,#F7FAFC)}
+.world-zone-state{background:var(--surface-muted);color:#557589!important}
+.world-zone-state.work{background:var(--success-bg);color:var(--success)!important}
+.world-zone-state.work::before{background:var(--success)}
+.world-zone-state.evening{background:var(--warning-bg);color:var(--warning)!important}
+.world-zone-state.evening::before{background:var(--warning)}
+.world-zone-state.night{background:var(--purple-bg);color:var(--purple)!important}
+.world-zone-state.night::before{background:var(--purple)}
+
+/* Student workspace inherits the same system */
+#studentsView{
+  --paper:#EDF3F6;
+  --surface:#FFFFFF;
+  --ink:#1D2E3A;
+  --muted:#6C7B86;
+  --primary:#2F5D7C;
+  --primary-dark:#1B3D54;
+  --accent:#A98558;
+  --line:#D7E1E7;
+  --soft:#F6F9FB;
+  --green:#2F766F;
+  --green-bg:#E6F3F0;
+  --green-border:#B7D9D2;
+  --gold:#986331;
+  --gold-bg:#F7EBDD;
+  --gold-border:#E5CBAA;
+  --red:#A45353;
+  --red-bg:#FCEEEE;
+  --blue:#3D6F96;
+  --blue-bg:#E9F1F7;
+  --blue-border:#C8DAE7;
+  --neutral:#66757F;
+  --neutral-bg:#EEF2F4;
+  --neutral-border:#D9E1E6;
+  --purple:#665B84;
+  --purple-bg:#F0EEF6;
+}
+#studentsView .registry-panel,#studentsView .profile-section,#studentsView .student-row,
+#studentsView dialog,#studentsView .tool-card{background:var(--surface)}
+#studentsView .filters,#studentsView .form-section-head,#studentsView .profile-section-head{background:var(--soft)}
+#studentsView .student-row:hover{background:#F7FAFB}
+#studentsView .control{background:#F8FAFB}
+#studentsView .chip.current{border-color:var(--green-border);background:var(--green-bg);color:var(--green)}
+#studentsView .chip.new{border-color:var(--blue-border);background:var(--blue-bg);color:var(--blue)}
+#studentsView .chip.paused{border-color:var(--gold-border);background:var(--gold-bg);color:var(--gold)}
+#studentsView .chip.previous,#studentsView .chip:not(.current):not(.new):not(.paused):not(.intermediate):not(.advanced){border-color:var(--neutral-border);background:var(--neutral-bg);color:var(--neutral)}
+#studentsView .quick-contact.whatsapp{border-color:var(--green-border);background:var(--green-bg);color:var(--green)}
+#studentsView .quick-contact.telegram{border-color:var(--blue-border);background:var(--blue-bg);color:var(--blue)}
+
+/* Common focus treatment */
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,
+#studentsView .btn:focus-visible,#studentsView .control:focus-visible,#studentsView .icon-button:focus-visible,#studentsView .header-button:focus-visible{
+  outline-color:rgba(47,93,124,.28)
+}
+
+/* ===== mawaeidi-typography-v1 ===== */
+/* Readability pass: Cairo-first, stronger contrast, larger small text. */
+:root{
+  --muted:#5F707C;
+  --font:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;
+}
+body{font-family:var(--font);font-size:15px;line-height:1.65}
+button,input,select,textarea{font-family:var(--font)}
+.brand small{font-size:12px}
+.sync-status{font-size:12px}
+.data-action{font-size:12px;line-height:1.55}
+.data-state{font-size:10px}
+.add-btn{font-size:14px}
+.next .label{font-size:12px}
+.next .name{font-size:22px}
+.next .meta{font-size:13px}
+.workspace-switch button,.tab,.filter{font-size:12px;line-height:1.45}
+.panel-head h2{font-size:18px}
+.panel-head span{font-size:12px;line-height:1.55}
+.t-time{font-size:13px}
+.lesson-name{font-size:15px;line-height:1.5}
+.lesson-meta{font-size:12px;line-height:1.75}
+.pill{font-size:11px}
+.stat small{font-size:11px;line-height:1.5}
+.bar-row b,.bar-row span{font-size:11px}
+.week-navigation button{font-size:11px}
+.week-summary-card strong{font-size:16px}
+.week-summary-card span{font-size:10.5px;line-height:1.5}
+.week-time-switch button,.week-density-switch button{font-size:11px}
+.week-legend,.legend-chip,.source-chip{font-size:11px}
+.week-corner,.week-day-head{font-size:13px}
+.week-day-head .count{font-size:10px}
+.week-day-label small{font-size:10px}
+.week-time-label{font-size:12px}
+.week-gap-control button{font-size:10px}
+.quick-add-slot{font-size:11px}
+.week-kind{font-size:10.5px}
+.week-name{font-size:13px;line-height:1.5}
+.week-meta{font-size:11px;line-height:1.65}
+.week-source{font-size:10.5px}
+.week-student-time{font-size:10px;line-height:1.55}
+.session-status-chip{font-size:10.5px}
+.session-status-current,.session-status-option{font-size:11.5px;line-height:1.7}
+.quick-add-note,.session-status-note,.quick-conflict,.week-move-conflict{font-size:11px}
+.tool-head p,.tool-card p,.tool-field label{font-size:11.5px;line-height:1.7}
+.tool-actions button,.lead-option{font-size:11.5px}
+.notification-feature,.tool-status,.history-restore,.install-help,.timezone-field-hint{font-size:11px;line-height:1.7}
+.world-hero-kicker{font-size:11px}
+.world-hero-copy p{font-size:12px;line-height:1.85}
+.world-base-control label{font-size:10.5px}
+.world-base-control input{font-size:11.5px}
+.world-section-badge{font-size:10.5px}
+.world-search-hint{font-size:10.5px;line-height:1.65}
+.world-clock-empty{font-size:11px}
+.world-zone-state{font-size:9.5px!important}
+.drawer-head p{font-size:12px}
+.section-title{font-size:13px}
+label{font-size:12.5px}
+input,select,textarea{font-size:14px;line-height:1.55}
+.primary,.secondary,.danger{font-size:12px}
+.empty{font-size:13px}
+
+/* Stronger secondary text without making the interface visually heavy. */
+.lesson-meta,.panel-head span,.week-meta,.week-source,.week-summary-card span,
+.world-search-hint,.drawer-head p{color:#5F707C}
+
+@media(max-width:760px){
+  body{font-size:15px}
+  .workspace-switch button,.tab,.filter{font-size:12px}
+  .panel-head h2{font-size:17px}
+  .lesson-name{font-size:15px}
+  .lesson-meta{font-size:12px}
+  .week-name{font-size:13px}
+  .week-meta{font-size:11px}
+}
+
+/* ===== mawaeidi-typography-v2 ===== */
+/* Strong readability scale: most UI text should remain comfortably readable on 100% zoom. */
+body{font-size:16px;line-height:1.72}
+small{line-height:1.6}
+button{font-weight:700}
+
+/* Header, menus and global controls */
+.sync-status{font-size:13px}
+.data-action{font-size:13px;line-height:1.6}
+.data-action small{font-size:12px}
+.data-state{font-size:11px}
+.workspace-switch button,.tab,.filter{font-size:13px}
+.panel-head h2{font-size:19px}
+.panel-head span{font-size:13px}
+.next .meta{font-size:14px}
+
+/* Today view */
+.t-time{font-size:14px}
+.lesson-name{font-size:16px}
+.lesson-meta{font-size:13px;line-height:1.8}
+.pill{font-size:12px}
+.stat small{font-size:12px}
+.bar-row b,.bar-row span{font-size:12px}
+
+/* Week view */
+.week-navigation button{font-size:12px}
+.week-summary-card small{font-size:11.5px}
+.week-summary-card span{font-size:12px}
+.week-time-toolbar-copy span{font-size:12px}
+.week-time-switch button,.week-density-switch button{font-size:12px}
+.legend-chip,.source-chip{font-size:12px}
+.week-day-head .count{font-size:11px}
+.week-day-label small{font-size:11px}
+.week-time-label{font-size:13px}
+.week-gap-control button,.week-gap-control button small{font-size:11px}
+.quick-conflict,.week-move-conflict,.quick-add-note{font-size:12px}
+.move-scope span{font-size:12px}
+.week-kind{font-size:11.5px}
+.week-name{font-size:14px}
+.week-meta{font-size:12px;line-height:1.7}
+.week-source{font-size:11.5px}
+.week-student-time{font-size:11.5px}
+.session-status-chip{font-size:11.5px}
+.session-status-current,.session-status-option{font-size:12.5px}
+.session-status-option small{font-size:11.5px}
+.session-status-note{font-size:12px}
+
+/* Tools, history and drawers */
+.notification-feature,.history-time,.history-detail,.history-restore,
+.timezone-field-hint,.install-help,.tool-status{font-size:12px}
+.tool-head p,.tool-card p,.tool-field label{font-size:12.5px}
+.lead-option,.tool-actions button{font-size:12.5px}
+.drawer-head p{font-size:13px}
+.section-title{font-size:14px}
+label{font-size:13.5px}
+input,select,textarea{font-size:15px}
+.primary,.secondary,.danger{font-size:13px}
+
+/* World clock: previously the densest and smallest area */
+.world-hero-kicker{font-size:12px}
+.world-hero-copy p{font-size:13px}
+.world-base-control label{font-size:12px}
+.world-base-control input{font-size:13px}
+.world-base-hint{font-size:11.5px!important}
+.world-home-meta{font-size:12px}
+.world-clock-number{font-size:11px}
+.world-clock-section p{font-size:12px}
+.world-section-badge{font-size:11.5px}
+.world-search-hint{font-size:12px}
+.world-clock-empty{font-size:12px}
+.world-clock-card small,.world-clock-card span{font-size:11.5px}
+.world-zone-state{font-size:11px!important}
+.world-zone-picker label,.world-convert-when label{font-size:12px}
+.world-result-head>span{font-size:12px}
+.world-result-head>small{font-size:11.5px}
+.world-result-time-card small{font-size:11.5px}
+.world-result-meta{font-size:11.5px}
+.world-result-warning{font-size:11.5px}
+.world-timeline-legend span{font-size:10.5px}
+.world-timeline-label strong{font-size:11.5px}
+.world-timeline-label small{font-size:10px}
+.world-hour-cell{font-size:10.5px}
+.world-timeline-axis .world-hour-cell{font-size:10px}
+.world-timeline-note{font-size:11.5px}
+.world-city-title small{font-size:10.5px}
+.world-clock-date{font-size:10.5px}
+.world-offset-chip{font-size:10.5px!important}
+.world-mini-number{font-size:8.5px}
+.world-base-change{font-size:11px}
+.world-base-control-v2 .world-base-hint{font-size:11px!important}
+.world-now-label{font-size:11.5px}
+.world-hero-now .world-home-meta{font-size:11.5px!important}
+.world-feature-tag,.world-format-badge{font-size:10.5px}
+.world-timeline-featured .world-timeline-label strong{font-size:12px}
+.world-timeline-featured .world-hour-cell{font-size:10.5px}
+
+/* Trash and utility text */
+.unified-trash-item p,.unified-trash-filter{font-size:12px}
+
+/* Improve contrast for supporting copy */
+.data-action small,.week-summary-card small,.week-summary-card span,.week-time-toolbar-copy span,
+.week-day-label small,.week-meta,.week-source,.session-status-option small,
+.history-time,.history-detail,.timezone-field-hint,.world-clock-section p,
+.world-search-hint,.world-clock-card small,.world-clock-card span,.world-result-head>small,
+.world-result-time-card small,.world-result-meta,.world-timeline-legend span,
+.world-timeline-label small,.world-timeline-note,.world-city-title small,.world-clock-date{
+  color:#536672
+}
+
+@media(max-width:760px){
+  body{font-size:16px}
+  .workspace-switch button,.tab,.filter{font-size:13px}
+  .lesson-name{font-size:16px}
+  .lesson-meta{font-size:13px}
+  .week-name{font-size:14px}
+  .week-meta{font-size:12px}
+  .world-clock-section p,.world-search-hint{font-size:12px}
+}
+
+/* ===== mawaeidi-typography-v3 ===== */
+/* Site-wide readability scale matching the approved student registry sizing. */
+body{
+  font-size:17px;
+  line-height:1.72;
+}
+
+/* Login / startup */
+.auth-card h2{font-size:26px}
+.auth-card>p{
+  color:#405764;
+  font-size:15px;
+  line-height:1.85;
+  font-weight:600;
+}
+.auth-field label{font-size:14px;font-weight:800}
+.auth-field input{font-size:15px}
+.auth-forgot,.auth-switch{font-size:13.5px}
+.auth-primary{font-size:14px}
+.auth-message{font-size:13.5px;line-height:1.75}
+
+/* Header and global navigation */
+.sync-status{font-size:14px}
+.data-action{font-size:14px;line-height:1.65}
+.data-action small{font-size:13px}
+.data-state{font-size:12px}
+.workspace-switch button,
+.tab,.filter{
+  font-size:14px;
+  line-height:1.5;
+  font-weight:800;
+}
+.workspace-switch button{padding-block:11px}
+.tab,.filter{padding-block:11px}
+
+/* Hero / next lesson */
+.next .label{font-size:13px}
+.next .time{font-size:35px}
+.next .name{font-size:20px}
+.next .meta{
+  color:#405764;
+  font-size:15px;
+  line-height:1.8;
+  font-weight:600;
+}
+
+/* Today view */
+.panel-head h2{font-size:21px}
+.panel-head span{
+  color:#405764;
+  font-size:15px;
+  line-height:1.65;
+  font-weight:600;
+}
+.t-time{font-size:15px}
+.lesson-name{font-size:17px;line-height:1.5}
+.lesson-meta{
+  color:#405764;
+  font-size:15px;
+  line-height:1.8;
+}
+.pill{font-size:13px}
+.stat small{
+  color:#405764;
+  font-size:14px;
+  font-weight:700;
+}
+.stat strong{font-size:28px}
+.bar-row b,.bar-row span{font-size:13px}
+
+/* Week view — larger but still compact enough for the timetable */
+.week-panel-title span{
+  color:#405764;
+  font-size:13px;
+  line-height:1.65;
+}
+.week-navigation button{font-size:13px}
+.week-summary-card small{
+  color:#405764;
+  font-size:12.5px;
+}
+.week-summary-card span{
+  color:#405764;
+  font-size:13.5px;
+  line-height:1.55;
+}
+.week-summary-card strong{font-size:18px}
+.week-time-toolbar-copy span{
+  color:#405764;
+  font-size:13px;
+}
+.week-time-switch button,
+.week-density-switch button{font-size:13px}
+.legend-chip,.source-chip{font-size:13px}
+.week-corner,.week-day-head{font-size:14px}
+.week-day-head .count{font-size:12px}
+.week-day-label small{
+  color:#526875;
+  font-size:12px;
+}
+.week-time-label{font-size:14px}
+.week-gap-control button,
+.week-gap-control button small{font-size:12px}
+.quick-conflict,.week-move-conflict,
+.quick-add-note,.move-scope span{font-size:13px}
+.quick-add-slot{font-size:12.5px}
+.week-kind{font-size:12px}
+.week-name{font-size:15px;line-height:1.55}
+.week-meta{
+  color:#405764;
+  font-size:13px;
+  line-height:1.75;
+}
+.week-source{
+  color:#405764;
+  font-size:12.5px;
+}
+.week-student-time{font-size:12.5px}
+.session-status-chip{font-size:12.5px}
+.session-status-current,.session-status-option{font-size:13px}
+.session-status-option small{
+  color:#526875;
+  font-size:12px;
+}
+.session-status-note{font-size:13px}
+
+/* Drawer / forms / tools */
+.drawer-head h2{font-size:27px}
+.drawer-head p{
+  color:#405764;
+  font-size:14.5px;
+  line-height:1.75;
+}
+.section-title{font-size:15px}
+label{font-size:14px}
+input,select,textarea{font-size:15.5px}
+.primary,.secondary,.danger{font-size:14px}
+.notification-feature,.history-time,.history-detail,
+.history-restore,.timezone-field-hint,.install-help,.tool-status{
+  font-size:13px;
+}
+.tool-head h3{font-size:19px}
+.tool-head p,.tool-card p,.tool-field label{
+  color:#405764;
+  font-size:14px;
+  line-height:1.75;
+}
+.lead-option,.tool-actions button{font-size:14px}
+
+/* World clock */
+.world-hero-kicker{font-size:13px}
+.world-hero-copy h3{font-size:27px}
+.world-hero-copy p{
+  font-size:15px;
+  line-height:1.9;
+}
+.world-base-control label{font-size:13px}
+.world-base-control input{font-size:14px}
+.world-base-hint{font-size:12.5px!important}
+.world-home-time{font-size:40px}
+.world-home-meta{font-size:13px}
+.world-clock-number{font-size:12px}
+.world-clock-section h3{font-size:18px}
+.world-clock-section p{
+  color:#405764;
+  font-size:14px;
+  line-height:1.8;
+}
+.world-section-badge{font-size:12.5px}
+.world-search-hint{
+  color:#526875;
+  font-size:13.5px;
+  line-height:1.7;
+}
+.world-clock-empty{font-size:13px}
+.world-clock-card small,.world-clock-card span{
+  color:#526875;
+  font-size:13px;
+}
+.world-clock-card strong{font-size:15px}
+.world-clock-time{font-size:25px}
+.world-zone-state{font-size:12px!important}
+.world-zone-picker label,
+.world-convert-when label{font-size:13px}
+.world-result-head>span{font-size:13px}
+.world-result-head>small{font-size:12.5px}
+.world-result-time-card small{font-size:12.5px}
+.world-result-time-card strong{font-size:24px}
+.world-result-meta{
+  color:#405764;
+  font-size:13px;
+  line-height:1.7;
+}
+.world-result-warning{font-size:13px}
+.world-timeline-legend span{font-size:11.5px}
+.world-timeline-label strong{font-size:12.5px}
+.world-timeline-label small{font-size:11px}
+.world-hour-cell{font-size:11.5px}
+.world-timeline-axis .world-hour-cell{font-size:11px}
+.world-timeline-note{
+  color:#526875;
+  font-size:12.5px;
+}
+.world-city-title small{font-size:11.5px}
+.world-clock-date{font-size:11.5px}
+.world-offset-chip{font-size:11.5px!important}
+.world-base-change{font-size:12px}
+.world-base-control-v2 .world-base-hint{font-size:12px!important}
+.world-now-label{font-size:12.5px}
+.world-hero-now .world-home-meta{font-size:12.5px!important}
+.world-feature-tag,.world-format-badge{font-size:11.5px}
+
+/* Unified trash / utility surfaces */
+.unified-trash-item p,
+.unified-trash-filter{font-size:13px}
+
+/* Supporting text contrast */
+.data-action small,.week-summary-card small,.week-summary-card span,
+.week-time-toolbar-copy span,.week-day-label small,.week-meta,.week-source,
+.session-status-option small,.history-time,.history-detail,.timezone-field-hint,
+.world-clock-section p,.world-search-hint,.world-clock-card small,.world-clock-card span,
+.world-result-head>small,.world-result-time-card small,.world-result-meta,
+.world-timeline-legend span,.world-timeline-label small,.world-timeline-note,
+.world-city-title small,.world-clock-date{
+  color:#405764;
+}
+
+@media(max-width:760px){
+  body{font-size:16.5px}
+  .workspace-switch button,.tab,.filter{font-size:13.5px}
+  .panel-head h2{font-size:19px}
+  .panel-head span{font-size:14px}
+  .lesson-name{font-size:16px}
+  .lesson-meta{font-size:14px}
+  .week-name{font-size:14.5px}
+  .week-meta{font-size:12.5px}
+  .world-hero-copy p{font-size:14px}
+  .world-clock-section p,.world-search-hint{font-size:13px}
+}
+
+/* ===== mawaeidi-color-system-v3 ===== */
+:root{
+  --paper:#F2F6F8;
+  --paper-2:#FBFCFD;
+  --surface:#FFFFFF;
+  --surface-soft:#F7FAFB;
+  --surface-muted:#ECF2F5;
+  --ink:#1C2E3A;
+  --muted:#526773;
+  --primary:#2F5D7C;
+  --primary-2:#1C4158;
+  --primary-hover:#244E69;
+  --primary-soft:#E8F1F6;
+  --primary-soft-2:#DCEAF2;
+  --accent:#AD8656;
+  --accent-soft:#F1E6D8;
+  --line:#D5E0E6;
+  --line-strong:#C3D2DB;
+  --today-bg:#E8F1F6;
+  --today-border:#86A9BF;
+  --teach:#2F766F;
+  --teach-bg:#E8F4F1;
+  --teach-border:#B9DAD3;
+  --learn:#94612F;
+  --learn-bg:#F8EEE3;
+  --learn-border:#E5CDAF;
+  --success:#2F766F;
+  --success-bg:#E8F4F1;
+  --success-border:#B9DAD3;
+  --info:#3D6F96;
+  --info-bg:#EAF2F8;
+  --info-border:#C6D9E7;
+  --warning:#94612F;
+  --warning-bg:#F8EEE3;
+  --warning-border:#E5CDAF;
+  --danger:#A04D51;
+  --danger-bg:#FBEDEE;
+  --danger-border:#E7C3C5;
+  --neutral:#66757F;
+  --neutral-bg:#EEF2F4;
+  --neutral-border:#D8E0E5;
+  --purple:#675C83;
+  --purple-bg:#F0EEF6;
+  --purple-border:#D7D1E6;
+  --shadow:0 18px 46px rgba(28,65,88,.09);
+  --shadow-soft:0 8px 22px rgba(28,65,88,.07);
+}
+body{background:var(--paper);color:var(--ink)}
+.shell{background:radial-gradient(circle at 7% 2%,rgba(63,105,133,.10),transparent 25%),linear-gradient(180deg,#F8FAFB 0%,var(--paper) 100%)}
+.header{border-bottom-color:rgba(47,93,124,.14)}
+.panel,.next,.tool-dialog,.tool-card,.section,.week-grid,.world-clock-section,#studentsView .registry-panel,#studentsView dialog{border-color:var(--line)}
+.panel,.next,.tool-card,.section,.week-grid,.world-clock-section,#studentsView .registry-panel,#studentsView .student-row,#studentsView .profile-section,#studentsView dialog{background:var(--surface)}
+.add-btn,.auth-primary,.primary,.tool-actions .tool-primary,.world-zone-add button,.world-convert-actions button{background:var(--primary);color:#fff}
+.add-btn:hover,.auth-primary:hover,.primary:hover,.tool-actions .tool-primary:hover,.world-zone-add button:hover,.world-convert-actions button:hover{background:var(--primary-hover)}
+.workspace-switch,.tabs,.filters,.week-navigation,.week-time-switch,.week-density-switch{border-color:var(--line);background:rgba(251,252,253,.95)}
+.workspace-switch button:hover,.tab:hover,.filter:hover,.week-navigation button:hover,.week-time-switch button:hover,.week-density-switch button:hover{background:var(--primary-soft);color:var(--primary)}
+.workspace-switch button.active,.tab.active,.filter.active,.week-time-switch button.active,.week-density-switch button.active{background:var(--primary);color:#fff}
+.hero-copy{background:radial-gradient(circle at 8% 18%,rgba(127,161,184,.16),transparent 30%),linear-gradient(135deg,#355F7D,var(--primary-2))}
+.next{border-top-color:#7899AF}
+.next .label{background:var(--primary);color:#F2F6F8}
+.stat,.t-time,.week-time-label,.week-corner,.week-day-head,.week-smart-summary,#studentsView .filters{background:var(--surface-muted)}
+.week-day-head.today{background:var(--primary-soft-2);box-shadow:inset 0 4px 0 #5D84A0}
+.week-slot.today{background:#F1F7FA}
+.week-slot.drag-over{background:var(--success-bg);box-shadow:inset 0 0 0 2px #78AA9F}
+input,select,textarea,#studentsView .control{border-color:var(--line-strong);background:var(--surface);color:var(--ink)}
+input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(47,93,124,.12)}
+.icon-btn,.close,.secondary,.quick-actions button,#studentsView .btn:not(.primary):not(.danger),#studentsView .quick-contact{background:var(--surface)}
+.pill,.data-state,.notification-feature,.tool-status,.install-help,.quick-add-note,.session-status-note{background:var(--surface-muted);color:var(--muted)}
+.lesson.teach,.week-card.teach{background:var(--teach-bg);border-color:var(--teach-border)}
+.lesson.learn,.week-card.learn{background:var(--learn-bg);border-color:var(--learn-border)}
+.pill.teach,.legend-chip.teach,.week-kind.teach{background:var(--teach-bg);border-color:var(--teach-border);color:var(--teach)}
+.pill.learn,.legend-chip.learn,.week-kind.learn{background:var(--learn-bg);border-color:var(--learn-border);color:var(--learn)}
+.session-status-chip{background:var(--neutral-bg);border-color:var(--neutral-border);color:var(--neutral)}
+.session-status-chip.completed{background:var(--success-bg);border-color:var(--success-border);color:var(--success)}
+.session-status-chip.ongoing,.session-status-chip.rescheduled{background:var(--info-bg);border-color:var(--info-border);color:var(--info)}
+.session-status-chip.cancelled{background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger)}
+.session-status-chip.counted-cancel{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning)}
+.session-status-chip.free{background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple)}
+.world-clock-hero{background:linear-gradient(135deg,#1C4158 0%,#2F5D7C 52%,#4E7E98 100%);box-shadow:0 8px 22px rgba(28,65,88,.13)}
+.world-hero-kicker::before,.world-analog-clock::after,.world-clock-center{background:#D6B26A}
+.world-section-badge,.world-zone-state{background:var(--surface-muted);color:#536E7F!important}
+.world-zone-state.work{background:var(--success-bg);color:var(--success)!important}
+.world-zone-state.evening{background:var(--warning-bg);color:var(--warning)!important}
+.world-zone-state.night{background:var(--purple-bg);color:var(--purple)!important}
+.world-clock-card{border-color:var(--line);background:linear-gradient(180deg,#FFFFFF,#F8FAFB)}
+.world-result-warning{background:var(--warning-bg);color:var(--warning)}
+#studentsView{
+  --paper:#F2F6F8;--surface:#FFFFFF;--ink:#1C2E3A;--muted:#526773;--primary:#2F5D7C;--primary-dark:#1C4158;--accent:#AD8656;--line:#D5E0E6;--soft:#F7FAFB;
+  --green:#2F766F;--green-bg:#E8F4F1;--green-border:#B9DAD3;--gold:#94612F;--gold-bg:#F8EEE3;--gold-border:#E5CDAF;--red:#A04D51;--red-bg:#FBEDEE;
+  --blue:#3D6F96;--blue-bg:#EAF2F8;--blue-border:#C6D9E7;--neutral:#66757F;--neutral-bg:#EEF2F4;--neutral-border:#D8E0E5;--purple:#675C83;--purple-bg:#F0EEF6;
+}
+#studentsView .student-row:hover{background:#F7FAFB}
+#studentsView .student-meta-item{border-color:#D9E3E8;background:#F7FAFB}
+#studentsView .student-meta-item.country{background:var(--primary-soft);color:var(--primary)}
+#studentsView .chip.current{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+#studentsView .chip.new{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+#studentsView .chip.paused{background:var(--gold-bg);border-color:var(--gold-border);color:var(--gold)}
+#studentsView .chip.previous{background:var(--neutral-bg);border-color:var(--neutral-border);color:var(--neutral)}
+#studentsView .quick-contact.whatsapp{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+#studentsView .quick-contact.telegram{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+.track{background:#DCE5EA}
+.fill{background:linear-gradient(90deg,var(--primary),#7395AB)}
+
+/* ===== mawaeidi-mobile-ux-final-v1 ===== */
+/* Final phone pass: interaction sizing and information priority only. */
+@media(max-width:760px){
+  /* Use the dynamic viewport so drawers stay usable above mobile browser chrome. */
+  .drawer{height:100dvh}
+  .drawer .close,.tool-dialog .close{min-width:44px;min-height:44px}
+  .drawer-foot button,.tool-actions button,.lead-option{min-height:44px}
+  .tool-dialog{max-height:91dvh}
+  .tool-body{max-height:calc(91dvh - 84px)}
+
+  /* On phones, show the actionable clock cards before the dense 24-hour timeline. */
+  #worldClockView .world-clock-tool-v2>.world-clock-hero-v2{order:1}
+  #worldClockView .world-clock-tool-v2>.world-dashboard-grid-v2{order:2}
+  #worldClockView .world-clock-tool-v2>.world-timeline-featured{order:3}
+  #worldClockView .world-base-change{min-height:44px;padding-inline:12px}
+  #worldClockView .world-timeline-featured .world-timeline{min-width:1080px}
+  #worldClockView .world-timeline-featured .world-hour-cell{height:40px}
+  #worldClockView .world-timeline-featured .world-timeline-axis .world-hour-cell{height:36px}
+
+  /* Keep the timetable horizontally comparable while making dense controls tappable. */
+  #weekView .week-grid{grid-template-columns:66px repeat(7,minmax(176px,1fr));min-width:1298px}
+  #weekView .week-gap-control{min-height:44px}
+  #weekView .week-gap-control button{height:auto;min-height:40px;padding-block:7px}
+  #weekView .week-card-tools{gap:5px}
+  #weekView .week-card-tools .icon-btn{width:40px;height:40px}
+  #weekView .session-status-chip{min-height:36px;padding-block:7px}
+  #dayOrderOpen{min-height:44px}
+
+  /* The remaining short action in student rows now matches the other phone controls. */
+  #studentsView .row-actions .edit-student{min-height:44px!important;padding-block:9px!important}
+}
+
+@media(max-width:760px) and (max-height:560px){
+  /* Preserve a useful form viewport when the on-screen keyboard is open. */
+  .drawer-head{padding:11px 13px}
+  .drawer-head h2{font-size:22px}
+  .drawer-head p{font-size:12px;line-height:1.5}
+  .drawer-foot{padding:8px 10px}
+}
+
+/* Brand consistency: reuse the existing Mawaeidi app icon without redrawing it. */
+.site-logo-image{
+  display:block;width:60px;height:60px;max-width:none;flex:0 0 auto;
+  object-fit:contain;filter:drop-shadow(0 3px 7px rgba(27,61,84,.13));
+}
+.header .identity{gap:12px;min-width:0}
+.header .brand{min-width:0}
+.auth-brand-lockup{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.auth-brand-lockup .site-logo-image{width:70px;height:70px}
+.auth-brand-lockup .auth-name{line-height:1.4}
+.startup-mark > .site-logo-image{width:68px;height:68px}
+@media(max-width:760px){
+  .header .identity{gap:9px}
+  .header .site-logo-image{width:46px;height:46px}
+  .auth-brand-lockup .site-logo-image{width:62px;height:62px}
+}

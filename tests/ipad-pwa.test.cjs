@@ -5,7 +5,7 @@ const {Script,createContext}=require("node:vm");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 const index=read("index.html");
-const app=read("app-main.js");
+const app=require("./helpers/app-source.cjs").appSource(root);
 const order=read("day-order.js");
 const css=read("ipad-pwa.css");
 const ipad=read("ipad-pwa.js");
@@ -13,7 +13,7 @@ const worker=read("sw.js");
 assert.match(index,/viewport-fit=cover/);
 assert.match(index,/\.\/ipad-pwa\.css\?v=1/);
 assert.match(index,/\.\/ipad-pwa\.js\?v=2/);
-assert.ok(index.indexOf("ipad-pwa.js?v=2")<index.indexOf("app-main.js?v=34"),
+assert.ok(index.indexOf("ipad-pwa.js?v=2")<require("./helpers/app-source.cjs").appScriptIndex(index),
   "iPad enhancement must load before core render");
 assert.match(app,/window\.mawaeidiIPadRenderAgenda\?\.\(occ,/);
 assert.match(app,/navigator\.platform==="MacIntel"&&navigator\.maxTouchPoints>1/);

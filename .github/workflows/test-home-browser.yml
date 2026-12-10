@@ -5,6 +5,8 @@ on:
     paths:
       - 'index.html'
       - 'app-main.js'
+      - 'app/**'
+      - 'styles/**'
       - 'tests/home-browser-smoke.cjs'
       - '.github/workflows/test-home-browser.yml'
   workflow_dispatch:

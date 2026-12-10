@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const root=path.join(__dirname,".."),app=fs.readFileSync(path.join(root,"app-main.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const root=path.join(__dirname,".."),app=require("./helpers/app-source.cjs").appSource(root),html=require("./helpers/app-source.cjs").pageSource(root);
 function extract(n){const i=app.indexOf("function "+n+"(");assert.ok(i>=0,n);return app.slice(i,app.indexOf("\n}",i)+2)}
 const state=new Function(extract("nextLessonCardState")+"\nreturn nextLessonCardState")();
 assert.equal(state(null,540),null);

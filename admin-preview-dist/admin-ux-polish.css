@@ -1,0 +1,463 @@
+/* Mawaeidi administration / UX refinement — additive, scoped rules.
+   The existing Cairo typeface, colors, cards and account actions remain intact. */
+
+/* Keep navigation in normal document flow so it never covers charts or cards. */
+#dashboard .admin-section-links {
+  position:relative;
+  top:auto;
+  z-index:auto;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  width:max-content;
+  max-width:100%;
+  margin:16px 0 8px;
+  padding:6px;
+  border:1px solid #d9e5eb;
+  border-radius:13px;
+  background:rgba(255,255,255,.96);
+  box-shadow:0 8px 25px rgba(24,57,79,.07);
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+#dashboard .admin-section-links a {
+  flex:0 0 auto;
+  min-height:41px;
+  padding:8px 15px;
+  border:1px solid transparent;
+  border-radius:9px;
+  background:transparent;
+  color:#567083;
+  font-size:12px;
+  line-height:1.5;
+  font-weight:800;
+  white-space:nowrap;
+  box-shadow:none;
+}
+#dashboard .admin-section-links a:hover {
+  background:#f0f6f8;
+  color:var(--primary);
+}
+#dashboard .admin-section-links a[aria-current="location"] {
+  background:#e8f3f1;
+  color:#176a5d;
+  border-color:#c9e2da;
+  box-shadow:inset 0 0 0 1px rgba(37,126,107,.025);
+}
+#dashboard #overview,
+#dashboard #usersSection,
+#dashboard #accountsSection,
+#dashboard #usersTitle,
+#dashboard .account-edit-form {
+  scroll-margin-top:22px;
+}
+#dashboard .controls {
+  align-items:center;
+  gap:16px;
+  margin:18px 0 19px;
+}
+#dashboard .controls h2 {letter-spacing:-.2px;line-height:1.4}
+#dashboard .period-wrap {
+  min-height:47px;
+  border-color:#d4e1e9;
+  box-shadow:0 2px 7px rgba(29,70,95,.035);
+}
+#dashboard .period-wrap select {min-height:36px;color:#274f69}
+
+/* Statistics retain the existing color palette but gain consistent rhythm. */
+#dashboard .metrics {gap:12px}
+#dashboard .metric {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:139px;
+  padding:17px 19px;
+  border-color:#dde7ed;
+  box-shadow:0 5px 19px rgba(23,58,80,.04);
+}
+#dashboard .metric .metric-title {font-size:12px;line-height:1.65}
+#dashboard .metric .metric-value {
+  margin-top:5px;
+  font-size:clamp(27px,2.8vw,35px);
+  line-height:1.38;
+}
+#dashboard .metric .metric-note {font-size:11px;line-height:1.65;margin-top:5px}
+#dashboard .panel {border-color:#dbe5eb;box-shadow:0 5px 20px rgba(23,58,80,.04)}
+#dashboard .panel-heading h2,
+#dashboard .user-toolbar h2 {line-height:1.45;letter-spacing:-.2px}
+#dashboard .user-toolbar {align-items:flex-start}
+#dashboard .user-toolbar > div:first-child {min-width:0}
+#dashboard .user-toolbar p {line-height:1.75}
+#dashboard .plot-foot {gap:10px;line-height:1.7}
+#dashboard .plot-foot span {min-width:0}
+
+/* Search fields: easy to clear, predictable size on mobile and desktop. */
+#dashboard .table-filters {align-items:stretch;gap:10px;margin:17px 0}
+#dashboard .admin-search-control {
+  display:flex;
+  align-items:center;
+  flex:1 1 260px;
+  gap:7px;
+  min-width:0;
+  max-width:100%;
+}
+#dashboard .admin-search-control .search {
+  flex:1 1 auto;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  min-height:45px;
+  padding-inline:13px;
+  border-color:#d4e0e8;
+  font-size:13px;
+  border-radius:10px;
+}
+#dashboard .admin-search-control .admin-clear-search {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  min-height:43px;
+  padding:7px 12px;
+  border:1px solid #d0e0e9;
+  border-radius:9px;
+  background:#f5fafc;
+  color:#36617b;
+  font-size:12px;
+  font-weight:800;
+}
+#dashboard .admin-search-control .admin-clear-search:hover {
+  background:#eaf3f8;
+}
+#dashboard .table-filters .choice {
+  min-height:45px;
+  padding-inline:12px;
+  border-color:#d4e0e8;
+  border-radius:10px;
+  font-size:12px;
+}
+#dashboard .search:focus-visible,
+#dashboard .choice:focus-visible,
+#dashboard .period-wrap select:focus-visible {
+  outline:2px solid #8bb3c7;
+  outline-offset:2px;
+}
+#dashboard .admin-table-hint {
+  margin:-5px 1px 10px;
+  color:#5b7788;
+  font-size:11px;
+  font-weight:700;
+}
+#dashboard .table-wrap {scrollbar-width:thin;scrollbar-color:#b2c7d4 transparent}
+#dashboard .table-wrap:focus-within {border-color:#b2cedd}
+#dashboard .user-card {padding:16px;border-color:#d9e5eb}
+#dashboard .user-card-top {align-items:flex-start}
+#dashboard .user-card .person,
+#dashboard .user-card-top .person {min-width:0}
+#dashboard .user-card-top .status {flex:0 0 auto}
+#dashboard .user-card-details {gap:11px 13px}
+#dashboard .detail {margin-top:15px}
+#dashboard .detail-person-identity {min-width:0}
+#dashboard .detail-person-identity > div {min-width:0;overflow-wrap:anywhere}
+
+/* Form and account fields: no fixed minimum width that causes sideways overflow. */
+#accountsSection .account-actions {align-items:center}
+#accountsSection .account-toolbar {gap:9px}
+#accountsSection .account-toolbar .admin-search-control {flex:1 1 240px}
+#accountsSection .account-toolbar #refreshAccounts {min-height:45px}
+#accountsSection .account-edit-form {
+  padding:19px;
+  border-radius:13px;
+  scroll-margin-top:22px;
+}
+#accountsSection .account-fields {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+#accountsSection .account-fields.single {grid-template-columns:minmax(0,440px)}
+#accountsSection .account-fields label {min-width:0;line-height:1.65}
+#accountsSection .account-fields input {
+  min-width:0;
+  max-width:100%;
+  font-size:13px;
+}
+#accountsSection .password-control {min-width:0}
+#accountsSection .password-control input {flex:1 1 auto;min-width:0}
+#accountsSection .password-toggle {min-height:44px}
+#accountsSection .account-form-actions {gap:9px 14px}
+#accountsSection .account-row.account-row-compact {row-gap:9px}
+#accountsSection .account-row-compact .account-compact-secondary {
+  align-content:center;
+  gap:6px 10px;
+}
+#accountsSection .account-row-compact .account-user-profile {
+  flex:0 1 auto;
+}
+#accountsSection .account-compact-email {
+  font-size:13px;
+  line-height:1.45;
+}
+#accountsSection .account-row-compact .vault-secret-line {
+  min-width:0;
+}
+#accountsSection .account-row-compact .vault-masked-password {
+  min-width:0;
+}
+#accountsSection .account-security-note {line-height:1.9}
+#accountsSection .account-feedback {overflow-wrap:anywhere}
+#accountsSection .one-time-secret {min-width:0}
+#accountsSection .one-time-secret input {max-width:100%}
+#accountsSection .account-delete-warning {line-height:1.9}
+
+/* On narrow displays the list and its controls stack without becoming tiny. */
+@media(max-width:1050px) {
+  #dashboard .content-grid {grid-template-columns:minmax(0,1fr)}
+  #dashboard .metric {min-height:130px}
+  #dashboard .plot {min-width:0}
+}
+@media(max-width:760px) {
+  #dashboard .admin-section-links {
+    position:relative;
+    top:auto;
+    width:100%;
+    justify-content:space-between;
+    margin-top:15px;
+    padding:5px;
+    gap:4px;
+  }
+  #dashboard .admin-section-links a {
+    flex:1 1 0;
+    min-width:0;
+    padding:9px 5px;
+    min-height:42px;
+    font-size:11px;
+    text-align:center;
+    white-space:normal;
+    line-height:1.35;
+  }
+  #dashboard .metrics {gap:9px}
+  #dashboard .metric {min-height:131px;padding:15px}
+  #dashboard .metric .metric-title {font-size:12px}
+  #dashboard .metric .metric-note {font-size:10.5px}
+  #dashboard .panel {padding:16px}
+  #dashboard .table-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #dashboard .table-filters > .admin-search-control {grid-column:1/-1;width:100%}
+  #dashboard .table-filters > .choice {width:100%;min-width:0}
+  #dashboard .table-filters.account-toolbar {grid-template-columns:minmax(0,1fr) auto}
+  #dashboard .table-filters.account-toolbar > .admin-search-control {
+    grid-column:1;min-width:0;
+  }
+  #dashboard .table-filters.account-toolbar > #refreshAccounts {
+    min-height:45px;white-space:nowrap;
+  }
+  #dashboard .user-card {padding:14px}
+  #dashboard .detail-grid {gap:8px}
+  #accountsSection .account-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #accountsSection .account-fields.single {grid-template-columns:minmax(0,1fr)}
+  #accountsSection .account-row-compact .account-row-actions .btn {min-height:43px}
+  #dashboard .feed-item {align-items:flex-start;gap:9px}
+  #dashboard .feed-time {white-space:normal;min-width:0;max-width:115px;font-size:10.5px;line-height:1.5}
+}
+@media(max-width:540px) {
+  #dashboard .controls {align-items:stretch;margin:16px 0}
+  #dashboard .controls > div:first-child {width:100%}
+  #dashboard .period-wrap {justify-content:space-between;width:100%}
+  #dashboard .period-wrap select {flex:1;min-width:0;max-width:210px}
+  #dashboard .metric .metric-value {font-size:clamp(26px,7vw,31px)}
+  #dashboard .user-card-top {flex-wrap:wrap;align-items:center}
+  #dashboard .user-card-top .person {flex:1 1 175px}
+  #dashboard .user-card-top .status {flex:0 1 auto}
+  #dashboard .table-filters.account-toolbar {grid-template-columns:minmax(0,1fr)}
+  #dashboard .table-filters.account-toolbar > .admin-search-control {grid-column:1}
+  #dashboard .table-filters.account-toolbar > #refreshAccounts {width:100%}
+  #accountsSection .account-fields {grid-template-columns:minmax(0,1fr)}
+  #accountsSection .account-edit-form {padding:13px}
+  #accountsSection .account-form-actions .btn {width:100%;min-width:0}
+  #accountsSection .account-row.account-row-compact {padding:12px}
+  #accountsSection .account-row-compact .account-compact-secondary {gap:7px}
+  #accountsSection .account-row-compact .account-row-actions {display:flex;gap:8px}
+  #accountsSection .account-row-compact .account-row-actions .btn {
+    flex:1 1 0;
+    min-width:0;
+    white-space:normal;
+    line-height:1.4;
+    padding-inline:7px;
+  }
+  #dashboard .feed-item {flex-wrap:wrap}
+  #dashboard .feed-content {flex:1 1 140px}
+  #dashboard .feed-time {flex:0 1 100%;text-align:right;max-width:none}
+}
+@media(max-width:380px) {
+  #dashboard .metric {padding:12px;min-height:127px}
+  #dashboard .metric .metric-title {font-size:11px}
+  #dashboard .metric .metric-value {font-size:26px}
+  #dashboard .metric .metric-note {font-size:10px}
+  #dashboard .detail-grid {grid-template-columns:minmax(0,1fr)}
+  #dashboard .detail-header {align-items:stretch}
+  #dashboard .user-card-details {gap:8px}
+  #dashboard .user-card-details strong {font-size:12px}
+}
+
+/* A small utility for navigating long admin reports. Hidden under the member
+   preview overlay, and fully disabled when reduced motion is requested. */
+.admin-back-top {
+  position:fixed;
+  bottom:max(19px,env(safe-area-inset-bottom));
+  left:max(18px,env(safe-area-inset-left));
+  z-index:60;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  justify-content:center;
+  min-height:43px;
+  padding:9px 13px;
+  border:1px solid #bfcfda;
+  border-radius:999px;
+  color:#234d69;
+  background:#fff;
+  box-shadow:0 7px 22px rgba(25,59,81,.13);
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+}
+.admin-back-top:hover {background:#f1f7fa}
+body.support-preview-open .admin-back-top {display:none!important}
+@media(max-width:540px) {
+  .admin-back-top {
+    min-height:42px;
+    left:12px;
+    bottom:max(12px,env(safe-area-inset-bottom));
+    padding:8px 11px;
+  }
+}
+
+/* Mobile QA: keep editable fields at a readable size on iOS, where
+   smaller form fonts can trigger unexpected viewport zoom on focus.
+   Read-only password displays remain untouched to preserve compact rows. */
+@media (max-width:760px) {
+  #dashboard input[type="search"],
+  #dashboard .table-filters select,
+  #dashboard #period,
+  #accountsSection .account-edit-form input:not([type="hidden"]):not([readonly]),
+  #accountsSection .vault-access-form input:not([readonly]),
+  #accountsSection .vault-edit-form input:not([readonly]),
+  #accountsSection .vault-edit-form textarea {
+    font-size:16px;
+  }
+
+  /* Tap areas and readable controls without changing desktop layouts. */
+  #dashboard .admin-section-links a {
+    min-height:44px;
+    font-size:12px;
+  }
+  .admin-header .admin-header-actions .btn {
+    min-height:44px;
+    font-size:12px;
+  }
+  #dashboard .admin-search-control .admin-clear-search,
+  #dashboard .table-filters.account-toolbar > #refreshAccounts {
+    min-height:44px;
+    font-size:12px;
+  }
+  #accountsSection .account-compact-email {
+    font-size:13px;
+  }
+  #accountsSection .account-row-compact .account-user-profile-name {
+    font-size:12px;
+  }
+  #accountsSection .account-row-compact .account-compact-secondary {
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  #accountsSection .account-row-compact .account-support-link {
+    min-height:42px;
+    max-width:100%;
+    white-space:normal;
+  }
+  #accountsSection .account-row-compact .account-row-actions .btn {
+    min-height:44px;
+  }
+
+  /* Larger eye/copy affordances still fit inside the 46px secret field. */
+  #accountsSection .account-row-compact .account-compact-email-line > .account-inline-icon,
+  #accountsSection .account-row-compact .vault-secret-line > .vault-icon-btn {
+    width:38px;
+    min-width:38px;
+    max-width:38px;
+    height:38px;
+    min-height:38px;
+    flex:0 0 38px;
+    padding:7px;
+  }
+  #accountsSection .account-row-compact .vault-masked-password,
+  #accountsSection .account-row-compact .vault-secret-line,
+  #accountsSection .account-row-compact .account-password-meta,
+  #accountsSection .account-row-compact .account-identity-col {
+    min-width:0;
+  }
+  #accountsSection .account-fields label {
+    min-width:0;
+  }
+  #accountsSection .account-fields .password-control {
+    min-width:0;
+    max-width:100%;
+  }
+}
+
+/* Other administrator accounts remain visible but their login credentials
+   cannot be reset by a different administrator. */
+#accountsSection .account-admin-protected {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  width:100%;
+  padding:8px 12px;
+  border:1px solid #cfdde5;
+  border-radius:10px;
+  background:#f2f6f8;
+  color:#526b7b;
+  font-size:12px;
+  font-weight:800;
+  text-align:center;
+  line-height:1.5;
+}
+
+/* Organized admin workspace: four independent views; keep all original actions. */
+#dashboard .admin-workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 14px}
+#dashboard .admin-section-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;width:auto;margin:0;padding:5px;gap:5px;overflow:visible;box-shadow:none}
+#dashboard .admin-section-links a{display:flex;align-items:center;gap:9px;min-width:0;min-height:56px;padding:9px 11px;white-space:normal;text-align:start;line-height:1.45}
+#dashboard .admin-section-links a svg{width:22px;height:22px;flex:none}
+#dashboard .admin-section-links a span{display:grid;gap:2px;min-width:0}
+#dashboard .admin-section-links a strong{font-size:13px;font-weight:800}
+#dashboard .admin-section-links a small{font-size:10px;font-weight:600;color:var(--muted)}
+#dashboard .admin-section-links a[aria-current="location"]{background:var(--primary);border-color:var(--primary);color:white}
+#dashboard .admin-section-links a[aria-current="location"] small{color:#e0edf4}
+#dashboard .admin-global-period{flex:none}
+#dashboard .admin-global-period .period-wrap{min-height:56px;margin:0}
+#dashboard .admin-view-panel{margin-top:0}
+#dashboard #overview .controls{margin:16px 0 13px}
+#dashboard #overview .metrics{gap:12px}
+#dashboard #overview .metric{min-height:118px;padding:14px 17px}
+#dashboard #overview .metric .metric-title{font-size:13px}
+#dashboard #overview .metric .metric-note{font-size:12px}
+#dashboard #overview .metric .metric-value{font-size:clamp(27px,2.8vw,34px);line-height:1.3}
+#dashboard .admin-view-panel .user-toolbar h2,#dashboard .admin-view-panel .panel-heading h2{font-size:21px}
+#dashboard .admin-security-details,#dashboard .admin-report-notice{border:1px solid var(--line);border-radius:10px;background:#f7fafb;color:var(--muted);padding:10px 14px;margin:14px 0}
+#dashboard .admin-security-details summary,#dashboard .admin-report-notice summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--primary)}
+#dashboard .admin-security-details .account-security-note,#dashboard .admin-report-notice .notice{margin:10px 0 0;padding:0;background:transparent;border:0}
+#dashboard .admin-report-notice{margin-top:18px}
+#dashboard #recentSection .feed-content strong{font-size:14px}
+#dashboard #recentSection .feed-content span,#dashboard #recentSection .feed-time{font-size:12px}
+@media(max-width:1050px){#dashboard .admin-workspace-bar{flex-wrap:wrap}#dashboard .admin-section-links{flex:1 1 100%}#dashboard .admin-global-period{margin-inline-start:auto}}
+@media(max-width:760px){#dashboard .admin-workspace-bar{gap:8px;margin:12px 0}#dashboard .admin-section-links{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}#dashboard .admin-section-links a{flex-direction:column;justify-content:center;gap:4px;text-align:center;padding:7px 3px;min-height:62px}#dashboard .admin-section-links a svg{width:19px;height:19px}#dashboard .admin-section-links a strong{font-size:11px}#dashboard .admin-section-links a small{display:none}#dashboard .admin-global-period{width:100%;margin:0}#dashboard .admin-global-period .period-wrap{min-height:42px;justify-content:space-between}#dashboard #overview .metric{min-height:110px;padding:12px}#dashboard #overview .metric .metric-title{font-size:12px}#dashboard #overview .metric .metric-note{font-size:11px}#dashboard .admin-view-panel .user-toolbar h2,#dashboard .admin-view-panel .panel-heading h2{font-size:18px}}
+
+/* Platform usage report */
+#dashboard .admin-section-links{grid-template-columns:repeat(5,minmax(0,1fr))}
+#devicesSection .device-reference{background:#edf5f8;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;color:var(--primary)}
+#devicesSection .device-reference strong{font-size:20px;overflow-wrap:anywhere}#devicesSection .device-reference p{flex-basis:100%;margin:0;color:var(--muted);font-size:12px}
+#devicesSection .device-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#devicesSection .device-summary article{padding:13px;background:#f7fafb;border:1px solid var(--line);border-radius:11px;min-width:0}#devicesSection .device-summary small{display:block;color:var(--muted);font-size:12px}#devicesSection .device-summary strong{font-size:25px;color:var(--ink);font-weight:800}
+#devicesSection .device-rows{display:grid;gap:8px;margin:12px 0}#devicesSection .device-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(100px,.7fr) minmax(100px,.7fr) minmax(120px,1fr);align-items:center;gap:12px;border:1px solid var(--line);border-radius:11px;padding:13px;min-width:0}#devicesSection .device-row>div{min-width:0;overflow-wrap:anywhere}#devicesSection .device-row strong,#devicesSection .device-row small{display:block}#devicesSection .device-row small{color:var(--muted);font-size:11px}#devicesSection .device-status{display:inline-block;width:fit-content;border-radius:6px;background:#edf3f6;color:var(--muted);padding:3px 8px;font-size:12px;font-weight:700}#devicesSection .device-status.current{background:var(--teal-soft);color:var(--teal)}#devicesSection .device-status.outdated{background:var(--amber-soft);color:var(--amber)}
+@media(max-width:760px){#dashboard .admin-section-links{grid-template-columns:repeat(3,minmax(0,1fr))}#devicesSection .device-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#devicesSection .device-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#devicesSection .device-row>div:first-child{grid-column:1/-1}#devicesSection .table-filters>.search{grid-column:1/-1;width:100%;min-width:0}#devicesSection .table-filters>.choice{grid-column:1/-1}}

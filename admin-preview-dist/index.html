@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#234B6E">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الإدارة — مواعيدي</title>
+<link rel="icon" href="./icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./admin-ui.css?v=13">
+<link rel="stylesheet" href="./admin-support-preview.css?v=1">
+<link rel="stylesheet" href="./admin-ux-polish.css?v=6">
+<link rel="stylesheet" href="./admin-member-profile.css?v=1">
+</head>
+<body>
+<main class="shell"><p class="notice" style="margin:0 0 14px;background:#e6f4ef;color:#176c63">نسخة مراجعة — جميع الحسابات والزيارات افتراضية، وعمليات التعديل معطلة.</p>
+  <header class="top admin-header">
+    <a class="brand" href="./index.html" aria-label="العودة إلى الصفحة الرئيسية لمواعيدي" title="فتح الصفحة الرئيسية" style="color:inherit;text-decoration:none;cursor:pointer;position:relative;z-index:2">
+      <img class="mark" src="./icons/logo-cutout.svg?v=1" alt="" width="68" height="68" decoding="async">
+      <div>
+        <div class="brand-name">
+          <h1>لوحة إدارة مواعيدي</h1>
+          <span class="admin-pill">حساب المدير فقط</span>
+        </div>
+        <p class="subtitle">إدارة الحسابات ومتابعة استخدام مواعيدي في مكان واحد</p>
+      </div>
+    </a>
+    <div class="actions admin-header-actions">
+      <a class="btn ghost admin-return" href="./index.html" aria-label="العودة إلى موقع مواعيدي">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        <span>العودة إلى مواعيدي</span>
+      </a>
+      <button class="btn admin-export" id="exportBtn" type="button" disabled>تصدير التقرير CSV</button>
+      <button class="btn primary admin-refresh" id="refreshBtn" type="button">تحديث البيانات</button>
+    </div>
+  </header>
+
+  <section id="loading" class="message" role="status" aria-live="polite">
+    <span class="loader" aria-hidden="true"></span>
+    جارٍ التحقق من صلاحية الإدارة وتحميل الإحصائيات…
+  </section>
+  <section id="errorBox" class="message" hidden role="alert">
+    <h2 id="errorTitle">تعذّر تحميل الإحصائيات</h2>
+    <p id="errorText"></p>
+    <a class="btn" href="./index.html" style="margin-top:18px">العودة إلى الموقع</a>
+  </section>
+
+  <div id="dashboard" hidden>
+  <div class="admin-workspace-bar">
+    <nav class="admin-section-links" aria-label="أقسام لوحة الإدارة">
+      <a href="#overview" aria-current="location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span><strong>نظرة عامة</strong><small>المؤشرات والتقارير</small></span></a>
+      <a href="#usersSection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8"/></svg><span><strong>المستخدمون</strong><small>النشاط وملفات الأعضاء</small></span></a>
+      <a href="#accountsSection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4"/></svg><span><strong>إدارة الحسابات</strong><small>إنشاء وإدارة الحسابات</small></span></a>
+      <a href="#recentSection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span><strong>آخر الزيارات</strong><small>سجل الجلسات</small></span></a>
+      <a href="#devicesSection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span><strong>الأجهزة والإصدارات</strong><small>المنصات والتحديثات</small></span></a>
+    </nav>
+    <div class="admin-global-period"><div class="period-wrap">
+        <label for="period">الفترة</label>
+        <select id="period">
+          <option value="7">آخر ٧ أيام</option>
+          <option value="30" selected>آخر ٣٠ يومًا</option>
+          <option value="90">آخر ٩٠ يومًا</option>
+        </select>
+      </div></div>
+  </div>
+  <div id="overview" data-admin-view>
+    <section class="controls" aria-label="نظرة عامة">
+      <div><div class="eyebrow">لوحة المتابعة</div><h2>نظرة عامة</h2><p>مؤشرات الاستخدام والزيارات خلال الفترة المختارة.</p></div>
+    </section>
+    <section class="metrics" aria-label="المؤشرات الرئيسية">
+      <article class="metric">
+        <span class="metric-line" aria-hidden="true"></span>
+        <p class="metric-title">إجمالي الحسابات</p>
+        <strong class="metric-value" id="statUsers">—</strong>
+        <p class="metric-note">الحسابات المنشأة على مواعيدي</p>
+      </article>
+      <article class="metric accent">
+        <span class="metric-line" aria-hidden="true"></span>
+        <p class="metric-title">نشطون اليوم</p>
+        <strong class="metric-value" id="statActiveToday">—</strong>
+        <p class="metric-note">استخدموا الموقع خلال اليوم</p>
+      </article>
+      <article class="metric">
+        <span class="metric-line" aria-hidden="true"></span>
+        <p class="metric-title">الزيارات التي بدأت اليوم</p>
+        <strong class="metric-value" id="statVisitsToday">—</strong>
+        <p class="metric-note">جلسات بدأ استخدامها اليوم</p>
+      </article>
+      <article class="metric">
+        <span class="metric-line" aria-hidden="true"></span>
+        <p class="metric-title" id="labelPeriodVisits">زيارات آخر ٣٠ يومًا</p>
+        <strong class="metric-value" id="statPeriodVisits">—</strong>
+        <p class="metric-note">إجمالي جلسات الاستخدام</p>
+      </article>
+      <article class="metric">
+        <span class="metric-line" aria-hidden="true"></span>
+        <p class="metric-title">إجمالي وقت الاستخدام</p>
+        <strong class="metric-value" id="statActiveTime">—</strong>
+        <p class="metric-note">وقت النشاط التقريبي خلال الفترة</p>
+      </article>
+      <article class="metric">
+        <span class="metric-line" aria-hidden="true"></span>
+        <p class="metric-title" id="labelNoActivity">بلا زيارات خلال الفترة</p>
+        <strong class="metric-value" id="statNoActivity">—</strong>
+        <p class="metric-note">حسابات لم تسجل زيارات في الفترة</p>
+      </article>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel" aria-labelledby="chartTitle">
+        <div class="panel-heading">
+          <div>
+            <h2 id="chartTitle">حركة الزيارات</h2>
+            <p id="chartMode">توقيت مصر</p>
+          </div>
+          <span class="panel-meta" id="chartTotal">—</span>
+        </div>
+        <div id="dailyChart" class="plot" role="img" aria-label="رسم بياني يوضح عدد الزيارات"></div>
+        <div id="chartEmpty" class="plot-empty" hidden>
+          لا توجد زيارات مسجلة خلال هذه الفترة حتى الآن.
+        </div>
+        <div class="plot-foot">
+          <span><span class="dot" aria-hidden="true"></span>العمود الأخضر يوضح الفترة الحالية</span>
+          <span id="updatedAt">—</span>
+        </div>
+      </section>
+      <aside class="panel insight-panel" aria-label="ملخص النشاط">
+        <div>
+          <div class="panel-heading">
+            <div><h2>ملخص النشاط</h2><p>أرقام سريعة عن استخدام الموقع</p></div>
+          </div>
+          <div class="insight-main">
+            <small>الأكثر استخدامًا خلال الفترة</small>
+            <strong id="topUser">—</strong>
+            <p id="topUserInfo">—</p>
+          </div>
+          <div class="insight-row"><span>استخدموا الموقع اليوم</span><strong id="todayRecap">—</strong></div>
+          <div class="insight-row"><span>نشطون خلال ٥ دقائق</span><strong id="activeNow">—</strong></div>
+          <div class="insight-row"><span>حسابات زارت الموقع في الفترة</span><strong id="totalActiveInPeriod">—</strong></div>
+          <div class="insight-row"><span>وقت الاستخدام التقديري</span><strong id="overallTime">—</strong></div>
+        </div>
+      </aside>
+    </div>
+
+  </div>
+    <section class="panel admin-view-panel" id="usersSection" data-admin-view aria-labelledby="usersTitle">
+      <div class="user-toolbar">
+        <div>
+          <h2 id="usersTitle">المستخدمون والنشاط</h2>
+          <p>افتح تفاصيل أي حساب لمعرفة الزيارات ووقت النشاط المسجل.</p>
+        </div>
+        <span class="panel-meta" id="usersCount">—</span>
+      </div>
+      <div class="table-filters">
+        <div class="admin-search-control">
+          <input id="userSearch" class="search" type="search" autocomplete="off"
+            aria-label="بحث باسم المستخدم أو البريد" placeholder="ابحث بالاسم أو البريد الإلكتروني…">
+          <button type="button" class="admin-clear-search" id="clearUserSearch" hidden
+            aria-label="مسح بحث المستخدمين">مسح</button>
+        </div>
+        <select id="userFilter" class="choice" aria-label="تصفية الحسابات">
+          <option value="all">كل المستخدمين</option>
+          <option value="active">دخلوا اليوم</option>
+          <option value="inactive">لم يدخلوا اليوم</option>
+          <option value="no-period">بلا زيارة في الفترة</option>
+        </select>
+        <select id="userSort" class="choice" aria-label="ترتيب المستخدمين">
+          <option value="latest">الأحدث نشاطًا</option>
+          <option value="visits">الأكثر زيارة</option>
+          <option value="name">حسب الاسم</option>
+        </select>
+      </div>
+
+      <p class="admin-table-hint" id="usersTableHint" hidden>مرّر الجدول أفقيًا لعرض جميع الأعمدة.</p>
+      <div class="table-wrap" tabindex="0" aria-label="جدول المستخدمين، يمكن تمريره أفقيًا">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">المستخدم</th>
+              <th scope="col">الحالة / آخر استخدام</th>
+              <th scope="col">زيارات اليوم</th>
+              <th scope="col">زيارات الفترة</th>
+              <th scope="col">الوقت النشط</th>
+              <th scope="col">التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+      <div class="user-cards" id="userCards"></div>
+      <div class="detail" id="userDetail" hidden role="region" aria-label="ملف المستخدم" tabindex="-1"></div>
+    </section>
+
+    <section class="panel admin-view-panel" id="accountsSection" data-admin-view aria-labelledby="accountsTitle">
+      <div class="user-toolbar">
+        <div>
+          <h2 id="accountsTitle">إدارة حسابات مواعيدي</h2>
+          <p>إدارة بيانات الحسابات وإجراءات الوصول. المعاينة الإدارية للقراءة فقط.</p>
+        </div>
+        <div class="account-actions">
+          <span class="panel-meta" id="accountsCount">—</span>
+          <button type="button" class="btn primary" id="openCreateAccount">+ إضافة حساب</button>
+        </div>
+      </div>
+      <details class="admin-security-details"><summary>معلومات أمان الحسابات وكلمات المرور</summary><p class="account-security-note">لا تُحفظ كلمات مرور المستخدمين ولا يمكن لأحد قراءتها، ولا حتى الإدارة. عند إنشاء حساب أو تغيير كلمته تظهر الكلمة مرة واحدة فقط لتسليمها لصاحبها، ثم تُمسح. إذا نسي المستخدم كلمته فاستخدم «تغيير الكلمة» أو رابط «نسيت كلمة المرور» في صفحة الدخول. إذا غيّر المستخدم كلمته بنفسه يظهر وقت التغيير فقط.</p></details>
+
+
+      <form class="account-edit-form" id="createAccountForm" hidden autocomplete="off">
+        <div class="account-form-top">
+          <h3>إنشاء حساب جديد</h3>
+          <button type="button" class="view" id="closeCreateAccount">إغلاق</button>
+        </div>
+        <div class="account-fields">
+          <label>اسم المستخدم <span>اختياري</span>
+            <input type="text" id="newAccountName" maxlength="100" autocomplete="off" placeholder="اسم صاحب الحساب">
+          </label>
+          <label>البريد الإلكتروني
+            <input type="email" id="newAccountEmail" required maxlength="254" dir="ltr" autocomplete="off" placeholder="name@example.com">
+          </label>
+          <label>كلمة مرور الحساب
+            <span class="password-control">
+              <input type="password" id="newAccountPassword" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="10 أحرف على الأقل بدون مسافات">
+              <button type="button" class="password-toggle" data-toggle-password="newAccountPassword" aria-label="إظهار أو إخفاء كلمة المرور">إظهار</button>
+            </span>
+          </label>
+        </div>
+        <div class="account-form-actions">
+          <button type="submit" id="createAccountSubmit" class="btn primary">إنشاء الحساب</button>
+          <span class="account-hint">سيكون البريد مؤكدًا وسيتمكن صاحب الحساب من تسجيل الدخول فورًا.</span>
+        </div>
+      </form>
+
+      <form class="account-edit-form" id="resetPasswordForm" hidden autocomplete="off">
+        <div class="account-form-top">
+          <div>
+            <h3>تغيير كلمة المرور</h3>
+            <p id="resetAccountLabel"></p>
+          </div>
+          <button type="button" class="view" id="closeResetPassword">إلغاء</button>
+        </div>
+        <input type="hidden" id="resetAccountId">
+        <div class="account-fields single">
+          <label>كلمة المرور الجديدة
+            <span class="password-control">
+              <input type="password" id="resetAccountPassword" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="10 أحرف على الأقل بدون مسافات">
+              <button type="button" class="password-toggle" data-toggle-password="resetAccountPassword" aria-label="إظهار أو إخفاء كلمة المرور">إظهار</button>
+            </span>
+          </label>
+        </div>
+        <div class="account-form-actions">
+          <button type="submit" class="btn primary" id="resetPasswordSubmit">حفظ كلمة المرور الجديدة</button>
+          <span class="account-hint">كلمة المرور القديمة لن تظهر، والتغيير سيُطبَّق فورًا.</span>
+        </div>
+      </form>
+
+      <form class="account-edit-form account-delete-form" id="deleteAccountForm" hidden autocomplete="off">
+        <div class="account-form-top">
+          <div>
+            <h3>حذف الحساب نهائيًا</h3>
+            <p id="deleteAccountLabel"></p>
+          </div>
+          <button type="button" class="view" id="closeDeleteAccount">إلغاء</button>
+        </div>
+        <p class="account-delete-warning">
+          <strong>تنبيه: هذا الحذف نهائي ولا يمكن التراجع عنه.</strong>
+          سيُحذف حساب المستخدم وبياناته المرتبطة بمواعيدي، بما فيها المواعيد والطلاب والساعة العالمية وسجل النشاط والصور المخزنة ضمن مجلد حسابه.
+          إذا احتجت بياناته، أنشئ نسخة احتياطية قبل الحذف. النسخ الاحتياطية والبيانات المخزنة خارج الموقع على أجهزة المستخدمين لا تُحذف تلقائيًا.
+        </p>
+        <input type="hidden" id="deleteAccountId">
+        <div class="account-fields single">
+          <label>اكتب البريد الإلكتروني لهذا الحساب لتأكيد الحذف
+            <input type="email" id="deleteAccountEmail" required dir="ltr" autocomplete="off"
+              spellcheck="false" placeholder="اكتب البريد الإلكتروني كاملًا">
+          </label>
+        </div>
+        <label class="account-delete-consent">
+          <input type="checkbox" id="deleteAccountAcknowledged" required>
+          <span>أفهم أن هذه العملية تحذف الحساب وبياناته نهائيًا.</span>
+        </label>
+        <div class="account-form-actions">
+          <button type="submit" class="btn danger-btn" id="deleteAccountSubmit" disabled>حذف الحساب نهائيًا</button>
+          <span class="account-hint">لن يتم حذف أي حساب قبل كتابة بريده وتأكيد العملية.</span>
+        </div>
+      </form>
+
+      <section id="oneTimeCredentials" class="account-one-time-credentials" hidden aria-labelledby="oneTimeCredentialsTitle">
+        <div class="account-form-top">
+          <div>
+            <h3 id="oneTimeCredentialsTitle">كلمة المرور الجديدة — عرض لمرة واحدة</h3>
+            <p>انسخ البيانات الآن. ستختفي عند إغلاق البطاقة أو إعادة تحميل الصفحة، ولا يمكن استرجاع الكلمة القديمة.</p>
+          </div>
+          <button class="view" id="dismissOneTimeCredentials" type="button">إغلاق ومسح الكلمة</button>
+        </div>
+        <label class="credential-label" for="oneTimeEmail">البريد الإلكتروني</label>
+        <input id="oneTimeEmail" type="text" readonly autocomplete="off" dir="ltr">
+        <label class="credential-label" for="oneTimePassword">كلمة المرور التي عيّنتها</label>
+        <div class="one-time-secret">
+          <input id="oneTimePassword" type="text" readonly autocomplete="off" dir="ltr" spellcheck="false">
+          <button class="btn account-copy-btn" type="button" id="copyOneTimePassword">نسخ كلمة المرور</button>
+        </div>
+        <p id="oneTimeCopyStatus" class="account-hint" role="status" aria-live="polite"></p>
+      </section>
+
+      <div id="accountsFeedback" class="account-feedback" hidden role="status" aria-live="polite"></div>
+      <div class="table-filters account-toolbar">
+        <div class="admin-search-control">
+          <input type="search" id="accountSearch" class="search" aria-label="البحث عن الحسابات" placeholder="ابحث عن حساب بالاسم أو البريد…" autocomplete="off">
+          <button type="button" class="admin-clear-search" id="clearAccountSearch" hidden
+            aria-label="مسح بحث الحسابات">مسح</button>
+        </div>
+        <button type="button" class="btn" id="refreshAccounts">تحديث الحسابات</button>
+      </div>
+      <div class="account-list" id="accountsList">
+        <p class="empty-state">جارٍ تحميل الحسابات…</p>
+      </div>
+      <div class="support-history-box" hidden style="display:none !important;">
+        <button type="button" class="view" id="supportHistoryButton">سجل المعاينات الإدارية</button>
+        <section id="supportHistory" hidden aria-label="سجل المعاينات">
+          <p>يُسجَّل فتح كل معاينة باسم حساب المدير ووقتها تلقائيًا.</p>
+          <div id="supportHistoryList"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="panel admin-view-panel" id="recentSection" data-admin-view aria-labelledby="recentTitle">
+      <div class="panel-heading">
+        <div>
+          <h2 id="recentTitle">آخر الزيارات</h2>
+          <p>أحدث الجلسات التي بدأت خلال الفترة المحددة</p>
+        </div>
+        <span class="panel-meta">آخر ٧ زيارات</span>
+      </div>
+      <div id="recentFeed" class="feed"></div>
+    </section>
+
+    <section class="panel admin-view-panel" id="devicesSection" data-admin-view aria-labelledby="devicesTitle">
+      <div class="user-toolbar"><div><h2 id="devicesTitle">الأجهزة وإصدارات التطبيق</h2><p>آخر نشاط مسجّل لكل حساب ومنصة خلال ٩٠ يومًا، وليس عدد الأجهزة الفعلية.</p></div><button type="button" id="deviceCheckRelease" class="btn">التحقق من أحدث إصدار Android</button></div>
+      <div class="device-reference"><span>أحدث إصدار منشور قابل للتحديث</span><strong id="deviceLatestVersion" dir="ltr">—</strong><p id="deviceVersionNote" role="status">اضغط التحقق لمقارنة الإصدارات.</p></div>
+      <div class="device-summary" aria-label="الحسابات حسب المنصة"><article><small>الموقع</small><strong id="deviceWebCount">—</strong></article><article><small>Android</small><strong id="deviceAndroidCount">—</strong></article><article><small>iOS</small><strong id="deviceIosCount">—</strong></article><article><small>بحاجة إلى تحديث Android</small><strong id="deviceOutdatedCount">—</strong></article></div>
+      <div class="table-filters"><input id="deviceSearch" type="search" class="search" aria-label="بحث الحسابات حسب الاسم أو البريد" placeholder="ابحث بالاسم أو البريد…"><select id="deviceFilter" class="choice" aria-label="تصفية المنصة أو الإصدار"><option value="all">كل المنصات</option><option value="web">الموقع</option><option value="android">Android</option><option value="ios">iOS</option><option value="outdated">بحاجة إلى تحديث</option><option value="unknown">إصدار غير معروف</option></select></div>
+      <p id="deviceDataNote" class="account-hint" role="status"></p><div id="deviceRows" class="device-rows"></div>
+      <p class="account-hint">يعرض التقرير آخر نسخة أبلغ عنها التطبيق؛ لا يُثبت أن جميع أجهزة الحساب محدثة. لا يجمع أرقام الهواتف أو بصمات الأجهزة.</p>
+    </section>
+
+    <p class="notice" id="limitedDataNotice" hidden>تنبيه: تم الوصول إلى الحد الأقصى للزيارات التي يعيدها التقرير، وقد تكون بعض المجاميع جزئية.</p>
+  </div>
+</main>
+<button type="button" id="adminBackToTop" class="admin-back-top" hidden
+  aria-label="الرجوع إلى أعلى لوحة الإدارة"><span aria-hidden="true">↑</span> إلى أعلى</button>
+
+<!-- A read-only rendition of Mawaeidi, never a login as the viewed member. -->
+<section id="supportPanel" class="support-app-preview" role="dialog"
+  aria-modal="true" aria-labelledby="supportOverlayTitle" tabindex="-1" hidden>
+  <div class="support-app-shell" dir="rtl">
+    <header class="support-app-header">
+      <a class="support-app-brand" href="./index.html" aria-label="العودة إلى الصفحة الرئيسية لمواعيدي" title="فتح الصفحة الرئيسية" style="color:inherit;text-decoration:none;cursor:pointer">
+        <img src="./icons/logo-cutout.svg?v=1" alt="" width="56" height="56">
+        <div>
+          <strong id="supportOverlayTitle">مواعيدي</strong>
+          <small>حصصك ودروسك في مكان واحد</small>
+        </div>
+      </a>
+      <div class="support-app-header-right">
+        <div class="support-app-identity">
+          <strong id="supportSelectedUser">—</strong>
+          <span>معاينة حساب عضو الفريق</span>
+        </div>
+        <span class="support-app-readonly">للعرض فقط</span>
+        <button type="button" id="supportCloseResult" class="support-app-close">
+          <span aria-hidden="true">✕</span> رجوع للإدارة
+        </button>
+      </div>
+    </header>
+
+    <div id="supportLoading" class="support-app-loading" role="status">
+      <span class="support-app-loader" aria-hidden="true"></span>
+      جارٍ فتح واجهة الحساب…
+    </div>
+    <p id="supportError" class="support-app-error" role="alert" hidden></p>
+
+    <div id="supportResult" hidden>
+      <nav class="support-app-nav" aria-label="أقسام حساب العضو">
+        <button id="supportTabSchedule" class="active" type="button" aria-pressed="true" data-support-tab="schedule">المواعيد</button>
+        <button id="supportTabWorld" type="button" aria-pressed="false" data-support-tab="world">الساعة العالمية</button>
+        <button id="supportTabStudents" type="button" aria-pressed="false" data-support-tab="students">الطلاب</button>
+      </nav>
+      <main class="support-app-body">
+        <section id="supportViewSchedule" class="support-app-view" aria-label="مواعيد العضو">
+          <div class="support-app-hero">
+            <div class="support-app-hero-copy">
+              <span class="support-app-kicker">الوقت أمانة</span>
+              <h2>مواعيد الحصص</h2>
+              <p>نظرة على جدول هذا الحساب، بنفس تنظيم أقسام مواعيدي، دون أي أدوات للتعديل.</p>
+            </div>
+            <div class="support-app-hero-metric">
+              <small>الحصص المسجلة</small>
+              <strong id="supportLessonCount">٠</strong>
+            </div>
+          </div>
+          <div class="support-app-section-title">
+            <div>
+              <h3>الجدول الأسبوعي</h3>
+              <p>مواعيد الدروس بحسب أيام الأسبوع</p>
+            </div>
+            <span>قراءة فقط</span>
+          </div>
+          <div id="supportWeek" class="support-app-week"></div>
+        </section>
+
+        <section id="supportViewWorld" class="support-app-view" aria-label="الساعة العالمية للعضو" hidden>
+          <div class="support-app-hero world">
+            <div class="support-app-hero-copy">
+              <span class="support-app-kicker">الوقت حول العالم</span>
+              <h2>الساعة العالمية</h2>
+              <p>المناطق الزمنية التي اختارها صاحب الحساب وأوقاتها الحالية.</p>
+            </div>
+            <div class="support-app-hero-metric">
+              <small>التوقيت الأساسي</small>
+              <strong id="supportTimeZone">—</strong>
+            </div>
+          </div>
+          <div class="support-app-section-title">
+            <div>
+              <h3>المدن والتوقيت</h3>
+              <p>الساعة تتحدث أثناء فتح المعاينة</p>
+            </div>
+          </div>
+          <div id="supportWorldClocks" class="support-app-clocks"></div>
+        </section>
+
+        <section id="supportViewStudents" class="support-app-view" aria-label="طلاب العضو" hidden>
+          <div class="support-app-hero students">
+            <div class="support-app-hero-copy">
+              <span class="support-app-kicker">إدارة الطلاب</span>
+              <h2>الطلاب</h2>
+              <p>ملخص السجلات الأساسية دون إظهار بيانات التواصل أو كلمات المرور.</p>
+            </div>
+            <div class="support-app-hero-metric">
+              <small>إجمالي الطلاب</small>
+              <strong id="supportStudentCount">٠</strong>
+            </div>
+          </div>
+          <div class="support-app-section-title">
+            <div>
+              <h3>قائمة الطلاب</h3>
+              <p>الاسم والمستوى والحالة والدولة</p>
+            </div>
+          </div>
+          <div id="supportStudents" class="support-app-students"></div>
+        </section>
+      </main>
+      <footer class="support-app-footer">
+        <span>معاينة إدارية مسجّلة • بدون تسجيل دخول باسم العضو</span>
+        <span>لا يمكنك إضافة أو تغيير أو حذف أي بيانات من هنا.</span>
+      </footer>
+    </div>
+  </div>
+</section>
+
+<script src="./admin-demo-fixture.js" defer></script>
+<script src="./admin-device-report.js?v=1" defer></script>
+<script src="./admin-dashboard.js?v=7" defer></script>
+<script src="./admin-accounts.js?v=12" defer></script>
+<script src="./admin-support.js?v=2" defer></script>
+<script src="./admin-ux-polish.js?v=3" defer></script>
+</body>
+</html>

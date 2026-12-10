@@ -90,7 +90,7 @@ async function nextActionHover(page,selector){
       assert.equal(await page.locator("#dailyLearn").textContent(),"٤٥ د");
       assert.equal(await page.locator("#dailyLearnCount").textContent(),"١ حصة دراسة");
       assert.match(await page.locator("#nextCard .label").textContent(),/الجارية/);
-      assert.equal(await page.locator("#nextRemainingTime").textContent(),"30 د");
+      assert.equal(await page.locator("#nextRemainingTime").textContent(),"30:00");
       assert.equal(await page.locator("#todayView .timeline-row").count(),4);
       assert.equal(await page.locator("#todayView .is-ongoing").count(),1);
       await noOverflow(page);
@@ -103,10 +103,11 @@ async function nextActionHover(page,selector){
       assert.ok(alignment.every(n=>n!==null&&n<=1),"Time boxes must be centered against their own lesson cards: "+JSON.stringify(alignment));
       console.log("Time box vertical alignment passed at "+width+"px");
       const hero=await page.locator("#scheduleWorkspace .hero-copy").boundingBox(),nextCard=await page.locator("#nextCard").boundingBox();
-      assert.ok(hero&&nextCard);
-      if(width>900){assert.ok(Math.abs(hero.height-nextCard.height)<2,"Hero cards must be the same height");assert.ok(hero.height<=265,"Hero should be compact: "+hero.height)}
-      else{assert.ok(hero.height<=135,"Mobile calligraphy banner should be compact: "+hero.height)}
-      console.log("Compact hero "+width+"px: "+hero.height.toFixed(1)+" / "+nextCard.height.toFixed(1)+"px");
+      assert.ok(nextCard);
+      if(width>900){assert.ok(hero);assert.ok(Math.abs(hero.height-nextCard.height)<2,"Hero cards must be the same height");assert.ok(hero.height<=265,"Hero should be compact: "+hero.height)}
+      else if(width>720){assert.ok(hero&&hero.height<=135,"Tablet calligraphy banner should be compact: "+hero?.height)}
+      else{assert.equal(hero,null,"On phones the next lesson comes first: the calligraphy banner is hidden")}
+      console.log("Compact hero "+width+"px: "+(hero?hero.height.toFixed(1):"hidden")+" / "+nextCard.height.toFixed(1)+"px");
       await nextActionHover(page,"#nextCard .next-edit");
       await page.locator("#nextCard .next-edit").click();
       await visible(page,"#drawerTitle");assert.equal(await page.locator("#drawerTitle").textContent(),"تعديل الحصة");

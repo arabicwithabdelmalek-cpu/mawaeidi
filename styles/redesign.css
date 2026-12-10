@@ -1,0 +1,108 @@
+/* مواعيدي — هوية «المدمج»: تفاصيل المكوّنات فوق ملف الألوان (redesign-palette.css).
+   أخضر غامق #1E4D45، ورق دافئ #F6F2EA، ذهبي #B7862F / #E7C984، خطّا IBM Plex Sans Arabic و Reem Kufi. */
+
+:root{
+  --rd-ink:#1E4D45;--rd-ink-2:#143832;--rd-paper:#F6F2EA;--rd-card:#FFFDF8;--rd-line:#E6DECF;
+  --rd-gold:#B7862F;--rd-gold-soft:#E7C984;--rd-text:#1F2A27;--rd-muted:#5E6B66;--rd-mint:#CFE0DA;
+}
+body{background:var(--rd-paper);color:var(--rd-text);font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
+.brand h1,.panel-head h2,.daily-overview-head h2,#scheduleWorkspace .next .name{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif}
+.hurufiyat{opacity:.35}
+
+/* ===== الحصة القادمة: بطاقة خضراء والعدّاد بالذهبي ===== */
+#scheduleWorkspace .next{
+  border:0;border-radius:20px;background:var(--rd-ink);color:#F6F2EA;
+  box-shadow:0 12px 26px rgba(30,77,69,.22);overflow:hidden;
+}
+#scheduleWorkspace .next::before{display:none}
+#scheduleWorkspace .next[role="button"]:hover{border-color:transparent}
+#scheduleWorkspace .next .label{background:rgba(246,242,234,.14);color:#F6F2EA;border-radius:999px}
+#scheduleWorkspace .next .next-status-dot{background:var(--rd-gold-soft);box-shadow:0 0 0 0 rgba(231,201,132,.55);animation:rd-ping 2s ease-out infinite}
+#scheduleWorkspace .next .next-card-context,#scheduleWorkspace .next .meta,#scheduleWorkspace .next .next-end-time,#scheduleWorkspace .next .next-card-details,#scheduleWorkspace .next .next-countdown small{color:var(--rd-mint)}
+#scheduleWorkspace .next .time{color:#F6F2EA}
+#scheduleWorkspace .next .name{color:#F6F2EA}
+#scheduleWorkspace .next .next-kind{background:rgba(246,242,234,.14);color:#F6F2EA;border-color:transparent}
+#scheduleWorkspace .next .next-countdown strong{color:var(--rd-gold-soft);font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.4px}
+#scheduleWorkspace .next .next-card-footer{border-top-color:rgba(246,242,234,.16)}
+#scheduleWorkspace .next .next-card-action{background:var(--rd-gold-soft);color:#1E2A26;border:0;border-radius:12px;font-weight:700}
+#scheduleWorkspace .next .next-card-action:hover{background:#D9B663;color:#1E2A26}
+#scheduleWorkspace .next .next-card-link{color:#F6F2EA}
+#scheduleWorkspace .next .next-empty-symbol{background:rgba(246,242,234,.14);color:var(--rd-gold-soft)}
+#scheduleWorkspace .next .next-class-progress{accent-color:var(--rd-gold-soft)}
+#scheduleWorkspace .next .next-wait-bar{display:block;height:5px;margin-top:8px;border-radius:5px;background:rgba(246,242,234,.16);overflow:hidden}
+#scheduleWorkspace .next .next-wait-bar>span{display:block;height:100%;width:var(--wait,0%);margin-inline-start:0;border-radius:5px;background:var(--rd-gold-soft);transition:width 1s linear}
+@keyframes rd-ping{0%{box-shadow:0 0 0 0 rgba(231,201,132,.55)}80%,100%{box-shadow:0 0 0 8px rgba(231,201,132,0)}}
+
+/* ===== خط «الآن» داخل جدول اليوم ===== */
+.rd-now-row{display:flex;align-items:center;gap:8px;margin:4px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(30,77,69,.05);color:var(--rd-ink);font-size:12.5px;font-weight:700}
+.rd-now-row .rd-now-dot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--rd-ink);animation:rd-now 2s ease-out infinite}
+.rd-now-row .rd-now-line{flex:1;height:1.5px;background:var(--rd-ink);opacity:.3}
+.rd-now-row .rd-now-gap{color:var(--rd-muted);font-weight:600;white-space:nowrap}
+@keyframes rd-now{0%{box-shadow:0 0 0 0 rgba(30,77,69,.45)}80%,100%{box-shadow:0 0 0 7px rgba(30,77,69,0)}}
+
+/* ===== سؤال سريع بعد انتهاء الحصة ===== */
+.rd-ask{display:flex;flex-direction:column;gap:10px;margin:0 0 12px;padding:14px;border-radius:18px;background:var(--rd-card);border:1.5px solid #E2C98F;animation:rd-rise .4s cubic-bezier(.2,.8,.2,1) both}
+.rd-ask-title{display:flex;flex-direction:column;line-height:1.45}
+.rd-ask-title strong{font-size:14.5px}
+.rd-ask-title small{font-size:12.5px;color:var(--rd-muted)}
+.rd-ask-actions{display:grid;grid-template-columns:2fr 1fr;gap:7px}
+.rd-ask-actions button{min-height:46px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.rd-ask-yes{border:0;background:#2E7D5B;color:#fff}
+.rd-ask-other{border:1px solid var(--rd-line);background:var(--rd-card);color:var(--rd-ink)}
+.rd-ask-done{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#E6F1EB;border:1px solid #BFDCCB;color:#1F5A43;font-size:13.5px;font-weight:700;animation:rd-rise .35s ease-out both}
+.rd-ask-done span{flex:1}
+.rd-ask-done button{border:0;background:transparent;color:var(--rd-ink);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;min-height:36px}
+@keyframes rd-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== الهاتف: شريط تنقل سفلي وزر إضافة عائم، والحصة القادمة أولًا ===== */
+@media (max-width:720px){
+  body{padding-bottom:96px}
+  .header{padding-top:6px;animation:none}
+  .site-logo-image{width:40px;height:40px}
+  .brand small{display:none}
+  .hero-copy{display:none}
+  #mawaeidiDownload{display:none!important}
+
+  .workspace-toolbar{margin:0}
+  html body .workspace-switch,html body .workspace-switch:has(#attendanceSectionButton){
+    position:fixed;inset:auto 0 0 0;z-index:60;margin:0;width:auto;border-radius:0;
+    display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:start;gap:0;
+    padding:8px 6px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(255,253,248,.97);border:0;border-top:1px solid var(--rd-line);box-shadow:0 -6px 18px rgba(30,77,69,.06);
+    backdrop-filter:blur(10px)
+  }
+  html body .workspace-switch button{
+    display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding:4px 0 0;border:0;border-radius:12px;
+    background:transparent!important;box-shadow:none!important;color:var(--rd-muted)!important;font-size:11.5px;font-weight:600;line-height:1.2
+  }
+  html body .workspace-switch button.active{color:var(--rd-ink)!important;font-weight:700}
+  html body .workspace-switch button::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--rd-icon) center/contain no-repeat;mask:var(--rd-icon) center/contain no-repeat}
+  #scheduleSectionButton{order:1;--rd-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+  #worldClockSectionButton{order:2;--rd-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z'/%3E%3C/svg%3E")}
+  #attendanceSectionButton{order:4;--rd-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='17' rx='2'/%3E%3Cpath d='m9 13 2 2 4-4'/%3E%3C/svg%3E")}
+  #studentsSectionButton{order:5;--rd-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M3 20a6 6 0 0 1 12 0M16 4a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6'/%3E%3C/svg%3E")}
+  .workspace-switch::after{content:"";order:3}
+
+  .header-actions #primaryActionButton.add-btn{
+    grid-column:auto;
+    position:fixed;z-index:61;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    width:58px;height:58px;padding:0;border-radius:18px;background:var(--rd-gold)!important;color:transparent;font-size:0;
+    box-shadow:0 8px 18px rgba(30,77,69,.28)!important
+  }
+  #primaryActionButton.add-btn::before{content:"";position:absolute;inset:0;margin:auto;width:24px;height:24px;background:#FFFDF8;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat}
+  #primaryActionButton.add-btn:hover{transform:translateX(-50%) translateY(-1px)}
+  #primaryActionButton.add-btn:active{transform:translateX(-50%) scale(.96)}
+
+  .hero{margin-top:10px}
+  #scheduleWorkspace .next{padding:18px 20px}
+  #scheduleWorkspace .next .name{font-size:26px;line-height:1.2}
+  #scheduleWorkspace .next .next-countdown strong{font-size:26px}
+  html body .workspace-switch button{font-size:10.5px}
+  #todayView.content{display:flex;flex-direction:column;gap:12px}
+  #todayView>.panel:not(.side){order:1}
+  #todayView>.daily-overview{order:2}
+  #todayView>.panel.side{order:3}
+}
+@media (prefers-reduced-motion:reduce){.next .next-status-dot,.rd-now-row .rd-now-dot,.rd-ask,.rd-ask-done{animation:none}.next .next-wait-bar>span{transition:none}}

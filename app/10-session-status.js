@@ -103,3 +103,13 @@ async function saveSessionStatus(button){
   if(!await persist()){lessons=previous;if(button)button.disabled=false;return}
   closeToolDialog();render();
 }
+async function quickSessionStatus(lessonId,date,time,kind,recordId,status){
+  if(!scheduleWriteAllowed())return false;
+  const occurrence=findSessionOccurrence(lessonId,date,time,kind,recordId);if(!occurrence)return false;
+  const index=lessons.findIndex(item=>item.id===lessonId);if(index<0)return false;
+  const previous=lessons,context={lessonId,date:occurrence.date,time:occurrence.time,kind,recordId:occurrence.recordId||""};
+  try{lessons=lessons.map((item,itemIndex)=>itemIndex===index?lessonWithSessionStatus(item,context,status,"","",occurrence.record?.note||""):item)}
+  catch(error){console.error("تعذّر تحديث حالة الحصة.",error);return false}
+  if(!await persist()){lessons=previous;return false}
+  render();return true;
+}

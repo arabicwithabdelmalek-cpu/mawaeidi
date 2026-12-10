@@ -336,8 +336,8 @@ function renderNextLessonCard(model,now){
       <div class="name">${esc(title)}</div>
       ${details?`<div class="meta">${esc(details)}</div>`:""}
       <div class="next-card-details"><span class="next-kind ${l.type==="teach"?"teach":"learn"}">${kind}</span><span>${esc(dailyDurationText(state.duration))}</span>${studentTime?`<span class="next-student-time">${esc(studentTime)}</span>`:""}</div>
-      <div class="next-card-footer"><div class="next-countdown"><small>${state.ongoing?"الوقت المتبقي بحسب الجدول":"تبدأ بعد"}</small><strong id="nextRemainingTime">—</strong></div><button type="button" class="next-card-action next-edit">تفاصيل الحصة</button></div>
-      ${state.ongoing?`<progress class="next-class-progress" aria-label="الوقت المنقضي من الحصة حسب الجدول" max="${state.duration}" value="${state.elapsed}"></progress>`:""}`;
+      <div class="next-card-footer"><div class="next-countdown"><small>${state.ongoing?"الوقت المتبقي بحسب الجدول":"تبدأ بعد"}</small><strong id="nextRemainingTime" dir="ltr">—</strong></div><button type="button" class="next-card-action next-edit">تفاصيل الحصة</button></div>
+      ${state.ongoing?`<progress class="next-class-progress" aria-label="الوقت المنقضي من الحصة حسب الجدول" max="${state.duration}" value="${state.elapsed}"></progress>`:`<div class="next-wait-bar" aria-hidden="true"><span></span></div>`}`;
     card.querySelector(".next-edit").onclick=()=>openEdit(l.id);
     card.dataset.cardKey=key;
     if(hadFocus)card.querySelector(".next-edit").focus({preventScroll:true});
@@ -347,11 +347,14 @@ function renderNextLessonCard(model,now){
 function updateNextLessonClock(card,state){
   if(!card||!state)return;
   const seconds=Math.max(0,Math.round(state.remaining*60));
-  const label=seconds<60?seconds+" ث":dailyDurationText(Math.ceil(seconds/60));
+  const two=n=>String(n).padStart(2,"0"),h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;
+  const label=h?h+":"+two(m)+":"+two(sec):two(m)+":"+two(sec);
   const remaining=card.querySelector("#nextRemainingTime");
-  if(remaining&&remaining.textContent!==label)remaining.textContent=label;
+  if(remaining&&remaining.textContent!==label){remaining.textContent=label;if(remaining.setAttribute)remaining.setAttribute("aria-label",seconds<60?seconds+" ثانية":dailyDurationText(Math.ceil(seconds/60)))}
   const progress=card.querySelector(".next-class-progress");
   if(progress)progress.value=state.elapsed;
+  const wait=card.querySelector(".next-wait-bar");
+  if(wait&&wait.style)wait.style.setProperty("--wait",Math.max(0,Math.min(100,100-state.remaining/120*100)).toFixed(1)+"%");
 }
 
 function dailyLessonEndLabel(occurrence){
@@ -360,6 +363,7 @@ function dailyLessonEndLabel(occurrence){
   const label=fmt(String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0"));
   return end>=1440?label+" (+1 يوم)":label;
 }
+let timelineAskHandled=new Set(),timelineAskDone=null;
 function renderTimeline(items=datedOccurrencesForDate(currentDateKey(),filtered())){
   const box=document.getElementById("timeline");
   box.dataset.statusKey=items.map(item=>occurrenceStatus(item)).join("|");
@@ -369,7 +373,37 @@ function renderTimeline(items=datedOccurrencesForDate(currentDateKey(),filtered(
   }
   box.replaceChildren();
   const fragment=document.createDocumentFragment();
+  const rdToday=currentDateKey(),rdNow=mins(currentTimeKey());
+  const rdIsToday=items.every(o=>o.date===rdToday);
+  if(rdIsToday){
+    const pending=items.filter(o=>o.lesson.type==="teach"&&!occurrenceIsInactive(o)&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!timelineAskHandled.has(o.lesson.id+"|"+o.date+"|"+o.time)).pop();
+    if(timelineAskDone&&timelineAskDone.date===rdToday){
+      const done=document.createElement("div");done.className="rd-ask-done";done.setAttribute("role","status");
+      done.innerHTML=`<span>تم: حصة ${esc(timelineAskDone.name)} الساعة ${esc(fmt(timelineAskDone.time))} اتسجّلت «تمت».</span><button type="button">تراجع</button>`;
+      done.querySelector("button").onclick=async()=>{const d=timelineAskDone;timelineAskDone=null;timelineAskHandled.delete(d.key);if(!await quickSessionStatus(d.lessonId,d.date,d.time,d.kind,d.recordId,"automatic"))render()};
+      fragment.append(done);
+    }else if(pending){
+      const key=pending.lesson.id+"|"+pending.date+"|"+pending.time,ask=document.createElement("div");
+      ask.className="rd-ask";ask.setAttribute("role","group");ask.setAttribute("aria-label","تأكيد حصة انتهت");
+      ask.innerHTML=`<div class="rd-ask-title"><strong>حصة ${esc(pending.lesson.name||"بدون اسم")} الساعة ${esc(fmt(pending.time))} اتعملت؟</strong><small>انتهى موعدها. أكّدها بضغطة، أو سجّل إلغاء أو تأجيل.</small></div><div class="rd-ask-actions"><button type="button" class="rd-ask-yes">تمت ✓</button><button type="button" class="rd-ask-other">حالة أخرى…</button></div>`;
+      ask.querySelector(".rd-ask-yes").onclick=async event=>{
+        event.currentTarget.disabled=true;timelineAskHandled.add(key);
+        timelineAskDone={key,date:pending.date,time:pending.time,name:pending.lesson.name||"بدون اسم",lessonId:pending.lesson.id,kind:pending.kind,recordId:pending.recordId||""};
+        setTimeout(()=>{if(timelineAskDone?.key===key){timelineAskDone=null;render()}},12000);
+        if(!await quickSessionStatus(pending.lesson.id,pending.date,pending.time,pending.kind,pending.recordId||"","completed")){timelineAskDone=null;timelineAskHandled.delete(key);render()}
+      };
+      ask.querySelector(".rd-ask-other").onclick=()=>openSessionStatus(pending.lesson.id,pending.date,pending.time,pending.kind,pending.recordId||"");
+      fragment.append(ask);
+    }
+  }
+  const rdNextIndex=rdIsToday?items.findIndex(o=>mins(o.time)>rdNow):-1;
   items.forEach((o,i)=>{
+    if(i===rdNextIndex&&i>0){
+      const now=document.createElement("div"),gap=mins(o.time)-rdNow;
+      now.className="rd-now-row";now.setAttribute("aria-label","الوقت الآن "+fmt(currentTimeKey()));
+      now.innerHTML=`<span class="rd-now-dot" aria-hidden="true"></span><span>الآن ${esc(fmt(currentTimeKey()))}</span><span class="rd-now-line" aria-hidden="true"></span><span class="rd-now-gap">${gap>=30?"فراغ "+esc(dailyDurationText(gap)):"الحصة الجاية قريب"}</span>`;
+      fragment.append(now);
+    }
     const l=o.lesson,status=occurrenceStatus(o),inactive=occurrenceIsInactive(o);
     const src=l.lessonSource==="center"?(l.centerName?"مركز: "+l.centerName:"مركز"):"خاص",srcColor=sourceColor(l),studentTime=studentTimeInline(o);
     const people=l.studentType==="group"?("مجموعة"+(l.groupStudents?.length?" · "+l.groupStudents.length+" طلاب":"")):"فردي";

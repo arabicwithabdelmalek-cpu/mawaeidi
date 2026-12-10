@@ -12,10 +12,10 @@ const card={dataset:{},classList:{toggle(){}},contains:()=>false,querySelector(s
 const document={getElementById:()=>card,activeElement:null,querySelector:()=>({})};
 const render=new Function("document","openEdit","openQuickAddForToday","setView","studentTimeInline","dailyLessonEndLabel","fmt","esc","dailyDurationText","openAddChooser","currentDateKey",extract("nextLessonCardState")+"\n"+extract("updateNextLessonClock")+"\n"+extract("renderNextLessonCard")+"\nreturn renderNextLessonCard")(document,()=>edits++,()=>adds++,()=>weeks++,()=>"",()=>"11:00",t=>t,s=>String(s),m=>String(m),addLesson=>addLesson(),()=>"2026-11-26");
 const model={total:1,next:{item:{date:"2026-11-26",time:"10:00",lesson:{id:"a",name:"Student",type:"teach",duration:60}},start:600,end:660}};
-render(model,540);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"60");
-render(model,541);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"59");
-render(model,599.5);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"30 ث");
-render(model,599+59/60);assert.equal(card.querySelector("#nextRemainingTime").textContent,"1 ث");
+render(model,540);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"1:00:00");
+render(model,541);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"59:00");
+render(model,599.5);assert.equal(writes,1);assert.equal(card.querySelector("#nextRemainingTime").textContent,"00:30");
+render(model,599+59/60);assert.equal(card.querySelector("#nextRemainingTime").textContent,"00:01");
 card.querySelector(".next-edit").onclick();assert.equal(edits,1);
 render(model,630);assert.equal(writes,2);assert.equal(card.querySelector(".next-class-progress").value,30);
 render({total:1,next:null},660);assert.equal(writes,3);card.querySelector(".next-add").onclick();card.querySelector(".next-week").onclick();assert.equal(adds,1);assert.equal(weeks,1);

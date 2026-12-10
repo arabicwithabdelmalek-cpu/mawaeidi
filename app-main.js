@@ -58,7 +58,16 @@ const studentsWorkspace=window.MawaeidiStudents.create({
   root:document.getElementById("studentsView"),
   cloud
 });
-function resetStudentWorkspace(){eventsWorkspace?.reset();studentsWorkspace.reset()}
+const attendanceWorkspace=window.MawaeidiAttendance?.create({
+  view:document.getElementById("attendanceView"), cloud,
+  account:()=>cloudReady?currentUser?.id||null:null,
+  lessons:()=>lessons, today:()=>currentDateKey(), bounds:monthBounds, monthLabel,
+  dateLabel:formatSessionDate, timeLabel:fmt, openDialog:openToolDialog, closeDialog:closeToolDialog,
+  openSchedule:()=>setSection("schedule"),
+  openStatus:(occurrence, choice)=>openSessionStatus(occurrence.lesson.id,occurrence.date,occurrence.time,occurrence.kind,occurrence.recordId,choice),
+  addGroup:()=>{setSection("schedule");openNew();document.getElementById("studentType").value="group";toggleFields()}
+});
+function resetStudentWorkspace(){eventsWorkspace?.reset();studentsWorkspace.reset();attendanceWorkspace?.reset()}
 
 function makeId(){
   if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID();
@@ -1911,6 +1920,7 @@ async function refreshFromCloud(silent=false){
       return true;
     }
     if(data&&applyRemoteRow(data,"تم تحديث المواعيد"))return true;
+    if(currentSection==="attendance")attendanceWorkspace?.refresh();
     setSync("saved","البيانات محدّثة");
     return true;
   }catch(error){
@@ -2113,7 +2123,7 @@ async function logout(){
   closeDrawer();closeToolDialog();render();showAuth();
   setAuthMessage("تم تسجيل الخروج.");
 }
-async function persist(silent=false){
+async function persist(silent=false,attendanceChange=null){
   if(!cloud||!currentUser||!cloudReady){
     if(!silent)alert("لم يكتمل الاتصال بحسابك بعد.");
     return false;
@@ -2130,7 +2140,13 @@ async function persist(silent=false){
   setSync("saving","جارٍ الحفظ");
   try{
     if(!window.MawaeidiScheduleSync)throw new Error("schedule_guard_unavailable");
-    const result=await window.MawaeidiScheduleSync.save(cloud,expected,draft);
+    const client=attendanceChange?{
+      rpc:(_name,args)=>cloud.rpc("mawaeidi_save_schedule_with_attendance",{
+        ...args,p_lesson_id:attendanceChange.lessonId,p_name:attendanceChange.name,
+        p_enabled:attendanceChange.enabled,p_existing_lesson:attendanceChange.existing
+      })
+    }:cloud;
+    const result=await window.MawaeidiScheduleSync.save(client,expected,draft);
     if(sequence!==sessionSequence||currentUser?.id!==ownerId)return false;
     if(result.status==="conflict"){
       pendingScheduleConflict={userId:ownerId,draft,downloaded:false};
@@ -2232,7 +2248,7 @@ function currentDateKey(...args){return window.MawaeidiScheduleTime.currentDateK
 function currentTimeKey(...args){return window.MawaeidiScheduleTime.currentTimeKey(...args)}
 function addDaysToDateKey(...args){return window.MawaeidiScheduleTime.addDaysToDateKey(...args)}
 function monthBounds(period){
-  if(!validMonthKey(period))period=currentDateKey().slice(0,7);
+  if(!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(period))period=currentDateKey().slice(0,7);
   const [year,month]=period.split("-").map(Number);
   const start=`${year}-${String(month).padStart(2,"0")}-01`;
   const end=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
@@ -2293,9 +2309,9 @@ function findSessionOccurrence(lessonId,date,time,kind="base",recordId=""){
 function sessionStatusOption(value,title,detail,selected){
   return `<label class="session-status-option"><input type="radio" name="sessionStatusChoice" value="${value}" ${selected===value?"checked":""} onchange="toggleSessionRescheduleFields()"><span><b>${title}</b><small>${detail}</small></span></label>`;
 }
-function openSessionStatus(lessonId,date,time,kind="base",recordId=""){
+function openSessionStatus(lessonId,date,time,kind="base",recordId="",choice=""){
   const occurrence=findSessionOccurrence(lessonId,date,time,kind,recordId);if(!occurrence)return;
-  const raw=occurrenceRawStatus(occurrence),selected=raw==="default"?"automatic":raw;
+  const raw=occurrenceRawStatus(occurrence),selected=choice||(raw==="default"?"automatic":raw);
   let replacement=null;
   if(kind==="base"&&raw==="rescheduled")replacement=replacementSessionRecord(occurrence.lesson,occurrence.record?.replacementId);
   const suggestedDate=replacement?.date||occurrence.date,suggestedTime=replacement?.time||occurrence.time;
@@ -2307,8 +2323,8 @@ function openSessionStatus(lessonId,date,time,kind="base",recordId=""){
     <div class="session-status-options">
       ${sessionStatusOption("automatic","تلقائي حسب الموعد","قبل الموعد: قادمة، وبعد انتهائه: تمت.",selected)}
       ${sessionStatusOption("completed","تمت","تم عقد الحصة.",selected)}
-      ${sessionStatusOption("cancelled_unpaid","أُلغيت","لم تُعقد الحصة.",selected)}
-      ${sessionStatusOption("cancelled_counted","إلغاء متأخر","لتسجيل إلغاء حصة بعد فوات موعد الإلغاء المتفق عليه.",selected)}
+      ${sessionStatusOption("cancelled_unpaid","إلغاء عادي","لم تُعقد الحصة ولا تُحتسب.",selected)}
+      ${sessionStatusOption("cancelled_counted","إلغاء متأخر","أُلغيت الحصة بعد الموعد المتفق عليه.",selected)}
       ${sessionStatusOption("free","حصة مجانية","لتسجيل حصة مجانية.",selected)}
       ${sessionStatusOption("rescheduled",kind==="replacement"?"تأجيل الموعد البديل":"تأجيل الحصة","ينقل هذه الحصة وحدها إلى تاريخ ووقت جديدين.",selected)}
     </div>
@@ -2322,7 +2338,7 @@ function openSessionStatus(lessonId,date,time,kind="base",recordId=""){
       <small>تخص هذه الحصة فقط وتظهر على أجهزتك الأخرى.</small>
     </div>
     <div class="session-status-note">التغيير يخص هذه الحصة بتاريخها فقط، وسيظهر في سجل التعديلات وعلى أجهزتك الأخرى.</div>
-    <div class="session-status-actions"><button type="button" class="save" onclick="saveSessionStatus(this)">حفظ الحالة</button><button type="button" class="cancel" onclick="closeToolDialog()">إلغاء</button></div>
+    <div class="session-status-actions"><button type="button" class="save" onclick="saveSessionStatus(this)">حفظ الحالة</button><button type="button" class="cancel" onclick="closeToolDialog()">إغلاق</button></div>
   </div>`;
   openToolDialog("حالة الحصة","تعديل سريع لا يغيّر موعدك الأسبوعي الأساسي.",content);
   activeSessionContext={lessonId,date:occurrence.date,time:occurrence.time,kind,recordId:occurrence.recordId||""};
@@ -2374,8 +2390,10 @@ function updateSectionChrome(){
  document.getElementById("scheduleWorkspace").hidden=currentSection!=="schedule";
  document.getElementById("worldClockView").hidden=currentSection!=="world";
  document.getElementById("studentsView").hidden=currentSection!=="students";
+ const attendance=document.getElementById("attendanceView");
+ if(attendance)attendance.hidden=currentSection!=="attendance";
  document.querySelectorAll(".workspace-switch button").forEach(button=>{
-  const active=(currentSection==="schedule"&&button.id==="scheduleSectionButton")||(currentSection==="world"&&button.id==="worldClockSectionButton")||(currentSection==="students"&&button.id==="studentsSectionButton");
+  const active=(currentSection==="schedule"&&button.id==="scheduleSectionButton")||(currentSection==="world"&&button.id==="worldClockSectionButton")||(currentSection==="students"&&button.id==="studentsSectionButton")||(currentSection==="attendance"&&button.id==="attendanceSectionButton");
   button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
  });
  const btn=document.getElementById("primaryActionButton");btn.hidden=currentSection!=="schedule";
@@ -2383,10 +2401,11 @@ function updateSectionChrome(){
  syncWorldClockTimer();
 }
 function setSection(section){
- currentSection=["schedule","world","students"].includes(section)?section:"schedule";
+ currentSection=["schedule","world","students","attendance"].includes(section)?section:"schedule";
  updateSectionChrome();
  if(currentSection==="schedule")refreshDailyOverviewClock();
  if(currentSection==="world")openWorldClock();
+ if(currentSection==="attendance")attendanceWorkspace?.open();
  if(currentSection==="students"&&currentUser&&cloudReady)studentsWorkspace.activate(currentUser);
 }
 function filtered(){return lessons.filter(l=>l&&(currentFilter==="all"||l.type===currentFilter))}
@@ -2504,21 +2523,31 @@ function shiftedWeekTime(time,deltaMinutes){
   return `${String(Math.floor(total/60)).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`;
 }
 function fullDayWeekTimes(){return Array.from({length:24},(_,hour)=>`${String(hour).padStart(2,"0")}:00`)}
-function getWeekLayout(list=filtered(),anchor=selectedWeekAnchor()){
-  const occurrences=currentWeekOccurrences(list,anchor),occurrenceTimes=[...new Set(occurrences.map(o=>o.time))];
+let weekCancelledOnly=false;
+function weekOccurrenceCancelled(occurrence){
+  return ["cancelled_unpaid","cancelled_counted"].includes(occurrenceRawStatus(occurrence));
+}
+function setWeekCancellationFilter(cancelledOnly){
+  weekCancelledOnly=cancelledOnly;
+  renderWeek();
+}
+function getWeekLayout(list=filtered(),anchor=selectedWeekAnchor(),cancelledOnly=false){
+  const allOccurrences=currentWeekOccurrences(list,anchor);
+  const occurrences=cancelledOnly?allOccurrences.filter(weekOccurrenceCancelled):allOccurrences;
+  const occurrenceTimes=[...new Set(occurrences.map(o=>o.time))];
   let times=occurrenceTimes;
-  if(weekTimeMode==="full")times=[...new Set([...fullDayWeekTimes(),...occurrenceTimes])];
-  else if(expandedWeekTimes.size)times=[...new Set([...occurrenceTimes,...expandedWeekTimes])];
+  if(!cancelledOnly&&weekTimeMode==="full")times=[...new Set([...fullDayWeekTimes(),...occurrenceTimes])];
+  else if(!cancelledOnly&&expandedWeekTimes.size)times=[...new Set([...occurrenceTimes,...expandedWeekTimes])];
   times.sort((a,b)=>mins(a)-mins(b));
   const slots=new Map(times.flatMap(time=>days.map(day=>[`${time}|${day}`,[]])));
   occurrences.forEach(item=>slots.get(`${item.time}|${item.day}`)?.push(item));
-  return {occurrences,times,slots};
+  return {occurrences,allOccurrences,times,slots};
 }
 function renderWeekTimeModeChrome(){
   const compact=weekTimeMode!=="full",compactButton=document.getElementById("weekCompactTimeMode"),fullButton=document.getElementById("weekFullTimeMode"),hint=document.getElementById("weekTimeModeHint");
-  if(compactButton){compactButton.classList.toggle("active",compact);compactButton.setAttribute("aria-pressed",String(compact))}
-  if(fullButton){fullButton.classList.toggle("active",!compact);fullButton.setAttribute("aria-pressed",String(!compact))}
-  if(hint)hint.textContent=compact?"المواعيد الموجودة فقط؛ استخدم علامة + بين الصفوف لإظهار ساعة فارغة.":"كل ساعات اليوم من 00:00 إلى 23:00، مع إظهار أي مواعيد إضافية مثل أنصاف الساعات.";
+  if(compactButton){compactButton.classList.toggle("active",compact);compactButton.setAttribute("aria-pressed",String(compact));compactButton.disabled=weekCancelledOnly}
+  if(fullButton){fullButton.classList.toggle("active",!compact);fullButton.setAttribute("aria-pressed",String(!compact));fullButton.disabled=weekCancelledOnly}
+  if(hint)hint.textContent=weekCancelledOnly?"تظهر المواعيد الملغاة المسجّلة فقط.":compact?"المواعيد الموجودة فقط؛ استخدم علامة + بين الصفوف لإظهار ساعة فارغة.":"كل ساعات اليوم من 00:00 إلى 23:00، مع إظهار أي مواعيد إضافية مثل أنصاف الساعات.";
 }
 function setWeekTimeMode(mode){
   weekTimeMode=mode==="full"?"full":"compact";
@@ -2600,6 +2629,7 @@ function renderDailyDashboard(model){
 }
 function render(){
   updateSectionChrome();
+  if(currentSection==="attendance")attendanceWorkspace?.refresh();
   const nowDate=new Date(),today=currentDateKey(nowDate),list=filtered(),items=datedOccurrencesForDate(today,list);
   dailyOverviewDate=today;dailyOverviewMinute=currentTimeKey(nowDate);
   const model=dailyOverviewModel(items,mins(dailyOverviewMinute));
@@ -2911,11 +2941,17 @@ function appendWeekGapControl(grid,time){
   button.onclick=()=>revealWeekTime(time);gap.appendChild(button);grid.appendChild(gap);
 }
 function renderWeek(){
-  const list=filtered(),grid=document.getElementById("weekGrid"),legend=document.getElementById("sourceLegend"),anchor=selectedWeekAnchor(),layout=getWeekLayout(list,anchor),occ=layout.occurrences,tn=todayName();
+  const list=filtered(),grid=document.getElementById("weekGrid"),legend=document.getElementById("sourceLegend"),anchor=selectedWeekAnchor(),layout=getWeekLayout(list,anchor,weekCancelledOnly),occ=layout.occurrences,tn=todayName();
   const dateByDay=new Map(days.map(day=>[day,weekDateForDay(day,anchor)]));
   const rangeLabel=document.getElementById("weekRangeLabel"),isCurrentWeek=selectedWeekOffset===0;
   if(rangeLabel)rangeLabel.textContent=`${selectedWeekRangeLabel()}${isCurrentWeek?" · الأسبوع الحالي":""}`;
-  renderWeekTimeModeChrome();renderWeekDensityChrome();renderWeekSmartSummary(occ);
+  renderWeekTimeModeChrome();renderWeekDensityChrome();renderWeekSmartSummary(layout.allOccurrences);
+  const allButton=document.getElementById("weekAllSessions"),cancelledButton=document.getElementById("weekCancelledSessions");
+  for(const [button,active] of [[allButton,!weekCancelledOnly],[cancelledButton,weekCancelledOnly]]){
+    button?.classList.toggle("active",active);button?.setAttribute("aria-pressed",String(active));
+  }
+  const cancellationCount=document.getElementById("weekCancelledCount");
+  if(cancellationCount)cancellationCount.textContent=String(layout.allOccurrences.filter(weekOccurrenceCancelled).length);
   const nativeWeek=renderNativeWeekChrome();
   if(nativeWeek){
     renderNativeWeekAgenda(occ,anchor,tn);
@@ -2923,7 +2959,7 @@ function renderWeek(){
     grid.removeAttribute("aria-rowcount");grid.removeAttribute("aria-colcount");
     return;
   }
-  grid.innerHTML="";grid.classList.toggle("full-day",weekTimeMode==="full");
+  grid.innerHTML="";grid.classList.toggle("full-day",!weekCancelledOnly&&weekTimeMode==="full");
   grid.classList.remove("density-compact","density-normal","density-comfortable");grid.classList.add(`density-${weekDensity}`);
   const sourceNames=[...new Set(list.map(sourceLabel))].sort((a,b)=>a.localeCompare(b,"ar"));
   legend.innerHTML=sourceNames.length
@@ -2943,7 +2979,7 @@ function renderWeek(){
   if(!times.length){
     grid.removeAttribute("aria-rowcount");
     grid.removeAttribute("aria-colcount");
-    grid.innerHTML='<div class="week-empty">لا توجد حصص في هذا التصنيف.</div>';
+    grid.innerHTML=weekCancelledOnly?'<div class="week-empty">لا توجد حصص ملغاة في هذا الأسبوع.</div>':'<div class="week-empty">لا توجد حصص في هذا التصنيف.</div>';
     return;
   }
 
@@ -2955,7 +2991,7 @@ function renderWeek(){
   corner.className="week-corner";corner.setAttribute("role","columnheader");corner.textContent="الوقت";
   head.appendChild(corner);
   days.forEach(day=>{
-    const count=occ.filter(o=>o.day===day&&!occurrenceIsInactive(o)).length,date=dateByDay.get(day);
+    const count=occ.filter(o=>o.day===day&&(weekCancelledOnly||!occurrenceIsInactive(o))).length,date=dateByDay.get(day);
     const cell=document.createElement("div");
     cell.className="week-day-head"+(isCurrentWeek&&day===tn?" today":"");cell.setAttribute("role","columnheader");
     cell.innerHTML=`<span class="count">${count}</span><span class="week-day-label"><span>${day}</span><small>${esc(formatSessionDate(date,true))}</small></span>`;
@@ -2963,7 +2999,7 @@ function renderWeek(){
   });
   grid.appendChild(head);
 
-  if(weekTimeMode==="compact"&&times.length){
+  if(!weekCancelledOnly&&weekTimeMode==="compact"&&times.length){
     const beforeFirst=shiftedWeekTime(times[0],-60);
     if(beforeFirst)appendWeekGapControl(grid,beforeFirst);
   }
@@ -2983,10 +3019,10 @@ function renderWeek(){
       slot.dataset.weekDay=day;slot.dataset.weekTime=time;slot.dataset.weekDate=dateByDay.get(day);
       slot.setAttribute("role","cell");
       slot.setAttribute("aria-label",`${day}، ${timeLabel}، ${[items.length?items.length+" حصة":"",events.length?events.length+" موعد":""].filter(Boolean).join("، ")||"فارغ"}`);
-      slot.ondragover=e=>{if(!draggedWeekContext)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move";slot.classList.add("drag-over")};
+      slot.ondragover=e=>{if(weekCancelledOnly||!draggedWeekContext)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move";slot.classList.add("drag-over")};
       slot.ondragleave=e=>{if(!slot.contains(e.relatedTarget))slot.classList.remove("drag-over")};
       slot.ondrop=e=>{e.preventDefault();slot.classList.remove("drag-over");if(draggedWeekContext)openWeekMoveDialog(draggedWeekContext,day,time)};
-      if(!items.length&&!events.length){
+      if(!items.length&&!events.length&&!weekCancelledOnly){
         const add=document.createElement("button");
         add.type="button";
         add.className="quick-add-slot";
@@ -3001,7 +3037,7 @@ function renderWeek(){
         const details=[`${l.duration} دقيقة`,l.subject,l.platform].filter(Boolean).map(esc).join(" · ");
         const studentTime=studentTimeInline(o);
         const card=document.createElement("article");
-        card.className=`week-card ${l.type}${occurrenceIsInactive(o)?" session-inactive":""}`;card.style.setProperty("--source-color",srcColor);
+        card.className=`week-card ${l.type}${occurrenceIsInactive(o)?" session-inactive":""}${weekOccurrenceCancelled(o)?" week-card-cancelled":""}`;card.style.setProperty("--source-color",srcColor);
         card.setAttribute("role","button");card.setAttribute("tabindex","0");
         card.setAttribute("aria-label",`${kind}: ${l.name||"بدون اسم"}، ${day} ${timeLabel}، ${src}`);
         card.innerHTML=`
@@ -3018,7 +3054,7 @@ function renderWeek(){
           <div class="week-status-row${o.kind==="replacement"?" is-replacement":""}"><div class="week-source"><i class="source-line" aria-hidden="true"></i>${esc(src)}</div>${sessionStatusButtonMarkup(o)}</div>`;
         const moveContext={lessonId:l.id,date:o.date,time:o.time,day:o.day,kind:o.kind||"base",recordId:o.recordId||""};
         card.onclick=()=>openEdit(l.id);
-        card.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openEdit(l.id)}};
+        card.onkeydown=e=>{if(e.target===card&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openEdit(l.id)}};
         if(!occurrenceIsInactive(o)){
           card.draggable=true;card.setAttribute("aria-grabbed","false");
           card.ondragstart=e=>{draggedWeekContext=moveContext;card.classList.add("dragging");card.setAttribute("aria-grabbed","true");if(e.dataTransfer){e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",JSON.stringify(moveContext))}};
@@ -3031,7 +3067,7 @@ function renderWeek(){
       row.appendChild(slot);
     });
     grid.appendChild(row);
-    if(weekTimeMode==="compact"){
+    if(!weekCancelledOnly&&weekTimeMode==="compact"){
       const candidate=shiftedWeekTime(time,60),nextTime=times[timeIndex+1]||null;
       if(candidate&&(!nextTime||mins(candidate)<mins(nextTime)))appendWeekGapControl(grid,candidate);
     }
@@ -3096,9 +3132,68 @@ function validateLessonReminderChoice(changedInput){
   return true;
 }
 
+function addGroupStudentField(name="",focus=false){
+  const list=document.getElementById("groupStudents");
+  const row=document.createElement("div");
+  row.className="attendance-roster-row";
+  const input=document.createElement("input");
+  input.value=name;input.placeholder="اسم الطالب";input.setAttribute("aria-label","اسم الطالب");
+  const remove=document.createElement("button");
+  remove.type="button";remove.className="attendance-button attendance-remove-student";remove.textContent="إزالة";
+  const labelRemove=()=>remove.setAttribute("aria-label",input.value.trim()?"إزالة "+input.value.trim():"إزالة خانة الطالب");
+  labelRemove();
+  input.addEventListener("input",labelRemove);
+  remove.addEventListener("click",()=>{
+    const next=row.nextElementSibling||row.previousElementSibling;
+    if(!next){input.value="";input.focus();return}
+    row.remove();next.querySelector("input").focus();
+  });
+  row.append(input,remove);list.append(row);
+  if(focus)input.focus();
+}
+function setGroupStudentFields(names){
+  const list=document.getElementById("groupStudents");
+  list.replaceChildren();
+  const students=window.MawaeidiAttendanceModel.studentNames(names);
+  (students.length?students:[""]).forEach(name=>addGroupStudentField(name));
+}
+let attendanceConfigRequest=0;
+function setGroupAttendanceField(lesson=null){
+  const checkbox=document.getElementById("groupAttendanceEnabled");
+  const hint=document.getElementById("groupAttendanceHint");
+  const request=++attendanceConfigRequest;
+  checkbox.checked=false;checkbox.disabled=false;
+  checkbox.dataset.initial="false";hint.textContent="";
+  if(!lesson||lesson.studentType!=="group"||lesson.type!=="teach"||!currentUser||!cloudReady||!attendanceWorkspace)return;
+  checkbox.disabled=true;
+  hint.textContent="جارٍ تحميل إعداد الحضور…";
+  const userId=currentUser.id;
+  attendanceWorkspace.configuration(userId,lesson.id).then(enabled=>{
+    if(request!==attendanceConfigRequest||currentUser?.id!==userId)return;
+    checkbox.checked=enabled;checkbox.dataset.initial=String(enabled);checkbox.disabled=false;
+    hint.textContent="";
+  }).catch(()=>{
+    if(request!==attendanceConfigRequest||currentUser?.id!==userId)return;
+    hint.textContent="تعذّر تحميل إعداد الحضور. أعد فتح الحصة للمحاولة.";
+  });
+}
+function openExistingGroupSchedule(id){
+  if(!lessons.some(lesson=>lesson.id===id&&lesson.studentType==="group"))return;
+  openEdit(id);
+  document.getElementById("drawerTitle").textContent="إضافة موعد للمجموعة";
+  document.getElementById("drawerSub").textContent="أضف الموعد الأسبوعي في السطر الجديد أسفل المواعيد.";
+  addScheduleRow();
+  scheduleRowsInLogicalOrder().at(-1)?.querySelector("select")?.focus();
+}
 function toggleFields(){
   const st=document.getElementById("studentType").value;
   const src=document.getElementById("lessonSource").value;
+  const isTeaching=document.getElementById("type").value==="teach";
+  document.getElementById("attendanceToggleField").hidden=st!=="group"||!isTeaching;
+  const available=editingId?[]:lessons.filter(lesson=>lesson.studentType==="group"&&(lesson.type==="teach")===isTeaching);
+  const picker=document.getElementById("existingGroupSelect");
+  picker.replaceChildren(new Option("اختر المجموعة",""),...available.map(lesson=>new Option(lesson.name,lesson.id)));
+  document.getElementById("existingGroupField").hidden=!available.length;
   document.getElementById("groupField").style.display=st==="group"?"flex":"none";
   document.getElementById("centerField").style.display=src==="center"?"flex":"none";
   document.getElementById("nameLabel").textContent=st==="group"?"اسم المجموعة / عنوان الدرس":"اسم الطالب / عنوان الدرس";
@@ -3224,7 +3319,8 @@ function openNew(){
   document.getElementById("drawerSub").textContent="أدخل بيانات الحصة مرة واحدة، ثم أضف كل مواعيدها.";
   document.getElementById("copyBtn").style.display="none";
   document.getElementById("deleteBtn").style.display="none";
-  ["name","subject","platform","notes","groupStudents","centerName"].forEach(id=>document.getElementById(id).value="");
+  ["name","subject","platform","notes","centerName"].forEach(id=>document.getElementById(id).value="");
+  setGroupStudentFields([]);setGroupAttendanceField();
   setLessonTimeZoneField("");
   document.getElementById("type").value="teach";
   document.getElementById("studentType").value="individual";
@@ -3353,7 +3449,7 @@ function openEdit(id){
   document.getElementById("studentType").value=l.studentType||"individual";
   document.getElementById("lessonSource").value=l.lessonSource||"private";
   document.getElementById("name").value=l.name||"";
-  document.getElementById("groupStudents").value=Array.isArray(l.groupStudents)?l.groupStudents.join("\n"):"";
+  setGroupStudentFields(l.groupStudents);setGroupAttendanceField(l);
   setLessonTimeZoneField(l.studentTimeZone||"");
   document.getElementById("centerName").value=l.centerName||"";
   document.getElementById("subject").value=l.subject||"";
@@ -3404,7 +3500,9 @@ async function saveLesson(){
   const reminderMode=document.getElementById("lessonReminderMode").value;
   const reminderLeads=checkedNotificationLeads(".lesson-reminder-lead");
   const duration=Number(document.getElementById("duration").value);
-  const groupStudents=document.getElementById("groupStudents").value.split(/[\n،,]+/).map(x=>x.trim()).filter(Boolean);
+  const groupStudents=st==="group"?window.MawaeidiAttendanceModel.studentNames(
+    [...document.querySelectorAll("#groupStudents input")].map(input=>input.value)
+  ):[];
   const lesson={
     id:editingId||makeId(),
     type:document.getElementById("type").value,
@@ -3438,13 +3536,19 @@ async function saveLesson(){
     box.innerHTML="<strong>يوجد تعارض:</strong><br>"+c.map(x=>`${x.day} ${fmt(x.time)} مع ${esc(x.name)} (${fmt(x.exTime)})`).join("<br>");
     box.style.display="block";return;
   }
+  const attendanceCheckbox=document.getElementById("groupAttendanceEnabled");
+  const canTrack=st==="group"&&lesson.type==="teach";
+  const wasEnabled=attendanceCheckbox.dataset.initial==="true";
+  const enabled=canTrack&&attendanceCheckbox.checked;
+  const attendanceChange=enabled!==wasEnabled||(enabled&&lesson.name!==existingLesson?.name)
+    ?{lessonId:lesson.id,name:lesson.name,enabled,existing:Boolean(existingLesson)}:null;
   const old=lessons;
   const saveButton=document.getElementById("saveLessonBtn");
   lessonSaveInFlight=true;
   if(saveButton){saveButton.disabled=true;saveButton.textContent="جارٍ الحفظ…";}
   try{
     lessons=editingId?lessons.map(l=>l.id===editingId?lesson:l):[...lessons,lesson];
-    if(!await persist()){lessons=old;return}
+    if(!await persist(false,attendanceChange)){lessons=old;return}
     render();closeDrawer();
   }catch(error){
     lessons=old;
@@ -3458,7 +3562,7 @@ async function saveLesson(){
 function copyLessonById(id){
   const o=lessons.find(l=>l.id===id);if(!o)return;
   openEdit(id);
-  editingId=null;
+  editingId=null;setGroupAttendanceField();toggleFields();
   document.getElementById("drawerTitle").textContent="نسخ الحصة";
   document.getElementById("drawerSub").textContent="عدّل الاسم أو الموعد ثم احفظ النسخة الجديدة.";
   document.getElementById("name").value=(o.name||"حصة")+" - نسخة";

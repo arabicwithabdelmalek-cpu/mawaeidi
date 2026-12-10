@@ -74,7 +74,7 @@ async function main(){
   assert.match(sql,/grant execute on function public\.mawaeidi_save_schedule_if_unchanged/);
   assert.match(sql,/older clients can still write/);
   assert.doesNotMatch(app,/cloud\.from\("mawaeidi_data"\)\.upsert\(/);
-  assert.match(app,/window\.MawaeidiScheduleSync\.save\(cloud,expected,draft\)/);
+  assert.match(app,/window\.MawaeidiScheduleSync\.save\(client,expected,draft\)/);
   assert.match(app,/pendingScheduleConflict=\{userId:ownerId,draft,downloaded:false\}/);
   assert.match(app,/lastCloudLessons=data\?cloneBackupValue\(data\.lessons\):null/);
   assert.match(app,/resetScheduleConflict\(\)/);

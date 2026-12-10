@@ -73,7 +73,7 @@ html.rd .rd-count{font-size:31px;font-weight:700;line-height:1;color:var(--rd-go
 html.rd .rd-bar{position:relative;height:5px;border-radius:5px;background:rgba(246,242,234,.16);overflow:hidden}
 html.rd .rd-bar span{position:absolute;inset-block:0;inset-inline-start:0;width:0;border-radius:5px;background:var(--rd-gold2);transition:width 1s linear}
 html.rd .rd-hero-actions{display:flex;gap:8px}
-html.rd .rd-gold{position:relative;overflow:hidden;flex:1;min-height:48px;border:0;border-radius:12px;background:var(--rd-gold2);color:#1E2A26;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+html.rd .rd-gold{text-decoration:none;position:relative;overflow:hidden;flex:1;min-height:48px;border:0;border-radius:12px;background:var(--rd-gold2);color:#1E2A26;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 html.rd .rd-gold:hover{background:#DDBB6B}
 html.rd .rd-shine::after{content:"";position:absolute;inset-block:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,253,248,.55),transparent);animation:rd-shine 3.6s ease-in-out infinite}
 html.rd .rd-ghost{min-height:48px;padding:0 18px;border:1px solid rgba(246,242,234,.35);border-radius:12px;background:transparent;color:var(--rd-paper);font-size:14px;font-weight:600}

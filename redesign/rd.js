@@ -13,6 +13,7 @@ const ICON={
   plus:'<path d="M12 5v14M5 12h14"/>',
   bulb:'<path d="M12 3v2M5.6 5.6 7 7M3 12h2M17 7l1.4-1.4M19 12h2"/><path d="M8 16a4 4 0 1 1 8 0v2H8z"/>',
   moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  video:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/>',
   chevR:'<path d="m9 6 6 6-6 6"/>',chevL:'<path d="m15 6-6 6 6 6"/>'
 };
 const svg=(name,size=22,sw=2)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
@@ -191,7 +192,7 @@ function heroMarkup(model,n){
       <span class="rd-count" id="rdCount" dir="ltr">--:--</span>
     </div>
     <div class="rd-bar" aria-hidden="true"><span id="rdBar"></span></div>
-    <div class="rd-hero-actions"><button type="button" class="rd-gold rd-shine" data-act="status" data-key="${esc(occKey(next))}">${state?.ongoing?"حالة الحصة":"تفاصيل الحصة"}</button><button type="button" class="rd-ghost" data-act="edit" data-id="${esc(next.lesson.id)}">تعديل</button></div>
+    <div class="rd-hero-actions">${next.lesson.meetingUrl?`<a class="rd-gold rd-shine" href="${esc(next.lesson.meetingUrl)}" target="_blank" rel="noopener noreferrer">${svg("video",18,2.2)}دخول الحصة</a><button type="button" class="rd-ghost" data-act="status" data-key="${esc(occKey(next))}">التفاصيل</button>`:`<button type="button" class="rd-gold rd-shine" data-act="status" data-key="${esc(occKey(next))}">${state?.ongoing?"حالة الحصة":"تفاصيل الحصة"}</button><button type="button" class="rd-ghost" data-act="edit" data-id="${esc(next.lesson.id)}">أضف رابط الحصة</button>`}</div>
   </section>`;
 }
 function occKey(o){return [o.lesson.id,o.date,o.time,o.kind||"",o.recordId||""].join("|")}

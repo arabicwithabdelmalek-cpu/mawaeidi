@@ -179,7 +179,7 @@ function openNew(){
   document.getElementById("drawerSub").textContent="أدخل بيانات الحصة مرة واحدة، ثم أضف كل مواعيدها.";
   document.getElementById("copyBtn").style.display="none";
   document.getElementById("deleteBtn").style.display="none";
-  ["name","subject","platform","notes","centerName"].forEach(id=>document.getElementById(id).value="");
+  ["name","subject","platform","meetingUrl","notes","centerName"].forEach(id=>document.getElementById(id).value="");
   setGroupStudentFields([]);setGroupAttendanceField();
   setLessonTimeZoneField("");
   document.getElementById("type").value="teach";
@@ -315,6 +315,7 @@ function openEdit(id){
   document.getElementById("subject").value=l.subject||"";
   document.getElementById("duration").value=l.duration||60;
   document.getElementById("platform").value=l.platform||"";
+  document.getElementById("meetingUrl").value=l.meetingUrl||"";
   document.getElementById("notes").value=l.notes||"";
   document.getElementById("conflictBox").style.display="none";
   setScheduleRows(l.schedules||[]);
@@ -369,6 +370,7 @@ async function saveLesson(){
     subject:document.getElementById("subject").value.trim(),
     duration,
     platform:document.getElementById("platform").value.trim(),
+    meetingUrl:document.getElementById("meetingUrl").value.trim(),
     repeat:"أسبوعيًا",
     reminderMode,
     reminderLeads:normalizeNotificationLeads(reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
@@ -378,6 +380,7 @@ async function saveLesson(){
   };
   if(document.getElementById("studentTimeZoneInput").value.trim()&&!lesson.studentTimeZone){alert("اختر بلد/منطقة الطالب من الاقتراحات. وإذا كانت الدولة فيها أكثر من توقيت، اختر المدينة أو المنطقة.");return}
   if(!Number.isFinite(duration)||duration<15||duration>720){alert("اكتب مدة صحيحة بين 15 و720 دقيقة.");return}
+  if(lesson.meetingUrl&&!/^https?:\/\/\S+$/i.test(lesson.meetingUrl)){alert("رابط الحصة لازم يبدأ بـ https:// — انسخه كامل من Zoom أو Meet.");return}
   if(reminderMode==="custom"&&!reminderLeads.length){alert("اختر موعد تنبيه واحدًا على الأقل لهذه الحصة.");return}
   if(reminderMode==="custom"&&reminderLeads.length>MAX_NOTIFICATION_LEADS){alert("يمكن اختيار ثلاثة تنبيهات بحد أقصى للحصة.");return}
   if(!lesson.schedules.length||lesson.schedules.some(s=>!days.includes(s.day)||!TIME_RE.test(s.time))){alert("اختر يومًا ووقتًا صحيحين لكل موعد.");return}

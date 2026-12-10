@@ -21,3 +21,9 @@ assert.match(scheduler,/static void rescheduleStoredIfDue\(Context context, bool
 assert.match(receiver,/goAsync\(\)[\s\S]*rescheduleStoredIfDue\(context, true\)[\s\S]*pending\.finish\(\)/);
 assert.match(java("MainActivity.java"),/onResume\(\)[\s\S]*rescheduleStoredIfDue\(appContext, false\)/);
 console.log("Android alarm reliability: exact-alarm permission, silent-failure fallback and self-healing reschedule passed.");
+// Every bottom-navigation section needs its own icon in both icon styles of mobile-app.css.
+const css=fs.readFileSync(path.join(root,"mobile-app.css"),"utf8");
+for(const id of ["scheduleSectionButton","worldClockSectionButton","studentsSectionButton","attendanceSectionButton"]){
+  assert.match(css,new RegExp(`#${id}::before\\{content:`),id+" text icon");
+  assert.match(css,new RegExp(`#${id}::before \\{mask-image:url\\(`),id+" svg icon");
+}

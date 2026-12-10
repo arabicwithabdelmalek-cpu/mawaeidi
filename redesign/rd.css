@@ -196,3 +196,4 @@ html.rd .app>.header .header-actions .admin-shortcut span{display:none}
 html.rd .app>.header .header-actions{width:auto!important;grid-column:auto!important;margin:0!important}
 html.rd .app>.header .identity{width:auto!important}
 html.rd .rd-chip.is-ask{background:var(--rd-learn-bg);color:var(--rd-learn)}
+html:not(.rd) .field:has(#meetingUrl){display:none}

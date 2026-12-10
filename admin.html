@@ -206,37 +206,8 @@
           <button type="button" class="btn primary" id="openCreateAccount">+ إضافة حساب</button>
         </div>
       </div>
-      <details class="admin-security-details"><summary>معلومات أمان الحسابات وكلمات المرور</summary><p class="account-security-note">كلمات المرور التي تحفظها أنت فقط هي التي تظهر بالعين والنسخ، وبمجرد تسجيل الدخول بحسابك الإداري. تُحفظ بتشفير على الخادم. إذا غيّر المستخدم كلمته بنفسه يظهر وقت التغيير، ولا تُكشف لك كلمته الجديدة.</p></details>
+      <details class="admin-security-details"><summary>معلومات أمان الحسابات وكلمات المرور</summary><p class="account-security-note">لا تُحفظ كلمات مرور المستخدمين ولا يمكن لأحد قراءتها، ولا حتى الإدارة. عند إنشاء حساب أو تغيير كلمته تظهر الكلمة مرة واحدة فقط لتسليمها لصاحبها، ثم تُمسح. إذا نسي المستخدم كلمته فاستخدم «تغيير الكلمة» أو رابط «نسيت كلمة المرور» في صفحة الدخول. إذا غيّر المستخدم كلمته بنفسه يظهر وقت التغيير فقط.</p></details>
 
-      <form class="account-edit-form" id="credentialsEditForm" hidden autocomplete="off">
-        <div class="account-form-top">
-          <div>
-            <h3>حفظ كلمة المرور مع الحساب</h3>
-            <p id="credentialEmail"></p>
-          </div>
-          <button class="view" type="button" id="credentialCancel">إلغاء</button>
-        </div>
-        <input id="credentialUserId" type="hidden">
-        <div class="account-fields">
-          <label>كلمة المرور المحفوظة
-            <span class="password-control">
-              <input id="credentialPassword" type="password" autocomplete="off" required maxlength="256" placeholder="الكلمة التي تعرفها أو عيّنتها">
-              <button type="button" class="password-toggle" id="credentialReveal">إظهار</button>
-            </span>
-          </label>
-          <label>الموقع
-            <input id="credentialWebsite" type="text" maxlength="300" placeholder="مواعيدي">
-          </label>
-          <label>ملاحظة (اختيارية)
-            <input id="credentialNote" type="text" maxlength="500" placeholder="ملاحظة خاصة بالحساب">
-          </label>
-        </div>
-        <div class="account-form-actions">
-          <button type="submit" class="btn primary" id="credentialSave">حفظ الكلمة</button>
-          <span class="account-hint">الحفظ هنا لا يغير كلمة دخول المستخدم. لتغييرها فعليًا استخدم زر تغيير الكلمة.</span>
-        </div>
-      </form>
-      <p id="credentialsFeedback" class="account-feedback" hidden role="status" aria-live="polite"></p>
 
       <form class="account-edit-form" id="createAccountForm" hidden autocomplete="off">
         <div class="account-form-top">
@@ -330,7 +301,6 @@
         <div class="one-time-secret">
           <input id="oneTimePassword" type="text" readonly autocomplete="off" dir="ltr" spellcheck="false">
           <button class="btn account-copy-btn" type="button" id="copyOneTimePassword">نسخ كلمة المرور</button>
-          <button class="btn account-copy-btn" type="button" id="saveOneTimeWithAccount">حفظ مع الحساب</button>
         </div>
         <p id="oneTimeCopyStatus" class="account-hint" role="status" aria-live="polite"></p>
       </section>
@@ -494,9 +464,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.min.js" defer></script>
 <script src="./admin-device-report.js?v=1" defer></script>
 <script src="./admin-dashboard.js?v=7" defer></script>
-<script src="./admin-accounts.js?v=11" defer></script>
+<script src="./admin-accounts.js?v=12" defer></script>
 <script src="./admin-support.js?v=2" defer></script>
-<script src="./admin-credentials.js?v=2" defer></script>
 <script src="./admin-ux-polish.js?v=3" defer></script>
 </body>
 </html>

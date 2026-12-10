@@ -199,12 +199,10 @@
       subline.append(preview);
       identity.append(subline);
 
+      // Passwords are never stored or readable here: show only whether/when it changed.
       const pass = create("div", "account-password-meta");
-      if (window.mawaeidiCredentials?.buildPasswordCell) {
-        window.mawaeidiCredentials.buildPasswordCell(pass,user,change || null);
-      } else {
-        pass.append(create("small", "", "كلمة المرور"),create("span", "", "جارٍ تحميل البيانات…"));
-      }
+      pass.append(create("small", "", "كلمة المرور"),
+        create("span", "", change ? "غُيّرت في " + shortDate(change) : "غير محفوظة لدى الإدارة"));
 
       const actions = create("div", "account-row-actions");
       if (user.is_admin && !user.is_owner) {
@@ -308,17 +306,6 @@
   $("accountSearch").addEventListener("input", render);
   $("refreshAccounts").addEventListener("click", () => load(true));
   $("dismissOneTimeCredentials").addEventListener("click", clearOneTimeCredentials);
-  $("saveOneTimeWithAccount").addEventListener("click", async () => {
-    const password = $("oneTimePassword").value;
-    if (!oneTimeTargetId || !password) {
-      $("oneTimeCopyStatus").textContent = "لا توجد بيانات حالية للحفظ.";
-      return;
-    }
-    const ok = await window.mawaeidiCredentials?.saveOneTime(oneTimeTargetId,password);
-    $("oneTimeCopyStatus").textContent = ok
-      ? "تم حفظ الكلمة مشفّرة مع الحساب."
-      : "تعذّر الحفظ؛ حاول مرة أخرى.";
-  });
   $("copyOneTimePassword").addEventListener("click", async () => {
     if ($("oneTimeCredentials").hidden || !$("oneTimePassword").value) return;
     try {
@@ -361,13 +348,7 @@
       closeForms();
       await load();
       showOneTimeCredentials(email, password, created.user?.id || null);
-      let savedWithAccount = false;
-      try {
-        savedWithAccount = !!(await window.mawaeidiCredentials?.recordPasswordIfOpen(created.user?.id,password));
-      } catch { /* The account exists even if saved-credential synchronization fails. */ }
-      feedback(savedWithAccount
-        ? "تم إنشاء الحساب وحفظ كلمته بشكل مشفّر مع الحساب."
-        : "تم إنشاء الحساب. انسخ الكلمة أو اضغط حفظ مع الحساب قبل إغلاق البطاقة.");
+      feedback("تم إنشاء الحساب. انسخ الكلمة وسلّمها لصاحبها الآن؛ لن تُحفظ ولن تظهر مرة أخرى.");
     } catch (error) {
       feedback(friendly(error.message),true);
     } finally {
@@ -393,13 +374,7 @@
       await invoke({ action:"set_password", user_id:id, password });
       closeForms();
       showOneTimeCredentials(user.email || "", password, id);
-      let savedWithAccount = false;
-      try {
-        savedWithAccount = !!(await window.mawaeidiCredentials?.recordPasswordIfOpen(id,password));
-      } catch { /* A saved-credential failure must not falsely report a failed Auth reset. */ }
-      feedback(savedWithAccount
-        ? "تم تغيير كلمة المرور وتحديث الكلمة المحفوظة مع الحساب."
-        : "تم تغيير كلمة المرور. انسخها أو احفظها مع الحساب قبل إغلاق البطاقة.");
+      feedback("تم تغيير كلمة المرور. انسخها وسلّمها لصاحبها الآن؛ لن تُحفظ ولن تظهر مرة أخرى.");
     } catch (error) {
       feedback(friendly(error.message),true);
     } finally {
@@ -431,7 +406,6 @@
         confirm_phrase: "حذف نهائي"
       });
       clearOneTimeCredentials();
-      window.mawaeidiCredentials?.forget(id);
       users = users.filter(person => person.id !== id);
       closeForms();
       render();

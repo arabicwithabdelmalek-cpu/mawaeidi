@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource();
 function extract(n){const m=app.match(new RegExp("^function "+n+"\\(","m"));assert.ok(m,n);return app.slice(m.index,app.indexOf("\n}",m.index)+2)}
 const anchors=[],calls=[],days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const build=new Function("deps",[

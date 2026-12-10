@@ -1,0 +1,433 @@
+// مواعيدي — نموذج الحصة: المواعيد، الطلاب، الإضافة السريعة، النقل، الحفظ والحذف.
+// جزء من app/ (كان سابقًا app-main.js). تُحمَّل الأجزاء بالترتيب في index.html وتتشارك النطاق العام.
+function scheduleRowHTML(day="الاثنين",time="18:00",sequence=0){
+  const safeDay=days.includes(day)?day:"الاثنين";
+  const safeTime=TIME_RE.test(String(time))?String(time):"18:00";
+  const safeSequence=Number.isInteger(Number(sequence))&&Number(sequence)>=0?Number(sequence):0;
+  const opts=days.map(d=>`<option ${d===safeDay?"selected":""}>${d}</option>`).join("");
+  return `<div class="row" data-schedule-order="${safeSequence}">
+    <select class="schedule-day" aria-label="يوم الحصة" onchange="updateStudentTimeZoneHint()">${opts}</select>
+    <input class="schedule-time" type="time" value="${safeTime}" aria-label="وقت الحصة" required oninput="updateStudentTimeZoneHint()">
+    <button type="button" class="small-btn remove" onclick="removeScheduleRow(this)">حذف</button>
+  </div>`;
+}
+function setScheduleRows(schedules){
+  const box=document.getElementById("scheduleRows");box.innerHTML="";
+  (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach((s,index)=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time,index)));
+}
+function nextScheduleDay(day){
+  const index=days.indexOf(day);
+  return index<0?"الاثنين":days[(index+1)%days.length];
+}
+function scheduleRowsInLogicalOrder(box=document.getElementById("scheduleRows")){
+  return [...box.querySelectorAll(".row")].map((row,index)=>{
+    const stored=Number(row.dataset.scheduleOrder);
+    return {row,index,order:Number.isFinite(stored)?stored:index};
+  }).sort((a,b)=>a.order-b.order||a.index-b.index).map(item=>item.row);
+}
+function addScheduleRow(){
+  const box=document.getElementById("scheduleRows");
+  const rows=scheduleRowsInLogicalOrder(box),previousRow=rows[rows.length-1];
+  const previousDay=previousRow?.querySelector(".schedule-day")?.value;
+  const nextOrder=rows.reduce((max,row,index)=>{
+    const stored=Number(row.dataset.scheduleOrder);
+    return Math.max(max,Number.isFinite(stored)?stored:index);
+  },-1)+1;
+  box.insertAdjacentHTML("beforeend",scheduleRowHTML(nextScheduleDay(previousDay),"18:00",nextOrder));
+}
+function removeScheduleRow(btn){
+  const rows=document.querySelectorAll("#scheduleRows .row");
+  if(rows.length<=1){alert("يجب أن يكون للحصة موعد واحد على الأقل.");return}
+  btn.closest(".row").remove();
+}
+function readSchedules(){
+  return scheduleRowsInLogicalOrder().map(r=>({
+    day:r.querySelector(".schedule-day").value,
+    time:r.querySelector(".schedule-time").value
+  }));
+}
+
+function setLessonReminderFields(mode="default",leads=[DEFAULT_NOTIFICATION_LEAD]){
+  const safeMode=mode==="off"||mode==="custom"?mode:"default";
+  document.getElementById("lessonReminderMode").value=safeMode;
+  const selected=new Set(normalizeNotificationLeads(leads,[DEFAULT_NOTIFICATION_LEAD]));
+  document.querySelectorAll(".lesson-reminder-lead").forEach(input=>{input.checked=selected.has(Number(input.value))});
+  toggleLessonReminderFields();
+}
+function toggleLessonReminderFields(){
+  const mode=document.getElementById("lessonReminderMode").value;
+  const custom=document.getElementById("lessonReminderCustom");
+  const hint=document.getElementById("lessonReminderHint");
+  custom.classList.toggle("show",mode==="custom");
+  if(mode==="off")hint.textContent="لن يُرسل أي تنبيه لهذه الحصة على أجهزتك.";
+  else if(mode==="custom")hint.textContent="هذه المواعيد ستتجاوز الإعداد العام لهذه الحصة فقط.";
+  else hint.textContent="سيُستخدم موعد التنبيه الافتراضي المحفوظ على كل جهاز.";
+}
+function validateLessonReminderChoice(changedInput){
+  const selected=checkedNotificationLeads(".lesson-reminder-lead");
+  if(!selected.length){
+    if(changedInput)changedInput.checked=true;
+    alert("اختر موعد تنبيه واحدًا على الأقل لهذه الحصة.");
+    return false;
+  }
+  if(selected.length>MAX_NOTIFICATION_LEADS){
+    if(changedInput)changedInput.checked=false;
+    alert("يمكن اختيار ثلاثة تنبيهات بحد أقصى للحصة.");
+    return false;
+  }
+  return true;
+}
+
+function addGroupStudentField(name="",focus=false){
+  const list=document.getElementById("groupStudents");
+  const row=document.createElement("div");
+  row.className="attendance-roster-row";
+  const input=document.createElement("input");
+  input.value=name;input.placeholder="اسم الطالب";input.setAttribute("aria-label","اسم الطالب");
+  const remove=document.createElement("button");
+  remove.type="button";remove.className="attendance-button attendance-remove-student";remove.textContent="إزالة";
+  const labelRemove=()=>remove.setAttribute("aria-label",input.value.trim()?"إزالة "+input.value.trim():"إزالة خانة الطالب");
+  labelRemove();
+  input.addEventListener("input",labelRemove);
+  remove.addEventListener("click",()=>{
+    const next=row.nextElementSibling||row.previousElementSibling;
+    if(!next){input.value="";input.focus();return}
+    row.remove();next.querySelector("input").focus();
+  });
+  row.append(input,remove);list.append(row);
+  if(focus)input.focus();
+}
+function setGroupStudentFields(names){
+  const list=document.getElementById("groupStudents");
+  list.replaceChildren();
+  const students=window.MawaeidiAttendanceModel.studentNames(names);
+  (students.length?students:[""]).forEach(name=>addGroupStudentField(name));
+}
+let attendanceConfigRequest=0;
+function setGroupAttendanceField(lesson=null){
+  const checkbox=document.getElementById("groupAttendanceEnabled");
+  const hint=document.getElementById("groupAttendanceHint");
+  const request=++attendanceConfigRequest;
+  checkbox.checked=false;checkbox.disabled=false;
+  checkbox.dataset.initial="false";hint.textContent="";
+  if(!lesson||lesson.studentType!=="group"||lesson.type!=="teach"||!currentUser||!cloudReady||!attendanceWorkspace)return;
+  checkbox.disabled=true;
+  hint.textContent="جارٍ تحميل إعداد الحضور…";
+  const userId=currentUser.id;
+  attendanceWorkspace.configuration(userId,lesson.id).then(enabled=>{
+    if(request!==attendanceConfigRequest||currentUser?.id!==userId)return;
+    checkbox.checked=enabled;checkbox.dataset.initial=String(enabled);checkbox.disabled=false;
+    hint.textContent="";
+  }).catch(()=>{
+    if(request!==attendanceConfigRequest||currentUser?.id!==userId)return;
+    hint.textContent="تعذّر تحميل إعداد الحضور. أعد فتح الحصة للمحاولة.";
+  });
+}
+function openExistingGroupSchedule(id){
+  if(!lessons.some(lesson=>lesson.id===id&&lesson.studentType==="group"))return;
+  openEdit(id);
+  document.getElementById("drawerTitle").textContent="إضافة موعد للمجموعة";
+  document.getElementById("drawerSub").textContent="أضف الموعد الأسبوعي في السطر الجديد أسفل المواعيد.";
+  addScheduleRow();
+  scheduleRowsInLogicalOrder().at(-1)?.querySelector("select")?.focus();
+}
+function toggleFields(){
+  const st=document.getElementById("studentType").value;
+  const src=document.getElementById("lessonSource").value;
+  const isTeaching=document.getElementById("type").value==="teach";
+  document.getElementById("attendanceToggleField").hidden=st!=="group"||!isTeaching;
+  const available=editingId?[]:lessons.filter(lesson=>lesson.studentType==="group"&&(lesson.type==="teach")===isTeaching);
+  const picker=document.getElementById("existingGroupSelect");
+  picker.replaceChildren(new Option("اختر المجموعة",""),...available.map(lesson=>new Option(lesson.name,lesson.id)));
+  document.getElementById("existingGroupField").hidden=!available.length;
+  document.getElementById("groupField").style.display=st==="group"?"flex":"none";
+  document.getElementById("centerField").style.display=src==="center"?"flex":"none";
+  document.getElementById("nameLabel").textContent=st==="group"?"اسم المجموعة / عنوان الدرس":"اسم الطالب / عنوان الدرس";
+}
+function openDrawer(){
+  const drawer=document.getElementById("drawer");
+  if(!drawer.classList.contains("show"))drawerReturnFocus=document.activeElement;
+  document.getElementById("backdrop").classList.add("show");
+  drawer.classList.add("show");
+  drawer.setAttribute("aria-hidden","false");
+  document.body.classList.add("drawer-open");
+  requestAnimationFrame(()=>{
+    if(drawer.classList.contains("show"))drawer.focus({preventScroll:true});
+  });
+}
+function closeDrawer(){
+  const drawer=document.getElementById("drawer");
+  if(!drawer.classList.contains("show"))return;
+  document.getElementById("backdrop").classList.remove("show");
+  drawer.classList.remove("show");
+  drawer.setAttribute("aria-hidden","true");
+  document.body.classList.remove("drawer-open");
+  const returnFocus=drawerReturnFocus;
+  drawerReturnFocus=null;
+  const fallback=document.getElementById("primaryActionButton");
+  requestAnimationFrame(()=>{
+    if(returnFocus?.isConnected&&!returnFocus.hidden&&returnFocus.getAttribute?.("aria-hidden")!=="true")
+      returnFocus.focus({preventScroll:true});
+    else if(fallback&&!fallback.hidden)fallback.focus({preventScroll:true});
+  });
+  setTimeout(flushPendingRemote,0);
+}
+
+function openNew(){
+  editingId=null;
+  document.getElementById("drawerTitle").textContent="إضافة حصة";
+  document.getElementById("drawerSub").textContent="أدخل بيانات الحصة مرة واحدة، ثم أضف كل مواعيدها.";
+  document.getElementById("copyBtn").style.display="none";
+  document.getElementById("deleteBtn").style.display="none";
+  ["name","subject","platform","notes","centerName"].forEach(id=>document.getElementById(id).value="");
+  setGroupStudentFields([]);setGroupAttendanceField();
+  setLessonTimeZoneField("");
+  document.getElementById("type").value="teach";
+  document.getElementById("studentType").value="individual";
+  document.getElementById("lessonSource").value="private";
+  document.getElementById("duration").value=60;
+  document.getElementById("conflictBox").style.display="none";
+  setScheduleRows([{day:"الاثنين",time:"18:00"}]);
+  setLessonReminderFields("default",[DEFAULT_NOTIFICATION_LEAD]);
+  toggleFields();openDrawer();
+}
+function quickAddCandidate(){
+  const day=document.getElementById("quickDay")?.value||"الاثنين",time=document.getElementById("quickTime")?.value||"18:00",duration=Number(document.getElementById("quickDuration")?.value||60);
+  return normalizeLesson({id:"quick-preview",type:document.getElementById("quickType")?.value==="learn"?"learn":"teach",studentType:"individual",lessonSource:"private",name:document.getElementById("quickName")?.value.trim()||"حصة جديدة",duration,repeat:"أسبوعيًا",reminderMode:"default",reminderLeads:[DEFAULT_NOTIFICATION_LEAD],sessionRecords:[],schedules:[{day,time}]});
+}
+function quickAddConflictList(){
+  const candidate=quickAddCandidate(),basic=conflicts(candidate),schedule=candidate.schedules[0],date=weekDateForDay(schedule.day),start=mins(schedule.time),end=start+candidate.duration;
+  const dated=datedOccurrencesForDate(date,lessons).filter(item=>!occurrenceIsInactive(item)).filter(item=>start<mins(item.time)+Number(item.lesson.duration||60)&&end>mins(item.time)).map(item=>({day:schedule.day,time:schedule.time,name:item.lesson.name||"حصة أخرى",exTime:item.time}));
+  const seen=new Set();return [...basic,...dated].filter(item=>{const key=`${item.day}|${item.exTime}|${item.name}`;if(seen.has(key))return false;seen.add(key);return true});
+}
+function updateQuickAddConflict(){
+  const box=document.getElementById("quickConflict");if(!box)return;
+  const list=quickAddConflictList();box.classList.toggle("show",Boolean(list.length));
+  box.innerHTML=list.length?`<strong>هذا الوقت غير متاح.</strong><br>${list.map(item=>`${esc(item.name)} · ${esc(fmt(item.exTime))}`).join("<br>")}`:"";
+}
+function openQuickAddForToday(){
+  const minutes=mins(currentTimeKey());
+  const nextHalfHour=Math.ceil((minutes+1)/30)*30;
+  const timeMinutes=nextHalfHour%(24*60);
+  const time=`${String(Math.floor(timeMinutes/60)).padStart(2,"0")}:${String(timeMinutes%60).padStart(2,"0")}`;
+  const todayIndex=days.indexOf(todayName());
+  const day=nextHalfHour>=24*60&&todayIndex>=0?days[(todayIndex+1)%days.length]:todayName();
+  openQuickAdd(day,time);
+}
+function openQuickAdd(day,time){
+  const safeDay=days.includes(day)?day:"الاثنين",safeTime=TIME_RE.test(String(time))?String(time):"18:00";
+  const content=`<div class="quick-add-form">
+    <div class="quick-add-grid">
+      <div class="field full"><label for="quickName">اسم الطالب / عنوان الحصة</label><input id="quickName" maxlength="160" placeholder="مثلاً: أحمد" autocomplete="off"></div>
+      <div class="field"><label for="quickType">نوع الحصة</label><select id="quickType"><option value="teach">أُدرِّس</option><option value="learn">أدرس</option></select></div>
+      <div class="field"><label for="quickDuration">المدة</label><select id="quickDuration" onchange="updateQuickAddConflict()"><option value="30">30 دقيقة</option><option value="45">45 دقيقة</option><option value="60" selected>60 دقيقة</option><option value="90">90 دقيقة</option><option value="120">120 دقيقة</option></select></div>
+      <div class="field"><label for="quickDay">اليوم</label><select id="quickDay" onchange="updateQuickAddConflict()">${days.map(item=>`<option value="${item}" ${item===safeDay?"selected":""}>${item}</option>`).join("")}</select></div>
+      <div class="field"><label for="quickTime">الوقت</label><input id="quickTime" type="time" value="${safeTime}" oninput="updateQuickAddConflict()"></div>
+    </div>
+    <div class="quick-conflict" id="quickConflict" role="alert"></div>
+    <div class="quick-add-note">الحفظ السريع ينشئ موعدًا أسبوعيًا ببيانات أساسية. لإضافة اسم المركز أو المنصة استخدم «تفاصيل أكثر».</div>
+    <div class="quick-actions"><button type="button" class="save" onclick="saveQuickAdd(this)">حفظ سريع</button><button type="button" onclick="expandQuickAddToDrawer()">تفاصيل أكثر</button><button type="button" onclick="closeToolDialog()">إلغاء</button></div>
+  </div>`;
+  openToolDialog("إضافة سريعة",`${safeDay} · ${fmt(safeTime)}`,content);setTimeout(()=>{document.getElementById("quickName")?.focus();updateQuickAddConflict()},0);
+}
+async function saveQuickAdd(button){
+  if(!scheduleWriteAllowed())return;
+  const name=document.getElementById("quickName")?.value.trim()||"",candidate=quickAddCandidate();
+  if(!name){alert("اكتب اسم الطالب أو عنوان الحصة.");document.getElementById("quickName")?.focus();return}
+  if(!Number.isFinite(candidate.duration)||candidate.duration<15||candidate.duration>720){alert("اختر مدة صحيحة.");return}
+  const list=quickAddConflictList();if(list.length){updateQuickAddConflict();return}
+  const lesson=normalizeLesson({...candidate,id:makeId(),name});
+  const previous=lessons;button.disabled=true;lessons=[...lessons,lesson];
+  if(!await persist()){lessons=previous;button.disabled=false;return}
+  render();closeToolDialog();
+}
+function expandQuickAddToDrawer(){
+  const name=document.getElementById("quickName")?.value.trim()||"",type=document.getElementById("quickType")?.value||"teach",duration=Number(document.getElementById("quickDuration")?.value||60),day=document.getElementById("quickDay")?.value||"الاثنين",time=document.getElementById("quickTime")?.value||"18:00";
+  closeToolDialog();openNew();document.getElementById("name").value=name;document.getElementById("type").value=type;document.getElementById("duration").value=duration;setScheduleRows([{day,time}]);
+}
+function weeklyMoveCandidate(context,targetDay,targetTime){
+  const lesson=lessons.find(item=>item.id===context.lessonId);if(!lesson)return null;
+  const schedules=(lesson.schedules||[]).map(item=>item.day===context.day&&item.time===context.time?{day:targetDay,time:targetTime}:{...item});
+  if(!schedules.some(item=>item.day===targetDay&&item.time===targetTime)&&!(lesson.schedules||[]).some(item=>item.day===context.day&&item.time===context.time))return null;
+  return normalizeLesson({...lesson,schedules});
+}
+function weekMoveConflict(context,targetDay,targetTime,scope){
+  if(!context||!days.includes(targetDay)||!TIME_RE.test(targetTime))return {message:"اختر يومًا ووقتًا صحيحين."};
+  const targetDate=weekDateForDay(targetDay);
+  if(scope==="single"){
+    if(targetDate===context.date&&targetTime===context.time)return {message:"هذا هو الموعد الحالي بالفعل."};
+    const conflict=rescheduleConflict(context,targetDate,targetTime);return conflict?{message:`يتعارض مع ${conflict.lesson.name||"حصة أخرى"} · ${fmt(conflict.time)}`} : null;
+  }
+  if(context.kind==="replacement")return {message:"الموعد البديل يمكن نقله لهذه الحصة فقط."};
+  if(targetDay===context.day&&targetTime===context.time)return {message:"هذا هو الموعد الأسبوعي الحالي بالفعل."};
+  const candidate=weeklyMoveCandidate(context,targetDay,targetTime);if(!candidate)return {message:"تعذّر العثور على الموعد الأسبوعي الأصلي."};
+  const recurring=conflicts(candidate)[0];if(recurring)return {message:`يتعارض أسبوعيًا مع ${recurring.name} · ${fmt(recurring.exTime)}`};
+  const dated=rescheduleConflict(context,targetDate,targetTime);return dated?{message:`يتعارض في هذا الأسبوع مع ${dated.lesson.name||"حصة أخرى"} · ${fmt(dated.time)}`} : null;
+}
+function updateWeekMoveConflict(){
+  const box=document.getElementById("weekMoveConflict");if(!box||!activeWeekMoveContext)return;
+  const day=document.getElementById("weekMoveDay")?.value,time=document.getElementById("weekMoveTime")?.value,scope=document.querySelector('input[name="weekMoveScope"]:checked')?.value||"single",conflict=weekMoveConflict(activeWeekMoveContext,day,time,scope);
+  box.classList.toggle("show",Boolean(conflict));box.innerHTML=conflict?`<strong>لا يمكن النقل:</strong> ${esc(conflict.message)}`:"";
+}
+function openWeekMoveDialog(context,presetDay,presetTime){
+  if(!context)return;activeWeekMoveContext={...context};
+  const targetDay=days.includes(presetDay)?presetDay:context.day,targetTime=TIME_RE.test(String(presetTime))?String(presetTime):context.time,lesson=lessons.find(item=>item.id===context.lessonId);if(!lesson)return;
+  const weeklyDisabled=context.kind==="replacement";
+  const content=`<div class="week-move-form">
+    <div class="week-move-grid"><div class="field"><label for="weekMoveDay">اليوم الجديد</label><select id="weekMoveDay" onchange="updateWeekMoveConflict()">${days.map(item=>`<option value="${item}" ${item===targetDay?"selected":""}>${item}</option>`).join("")}</select></div><div class="field"><label for="weekMoveTime">الوقت الجديد</label><input id="weekMoveTime" type="time" value="${targetTime}" oninput="updateWeekMoveConflict()"></div></div>
+    <div class="move-scope"><label><input type="radio" name="weekMoveScope" value="single" checked onchange="updateWeekMoveConflict()"><span><strong>هذه الحصة فقط</strong><br>ينقل موعد هذا الأسبوع دون تغيير الجدول الأساسي.</span></label><label><input type="radio" name="weekMoveScope" value="weekly" ${weeklyDisabled?"disabled":""} onchange="updateWeekMoveConflict()"><span><strong>الموعد الأسبوعي</strong><br>يغيّر هذا الموعد في الأسابيع القادمة كلها.</span></label></div>
+    <div class="week-move-conflict" id="weekMoveConflict" role="alert"></div>
+    <div class="quick-actions"><button type="button" class="save" onclick="saveWeekMove(this)">نقل الموعد</button><button type="button" onclick="closeToolDialog()">إلغاء</button></div>
+  </div>`;
+  openToolDialog("نقل الموعد",`${lesson.name||"بدون اسم"} · ${formatSessionDate(context.date)} · ${fmt(context.time)}`,content);activeWeekMoveContext={...context};setTimeout(updateWeekMoveConflict,0);
+}
+async function saveWeekMove(button){
+  if(!scheduleWriteAllowed())return;
+  const context=activeWeekMoveContext;if(!context)return;
+  const targetDay=document.getElementById("weekMoveDay")?.value,targetTime=document.getElementById("weekMoveTime")?.value,scope=document.querySelector('input[name="weekMoveScope"]:checked')?.value||"single",conflict=weekMoveConflict(context,targetDay,targetTime,scope);
+  if(conflict){updateWeekMoveConflict();return}
+  const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return;
+  const previous=lessons;button.disabled=true;
+  if(scope==="weekly"){
+    const candidate=weeklyMoveCandidate(context,targetDay,targetTime);if(!candidate){button.disabled=false;return}
+    lessons=lessons.map((item,itemIndex)=>itemIndex===index?candidate:item);
+  }else{
+    const targetDate=weekDateForDay(targetDay),updated=lessonWithSessionStatus(lessons[index],context,"rescheduled",targetDate,targetTime);
+    lessons=lessons.map((item,itemIndex)=>itemIndex===index?updated:item);
+  }
+  if(!await persist()){lessons=previous;button.disabled=false;return}
+  render();closeToolDialog();
+}
+function openEdit(id){
+  const l=lessons.find(x=>x.id===id);if(!l)return;
+  editingId=id;
+  document.getElementById("drawerTitle").textContent="تعديل الحصة";
+  document.getElementById("drawerSub").textContent="عدّل البيانات أو المواعيد من نفس المكان.";
+  document.getElementById("copyBtn").style.display="inline-block";
+  document.getElementById("deleteBtn").style.display="inline-block";
+  document.getElementById("type").value=l.type||"teach";
+  document.getElementById("studentType").value=l.studentType||"individual";
+  document.getElementById("lessonSource").value=l.lessonSource||"private";
+  document.getElementById("name").value=l.name||"";
+  setGroupStudentFields(l.groupStudents);setGroupAttendanceField(l);
+  setLessonTimeZoneField(l.studentTimeZone||"");
+  document.getElementById("centerName").value=l.centerName||"";
+  document.getElementById("subject").value=l.subject||"";
+  document.getElementById("duration").value=l.duration||60;
+  document.getElementById("platform").value=l.platform||"";
+  document.getElementById("notes").value=l.notes||"";
+  document.getElementById("conflictBox").style.display="none";
+  setScheduleRows(l.schedules||[]);
+  setLessonReminderFields(l.reminderMode,l.reminderLeads);
+  toggleFields();openDrawer();
+}
+
+function conflicts(candidate){
+  const out=[],dur=Number(candidate.duration||60);
+  const own=Array.isArray(candidate.schedules)?candidate.schedules:[];
+  for(let i=0;i<own.length;i++){
+    for(let j=i+1;j<own.length;j++){
+      if(own[i].day!==own[j].day)continue;
+      const a1=mins(own[i].time),a2=a1+dur,b1=mins(own[j].time),b2=b1+dur;
+      if(a1<b2&&a2>b1)out.push({day:own[i].day,time:own[i].time,name:"موعد آخر في الحصة نفسها",exTime:own[j].time});
+    }
+  }
+  for(const s of candidate.schedules||[]){
+    const a1=mins(s.time),a2=a1+dur;
+    for(const ex of lessons){
+      if(ex.id===candidate.id)continue;
+      const ed=Number(ex.duration||60);
+      for(const es of ex.schedules||[]){
+        if(es.day!==s.day)continue;
+        const b1=mins(es.time),b2=b1+ed;
+        if(a1<b2&&a2>b1)out.push({day:s.day,time:s.time,name:ex.name||"حصة أخرى",exTime:es.time});
+      }
+    }
+  }
+  return out;
+}
+
+async function saveLesson(){
+  if(lessonSaveInFlight||!scheduleWriteAllowed())return;
+  const st=document.getElementById("studentType").value;
+  const src=document.getElementById("lessonSource").value;
+  const existingLesson=editingId?lessons.find(item=>item.id===editingId):null;
+  const reminderMode=document.getElementById("lessonReminderMode").value;
+  const reminderLeads=checkedNotificationLeads(".lesson-reminder-lead");
+  const duration=Number(document.getElementById("duration").value);
+  const groupStudents=st==="group"?window.MawaeidiAttendanceModel.studentNames(
+    [...document.querySelectorAll("#groupStudents input")].map(input=>input.value)
+  ):[];
+  const lesson={
+    id:editingId||makeId(),
+    type:document.getElementById("type").value,
+    studentType:st,lessonSource:src,
+    name:document.getElementById("name").value.trim(),
+    groupStudents,
+    studentTimeZone:readLessonTimeZone(),
+    centerName:document.getElementById("centerName").value.trim(),
+    subject:document.getElementById("subject").value.trim(),
+    duration,
+    platform:document.getElementById("platform").value.trim(),
+    repeat:"أسبوعيًا",
+    reminderMode,
+    reminderLeads:normalizeNotificationLeads(reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
+    sessionRecords:existingLesson?.sessionRecords||[],
+    schedules:readSchedules(),
+    notes:document.getElementById("notes").value.trim()
+  };
+  if(document.getElementById("studentTimeZoneInput").value.trim()&&!lesson.studentTimeZone){alert("اختر بلد/منطقة الطالب من الاقتراحات. وإذا كانت الدولة فيها أكثر من توقيت، اختر المدينة أو المنطقة.");return}
+  if(!Number.isFinite(duration)||duration<15||duration>720){alert("اكتب مدة صحيحة بين 15 و720 دقيقة.");return}
+  if(reminderMode==="custom"&&!reminderLeads.length){alert("اختر موعد تنبيه واحدًا على الأقل لهذه الحصة.");return}
+  if(reminderMode==="custom"&&reminderLeads.length>MAX_NOTIFICATION_LEADS){alert("يمكن اختيار ثلاثة تنبيهات بحد أقصى للحصة.");return}
+  if(!lesson.schedules.length||lesson.schedules.some(s=>!days.includes(s.day)||!TIME_RE.test(s.time))){alert("اختر يومًا ووقتًا صحيحين لكل موعد.");return}
+  if(st==="individual"&&!lesson.name){alert("اكتب اسم الطالب أو عنوان الدرس.");return}
+  if(st==="group"&&!groupStudents.length){alert("أضف اسم طالب واحد على الأقل في المجموعة.");return}
+  if(st==="group"&&!lesson.name)lesson.name="مجموعة "+groupStudents.slice(0,2).join(" و");
+  if(src==="center"&&!lesson.centerName){alert("اكتب اسم المركز.");return}
+  const c=conflicts(lesson),box=document.getElementById("conflictBox");
+  if(c.length){
+    box.innerHTML="<strong>يوجد تعارض:</strong><br>"+c.map(x=>`${x.day} ${fmt(x.time)} مع ${esc(x.name)} (${fmt(x.exTime)})`).join("<br>");
+    box.style.display="block";return;
+  }
+  const attendanceCheckbox=document.getElementById("groupAttendanceEnabled");
+  const canTrack=st==="group"&&lesson.type==="teach";
+  const wasEnabled=attendanceCheckbox.dataset.initial==="true";
+  const enabled=canTrack&&attendanceCheckbox.checked;
+  const attendanceChange=enabled!==wasEnabled||(enabled&&lesson.name!==existingLesson?.name)
+    ?{lessonId:lesson.id,name:lesson.name,enabled,existing:Boolean(existingLesson)}:null;
+  const old=lessons;
+  const saveButton=document.getElementById("saveLessonBtn");
+  lessonSaveInFlight=true;
+  if(saveButton){saveButton.disabled=true;saveButton.textContent="جارٍ الحفظ…";}
+  try{
+    lessons=editingId?lessons.map(l=>l.id===editingId?lesson:l):[...lessons,lesson];
+    if(!await persist(false,attendanceChange)){lessons=old;return}
+    render();closeDrawer();
+  }catch(error){
+    lessons=old;
+    console.error("تعذّر حفظ الحصة.",error);
+    alert("تعذّر حفظ الحصة. تحقق من الاتصال وحاول مرة أخرى.");
+  }finally{
+    lessonSaveInFlight=false;
+    if(saveButton){saveButton.disabled=false;saveButton.textContent="حفظ";}
+  }
+}
+function copyLessonById(id){
+  const o=lessons.find(l=>l.id===id);if(!o)return;
+  openEdit(id);
+  editingId=null;setGroupAttendanceField();toggleFields();
+  document.getElementById("drawerTitle").textContent="نسخ الحصة";
+  document.getElementById("drawerSub").textContent="عدّل الاسم أو الموعد ثم احفظ النسخة الجديدة.";
+  document.getElementById("name").value=(o.name||"حصة")+" - نسخة";
+  document.getElementById("copyBtn").style.display="none";
+  document.getElementById("deleteBtn").style.display="none";
+}
+function copyLesson(){if(editingId)copyLessonById(editingId)}
+async function deleteLesson(){
+ if(!scheduleWriteAllowed())return;
+ if(!editingId||!confirm("نقل هذه الحصة وكل مواعيدها إلى سلة المحذوفات لمدة 30 يومًا؟ يمكنك استعادتها لاحقًا."))return;
+ const old=lessons;lessons=lessons.filter(l=>l.id!==editingId);
+ if(!await persist()){lessons=old;return}
+ render();closeDrawer();
+}

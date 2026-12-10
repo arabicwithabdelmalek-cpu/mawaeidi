@@ -4,12 +4,12 @@ const path = require("node:path");
 const { Script, createContext } = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = p => fs.readFileSync(path.join(root,p),"utf8");
-const html=read("index.html"),app=read("app-main.js"),css=read("iphone-pwa.css"),
+const html=read("index.html"),app=require("./helpers/app-source.cjs").appSource(),css=read("iphone-pwa.css"),
   js=read("iphone-pwa.js"),sw=read("sw.js"),server=read("supabase/functions/mawaeidi-push-test/index.ts");
 
 assert.match(html,/iphone-pwa\.js\?v=1/);
 assert.match(html,/iphone-pwa\.css\?v=1/);
-assert.ok(html.indexOf("iphone-pwa.js?v=1")<html.indexOf("app-main.js?v=34"));
+assert.ok(html.indexOf("iphone-pwa.js?v=1")<require("./helpers/app-source.cjs").appScriptIndex(html));
 assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v[1-9]\d*"/);
 assert.match(sw,/iphone-pwa\.css\?v=1/);
 assert.match(sw,/iphone-pwa\.js\?v=1/);

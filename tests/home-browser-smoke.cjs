@@ -11,7 +11,8 @@ const server=http.createServer(async(req,res)=>{
     const target=path.resolve(root,"."+ (name==="/"?"/index.html":name));
     if(!target.startsWith(root+path.sep)){res.writeHead(403).end();return}
     let bytes=await fs.readFile(target);
-    if(name==="/app-main.js"){
+    // Start-up code: app/14-boot.js on the web layout, app-main.js on the older single-file layout.
+    if(name==="/app/14-boot.js"||name==="/app-main.js"){
       const source=bytes.toString("utf8");
       assert.match(source,/initApp\(\);\s*$/);
       bytes=source.replace(/initApp\(\);\s*$/, 'window.__homeFixture=(rows)=>{lessons=normalizeLessons(rows);currentUser={id:"fixture-only"};cloudReady=true;render();hideAuth();};');

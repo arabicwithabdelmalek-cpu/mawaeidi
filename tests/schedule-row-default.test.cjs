@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource();
 function extract(name){
   const start=app.indexOf(`function ${name}(`);assert.ok(start>=0,name);
   return app.slice(start,app.indexOf("\n}",start)+2);

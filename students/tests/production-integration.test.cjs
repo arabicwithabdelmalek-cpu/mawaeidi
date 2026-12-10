@@ -5,7 +5,7 @@ const path=require("node:path");
 
 const root=path.resolve(__dirname,"../..");
 const main=fs.readFileSync(path.join(root,"index.html"),"utf8");
-const appMain=fs.readFileSync(path.join(root,"app-main.js"),"utf8");
+const appMain=require("../../tests/helpers/app-source.cjs").appSource(root);
 const legacy=fs.readFileSync(path.join(root,"students/index.html"),"utf8");
 const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
 

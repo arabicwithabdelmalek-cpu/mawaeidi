@@ -1,0 +1,349 @@
+// مواعيدي — إشعارات الويب: الإذن، الاشتراك، الحفظ، والاختبار.
+// جزء من app/ (كان سابقًا app-main.js). تُحمَّل الأجزاء بالترتيب في index.html وتتشارك النطاق العام.
+function urlBase64ToUint8Array(value){
+  const padding="=".repeat((4-value.length%4)%4);
+  const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=atob(base64);
+  return Uint8Array.from([...raw].map(char=>char.charCodeAt(0)));
+}
+function notificationSupport(){
+  return "Notification" in window&&"serviceWorker" in navigator&&"PushManager" in window;
+}
+async function getAppWorker(){
+  if(!("serviceWorker" in navigator))return null;
+  if(!serviceWorkerRegistration)await registerAppWorker();
+  try{
+    const ready=await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("service_worker_timeout")),8000))
+    ]);
+    serviceWorkerRegistration=ready;
+    return ready;
+  }catch{
+    return serviceWorkerRegistration?.active?serviceWorkerRegistration:null;
+  }
+}
+function updateNotificationMenuStatus(enabled){
+  const status=document.getElementById("notificationMenuStatus");
+  if(!status)return;
+  status.textContent=enabled?"مفعّلة":"غير مفعّلة";
+  status.classList.toggle("on",Boolean(enabled));
+}
+async function refreshNotificationMenuStatus(){
+  if(!currentUser||!notificationSupport()){updateNotificationMenuStatus(false);return false}
+  try{
+    const registration=await getAppWorker();
+    const subscription=await registration?.pushManager.getSubscription();
+    let enabled=Notification.permission==="granted"&&Boolean(subscription);
+    if(enabled&&cloud&&currentUser){
+      const {data,error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+        .select("id")
+        .eq("user_id",currentUser.id)
+        .eq("endpoint",subscription.endpoint)
+        .maybeSingle();
+      if(error)throw error;
+      enabled=Boolean(data);
+    }
+    updateNotificationMenuStatus(enabled);
+    return enabled;
+  }catch{
+    updateNotificationMenuStatus(false);
+    return false;
+  }
+}
+function notificationSettingsMarkup({supported,configured,requiresInstall=false,permission,enabled,leads=DEFAULT_NOTIFICATION_LEADS,error=""}){
+  if(requiresInstall)return '<div class="tool-status">لتفعيل إشعارات الحصص على الآيفون: افتح مواعيدي في Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية، ثم افتح مواعيدي من الأيقونة واضغط «تفعيل التنبيهات».</div><div class="tool-actions"><button type="button" class="tool-primary" onclick="installApp()">عرض طريقة التثبيت</button></div>';
+  if(!supported)return '<div class="tool-status error">جهازك لا يدعم إشعارات الويب في هذا الوضع. على iPhone تحتاج iOS 16.4 أو أحدث، وأن تفتح مواعيدي من أيقونة الشاشة الرئيسية.</div>';
+  if(!configured)return '<div class="tool-status">الميزة مجهّزة في النسخة المحلية، وستصبح قابلة للتفعيل بعد اعتماد التحديث وإضافة مفتاح التنبيهات الآمن.</div><div class="tool-card"><h3>كيف ستعمل؟</h3><p>بعد النشر ستضغط «تفعيل التنبيهات» مرة واحدة على كل جهاز، وستصلك الرسالة قبل الحصة حتى إن كان التطبيق مغلقًا.</p></div>';
+  const leadValues=normalizeNotificationLeads(leads);
+  const statusClass=error?"error":enabled?"on":"";
+  const statusText=error|| (enabled?"التنبيهات مفعّلة على هذا الجهاز.":permission==="denied"?"المتصفح حظر التنبيهات. اسمح بها من إعدادات الموقع ثم أعد المحاولة.":"التنبيهات غير مفعّلة على هذا الجهاز.");
+  return `<div class="tool-status ${statusClass}">${esc(statusText)}</div>
+    <div class="tool-card">
+      <h3>مواعيد التنبيه الافتراضية</h3>
+      <p>اختر من تنبيه إلى ثلاثة لكل حصة. ويمكنك تخصيص أي حصة من نافذة تعديلها.</p>
+      <div class="notification-leads" id="notificationLeadChoices" data-enabled="${enabled?"true":"false"}">${notificationLeadChoices(leadValues)}</div>
+      <div class="notification-features" aria-label="خصائص التنبيه">
+        <span class="notification-feature">صوت النظام</span>
+        <span class="notification-feature">اهتزاز عند دعمه</span>
+        <span class="notification-feature">يعمل والتطبيق مغلق</span>
+      </div>
+      <div class="tool-actions">
+        <button type="button" class="${enabled?"tool-danger":"tool-primary"}" id="notificationToggle" onclick="${enabled?"disableNotifications()":"enableNotifications()"}">${enabled?"إيقاف التنبيهات":"تفعيل التنبيهات"}</button>
+        ${enabled?'<button type="button" class="tool-secondary" id="notificationTest" onclick="testNotificationNow()">اختبار إشعار على الجهاز</button><button type="button" class="tool-secondary" id="notificationServerTest" onclick="testNotificationFromServer()">اختبار إشعار من الخادم</button>':""}
+      </div>
+      <p class="install-help">اختبار الجهاز يُظهر إشعارًا محليًا؛ واختبار الخادم يرسل تنبيهًا فعليًا عبر الإنترنت إلى نفس الجهاز. على iPhone يجب استخدام مواعيدي المُثبت من الشاشة الرئيسية (iOS 16.4 أو أحدث). الصوت هو صوت إشعارات الجهاز، وقد يمنعه الوضع الصامت أو «التركيز»؛ وليس منبّهًا مستمر الرنين.</p>
+    </div>`;
+}
+async function readNotificationState(){
+  const base={supported:notificationSupport(),configured:vapidKeyIsConfigured(),requiresInstall:isIOS()&&!isStandalone(),permission:"default",enabled:false,leads:savedNotificationLeads(),error:""};
+  if(!base.supported||base.requiresInstall)return base;
+  base.permission=Notification.permission;
+  try{
+    const registration=await getAppWorker();
+    const subscription=await registration?.pushManager.getSubscription();
+    base.enabled=false;
+    if(base.permission==="granted"&&subscription&&cloud&&currentUser){
+      const {data,error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+        .select("lead_minutes,lead_minutes_list")
+        .eq("user_id",currentUser.id)
+        .eq("endpoint",subscription.endpoint)
+        .maybeSingle();
+      if(error)throw error;
+      base.enabled=Boolean(data);
+      if(base.enabled)base.leads=rememberNotificationLeads(data?.lead_minutes_list?.length?data.lead_minutes_list:[data?.lead_minutes]);
+    }
+  }catch(error){
+    console.warn("تعذّر قراءة إعداد التنبيهات.",error);
+    base.error="تعذّر قراءة إعداد التنبيهات. تحقق من الإنترنت ثم حاول مرة أخرى.";
+  }
+  return base;
+}
+async function openNotificationSettings(){
+  closeDataMenu();
+  if(!currentUser||!cloudReady){alert("انتظر حتى يكتمل تحميل حسابك ثم حاول مرة أخرى.");return}
+  openToolDialog("تنبيهات الحصص","إعداد مستقل لكل هاتف أو كمبيوتر.",'<div class="tool-status">جارٍ قراءة إعداد هذا الجهاز…</div>');
+  const state=await readNotificationState();
+  if(!document.getElementById("toolBackdrop").classList.contains("show"))return;
+  document.getElementById("toolBody").innerHTML=notificationSettingsMarkup(state);
+  updateNotificationMenuStatus(state.enabled);
+}
+function notificationFailureMessage(error,stage){
+  if(!navigator.onLine)return "الجهاز غير متصل بالإنترنت. اتصل بالإنترنت ثم أعد المحاولة.";
+  if(error?.message==="permission_denied"||Notification.permission==="denied"||error?.name==="NotAllowedError"){
+    return "المتصفح حظر الإشعارات. افتح إعدادات هذا الموقع واجعل الإشعارات «سماح»، ثم أعد المحاولة.";
+  }
+  if(error?.message==="permission_dismissed")return "لم يتم منح الإذن. اضغط تفعيل ثم اختر «سماح» في رسالة المتصفح.";
+  if(stage==="worker")return "تعذّر تشغيل خدمة التنبيهات داخل التطبيق. أغلق التطبيق وافتحه ثم حاول مرة أخرى.";
+  if(stage==="subscribe"){
+    if(error?.name==="InvalidAccessError")return "مفتاح خدمة التنبيهات غير صالح. يحتاج إعداد الموقع إلى تصحيح.";
+    if(error?.name==="AbortError")return "تعذّر الاتصال بخدمة إشعارات المتصفح. تأكد أن إشعارات المتصفح مسموحة في نظام الجهاز.";
+    return "المتصفح لم يتمكن من إنشاء اشتراك التنبيهات على هذا الجهاز.";
+  }
+  if(stage==="cloud"){
+    if(error?.code==="23505")return "اشتراك هذا الجهاز مرتبط مسبقًا بحساب آخر.";
+    if(error?.code==="42501")return "تم السماح بالإشعارات، لكن قاعدة البيانات رفضت حفظ اشتراك الجهاز.";
+    return "تم السماح بالإشعارات، لكن تعذّر ربط هذا الجهاز بحسابك السحابي.";
+  }
+  return "تعذّر تفعيل التنبيهات على هذا الجهاز.";
+}
+async function storePushSubscription(subscription,leads){
+  const json=subscription.toJSON();
+  const normalizedLeads=normalizeNotificationLeads(leads);
+  const payload={
+    user_id:currentUser.id,
+    endpoint:subscription.endpoint,
+    p256dh:json.keys?.p256dh||"",
+    auth_key:json.keys?.auth||"",
+    timezone:SCHEDULE_TIMEZONE,
+    lead_minutes:Math.min(...normalizedLeads),
+    lead_minutes_list:normalizedLeads,
+    updated_at:new Date().toISOString()
+  };
+  const {data:existing,error:lookupError}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+    .select("id")
+    .eq("user_id",currentUser.id)
+    .eq("endpoint",subscription.endpoint)
+    .maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing?.id){
+    const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+      .update({
+        p256dh:payload.p256dh,
+        auth_key:payload.auth_key,
+        timezone:payload.timezone,
+        lead_minutes:payload.lead_minutes,
+        lead_minutes_list:payload.lead_minutes_list,
+        updated_at:payload.updated_at
+      })
+      .eq("user_id",currentUser.id)
+      .eq("id",existing.id);
+    if(error)throw error;
+    return existing.id;
+  }
+  const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).insert(payload);
+  if(error)throw error;
+  return true;
+}
+async function enableNotifications(){
+  if(notificationBusy||!currentUser||!cloudReady)return;
+  if(!notificationSupport()||!vapidKeyIsConfigured()){await openNotificationSettings();return}
+  notificationBusy=true;
+  const button=document.getElementById("notificationToggle");if(button)button.disabled=true;
+  const selected=checkedNotificationLeads("#notificationLeadChoices .notification-lead");
+  const leads=rememberNotificationLeads(selected.length?selected:savedNotificationLeads());
+  let stage="permission";
+  try{
+    const permission=await Notification.requestPermission();
+    if(permission==="denied")throw new Error("permission_denied");
+    if(permission!=="granted")throw new Error("permission_dismissed");
+    stage="worker";
+    const registration=await getAppWorker();
+    if(!registration)throw new Error("service_worker_unavailable");
+    stage="subscribe";
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    stage="cloud";
+    await storePushSubscription(subscription,leads);
+    updateNotificationMenuStatus(true);
+    await openNotificationSettings();
+  }catch(error){
+    console.error("تعذّر تفعيل التنبيهات.",{stage,name:error?.name,code:error?.code,message:error?.message});
+    const state=await readNotificationState();
+    state.leads=leads;
+    state.error=notificationFailureMessage(error,stage);
+    document.getElementById("toolBody").innerHTML=notificationSettingsMarkup(state);
+  }finally{
+    notificationBusy=false;
+  }
+}
+async function saveNotificationLeads(changedInput){
+  if(notificationBusy||!currentUser||!cloudReady)return;
+  const choices=document.getElementById("notificationLeadChoices");
+  let leads=checkedNotificationLeads("#notificationLeadChoices .notification-lead");
+  const status=document.querySelector(".tool-status");
+  if(!leads.length){
+    if(changedInput)changedInput.checked=true;
+    leads=checkedNotificationLeads("#notificationLeadChoices .notification-lead");
+    if(status){status.className="tool-status error";status.textContent="اختر موعد تنبيه واحدًا على الأقل."}
+    return;
+  }
+  if(leads.length>MAX_NOTIFICATION_LEADS){
+    if(changedInput)changedInput.checked=false;
+    leads=checkedNotificationLeads("#notificationLeadChoices .notification-lead");
+    if(status){status.className="tool-status error";status.textContent="يمكن اختيار ثلاثة تنبيهات بحد أقصى."}
+    return;
+  }
+  leads=rememberNotificationLeads(leads);
+  if(choices?.dataset.enabled!=="true"){
+    if(status){status.className="tool-status";status.textContent=`سيتم التنبيه قبل ${notificationLeadsText(leads)} عند التفعيل.`}
+    return;
+  }
+  notificationBusy=true;
+  try{
+    const registration=await getAppWorker();
+    const subscription=await registration?.pushManager.getSubscription();
+    if(!subscription||Notification.permission!=="granted"){
+      if(status){status.className="tool-status";status.textContent=`سيتم التنبيه قبل ${notificationLeadsText(leads)} عند التفعيل.`}
+      return;
+    }
+    const {data:existing,error:lookupError}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+      .select("id")
+      .eq("user_id",currentUser.id)
+      .eq("endpoint",subscription.endpoint)
+      .maybeSingle();
+    if(lookupError)throw lookupError;
+    if(!existing?.id){
+      if(status){status.className="tool-status";status.textContent=`تم اختيار ${notificationLeadsText(leads)}. اضغط «تفعيل التنبيهات» لحفظها.`}
+      return;
+    }
+    const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+      .update({lead_minutes:Math.min(...leads),lead_minutes_list:leads,timezone:SCHEDULE_TIMEZONE,updated_at:new Date().toISOString()})
+      .eq("user_id",currentUser.id)
+      .eq("id",existing.id);
+    if(error)throw error;
+    if(status){status.className="tool-status on";status.textContent=`تم الحفظ: التنبيه قبل ${notificationLeadsText(leads)}.`}
+  }catch(error){
+    console.error("تعذّر حفظ مواعيد التنبيه.",error);
+    if(status){status.className="tool-status error";status.textContent="تعذّر حفظ مواعيد التنبيه في حسابك. تحقق من الإنترنت وحاول مرة أخرى."}
+  }finally{notificationBusy=false}
+}
+async function testNotificationNow(){
+  if(notificationBusy)return;
+  notificationBusy=true;
+  const button=document.getElementById("notificationTest");if(button)button.disabled=true;
+  const status=document.querySelector(".tool-status");
+  try{
+    if(Notification.permission!=="granted")throw new Error("permission_denied");
+    const registration=await getAppWorker();
+    if(!registration)throw new Error("service_worker_unavailable");
+    await registration.showNotification("اختبار تنبيهات مواعيدي",{
+      body:"إذا سمعت الصوت أو شعرت بالاهتزاز، فإعداد الجهاز يعمل.",
+      icon:"./icons/icon-192.png",
+      badge:"./icons/icon-192.png",
+      lang:"ar",
+      dir:"rtl",
+      tag:`mawaeidi-test-${Date.now()}`,
+      renotify:true,
+      silent:false,
+      vibrate:[200,120,200],
+      requireInteraction:true,
+      timestamp:Date.now(),
+      data:{url:"./"}
+    });
+    if(status){status.className="tool-status on";status.textContent="تم إرسال الاختبار. إن ظهر بلا صوت، ارفع صوت الإشعارات وأوقف «عدم الإزعاج» ثم اختبر مرة أخرى."}
+  }catch(error){
+    console.error("تعذّر اختبار التنبيه.",error);
+    if(status){status.className="tool-status error";status.textContent=notificationFailureMessage(error,error?.message==="service_worker_unavailable"?"worker":"permission")}
+  }finally{
+    notificationBusy=false;
+    if(button)button.disabled=false;
+  }
+}
+async function testNotificationFromServer(){
+  if(notificationBusy||!currentUser||!cloudReady)return;
+  notificationBusy=true;
+  const button=document.getElementById("notificationServerTest");
+  if(button){button.disabled=true;button.textContent="جارٍ إرسال الاختبار…"}
+  const status=document.querySelector(".tool-status");
+  try{
+    if(!notificationSupport()||Notification.permission!=="granted")throw new Error("permission_denied");
+    const registration=await getAppWorker();
+    const subscription=await registration?.pushManager.getSubscription();
+    if(!subscription)throw new Error("not_subscribed");
+    const {data:{session},error:authError}=await cloud.auth.getSession();
+    if(authError||!session?.access_token)throw new Error("session_expired");
+    const response=await fetch(SUPABASE_URL+"/functions/v1/mawaeidi-push-test",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+session.access_token,
+        "apikey":SUPABASE_PUBLISHABLE_KEY
+      },
+      body:JSON.stringify({endpoint:subscription.endpoint}),
+      cache:"no-store"
+    });
+    if(!response.ok){
+      if(response.status===429)throw new Error("test_rate_limited");
+      if(response.status===404||response.status===410)throw new Error("not_subscribed");
+      throw new Error("push_delivery_failed");
+    }
+    if(status){
+      status.className="tool-status on";
+      status.textContent="قبل خادم الإشعارات الطلب وأرسله إلى خدمة هاتفك. راجع الإشعارات خلال لحظات؛ وإذا لم يصلك شيء، افحص إعدادات الإشعارات والتركيز.";
+    }
+  }catch(error){
+    console.error("اختبار Web Push من خادم مواعيدي لم يكتمل",error);
+    let message="تعذّر وصول الاختبار من الخادم. تحقق من الإنترنت وأعد المحاولة.";
+    if(error?.message==="test_rate_limited")message="اختبرت الإشعار للتو. انتظر دقيقة ثم جرّب مرة أخرى.";
+    else if(error?.message==="not_subscribed")message="هذا الجهاز غير مسجّل حاليًا. أوقف التنبيهات وأعد تفعيلها ثم اختبر.";
+    else if(error?.message==="session_expired")message="انتهت جلسة الدخول. أعد تسجيل الدخول ثم اختبر.";
+    else if(error?.message==="permission_denied")message="اسمح بإشعارات مواعيدي في إعدادات الجهاز أولًا.";
+    if(status){status.className="tool-status error";status.textContent=message}
+  }finally{
+    notificationBusy=false;
+    if(button){button.disabled=false;button.textContent="اختبار إشعار من الخادم"}
+  }
+}
+
+async function disableNotifications(silent=false){
+  if(notificationBusy)return false;
+  notificationBusy=true;
+  const button=document.getElementById("notificationToggle");if(button)button.disabled=true;
+  try{
+    const registration=await getAppWorker();
+    const subscription=await registration?.pushManager.getSubscription();
+    if(subscription&&cloud&&currentUser){
+      const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).delete().eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint);
+      if(error&&!silent)throw error;
+      await subscription.unsubscribe();
+    }
+    updateNotificationMenuStatus(false);
+    if(!silent)await openNotificationSettings();
+    return true;
+  }catch(error){
+    console.error("تعذّر إيقاف التنبيهات.",error);
+    if(!silent){const status=document.querySelector(".tool-status");if(status){status.className="tool-status error";status.textContent="تعذّر إيقاف التنبيهات. حاول مرة أخرى."}}
+    return false;
+  }finally{notificationBusy=false}
+}

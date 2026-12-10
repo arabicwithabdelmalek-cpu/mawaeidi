@@ -40,7 +40,7 @@ async function main(){
   await assert.rejects(()=>api.decryptBackup(bytes.slice(0,45),password),{code:"invalid_encrypted_backup"});
   await assert.rejects(()=>api.encryptBackup(zip,"too-short"),{code:"weak_backup_password"});
   assert.equal(api.readJson(await api.readZip(zip),"students.json").password,secret);
-  const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+  const app=require("./helpers/app-source.cjs").appSource();
   const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   const sw=fs.readFileSync(path.join(__dirname,"../sw.js"),"utf8");
   assert.match(html,/onclick="exportBackup\(true\)"/);

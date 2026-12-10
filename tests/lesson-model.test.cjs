@@ -28,10 +28,10 @@ assert.equal(merged.added,1);assert.equal(merged.updated,1);assert.equal(merged.
 assert.deepEqual(merged.lessons[0].sessionRecords,normalized.sessionRecords);
 assert.equal(base.name,"Arabic");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
-const app=read("app-main.js"),html=read("index.html"),sw=read("sw.js");
+const app=require("./helpers/app-source.cjs").appSource(),html=read("index.html"),sw=read("sw.js");
 for(const name of Object.keys(model))assert.ok(app.includes("function "+name+"(...args){return window.MawaeidiLessonModel."+name+"(...args)}"),name);
 const src=html.match(/src="(\.\/lesson-model\.js\?v=\d+)"/)?.[1];
-assert.ok(src&&html.indexOf("schedule-time.js?v=")<html.indexOf(src)&&html.indexOf(src)<html.indexOf("./app-main.js?v="));
+assert.ok(src&&html.indexOf("schedule-time.js?v=")<html.indexOf(src)&&html.indexOf(src)<require("./helpers/app-source.cjs").appScriptIndex(html));
 assert.ok(sw.includes(JSON.stringify(src)));
 assert.doesNotThrow(()=>new Function(app));
 console.log("Shared lesson model: normalization, notes, linked replacements, backup merge and asset wiring passed.");

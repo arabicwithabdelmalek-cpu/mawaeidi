@@ -1,0 +1,2538 @@
+/*  مولَّد تلقائيًا من ألوان الملفات الأصلية — هوية «المدمج»: أخضر غامق وورق دافئ وذهبي. لا تعدّله يدويًا.  */
+html.rd {
+    --paper: #f6f2ea;
+    --paper-2: #fbfaf6;
+    --ink: #1e3934;
+    --muted: #6d8580;
+    --primary: #1e4d45;
+    --primary-2: #143832;
+    --accent: #b7862f;
+    --accent-soft: #EEE2D2;
+    --line: #d7e7e3;
+    --today-bg: #f6f1e6;
+    --today-border: #92c1b7;
+    --teach: #2e7d5b;
+    --teach-bg: #E6F3F0;
+    --teach-border: #B4D8D1;
+    --learn: #7a5715;
+    --learn-bg: #F7EBDD;
+    --learn-border: #DEC29E;
+    --danger: #A45353;
+    --danger-bg: #FCEEEE;
+    --shadow: 0 18px 46px rgba(18,63,54,.10);
+    --shadow-soft: 0 8px 22px rgba(18,63,54,.08);
+    --font: "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif
+}
+html.rd body {
+    font-family: var(--font)
+}
+html.rd button,html.rd input,html.rd select,html.rd textarea {
+    font: inherit
+}
+html.rd button:focus-visible,html.rd input:focus-visible,html.rd select:focus-visible,html.rd textarea:focus-visible,html.rd [tabindex]:focus-visible {
+    outline: 3px solid rgba(37,108,95,.22)
+}
+html.rd .auth-gate {
+    background: radial-gradient(circle at 15% 10%,rgba(125,181,170,.24),transparent 31%),
+    linear-gradient(145deg,#f6f1e6,#fbfaf6 52%,#f2ebdd)
+}
+html.rd .startup-gate {
+    background: radial-gradient(circle at 15% 10%,rgba(125,181,170,.18),transparent 31%),
+    linear-gradient(145deg,#f6f1e6,#fbfaf6 52%,#f2ebdd)
+}
+html.rd .startup-name {
+    font-family: "Reem Kufi",var(--font)
+}
+html.rd .startup-spinner {
+    border: 3px solid rgba(37,108,95,.16)
+}
+html.rd .auth-card {
+    border: 1px solid rgba(37,108,95,.16);
+    background: rgba(255,253,248,.97);
+    box-shadow: 0 24px 70px rgba(18,63,54,.18)
+}
+html.rd .auth-name {
+    font-family: "Reem Kufi",var(--font)
+}
+html.rd .auth-primary {
+    color: #fff
+}
+html.rd .shell {
+    background: radial-gradient(circle at 7% 2%,rgba(60,140,125,.13),transparent 25%),
+    linear-gradient(180deg,#fbf9f4 0%,var(--paper) 100%)
+}
+html.rd .header {
+    border-bottom: 1px solid rgba(37,108,95,.16)
+}
+html.rd .sync-status:hover {
+    background: rgba(255,253,248,.68)
+}
+html.rd .sync-status::before {
+    background: #8db4ac;
+    box-shadow: 0 0 0 3px rgba(141,180,172,.14)
+}
+html.rd .sync-status.saved::before {
+    background: #43816D;
+    box-shadow: 0 0 0 3px rgba(67,129,109,.14)
+}
+html.rd .sync-status.saving::before {
+    background: #b7862f
+}
+html.rd .data-menu>summary {
+    background: rgba(255,253,248,.82)
+}
+html.rd .data-menu>summary:hover,html.rd .data-menu[open]>summary {
+    border-color: #b0cbc6;
+    background: #fffdf8
+}
+html.rd .data-popover {
+    background: #fffdf8;
+    box-shadow: 0 18px 42px rgba(18,63,54,.16)
+}
+html.rd .data-action:hover {
+    background: #f9f6ef
+}
+html.rd .data-state {
+    background: #f4efe5;
+    color: #617f79
+}
+html.rd .brand h1 {
+    font-family: "Reem Kufi",var(--font);
+    text-shadow: 0 2px 0 rgba(37,108,95,.08)
+}
+html.rd .brand h1::after {
+    background: linear-gradient(90deg,#7db5aa,var(--primary))
+}
+html.rd .add-btn {
+    color: #fff;
+    box-shadow: 5px 5px 0 rgba(37,108,95,.18)
+}
+html.rd .hero-copy {
+    background: radial-gradient(circle at 8% 18%,rgba(92,172,156,.22),transparent 29%),
+    linear-gradient(135deg,#2d8171,var(--primary-2));
+    box-shadow: 0 18px 42px rgba(18,63,54,.22)
+}
+html.rd .next {
+    border-top: 3px solid #6faca0;
+    background: rgba(251,250,246,.96)
+}
+html.rd .next[role="button"]:hover {
+    border-color: #9cc7be
+}
+html.rd .next::before {
+    background: linear-gradient(115deg,transparent 30%,rgba(37,108,95,.07) 50%,transparent 70%)
+}
+html.rd .next .label {
+    color: #f6f1e8
+}
+html.rd .tabs,html.rd .filters {
+    background: rgba(251,250,246,.9)
+}
+html.rd .tab:hover,html.rd .filter:hover {
+    background: #f8f5ee
+}
+html.rd .tab.active,html.rd .filter.active {
+    color: #fff
+}
+html.rd .filter.teach-filter.active {
+    color: #fff
+}
+html.rd .filter.learn-filter.active {
+    color: #fff
+}
+html.rd .workspace-switch {
+    background: rgba(251,250,246,.92);
+    box-shadow: 0 5px 16px rgba(18,63,54,.05)
+}
+html.rd .workspace-switch button:hover {
+    background: #f8f5ee
+}
+html.rd .workspace-switch button.active {
+    color: #fff;
+    box-shadow: 0 5px 14px rgba(37,108,95,.16)
+}
+html.rd .panel {
+    background: rgba(251,250,246,.94)
+}
+html.rd .panel.side {
+    border-top-color: #6faca0
+}
+html.rd .t-time {
+    border: 1px solid #c9dcd9;
+    background: #f9f6ef
+}
+html.rd .lesson {
+    background: #FCFCFA
+}
+html.rd .lesson:hover {
+    border-color: #aac2bd
+}
+html.rd .pill {
+    background: #f7f5f0;
+    color: #637773
+}
+html.rd .icon-btn {
+    background: #fffdf8
+}
+html.rd .icon-btn:hover {
+    border-color: #b0cbc6
+}
+html.rd .empty {
+    color: #8a9895
+}
+html.rd .stat {
+    background: #f9f6ef
+}
+html.rd .track {
+    background: #ddeae7
+}
+html.rd .fill {
+    background: linear-gradient(90deg,var(--primary),#71aca1)
+}
+html.rd .week-navigation {
+    background: #faf8f3
+}
+html.rd .week-navigation button {
+    color: #617e78
+}
+html.rd .week-navigation button:hover,html.rd .week-navigation button:focus-visible {
+    background: #fffdf8;
+    box-shadow: 0 2px 8px rgba(18,63,54,.08)
+}
+html.rd .week-navigation .week-current {
+    border: 1px solid #bad4cf;
+    background: #fffdf8
+}
+html.rd .week-smart-summary {
+    background: #fbf9f6
+}
+html.rd .week-summary-card {
+    background: #fffdf8;
+    box-shadow: 0 2px 8px rgba(18,63,54,.035)
+}
+html.rd .week-summary-card span {
+    color: #738e89
+}
+html.rd .week-time-toolbar {
+    background: #fffdf8
+}
+html.rd .week-time-switch,html.rd .week-density-switch {
+    background: #faf8f3
+}
+html.rd .week-time-switch button,html.rd .week-density-switch button {
+    color: #67847e
+}
+html.rd .week-time-switch button:hover,html.rd .week-time-switch button:focus-visible,html.rd .week-density-switch button:hover,html.rd .week-density-switch button:focus-visible {
+    background: #fffdf8
+}
+html.rd .week-time-switch button.active,html.rd .week-density-switch button.active {
+    color: #fff;
+    box-shadow: 0 3px 9px rgba(37,108,95,.14)
+}
+html.rd .week-legend {
+    background: #fbf9f4
+}
+html.rd .source-chip {
+    color: #59736e
+}
+html.rd .week-table-wrap {
+    scrollbar-color: #afc5c1 #f5f0e5
+}
+html.rd .week-table-wrap:focus-visible {
+    outline: 3px solid rgba(37,108,95,.2)
+}
+html.rd .week-grid {
+    background: #fffdf8
+}
+html.rd .week-corner,html.rd .week-day-head {
+    background: #f6f2ea
+}
+html.rd .week-corner {
+    background: #ddede9;
+    color: #53736d
+}
+html.rd .week-day-head.today {
+    background: #f2ebdd;
+    box-shadow: inset 0 4px 0 #499888
+}
+html.rd .week-day-head .count {
+    border: 1px solid #caddd9;
+    background: #fffdf8
+}
+html.rd .week-day-label small {
+    color: #76938d
+}
+html.rd .week-time-label {
+    background: #f9f6ef
+}
+html.rd .week-gap-control {
+    background: #fbfaf6
+}
+html.rd .week-gap-control button {
+    border: 1px dashed #b9d1cc;
+    background: #fffdf8;
+    color: #72908a;
+    font-family: var(--font)
+}
+html.rd .week-gap-control button:hover,html.rd .week-gap-control button:focus-visible {
+    border-color: #7aafa4;
+    box-shadow: 0 3px 10px rgba(18,63,54,.08)
+}
+html.rd .week-slot {
+    background: #fbfaf6
+}
+html.rd .week-slot.drag-over {
+    background: #EAF5F1;
+    box-shadow: inset 0 0 0 2px #6AA493
+}
+html.rd .quick-conflict,html.rd .week-move-conflict {
+    border: 1px solid #E7BDBD
+}
+html.rd .quick-add-note {
+    background: #f4efe5;
+    color: #617d77
+}
+html.rd .quick-actions button {
+    background: #fffdf8;
+    color: #5a7570
+}
+html.rd .quick-actions .save {
+    color: #fff
+}
+html.rd .move-scope span {
+    background: #fffdf8;
+    color: #5e7b75
+}
+html.rd .move-scope input:checked+span {
+    border-color: #88bdb2;
+    background: #f9f5ee;
+    box-shadow: 0 0 0 2px rgba(37,108,95,.08)
+}
+html.rd .week-slot {
+    background: #fbfaf6
+}
+html.rd .week-slot.today {
+    background: #f9f6f1
+}
+html.rd .week-slot.is-empty {
+    background-image: linear-gradient(135deg,rgba(211,229,225,.14) 25%,transparent 25%,transparent 50%,rgba(211,229,225,.14) 50%,rgba(211,229,225,.14) 75%,transparent 75%,transparent)
+}
+html.rd .quick-add-slot {
+    color: #819c97
+}
+html.rd .quick-add-slot:hover,html.rd .quick-add-slot:focus-visible {
+    border-color: #b0d0ca;
+    background: rgba(255,253,248,.76)
+}
+html.rd .week-card:focus-visible {
+    outline: 3px solid rgba(37,108,95,.22)
+}
+html.rd .week-kind.teach {
+    background: #F4FBF9
+}
+html.rd .week-kind.learn {
+    background: #FFF9F1
+}
+html.rd .week-meta {
+    color: #657b77
+}
+html.rd .week-source {
+    color: #536e69
+}
+html.rd .session-status-actions .save {
+    color: #fff
+}
+html.rd .session-status-actions .cancel {
+    background: #fffdf8
+}
+html.rd .session-status-chip {
+    border: 1px solid #cadcd8;
+    background: #faf8f3;
+    color: #66817c
+}
+html.rd .session-status-chip::before {
+    background: #8aa6a0
+}
+html.rd .session-status-chip:hover,html.rd .session-status-chip:focus-visible {
+    border-color: #8db9b0;
+    box-shadow: 0 0 0 3px rgba(37,108,95,.1)
+}
+html.rd .session-status-chip.completed {
+    border-color: #A7D3C7;
+    background: #E8F5F1;
+    color: #267366
+}
+html.rd .session-status-chip.completed::before {
+    background: #2F8677
+}
+html.rd .session-status-chip.ongoing {
+    border-color: #91cec2;
+    background: #f7f2e9;
+    color: #2a806e
+}
+html.rd .session-status-chip.ongoing::before {
+    background: #41a590;
+    box-shadow: 0 0 0 4px rgba(65,165,144,.13)
+}
+html.rd .session-status-chip.cancelled {
+    border-color: #E2BBBB;
+    background: #FBEEEE;
+    color: #9A4141
+}
+html.rd .session-status-chip.cancelled::before {
+    background: #B84E4E
+}
+html.rd .session-status-chip.counted-cancel {
+    border-color: #E3C591;
+    background: #FFF5DF;
+    color: #8D5B17
+}
+html.rd .session-status-chip.counted-cancel::before {
+    background: #B8791C
+}
+html.rd .session-status-chip.rescheduled {
+    border-color: #b0dad2;
+    background: #f9f5ee;
+    color: #398d7c
+}
+html.rd .session-status-chip.rescheduled::before {
+    background: #4ea392
+}
+html.rd .session-status-chip.free {
+    border-color: #C7B9DD;
+    background: #F4EFFA;
+    color: #6B5194
+}
+html.rd .session-status-chip.free::before {
+    background: #7B5AA7
+}
+html.rd .session-note-mark {
+    background: rgba(255,253,248,.72)
+}
+html.rd .session-status-current {
+    background: #fffdf8;
+    color: #5e7b75
+}
+html.rd .session-status-option {
+    border: 1px solid #c9ddd9;
+    background: #fffdf8
+}
+html.rd .session-status-option:hover {
+    border-color: #9ec2bb;
+    background: #fbfaf6
+}
+html.rd .session-status-option:has(input:checked) {
+    background: #f7f3ea;
+    box-shadow: inset 0 0 0 1px rgba(37,108,95,.08)
+}
+html.rd .session-reschedule-fields {
+    border: 1px dashed #accdc6;
+    background: #fbf8f3
+}
+html.rd .session-note-field textarea {
+    background: #fffdf8
+}
+html.rd .session-status-note {
+    background: #f4efe5;
+    color: #5e7b75
+}
+html.rd .tool-backdrop {
+    background: rgba(11,33,29,.48)
+}
+html.rd .tool-dialog {
+    border: 1px solid rgba(37,108,95,.2);
+    background: #fbfaf6;
+    box-shadow: 0 26px 80px rgba(11,33,29,.25)
+}
+html.rd .tool-head {
+    background: #fffdf8
+}
+html.rd .tool-card {
+    background: #fffdf8
+}
+html.rd .tool-field select {
+    background: #fffdf8
+}
+html.rd .lead-option {
+    border: 1px solid #c9dcd9;
+    background: #fbfaf6;
+    color: #5e7b75
+}
+html.rd .lead-option:hover {
+    border-color: #9fc3bc;
+    background: #f9f6f0
+}
+html.rd .lead-option:has(input:checked) {
+    box-shadow: inset 0 0 0 1px rgba(37,108,95,.08)
+}
+html.rd .notification-feature {
+    background: #f4efe5;
+    color: #54766f
+}
+html.rd .tool-actions .tool-primary {
+    color: #fff
+}
+html.rd .tool-actions .tool-secondary {
+    background: #fffdf8
+}
+html.rd .tool-status {
+    background: #f4efe5;
+    color: #5e7b75
+}
+html.rd .tool-status::before {
+    background: #8db4ac
+}
+html.rd .tool-status.error {
+    border-color: #E7BDBD
+}
+html.rd .history-item {
+    background: #fffdf8
+}
+html.rd .history-restore {
+    border: 1px solid #c0d8d3;
+    background: #fbfaf6
+}
+html.rd .install-help {
+    background: #f4efe5;
+    color: #54766f
+}
+html.rd .timezone-field-hint {
+    background: #faf7f1;
+    color: #67837d
+}
+html.rd .timezone-field-hint.warn {
+    background: #FFF6E8;
+    color: #94621F
+}
+html.rd .student-time-pill {
+    border-color: #c0dad5 !important;
+    background: #f9f6f1 !important;
+    color: #40786c !important
+}
+html.rd .week-student-time {
+    background: rgba(255,253,248,.72);
+    color: #497e73
+}
+html.rd .world-clock-hero {
+    border: 1px solid rgba(255,255,255,.08);
+    background: linear-gradient(135deg,#175347 0%,#267664 50%,#36957e 100%);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(22,82,69,.11)
+}
+html.rd .world-clock-hero::after {
+    border: 1px solid rgba(255,255,255,.055);
+    box-shadow: 0 0 0 48px rgba(255,255,255,.010),0 0 0 96px rgba(255,255,255,.008)
+}
+html.rd .world-hero-kicker {
+    border: 1px solid rgba(255,255,255,.18);
+    background: rgba(255,253,248,.09)
+}
+html.rd .world-hero-kicker::before {
+    background: #F0C75E;
+    box-shadow: 0 0 0 4px rgba(240,199,94,.14)
+}
+html.rd .world-hero-copy h3 {
+    color: #fff
+}
+html.rd .world-hero-copy p {
+    color: rgba(255,255,255,.72)
+}
+html.rd .world-base-control {
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(9,54,44,.17)
+}
+html.rd .world-base-control label {
+    color: rgba(255,255,255,.72)
+}
+html.rd .world-base-control input {
+    border: 1px solid rgba(255,255,255,.18);
+    background: rgba(255,253,248,.12);
+    color: #fff
+}
+html.rd .world-base-control input::placeholder {
+    color: rgba(255,255,255,.55)
+}
+html.rd .world-base-hint {
+    color: rgba(255,255,255,.6)
+}
+html.rd .world-home-meta {
+    color: rgba(255,255,255,.72)
+}
+html.rd .world-analog-clock {
+    border: 1px solid rgba(255,255,255,.32);
+    background: radial-gradient(circle at 50% 50%,rgba(255,253,248,.13) 0 4%,transparent 4.5%),linear-gradient(145deg,rgba(255,253,248,.12),rgba(255,253,248,.045));
+    box-shadow: inset 0 0 0 7px rgba(255,255,255,.026),inset 0 0 28px rgba(255,255,255,.035),0 10px 24px rgba(5,43,35,.16)
+}
+html.rd .world-analog-clock::before {
+    background: #fbfaf6;
+    box-shadow: 0 0 6px rgba(0,0,0,.1)
+}
+html.rd .world-analog-clock::after {
+    background: #F3CE69;
+    box-shadow: 0 0 5px rgba(243,206,105,.2)
+}
+html.rd .world-clock-center {
+    border: 2px solid #fff;
+    background: #F3CE69;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18)
+}
+html.rd .world-clock-tick {
+    background: rgba(255,253,248,.42)
+}
+html.rd .world-clock-tick.major {
+    background: rgba(255,253,248,.64)
+}
+html.rd .world-clock-number {
+    color: rgba(255,255,255,.88);
+    font-family: Arial,sans-serif;
+    text-shadow: 0 1px 3px rgba(0,0,0,.18)
+}
+html.rd .world-clock-section {
+    background: #fffdf8;
+    box-shadow: 0 4px 14px rgba(18,63,54,.025)
+}
+html.rd .world-section-badge {
+    background: #f8f4ed;
+    color: #59887e
+}
+html.rd .world-zone-add button,html.rd .world-convert-actions button {
+    color: #fff
+}
+html.rd .world-search-hint {
+    color: #7b928e
+}
+html.rd .world-clock-empty {
+    border: 1px dashed #c9dcd8;
+    background: #fbfaf6;
+    color: #728b86
+}
+html.rd .world-clock-card {
+    border: 1px solid #dceae7;
+    background: linear-gradient(180deg,#FCFDFD,#fbf9f5)
+}
+html.rd .world-clock-card:hover {
+    box-shadow: 0 8px 20px rgba(26,81,69,.08)
+}
+html.rd .world-zone-state {
+    background: #f8f4ed;
+    color: #56887d !important
+}
+html.rd .world-zone-state::before {
+    background: #78a69c
+}
+html.rd .world-zone-state.work {
+    background: #EDF7EF;
+    color: #497652 !important
+}
+html.rd .world-zone-state.work::before {
+    background: #61A06B
+}
+html.rd .world-zone-state.evening {
+    background: #FFF5E5;
+    color: #93642B !important
+}
+html.rd .world-zone-state.evening::before {
+    background: #D7A24B
+}
+html.rd .world-zone-state.night {
+    background: #f8f4ed;
+    color: #638582 !important
+}
+html.rd .world-zone-state.night::before {
+    background: #749996
+}
+html.rd .world-remove {
+    color: #889f9b
+}
+html.rd .world-remove:hover {
+    background: #fffdf8;
+    box-shadow: 0 2px 7px rgba(0,0,0,.06)
+}
+html.rd .world-converter-section {
+    background: linear-gradient(180deg,#fffdf8,#fbfaf6)
+}
+html.rd .world-convert-when {
+    border: 1px solid #f2eadb;
+    background: #fbfaf6
+}
+html.rd .world-zone-picker {
+    border: 1px solid #dceae7;
+    background: #fffdf8
+}
+html.rd .world-zone-picker label,html.rd .world-convert-when label {
+    color: #5d7f78
+}
+html.rd .world-swap-zone {
+    border: 1px solid #cbdfdb;
+    background: #fbf8f3
+}
+html.rd .world-swap-zone:hover {
+    background: #f7f2e9
+}
+html.rd .world-convert-actions .secondary {
+    background: #fffdf8
+}
+html.rd .world-convert-result {
+    border: 1px solid #d6e8e4;
+    background: linear-gradient(135deg,#faf8f3,#f6f2e9)
+}
+html.rd .world-result-head>span {
+    color: #59837b
+}
+html.rd .world-result-head>small {
+    color: #70918a
+}
+html.rd .world-result-time-card {
+    border: 1px solid rgba(91,149,136,.14);
+    background: rgba(255,253,248,.72)
+}
+html.rd .world-result-time-card small {
+    color: #67837d
+}
+html.rd .world-result-arrow {
+    color: #79a098
+}
+html.rd .world-result-meta {
+    color: #698882
+}
+html.rd .world-result-warning {
+    background: #FFF5E7;
+    color: #91631F
+}
+html.rd .world-convert-result.error {
+    border-color: #E8C6C6
+}
+html.rd .world-timeline-legend span {
+    color: #768e89
+}
+html.rd .world-timeline-legend i {
+    background: #f6f2eb
+}
+html.rd .world-timeline-legend .work i {
+    background: #DDEFE1
+}
+html.rd .world-timeline-legend .evening i {
+    background: #FCEACB
+}
+html.rd .world-timeline-label {
+    background: #fbf8f3
+}
+html.rd .world-timeline-label strong {
+    color: #436c64
+}
+html.rd .world-timeline-label small {
+    color: #889d99
+}
+html.rd .world-hour-cell {
+    background: #f6f2eb;
+    color: #768a86
+}
+html.rd .world-hour-cell.work {
+    background: #E2F1E5;
+    color: #4C7856
+}
+html.rd .world-hour-cell.evening {
+    background: #FCECCF;
+    color: #906A32
+}
+html.rd .world-hour-cell.night {
+    background: #f7f2e9;
+    color: #678582
+}
+html.rd .world-hour-cell:hover {
+    box-shadow: 0 0 0 1px #8cb9af
+}
+html.rd .world-timeline-axis .world-hour-cell {
+    color: #7c918d
+}
+html.rd .world-timeline-note {
+    color: #7c918d
+}
+html.rd .world-timeline-note b {
+    color: #527b72
+}
+html.rd .backdrop {
+    background: rgba(11,33,29,.42)
+}
+html.rd .drawer {
+    background: #f7f3eb;
+    box-shadow: -22px 0 70px rgba(11,33,29,.2)
+}
+html.rd .close {
+    background: #fffdf8
+}
+html.rd .section {
+    background: #fffdf8
+}
+html.rd label {
+    color: #667d79
+}
+html.rd input,html.rd select,html.rd textarea {
+    border: 1px solid #c9dcd9;
+    background: #fffdf8
+}
+html.rd input:focus,html.rd select:focus,html.rd textarea:focus {
+    box-shadow: 0 0 0 3px rgba(37,108,95,.12)
+}
+html.rd .schedule {
+    border: 1px dashed #c9dcd9;
+    background: #f9f6ef
+}
+html.rd .hint {
+    color: #7e918e
+}
+html.rd .lesson-reminder-custom {
+    border: 1px dashed #c9dcd9;
+    background: #fbf9f5
+}
+html.rd .conflict {
+    border: 1px solid #E7BDBD
+}
+html.rd .drawer-foot {
+    background: #fffdf8
+}
+html.rd .primary {
+    color: #fff
+}
+html.rd .secondary {
+    background: #fffdf8;
+    color: #5a7570
+}
+@media (max-width:760px) {
+    html.rd .sync-status {
+        background: rgba(255,253,248,.82)
+    }
+}
+@supports ((-webkit-mask-image:url("")) or (mask-image:url(""))) {
+    html.rd .world-map-art {
+        background: rgba(255,253,248,.115) !important
+    }
+}
+@media (max-width:720px) {
+    @supports ((-webkit-mask-image:url("")) or (mask-image:url(""))) {
+        html.rd .world-map-art {
+            background: rgba(255,253,248,.09) !important
+        }
+    }
+}
+html.rd .world-clock-page {
+    --world-navy: #196555;
+    --world-navy-deep: #124d41;
+    --world-blue: #308a75;
+    --world-gold: #F2C75C;
+    --world-surface: #fbfaf6;
+    --world-border: #d8e9e5;
+    --world-muted: #74938d
+}
+html.rd .world-clock-hero {
+    border-color: rgba(255,255,255,.11);
+    box-shadow: 0 10px 26px rgba(18,77,65,.11)
+}
+html.rd .world-hero-kicker::before {
+    box-shadow: 0 0 0 4px rgba(242,199,92,.13)
+}
+html.rd .world-base-control {
+    background: rgba(8,56,46,.13);
+    border-color: rgba(255,255,255,.14)
+}
+html.rd .world-clock-section {
+    box-shadow: 0 5px 16px rgba(18,77,65,.035)
+}
+html.rd .world-section-badge {
+    background: #f8f4ed;
+    color: #568a7f
+}
+html.rd .world-city-clock-card {
+    border-color: #d7e8e4;
+    background: linear-gradient(145deg,#fffdf8 0%,#fbfaf6 100%);
+    box-shadow: 0 5px 14px rgba(22,88,74,.045)
+}
+html.rd .world-city-clock-card:hover {
+    border-color: #c0d9d4;
+    box-shadow: 0 10px 24px rgba(22,88,74,.09)
+}
+html.rd .world-city-title strong {
+    color: #25443e
+}
+html.rd .world-city-title small {
+    color: #839a96
+}
+html.rd .world-clock-date {
+    color: #7c948f
+}
+html.rd .world-offset-chip {
+    border: 1px solid #f1eadb;
+    background: #faf8f3;
+    color: #64867f !important
+}
+html.rd .world-mini-clock {
+    border: 1px solid #d7e7e3;
+    background: radial-gradient(circle at 50% 50%,#fffdf8 0 64%,#fbf9f4 65% 100%);
+    box-shadow: inset 0 0 0 4px rgba(25,101,85,.025),0 6px 16px rgba(22,88,74,.07)
+}
+html.rd .world-mini-clock::before {
+    background: #2e4843;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08)
+}
+html.rd .world-mini-clock::after {
+    background: #D4A93F;
+    box-shadow: 0 1px 2px rgba(212,169,63,.2)
+}
+html.rd .world-mini-center {
+    border: 2px solid #fff;
+    background: #D4A93F;
+    box-shadow: 0 1px 3px rgba(0,0,0,.18)
+}
+html.rd .world-mini-number {
+    color: #677a76;
+    font-family: Arial,sans-serif
+}
+html.rd .world-remove {
+    color: #8ba39e
+}
+html.rd .world-remove:hover {
+    background: #FFF3F1
+}
+html.rd .world-timeline-section {
+    border-color: #d6e8e4;
+    background: linear-gradient(180deg,#fffdf8 0%,#fbfaf6 100%)
+}
+html.rd .world-timeline-label {
+    background: #f9f6ef
+}
+html.rd .world-hour-cell {
+    background: #f7f3eb;
+    color: #758c88
+}
+html.rd .world-hour-cell.work {
+    background: #DFF1E5;
+    color: #486F52
+}
+html.rd .world-hour-cell.evening {
+    background: #FCECCF;
+    color: #896528
+}
+html.rd .world-hour-cell.night {
+    background: #f7f2e9;
+    color: #68827f
+}
+html.rd .world-hour-cell.selected {
+    color: #493C1F !important;
+    box-shadow: 0 0 0 2px rgba(212,169,63,.35)
+}
+html.rd .world-converter-section {
+    background: linear-gradient(180deg,#fffdf8,#fbfaf6)
+}
+html.rd .world-convert-result {
+    border-color: #d5e7e3;
+    background: linear-gradient(135deg,#faf8f3,#f6f2ea)
+}
+html.rd .world-clock-hero-v2 {
+    box-shadow: 0 10px 28px rgba(24,82,70,.10);
+    background: linear-gradient(125deg,#185649 0%,#206e5c 48%,#36957e 100%)
+}
+html.rd .world-clock-hero-v2::after {
+    border: 1px solid rgba(255,255,255,.08) !important;
+    box-shadow: 0 0 0 42px rgba(255,255,255,.012),0 0 0 84px rgba(255,255,255,.009) !important
+}
+html.rd .world-base-change {
+    border: 1px solid rgba(255,255,255,.17);
+    background: rgba(255,253,248,.07);
+    color: rgba(255,255,255,.88);
+    font: inherit
+}
+html.rd .world-base-change:hover {
+    background: rgba(255,253,248,.13)
+}
+html.rd .world-base-control-v2 {
+    background: rgba(6,44,36,.16) !important
+}
+html.rd .world-hero-now .world-analog-clock {
+    box-shadow: inset 0 0 0 6px rgba(255,255,255,.025),inset 0 0 24px rgba(255,255,255,.03),0 8px 18px rgba(5,43,35,.13) !important
+}
+html.rd .world-now-label {
+    color: rgba(255,255,255,.62)
+}
+html.rd .world-timeline-featured {
+    border-color: #cae1dc !important;
+    background: linear-gradient(180deg,#fffdf8 0%,#fbfaf6 100%) !important;
+    box-shadow: 0 8px 24px rgba(26,85,73,.055) !important
+}
+html.rd .world-timeline-featured::before {
+    background: linear-gradient(90deg,transparent,#2e8974 30%,#2e8974 70%,transparent)
+}
+html.rd .world-feature-tag {
+    background: #f7f2e9;
+    color: #488174
+}
+html.rd .world-format-badge {
+    background: #19564a;
+    color: #fff
+}
+html.rd .world-timeline-featured .world-timeline-label {
+    background: #f9f5ee
+}
+@media (max-width:760px) {
+    html.rd .world-hero-now {
+        border-top: 1px solid rgba(255,255,255,.12)
+    }
+}
+html.rd .world-clock-page {
+    --world-navy: #1d6454;
+    --world-navy-deep: #134c3f;
+    --world-blue: #2d7e6a;
+    --world-gold: #DDB04A;
+    --world-surface: #FCFDFD;
+    --world-border: #d6e6e2;
+    --world-muted: #708b86
+}
+html.rd .world-clock-hero-v2 {
+    background: linear-gradient(125deg,#134c3f 0%,#1c6756 54%,#2f836e 100%) !important;
+    border-color: rgba(255,255,255,.10) !important;
+    box-shadow: 0 8px 20px rgba(19,76,63,.10) !important
+}
+html.rd .world-hero-copy-v2>p {
+    color: rgba(255,255,255,.76) !important
+}
+html.rd .world-hero-kicker {
+    background: rgba(255,253,248,.075) !important;
+    border-color: rgba(255,255,255,.16) !important
+}
+html.rd .world-hero-kicker::before {
+    box-shadow: 0 0 0 4px rgba(221,176,74,.13) !important
+}
+html.rd .world-base-change {
+    background: rgba(255,253,248,.075) !important;
+    border-color: rgba(255,255,255,.16) !important
+}
+html.rd .world-base-change:hover {
+    background: rgba(255,253,248,.13) !important
+}
+html.rd .world-base-control-v2 {
+    background: rgba(255,253,248,.065) !important;
+    border-color: rgba(255,255,255,.15) !important
+}
+html.rd .world-base-control-v2 input {
+    background: rgba(255,253,248,.085) !important;
+    border-color: rgba(255,255,255,.16) !important
+}
+html.rd .world-hero-now .world-analog-clock {
+    border-color: rgba(255,255,255,.27) !important;
+    box-shadow: inset 0 0 0 5px rgba(255,255,255,.025),inset 0 0 20px rgba(255,255,255,.025),0 7px 16px rgba(5,43,35,.12) !important
+}
+html.rd .world-now-label,html.rd .world-home-meta {
+    color: rgba(255,255,255,.70) !important
+}
+html.rd .world-clock-section {
+    box-shadow: 0 4px 12px rgba(19,76,63,.035) !important
+}
+html.rd .world-section-badge {
+    background: #f8f4ed !important;
+    color: #59837b !important
+}
+html.rd .world-zone-add button:hover,html.rd .world-convert-actions button:hover {
+    background: #175245 !important
+}
+html.rd .world-timeline-featured {
+    border-color: #d3e5e1 !important;
+    background: linear-gradient(180deg,#fffdf8 0%,#fbfaf6 100%) !important;
+    box-shadow: 0 6px 18px rgba(19,76,63,.045) !important
+}
+html.rd .world-timeline-featured::before {
+    background: linear-gradient(90deg,transparent,#2c7866 30%,#2c7866 70%,transparent) !important
+}
+html.rd .world-timeline-label {
+    background: #f9f6f0 !important
+}
+html.rd .world-timeline-label strong {
+    color: #436d64 !important
+}
+html.rd .world-timeline-label small {
+    color: #8a9f9b !important
+}
+html.rd .world-hour-cell {
+    background: #f7f3eb !important;
+    color: #748b87 !important
+}
+html.rd .world-hour-cell.work {
+    background: #E4F0E7 !important;
+    color: #4C7156 !important
+}
+html.rd .world-hour-cell.evening {
+    background: #F4E7CD !important;
+    color: #866326 !important
+}
+html.rd .world-hour-cell.night {
+    background: #f7f3ea !important;
+    color: #69817e !important
+}
+html.rd .world-hour-cell.selected {
+    color: #3F3420 !important;
+    box-shadow: 0 0 0 2px rgba(190,145,47,.25) !important
+}
+html.rd .world-timeline-legend i {
+    background: #f7f3ea !important
+}
+html.rd .world-timeline-legend .work i {
+    background: #E4F0E7 !important
+}
+html.rd .world-timeline-legend .evening i {
+    background: #F4E7CD !important
+}
+html.rd .world-city-clock-card {
+    border-color: #d8e7e3 !important;
+    background: linear-gradient(145deg,#fffdf8 0%,#fbfaf6 100%) !important;
+    box-shadow: 0 4px 12px rgba(19,76,63,.04) !important
+}
+html.rd .world-city-clock-card:hover {
+    border-color: #c2d9d4 !important;
+    box-shadow: 0 8px 18px rgba(19,76,63,.075) !important
+}
+html.rd .world-city-title strong {
+    color: #25463f !important
+}
+html.rd .world-city-title small,html.rd .world-clock-date {
+    color: #819994 !important
+}
+html.rd .world-offset-chip {
+    border-color: #dfebe8 !important;
+    background: #faf7f1 !important;
+    color: #63827b !important
+}
+html.rd .world-mini-clock {
+    border-color: #d8e7e3 !important;
+    background: radial-gradient(circle at 50% 50%,#fffdf8 0 64%,#fbf9f4 65% 100%) !important;
+    box-shadow: inset 0 0 0 4px rgba(29,100,84,.02),0 5px 12px rgba(19,76,63,.055) !important
+}
+html.rd .world-mini-clock::after {
+    background: #C99B34 !important
+}
+html.rd .world-mini-center {
+    background: #DDB04A !important
+}
+html.rd .world-country-flag {
+    border: 1px solid #dde9e6;
+    background: #fffdf8;
+    box-shadow: 0 1px 3px rgba(19,76,63,.06)
+}
+html.rd .world-converter-section {
+    background: #FCFDFD !important
+}
+html.rd .world-convert-when {
+    background: #fbf9f6 !important;
+    border-color: #dde9e6 !important
+}
+html.rd .world-zone-picker {
+    border-color: #dce9e6 !important
+}
+html.rd .world-convert-result {
+    border-color: #d6e6e2 !important;
+    background: linear-gradient(135deg,#fbf8f3,#f8f4eb) !important
+}
+html.rd .world-result-time-card {
+    background: rgba(255,253,248,.82) !important
+}
+html.rd .world-convert-actions .secondary {
+    background: #2c7766 !important;
+    border-color: #2c7766 !important;
+    color: #fff !important;
+    box-shadow: 0 3px 10px rgba(26,101,84,.10) !important
+}
+html.rd .world-convert-actions .secondary:hover {
+    background: #236254 !important;
+    border-color: #236254 !important;
+    color: #fff !important
+}
+html.rd #studentsView {
+    --paper: #f6f2ea;
+    --surface: #fff;
+    --ink: #1e3934;
+    --muted: #6d8580;
+    --primary: #1e4d45;
+    --primary-dark: #143832;
+    --accent: #b7862f;
+    --line: #d7e7e3;
+    --soft: #fbf9f6;
+    --green: #2e7d5b;
+    --green-bg: #e6f3f0;
+    --green-border: #b7d9d2;
+    --gold: #7a5715;
+    --gold-bg: #f7ebdd;
+    --gold-border: #e5cbaa;
+    --red: #a45353;
+    --red-bg: #fceeee;
+    --blue: #2f6a5e;
+    --blue-bg: #f7f2e9;
+    --blue-border: #c9e6e0;
+    --neutral: #677e7a;
+    --neutral-bg: #f7f3eb;
+    --neutral-border: #d9e6e3;
+    --purple: #665b84;
+    --purple-bg: #f0eef6;
+    --shadow: 0 14px 44px rgba(20,56,50,.09);
+    --font: "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;
+    font-family: var(--font)
+}
+html.rd #studentsView button,html.rd #studentsView input,html.rd #studentsView select,html.rd #studentsView textarea {
+    font: inherit
+}
+html.rd #studentsView button,html.rd #studentsView input,html.rd #studentsView select,html.rd #studentsView textarea {
+    font: inherit
+}
+html.rd #studentsView .auth-gate {
+    background: radial-gradient(circle at 18% 16%,rgba(167,131,82,.12),transparent 28%),linear-gradient(145deg,#f5f0e6,#fbf9f6)
+}
+html.rd #studentsView .auth-card {
+    border: 1px solid rgba(37,108,95,.18);
+    background: rgba(255,253,248,.97);
+    box-shadow: 0 28px 90px rgba(18,63,54,.14)
+}
+html.rd #studentsView .environment-badge,html.rd #studentsView .mode-badge {
+    border: 1px solid #e0cda9;
+    background: #fff8e9;
+    color: #765926
+}
+html.rd #studentsView .demo-entry {
+    border: 1px dashed #bed3cf;
+    background: #fbfaf6
+}
+html.rd #studentsView .mast {
+    background: linear-gradient(118deg,#143832,#1e4d45 67%,#408c7c);
+    color: #fff;
+    box-shadow: 0 8px 28px rgba(18,63,54,.1)
+}
+html.rd #studentsView .mast:after {
+    border: 1px solid rgba(255,255,255,.07);
+    box-shadow: 0 0 0 42px rgba(255,255,255,.02),0 0 0 94px rgba(255,255,255,.014)
+}
+html.rd #studentsView .brand span {
+    color: #eee2d2
+}
+html.rd #studentsView .mast p {
+    color: #f3ede0
+}
+html.rd #studentsView .mode-badge {
+    border-color: rgba(255,255,255,.28);
+    background: rgba(255,253,248,.1);
+    color: #fff
+}
+html.rd #studentsView .mode-badge.demo {
+    border-color: #ddc397;
+    background: #fbf3e8;
+    color: #805f35
+}
+html.rd #studentsView .header-button {
+    border: 1px solid rgba(255,255,255,.32);
+    color: #fff
+}
+html.rd #studentsView .header-button:hover {
+    background: rgba(255,253,248,.1)
+}
+html.rd #studentsView .notice {
+    border: 1px solid #e2d1b5;
+    background: #fbf6ee;
+    color: #7b6240
+}
+html.rd #studentsView .notice.demo {
+    border-color: #c9dfdb;
+    background: #faf8f3;
+    color: #50776f
+}
+html.rd #studentsView .data-actions[open] summary {
+    border-color: #b7cdc9;
+    background: #fbfaf6
+}
+html.rd #studentsView .data-actions-menu {
+    background: #fffdf8;
+    box-shadow: 0 14px 35px rgba(18,63,54,.14)
+}
+html.rd #studentsView .btn {
+    background: #fffdf8
+}
+html.rd #studentsView .btn:hover {
+    border-color: #b7cdc9;
+    background: #fbfaf6
+}
+html.rd #studentsView .btn.primary {
+    color: #fff
+}
+html.rd #studentsView .btn.danger {
+    border-color: #e8c5c5;
+    background: #fff7f7
+}
+html.rd #studentsView .btn:focus-visible,html.rd #studentsView .control:focus-visible,html.rd #studentsView .icon-button:focus-visible,html.rd #studentsView .header-button:focus-visible {
+    outline: 3px solid rgba(74,177,156,.3)
+}
+html.rd #studentsView .registry-panel {
+    background: #fffdf8;
+    box-shadow: 0 10px 32px rgba(18,63,54,.055)
+}
+html.rd #studentsView .registry-head {
+    border-bottom: 1px solid #f3ede1
+}
+html.rd #studentsView .registry-head #resultsCount {
+    color: #396d62
+}
+html.rd #studentsView .filters {
+    border-bottom: 1px solid #f5efe3;
+    background: #fbfaf6
+}
+html.rd #studentsView .more-filters>summary {
+    background: #fbfaf6
+}
+html.rd #studentsView .filters-extra {
+    border-top: 1px solid #f5efe3
+}
+html.rd #studentsView .field label {
+    color: #56756f
+}
+html.rd #studentsView .field label span {
+    color: #8b9f9b
+}
+html.rd #studentsView .control {
+    background: #fbfaf6
+}
+html.rd #studentsView .student-row {
+    border-bottom: 1px solid #f7f2e9
+}
+html.rd #studentsView .student-row:hover {
+    background: #fbfaf6
+}
+html.rd #studentsView .student-avatar {
+    background: #f6f1e8
+}
+html.rd #studentsView .student-name {
+    color: #21413a
+}
+html.rd #studentsView .student-study strong {
+    color: #3d645c
+}
+html.rd #studentsView .student-meta-item {
+    border: 1px solid #dbe9e6;
+    background: #fbfaf6;
+    color: #53746d
+}
+html.rd #studentsView .student-meta-item.country {
+    background: #f9f6f1
+}
+html.rd #studentsView .student-meta-item.subtle {
+    background: #fbfaf6
+}
+html.rd #studentsView .student-meta-empty {
+    color: #8b9f9b
+}
+html.rd #studentsView .chip.intermediate {
+    border-color: #d8d2e8
+}
+html.rd #studentsView .chip.advanced {
+    border-color: #cae3de;
+    background: #f8f4ec
+}
+html.rd #studentsView .quick-contact {
+    background: #fffdf8
+}
+html.rd #studentsView .quick-contact:focus-visible {
+    outline: 3px solid rgba(74,177,156,.3)
+}
+html.rd #studentsView .loading-state span {
+    border: 2px solid #c9dcd8
+}
+html.rd #studentsView .shell>footer {
+    color: #7a928d
+}
+html.rd #studentsView dialog {
+    background: #fffdf8;
+    box-shadow: 0 34px 100px rgba(16,37,33,.32)
+}
+html.rd #studentsView dialog::backdrop {
+    background: rgba(17,49,43,.62)
+}
+html.rd #studentsView .dialog-head {
+    background: #fffdf8
+}
+html.rd #studentsView .icon-button {
+    background: #fbf9f6;
+    color: #54726c
+}
+html.rd #studentsView .dialog-foot {
+    background: #fffdf8
+}
+html.rd #studentsView .photo-editor {
+    border: 1px solid #cfe1dd;
+    background: linear-gradient(135deg,#fbf8f3,#fffdf8)
+}
+html.rd #studentsView .photo-preview {
+    border: 1px solid #c9dcd8;
+    background: #f5f0e6;
+    box-shadow: inset 0 0 0 4px rgba(255,255,255,.55)
+}
+html.rd #studentsView .photo-editor-content h3 {
+    color: #316258
+}
+html.rd #studentsView .photo-meta {
+    color: #7c918d
+}
+html.rd #studentsView .form-section {
+    background: #fbfaf6
+}
+html.rd #studentsView .form-section-head h3 {
+    color: #316258
+}
+html.rd #studentsView .country-results {
+    background: #fffdf8;
+    box-shadow: 0 12px 30px rgba(18,63,54,.14)
+}
+html.rd #studentsView .country-option {
+    border-bottom: 1px solid #f7f2e9;
+    background: #fffdf8
+}
+html.rd #studentsView .country-option:hover,html.rd #studentsView .country-option.active {
+    background: #f9f6f1
+}
+html.rd #studentsView .profile-avatar {
+    background: #f5f0e6
+}
+html.rd #studentsView .profile-section {
+    background: #fffdf8
+}
+html.rd #studentsView .profile-section-head {
+    background: #fbf9f6
+}
+html.rd #studentsView .detail-item {
+    border-bottom: 1px solid #f7f2e9
+}
+html.rd #studentsView .detail-action {
+    background: #fffdf8
+}
+html.rd #studentsView .detail-action:hover {
+    background: #faf8f3;
+    border-color: #bad0cc
+}
+html.rd #studentsView .contact-row {
+    border-bottom: 1px solid #f7f2e9
+}
+html.rd #studentsView .contact-row a {
+    background: #fffdf8
+}
+html.rd #studentsView .import-summary article {
+    background: #fbfaf6
+}
+html.rd #studentsView .import-errors {
+    border: 1px solid #e8c7c7
+}
+html.rd #studentsView .import-note {
+    border: 1px solid #d0e5e1;
+    background: #faf7f1;
+    color: #547a72
+}
+html.rd #studentsView .toast {
+    background: #184c42;
+    color: #fff;
+    box-shadow: 0 16px 45px rgba(18,63,54,.24)
+}
+html.rd #studentsView .toast.error {
+    background: #893f3f
+}
+html.rd #studentsView .registry-view-switch {
+    border-bottom: 1px solid #f5efe3;
+    background: #fffdf8
+}
+html.rd #studentsView .registry-switch-actions {
+    border: 1px solid #f5efe3;
+    background: #fbf9f4
+}
+html.rd #studentsView .registry-switch {
+    color: #68837e
+}
+html.rd #studentsView .registry-switch[aria-pressed="true"] {
+    background: #fffdf8;
+    box-shadow: 0 1px 5px rgba(18,63,54,.11)
+}
+html.rd #studentsView .registry-switch:focus-visible {
+    outline: 3px solid rgba(74,177,156,.3)
+}
+html.rd #studentsView .trash-counter {
+    background: #f5f0e5;
+    color: #336c60
+}
+html.rd #studentsView .trash-retention-note {
+    border-bottom: 1px solid #f5f0e5;
+    background: #fcfaf5;
+    color: #806746
+}
+html.rd #studentsView .student-history-list {
+    background: #fbfaf6
+}
+html.rd #studentsView .student-history-item {
+    background: #fffdf8
+}
+html.rd #studentsView .student-history-item p {
+    color: #557670
+}
+html.rd #studentsView .student-history-item ul {
+    border-top: 1px solid #f7f2e9;
+    color: #587c75
+}
+html.rd #studentsView .student-history-item li strong {
+    color: #355b53
+}
+html.rd #studentsView .student-summary {
+    border-bottom: 1px solid #f4eee3;
+    background: #fffdf8
+}
+html.rd #studentsView .student-summary-heading h3 {
+    color: #296155
+}
+html.rd #studentsView .student-summary-heading p {
+    color: #849c97
+}
+html.rd #studentsView .student-summary-metric {
+    border: 1px solid #f2ebdc;
+    background: #fbfaf6
+}
+html.rd #studentsView .student-summary-metric span {
+    color: #61847d
+}
+html.rd #studentsView .student-summary-metric strong {
+    color: #235c51
+}
+html.rd #studentsView .student-insights {
+    border: 1px solid #f3ecdf;
+    background: #fffdf8
+}
+html.rd #studentsView .student-insights>summary {
+    color: #3c7569
+}
+html.rd #studentsView .student-insights>summary::after {
+    color: #729c93
+}
+html.rd #studentsView .student-insights>summary span {
+    color: #839d98
+}
+html.rd #studentsView .student-insights>summary:focus-visible {
+    outline: 3px solid rgba(74,177,156,.28)
+}
+html.rd #studentsView .student-insights-grid {
+    border-top: 1px solid #f6f1e8
+}
+html.rd #studentsView .student-insight-section h4 {
+    color: #39695f
+}
+html.rd #studentsView .student-insight-row-heading span {
+    color: #5c7f78
+}
+html.rd #studentsView .student-insight-row-heading strong {
+    color: #326157
+}
+html.rd #studentsView .student-insight-track {
+    background: #f5f0e6
+}
+html.rd #studentsView .student-insight-bar {
+    background: #539789
+}
+html.rd #studentsView .student-insight-empty {
+    color: #8aa49f
+}
+html.rd #studentsView {
+    --muted: #607b76
+}
+html.rd #studentsView .student-sub,html.rd #studentsView .student-meta-empty,html.rd #studentsView .photo-editor-content p,html.rd #studentsView .photo-meta,html.rd #studentsView .form-section-head p,html.rd #studentsView .profile-section-head span,html.rd #studentsView .detail-item span,html.rd #studentsView .contact-row span,html.rd #studentsView .student-summary-heading p,html.rd #studentsView .student-insights>summary span {
+    color: #54716b
+}
+html.rd #studentsView .registry-head p {
+    color: #4e6e67
+}
+html.rd #studentsView .student-summary-heading p {
+    color: #53726b
+}
+html.rd #studentsView .student-summary-metric span,html.rd #studentsView .student-summary-card span {
+    color: #53746d
+}
+html.rd #studentsView .student-insights>summary {
+    color: #337063
+}
+html.rd #studentsView .student-insights>summary span {
+    color: #62847d
+}
+html.rd #studentsView .control::placeholder {
+    color: #7c918d
+}
+html.rd #studentsView .registry-head p {
+    color: #40625b !important
+}
+html.rd #studentsView .student-summary-heading p {
+    color: #41635c !important
+}
+html.rd #studentsView .student-summary-metric span,html.rd #studentsView .student-summary-card span {
+    color: #41635c !important
+}
+html.rd #studentsView .student-insights>summary {
+    color: #2a665a !important
+}
+html.rd #studentsView .student-insights>summary span {
+    color: #537870 !important
+}
+html.rd #studentsView .control::placeholder {
+    color: #698680 !important
+}
+html.rd #studentsView .student-name {
+    color: #1e413a !important
+}
+html.rd #studentsView .student-sub {
+    color: #50716a !important
+}
+html.rd #studentsView .student-study strong {
+    color: #345f56 !important
+}
+html.rd #studentsView .student-meta-item {
+    color: #41635c !important
+}
+html.rd #studentsView .student-meta-empty {
+    color: #62807a !important
+}
+html.rd #studentsView {
+    --sw-line: #dce9e6;
+    --sw-ink: #245349;
+    --sw-muted: #668680;
+    --sw-focus: #1e4d45
+}
+html.rd #studentsView .student-workspace-bar {
+    background: #fffdf8
+}
+html.rd #studentsView .student-workspace-bar button,html.rd #studentsView .student-bulk-bar button,html.rd #studentsView .sw-followup-actions button {
+    background: #fbfaf6;
+    font-family: "IBM Plex Sans Arabic",sans-serif
+}
+html.rd #studentsView .student-workspace-bar button:hover,html.rd #studentsView .student-bulk-bar button:hover,html.rd #studentsView .sw-followup-actions button:hover {
+    background: #f8f5ee;
+    border-color: #add2ca
+}
+html.rd #studentsView .student-workspace-bar button.active {
+    background: #f6f1e7;
+    border-color: #86c7b9;
+    color: #226758
+}
+html.rd #studentsView .student-workspace-extra label {
+    color: #537a72
+}
+html.rd #studentsView .student-workspace-extra select,html.rd #studentsView .student-bulk-bar select,html.rd #studentsView .student-bulk-bar input,html.rd #studentsView .sw-followup-shell input,html.rd #studentsView .sw-followup-shell select,html.rd #studentsView .sw-followup-shell textarea,html.rd #studentsView .sw-message-row select {
+    background: #fffdf8;
+    font: 600 13px/1.6 "IBM Plex Sans Arabic",sans-serif
+}
+html.rd #studentsView .student-bulk-bar {
+    border-bottom: 1px solid #b4d4cd;
+    background: #f8f4ed
+}
+html.rd #studentsView .student-bulk-bar #swBulkCount {
+    color: #265f53
+}
+html.rd #studentsView #studentRows[data-view="cards"] .student-row {
+    background: #fffdf8;
+    box-shadow: 0 5px 16px rgba(31,81,70,.045)
+}
+html.rd #studentsView #studentRows[data-view="cards"] .row-actions {
+    border-top: 1px solid #f7f2e9
+}
+html.rd #studentsView .sw-select-box input {
+    accent-color: #1e4d45
+}
+html.rd #studentsView .sw-advanced {
+    background: #fbfaf6
+}
+html.rd #studentsView .sw-advanced summary {
+    color: #337265
+}
+html.rd #studentsView .sw-followup-section,html.rd #studentsView .sw-message-section {
+    border: 1px solid #f2ebdc
+}
+html.rd #studentsView #swFollowupForm {
+    border: 1px solid #f2ebdc;
+    background: #fbfaf6
+}
+html.rd #studentsView #swFollowupForm label {
+    color: #47776e
+}
+html.rd #studentsView #swFollowupStatus {
+    color: #6b8781
+}
+html.rd #studentsView .sw-followup-item {
+    border: 1px solid #f3ecdf;
+    background: #fffdf8
+}
+html.rd #studentsView .sw-followup-head {
+    color: #35695e
+}
+html.rd #studentsView .sw-followup-head time {
+    color: #7d9691
+}
+html.rd #studentsView .sw-followup-item p {
+    color: #315a52
+}
+html.rd #studentsView .sw-followup-item .sw-due {
+    background: #f8f4ed;
+    color: #337467
+}
+html.rd #studentsView .sw-followup-item .sw-due.overdue {
+    background: #fff0e5;
+    color: #a15e24
+}
+html.rd #studentsView .sw-message-hint {
+    color: #728d88
+}
+html.rd #studentsView .student-workspace-bar button:focus-visible,html.rd #studentsView .student-bulk-bar button:focus-visible,html.rd #studentsView .sw-select-box input:focus-visible,html.rd #studentsView .sw-advanced summary:focus-visible {
+    outline: 3px solid rgba(30,77,69,.3)
+}
+html.rd #studentsView .sw-due-reminders {
+    border-bottom: 1px solid #efd9b7;
+    background: #fff9ee;
+    color: #735321
+}
+html.rd #studentsView .sw-due-reminders button {
+    border: 1px solid #d6ba83;
+    background: #fffdf8;
+    color: #714d17;
+    font: 800 13px "IBM Plex Sans Arabic",sans-serif
+}
+html.rd .unified-trash-filter {
+    border: 1px solid #d8e9e5;
+    background: #fbfaf6;
+    color: #577a73
+}
+html.rd .unified-trash-filter[aria-pressed="true"] {
+    border-color: #1e4d45;
+    background: #1e4d45
+}
+html.rd .unified-trash-info {
+    background: #fbf9f4;
+    color: #5c7771
+}
+html.rd .unified-trash-item {
+    border: 1px solid #f2ebdc;
+    background: #fffdf8
+}
+html.rd .unified-trash-heading strong {
+    color: #244f46
+}
+html.rd .unified-trash-item p {
+    color: #6e8883
+}
+html.rd .unified-trash-controls button {
+    border: 1px solid #d3e6e2;
+    background: #fffdf8;
+    color: #1e4d45
+}
+html.rd .unified-trash-controls button.danger {
+    border-color: #f0d9d9;
+    background: #fff7f7;
+    color: #ab4c4c
+}
+html.rd .unified-trash-empty {
+    color: #617d77
+}
+html.rd .lesson[role="button"]:focus-visible {
+    outline: 3px solid rgba(37,108,95,.30)
+}
+html.rd .backup-status-toast {
+    background: #fffdf8
+}
+html.rd .unified-trash-retry {
+    background: #fffdf8;
+    font: inherit
+}
+html.rd .unified-trash-filter:focus-visible,html.rd .unified-trash-retry:focus-visible {
+    outline: 3px solid rgba(37,108,95,.28)
+}
+html.rd {
+    --surface: #FFFFFF;
+    --surface-soft: #fbfaf6;
+    --surface-muted: #f4efe5;
+    --surface-blue: #f7f3ea;
+    --line-strong: #c5dbd7;
+    --primary-hover: #27675a;
+    --primary-soft: #f6f2e9;
+    --primary-soft-2: #f2ebdd;
+    --success: #2e7d5b;
+    --success-bg: #E6F3F0;
+    --success-border: #B7D9D2;
+    --info: #2f6a5e;
+    --info-bg: #f7f2e9;
+    --info-border: #c9e6e0;
+    --warning: #7a5715;
+    --warning-bg: #F7EBDD;
+    --warning-border: #E5CBAA;
+    --neutral: #677e7a;
+    --neutral-bg: #f7f3eb;
+    --neutral-border: #d9e6e3;
+    --purple: #665B84;
+    --purple-bg: #F0EEF6;
+    --purple-border: #D8D2E8
+}
+html.rd .auth-gate,html.rd .startup-gate {
+    background: radial-gradient(circle at 15% 10%,rgba(81,145,133,.16),transparent 31%),
+    linear-gradient(145deg,#f6f2e9,#fbfaf6 54%,#f3ecdf)
+}
+html.rd .shell {
+    background: radial-gradient(circle at 7% 2%,rgba(81,145,133,.10),transparent 25%),
+    linear-gradient(180deg,#fbfaf6 0%,var(--paper) 100%)
+}
+html.rd .header {
+    border-bottom-color: rgba(30,77,69,.15)
+}
+html.rd .sync-status:hover {
+    background: rgba(255,253,248,.72)
+}
+html.rd .sync-status::before {
+    background: #8eb0a9;
+    box-shadow: 0 0 0 3px rgba(142,176,169,.14)
+}
+html.rd .sync-status.saved::before {
+    box-shadow: 0 0 0 3px rgba(46,125,91,.14)
+}
+html.rd .data-popover {
+    box-shadow: 0 18px 42px rgba(20,56,50,.14)
+}
+html.rd .brand h1::after {
+    background: linear-gradient(90deg,#90bcb3,var(--primary))
+}
+html.rd .add-btn {
+    box-shadow: 5px 5px 0 rgba(30,77,69,.16)
+}
+html.rd .hero-copy {
+    background: radial-gradient(circle at 8% 18%,rgba(93,164,150,.18),transparent 29%),linear-gradient(135deg,#377c6e,var(--primary-2));
+    box-shadow: 0 18px 42px rgba(20,56,50,.18)
+}
+html.rd .next {
+    border-top-color: #79aea3;
+    background: rgba(251,250,246,.97)
+}
+html.rd .next[role="button"]:hover {
+    border-color: #aac8c2
+}
+html.rd .next .label {
+    color: #f9f5ee
+}
+html.rd .tab.active,html.rd .filter.active,html.rd .workspace-switch button.active {
+    color: #fff;
+    box-shadow: 0 5px 14px rgba(30,77,69,.14)
+}
+html.rd .workspace-switch {
+    background: rgba(251,250,246,.94);
+    box-shadow: 0 5px 16px rgba(20,56,50,.045)
+}
+html.rd .panel {
+    background: rgba(251,250,246,.96);
+    box-shadow: 0 14px 38px rgba(20,56,50,.075)
+}
+html.rd .panel.side {
+    border-top-color: #79aea3
+}
+html.rd .lesson:hover {
+    border-color: #aec6c1
+}
+html.rd .empty {
+    color: #849995
+}
+html.rd .track {
+    background: #dcebe7
+}
+html.rd .fill {
+    background: linear-gradient(90deg,var(--primary),#74ab9f)
+}
+html.rd .week-kind.teach {
+    background: #F1F8F6
+}
+html.rd .week-kind.learn {
+    background: #FCF6EE
+}
+html.rd .week-time-switch button.active,html.rd .week-density-switch button.active {
+    color: #fff;
+    box-shadow: 0 3px 9px rgba(30,77,69,.13)
+}
+html.rd .week-summary-card span {
+    color: #738d88
+}
+html.rd .week-legend {
+    background: #fbf9f6
+}
+html.rd .source-chip {
+    color: #5f7873
+}
+html.rd .week-table-wrap {
+    scrollbar-color: #abc7c1 #f5f0e6
+}
+html.rd .week-corner {
+    background: #f3ecdf;
+    color: #577871
+}
+html.rd .week-day-head.today {
+    box-shadow: inset 0 4px 0 #589e90
+}
+html.rd .week-day-label small {
+    color: #75918b
+}
+html.rd .week-gap-control button {
+    border-color: #b9d1cc;
+    color: #728e88
+}
+html.rd .week-gap-control button:hover,html.rd .week-gap-control button:focus-visible {
+    border-color: #79aea3
+}
+html.rd .week-slot.today {
+    background: #f9f6f0
+}
+html.rd .week-slot.drag-over {
+    box-shadow: inset 0 0 0 2px #76A99E
+}
+html.rd .quick-add-slot {
+    color: #7f9a95
+}
+html.rd .quick-add-slot:hover,html.rd .quick-add-slot:focus-visible {
+    border-color: #afcec8;
+    background: rgba(255,253,248,.82)
+}
+html.rd .quick-actions button {
+    color: #5e7873
+}
+html.rd .move-scope span {
+    color: #5e7873
+}
+html.rd .move-scope input:checked+span {
+    border-color: #8ebeb4
+}
+html.rd .session-status-chip::before {
+    background: #8aa6a0
+}
+html.rd .session-status-chip:hover,html.rd .session-status-chip:focus-visible {
+    border-color: #8db9b0;
+    box-shadow: 0 0 0 3px rgba(30,77,69,.10)
+}
+html.rd .session-status-chip.ongoing::before {
+    box-shadow: 0 0 0 4px rgba(47,106,94,.13)
+}
+html.rd .session-status-chip.cancelled {
+    border-color: #E5C4C4
+}
+html.rd .session-status-option:hover {
+    border-color: #a0c3bc
+}
+html.rd .session-reschedule-fields {
+    border-color: #b0cdc7;
+    background: #fbf9f4
+}
+html.rd .drawer {
+    background: #f4efe5;
+    box-shadow: -22px 0 70px rgba(20,56,50,.18)
+}
+html.rd input:focus,html.rd select:focus,html.rd textarea:focus {
+    box-shadow: 0 0 0 3px rgba(30,77,69,.12)
+}
+html.rd .secondary {
+    color: #5e7873
+}
+html.rd .tool-dialog {
+    border-color: rgba(30,77,69,.18);
+    box-shadow: 0 26px 80px rgba(20,56,50,.22)
+}
+html.rd .lead-option {
+    color: #5e7873
+}
+html.rd .lead-option:hover {
+    border-color: #a0c3bc
+}
+html.rd .notification-feature,html.rd .tool-status,html.rd .install-help {
+    color: #577871
+}
+html.rd .tool-status::before {
+    background: #8eb0a9
+}
+html.rd .timezone-field-hint {
+    background: #faf8f3;
+    color: #69847f
+}
+html.rd .student-time-pill {
+    border-color: #c6ddd9 !important;
+    background: #f9f6f1 !important;
+    color: #437d71 !important
+}
+html.rd .world-clock-hero {
+    background: linear-gradient(135deg,#143832 0%,#1e4d45 52%,#4d9686 100%);
+    box-shadow: 0 8px 22px rgba(20,56,50,.12)
+}
+html.rd .world-hero-kicker::before {
+    background: #D8B56B;
+    box-shadow: 0 0 0 4px rgba(216,181,107,.14)
+}
+html.rd .world-analog-clock::after,html.rd .world-clock-center {
+    background: #D8B56B
+}
+html.rd .world-clock-center {
+    border-color: #fff
+}
+html.rd .world-clock-section {
+    box-shadow: 0 4px 14px rgba(20,56,50,.025)
+}
+html.rd .world-section-badge {
+    color: #59887e
+}
+html.rd .world-clock-empty {
+    color: #728b86
+}
+html.rd .world-clock-card {
+    border-color: #dceae7;
+    background: linear-gradient(180deg,#FDFEFE,#fbfaf6)
+}
+html.rd .world-zone-state {
+    color: #56887d !important
+}
+html.rd #studentsView {
+    --paper: #f6f2ea;
+    --surface: #FFFFFF;
+    --ink: #1e3934;
+    --muted: #6d8580;
+    --primary: #1e4d45;
+    --primary-dark: #143832;
+    --accent: #b7862f;
+    --line: #d7e7e3;
+    --soft: #fbf9f6;
+    --green: #2e7d5b;
+    --green-bg: #E6F3F0;
+    --green-border: #B7D9D2;
+    --gold: #7a5715;
+    --gold-bg: #F7EBDD;
+    --gold-border: #E5CBAA;
+    --red: #A45353;
+    --red-bg: #FCEEEE;
+    --blue: #2f6a5e;
+    --blue-bg: #f7f2e9;
+    --blue-border: #c9e6e0;
+    --neutral: #677e7a;
+    --neutral-bg: #f7f3eb;
+    --neutral-border: #d9e6e3;
+    --purple: #665B84;
+    --purple-bg: #F0EEF6
+}
+html.rd #studentsView .student-row:hover {
+    background: #fbfaf6
+}
+html.rd #studentsView .control {
+    background: #fbfaf6
+}
+html.rd button:focus-visible,html.rd input:focus-visible,html.rd select:focus-visible,html.rd textarea:focus-visible,html.rd [tabindex]:focus-visible,html.rd #studentsView .btn:focus-visible,html.rd #studentsView .control:focus-visible,html.rd #studentsView .icon-button:focus-visible,html.rd #studentsView .header-button:focus-visible {
+    outline-color: rgba(30,77,69,.28)
+}
+html.rd {
+    --muted: #607b76;
+    --font: "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif
+}
+html.rd body {
+    font-family: var(--font)
+}
+html.rd button,html.rd input,html.rd select,html.rd textarea {
+    font-family: var(--font)
+}
+html.rd .lesson-meta,html.rd .panel-head span,html.rd .week-meta,html.rd .week-source,html.rd .week-summary-card span,html.rd .world-search-hint,html.rd .drawer-head p {
+    color: #607b76
+}
+html.rd .data-action small,html.rd .week-summary-card small,html.rd .week-summary-card span,html.rd .week-time-toolbar-copy span,html.rd .week-day-label small,html.rd .week-meta,html.rd .week-source,html.rd .session-status-option small,html.rd .history-time,html.rd .history-detail,html.rd .timezone-field-hint,html.rd .world-clock-section p,html.rd .world-search-hint,html.rd .world-clock-card small,html.rd .world-clock-card span,html.rd .world-result-head>small,html.rd .world-result-time-card small,html.rd .world-result-meta,html.rd .world-timeline-legend span,html.rd .world-timeline-label small,html.rd .world-timeline-note,html.rd .world-city-title small,html.rd .world-clock-date {
+    color: #54716b
+}
+html.rd .auth-card>p {
+    color: #41635c
+}
+html.rd .next .meta {
+    color: #41635c
+}
+html.rd .panel-head span {
+    color: #41635c
+}
+html.rd .lesson-meta {
+    color: #41635c
+}
+html.rd .stat small {
+    color: #41635c
+}
+html.rd .week-panel-title span {
+    color: #41635c
+}
+html.rd .week-summary-card small {
+    color: #41635c
+}
+html.rd .week-summary-card span {
+    color: #41635c
+}
+html.rd .week-time-toolbar-copy span {
+    color: #41635c
+}
+html.rd .week-day-label small {
+    color: #53746d
+}
+html.rd .week-meta {
+    color: #41635c
+}
+html.rd .week-source {
+    color: #41635c
+}
+html.rd .session-status-option small {
+    color: #53746d
+}
+html.rd .drawer-head p {
+    color: #41635c
+}
+html.rd .tool-head p,html.rd .tool-card p,html.rd .tool-field label {
+    color: #41635c
+}
+html.rd .world-clock-section p {
+    color: #41635c
+}
+html.rd .world-search-hint {
+    color: #53746d
+}
+html.rd .world-clock-card small,html.rd .world-clock-card span {
+    color: #53746d
+}
+html.rd .world-result-meta {
+    color: #41635c
+}
+html.rd .world-timeline-note {
+    color: #53746d
+}
+html.rd .data-action small,html.rd .week-summary-card small,html.rd .week-summary-card span,html.rd .week-time-toolbar-copy span,html.rd .week-day-label small,html.rd .week-meta,html.rd .week-source,html.rd .session-status-option small,html.rd .history-time,html.rd .history-detail,html.rd .timezone-field-hint,html.rd .world-clock-section p,html.rd .world-search-hint,html.rd .world-clock-card small,html.rd .world-clock-card span,html.rd .world-result-head>small,html.rd .world-result-time-card small,html.rd .world-result-meta,html.rd .world-timeline-legend span,html.rd .world-timeline-label small,html.rd .world-timeline-note,html.rd .world-city-title small,html.rd .world-clock-date {
+    color: #41635c
+}
+html.rd {
+    --paper: #f9f6f1;
+    --paper-2: #fbfaf6;
+    --surface: #FFFFFF;
+    --surface-soft: #fbfaf6;
+    --surface-muted: #f7f3ea;
+    --ink: #1d3933;
+    --muted: #53726b;
+    --primary: #1e4d45;
+    --primary-2: #163e37;
+    --primary-hover: #26675a;
+    --primary-soft: #f6f1e8;
+    --primary-soft-2: #f2ebdc;
+    --accent: #AD8656;
+    --accent-soft: #F1E6D8;
+    --line: #d5e6e2;
+    --line-strong: #c4dad6;
+    --today-bg: #f6f1e8;
+    --today-border: #87beb2;
+    --teach: #2e7d5b;
+    --teach-bg: #E8F4F1;
+    --teach-border: #B9DAD3;
+    --learn: #7a5715;
+    --learn-bg: #F8EEE3;
+    --learn-border: #E5CDAF;
+    --success: #2e7d5b;
+    --success-bg: #E8F4F1;
+    --success-border: #B9DAD3;
+    --info: #2f6a5e;
+    --info-bg: #f7f3eb;
+    --info-border: #c7e6e0;
+    --warning: #7a5715;
+    --warning-bg: #F8EEE3;
+    --warning-border: #E5CDAF;
+    --danger: #A04D51;
+    --danger-bg: #FBEDEE;
+    --danger-border: #E7C3C5;
+    --neutral: #677e7a;
+    --neutral-bg: #f7f3eb;
+    --neutral-border: #d8e5e2;
+    --purple: #675C83;
+    --purple-bg: #F0EEF6;
+    --purple-border: #D7D1E6;
+    --shadow: 0 18px 46px rgba(22,62,55,.09);
+    --shadow-soft: 0 8px 22px rgba(22,62,55,.07)
+}
+html.rd .shell {
+    background: radial-gradient(circle at 7% 2%,rgba(65,131,118,.10),transparent 25%),linear-gradient(180deg,#fbfaf6 0%,var(--paper) 100%)
+}
+html.rd .header {
+    border-bottom-color: rgba(30,77,69,.14)
+}
+html.rd .add-btn,html.rd .auth-primary,html.rd .primary,html.rd .tool-actions .tool-primary,html.rd .world-zone-add button,html.rd .world-convert-actions button {
+    color: #fff
+}
+html.rd .workspace-switch,html.rd .tabs,html.rd .filters,html.rd .week-navigation,html.rd .week-time-switch,html.rd .week-density-switch {
+    background: rgba(251,250,246,.95)
+}
+html.rd .workspace-switch button.active,html.rd .tab.active,html.rd .filter.active,html.rd .week-time-switch button.active,html.rd .week-density-switch button.active {
+    color: #fff
+}
+html.rd .hero-copy {
+    background: radial-gradient(circle at 8% 18%,rgba(128,183,172,.16),transparent 30%),linear-gradient(135deg,#377b6e,var(--primary-2))
+}
+html.rd .next {
+    border-top-color: #79aea3
+}
+html.rd .next .label {
+    color: #f9f6f1
+}
+html.rd .week-day-head.today {
+    box-shadow: inset 0 4px 0 #5f9e92
+}
+html.rd .week-slot.today {
+    background: #faf7f1
+}
+html.rd .week-slot.drag-over {
+    box-shadow: inset 0 0 0 2px #78AA9F
+}
+html.rd input:focus,html.rd select:focus,html.rd textarea:focus,html.rd #studentsView .control:focus {
+    box-shadow: 0 0 0 3px rgba(30,77,69,.12)
+}
+html.rd .world-clock-hero {
+    background: linear-gradient(135deg,#163e37 0%,#1e4d45 52%,#509687 100%);
+    box-shadow: 0 8px 22px rgba(22,62,55,.13)
+}
+html.rd .world-hero-kicker::before,html.rd .world-analog-clock::after,html.rd .world-clock-center {
+    background: #D6B26A
+}
+html.rd .world-section-badge,html.rd .world-zone-state {
+    color: #547e75 !important
+}
+html.rd .world-clock-card {
+    background: linear-gradient(180deg,#fffdf8,#fbfaf6)
+}
+html.rd #studentsView {
+    --paper: #f9f6f1;
+    --surface: #FFFFFF;
+    --ink: #1d3933;
+    --muted: #53726b;
+    --primary: #1e4d45;
+    --primary-dark: #163e37;
+    --accent: #AD8656;
+    --line: #d5e6e2;
+    --soft: #fbfaf6;
+    --green: #2e7d5b;
+    --green-bg: #E8F4F1;
+    --green-border: #B9DAD3;
+    --gold: #7a5715;
+    --gold-bg: #F8EEE3;
+    --gold-border: #E5CDAF;
+    --red: #A04D51;
+    --red-bg: #FBEDEE;
+    --blue: #2f6a5e;
+    --blue-bg: #f7f3eb;
+    --blue-border: #c7e6e0;
+    --neutral: #677e7a;
+    --neutral-bg: #f7f3eb;
+    --neutral-border: #d8e5e2;
+    --purple: #675C83;
+    --purple-bg: #F0EEF6
+}
+html.rd #studentsView .student-row:hover {
+    background: #fbfaf6
+}
+html.rd #studentsView .student-meta-item {
+    border-color: #d9e8e4;
+    background: #fbfaf6
+}
+html.rd .track {
+    background: #dceae7
+}
+html.rd .fill {
+    background: linear-gradient(90deg,var(--primary),#74aa9f)
+}
+html.rd.mawaeidi-ipad .workspace-switch {
+    background: rgba(251,250,246,.96);
+    box-shadow: 0 7px 22px rgba(20,56,50,.09)
+}
+html.rd.mawaeidi-ipad .ipad-week-mode {
+    background: #fbfaf6
+}
+html.rd.mawaeidi-ipad .ipad-week-mode-switch {
+    background: #f6f1e8
+}
+html.rd.mawaeidi-ipad .ipad-week-mode-switch button {
+    font-family: var(--font)
+}
+html.rd.mawaeidi-ipad .ipad-week-mode-switch button.active {
+    background: #fffdf8;
+    box-shadow: 0 2px 8px rgba(26,83,71,.1)
+}
+html.rd.mawaeidi-ipad .ipad-week-agenda {
+    background: #fbfaf6
+}
+html.rd.mawaeidi-ipad .ipad-agenda-day {
+    border: 1px solid #d5e8e3;
+    background: #fffdf8;
+    box-shadow: 0 3px 12px rgba(21,74,62,.04)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-day.today {
+    border-color: #97c8bd
+}
+html.rd.mawaeidi-ipad .ipad-agenda-day.today>summary {
+    background: #f7f3eb
+}
+html.rd.mawaeidi-ipad .ipad-agenda-count {
+    background: #f4efe5
+}
+html.rd.mawaeidi-ipad .ipad-agenda-chevron {
+    border-inline-end: 2px solid #648a82;
+    border-bottom: 2px solid #648a82
+}
+html.rd.mawaeidi-ipad .ipad-agenda-content {
+    border-top: 1px solid #f4eee3
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson {
+    border: 1px solid #dbebe7;
+    border-inline-start: 4px solid #2e7d5b;
+    background: #F9FCFB
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson.learn {
+    border-inline-start-color: #AE8150;
+    background: #FFFDF9
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson.is-inactive {
+    background: #F7F9F9
+}
+html.rd.mawaeidi-ipad .ipad-agenda-details p {
+    color: #62817a
+}
+html.rd.mawaeidi-ipad .ipad-agenda-kind {
+    background: #E5F2EE;
+    color: #286D63
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson.learn .ipad-agenda-kind {
+    background: #F8EFE2;
+    color: #8A633A
+}
+html.rd.mawaeidi-ipad .ipad-agenda-edit,html.rd.mawaeidi-ipad .ipad-agenda-lesson-tools .session-status-chip {
+    font-family: var(--font)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-edit {
+    border: 1px solid #c9e2dd;
+    background: #fffdf8
+}
+html.rd.mawaeidi-ipad .ipad-agenda-empty {
+    color: #77948e
+}
+html.rd.mawaeidi-ipad .ipad-agenda-add {
+    border: 1px dashed #b9d9d2;
+    background: #fbf9f4;
+    font-family: var(--font)
+}
+html.rd.mawaeidi-ipad .ipad-install-hint {
+    border: 1px solid #c9e7e1;
+    background: #f9f6f0;
+    box-shadow: 0 4px 18px rgba(23,80,69,.05)
+}
+html.rd.mawaeidi-ipad .ipad-install-hint button {
+    border: 1px solid #c0dfd9;
+    background: #fffdf8;
+    font-family: var(--font)
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint {
+    border: 1px solid #c0dfd9;
+    background: #faf8f3;
+    box-shadow: 0 3px 11px rgba(27,86,73,.045)
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint-copy span {
+    color: #5f837b
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint :is(button) {
+    font-family: var(--font)
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint-action {
+    color: #fff
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint-dismiss {
+    border: 1px solid #cce6e1;
+    background: #fffdf8
+}
+html.rd .app > .header .header-actions .account-menu-trigger {
+    border-color: rgba(30,77,69,.20)
+}
+html.rd .app > .header .header-actions .admin-shortcut {
+    border: 1px solid #b9d6cc;
+    color: #1d6157;
+    background: #eaf5f0
+}
+html.rd .app > .header .header-actions .admin-shortcut:hover {
+    background: #dff0e9;
+    border-color: #83b7a7
+}
+html.rd .app > .header .header-actions .admin-shortcut:focus-visible {
+    outline: 3px solid #85bbad
+}
+html.rd #attendanceView,html.rd .attendance-export-form,html.rd .attendance-student-overview {
+    --att-ink: #254a44;
+    --att-muted: #547872;
+    --att-primary: #267466;
+    --att-soft: #fbf9f4;
+    --att-blue-soft: #f8f4eb;
+    --att-line: #dcedea;
+    --att-present: #379181;
+    --att-excused: #956127;
+    --att-absent: #99483e;
+    --att-empty: #f7f3eb
+}
+html.rd .attendance-button-primary {
+    color: #fff
+}
+html.rd #attendanceView .attendance-button-primary:hover:not(:disabled),html.rd .attendance-export-form .attendance-button-primary:hover:not(:disabled),html.rd .attendance-student-overview .attendance-button-primary:hover:not(:disabled) {
+    background: #195e52;
+    border-color: #195e52
+}
+html.rd .attendance-metric {
+    background: #fffdf8
+}
+html.rd .attendance-metric:first-child {
+    border-color: #c6e7e1
+}
+html.rd .attendance-text-action,html.rd .attendance-student-link {
+    font: inherit
+}
+html.rd .attendance-track {
+    background: #f2ebde
+}
+html.rd .attendance-present {
+    --att-state: #f8f4eb 
+}
+html.rd .attendance-excused {
+    --att-state: #f7efe4 
+}
+html.rd .attendance-absent {
+    --att-state: #f9eeeb 
+}
+html.rd .attendance-card-tools .attendance-button[aria-pressed="true"] {
+    border-color: #c6e7e1
+}
+html.rd .attendance-complete {
+    --att-state: #e8f2ed;
+    --att-status: #2d6454 
+}
+html.rd .attendance-partial {
+    --att-state: #f7efe4
+}
+html.rd .attendance-pending {
+    --att-state: #f7efe4;
+    --att-status: #805124 
+}
+html.rd .attendance-upcoming {
+    --att-status: #4e766f 
+}
+html.rd .attendance-cancelled {
+    --att-state: #f9eeeb
+}
+html.rd #groupAttendanceEnabled:checked + .attendance-switch-track::before {
+    background: #fffdf8
+}
+html.rd .attendance-export-choices label {
+    background: #fffdf8
+}
+html.rd .attendance-export-choices label:has(:checked) {
+    border-color: #b4dcd5
+}
+html.rd .attendance-export-student select {
+    font: inherit
+}
+html.rd #scheduleConflictLayer {
+    background: rgba(17,41,36,.63)
+}
+html.rd #scheduleConflictLayer .schedule-conflict-panel {
+    font-family: var(--font)
+}
+html.rd #scheduleConflictLayer button {
+    font-family: var(--font)
+}
+html.rd #todayView .daily-lesson-title {
+    font: inherit
+}
+html.rd #scheduleWorkspace .next-card-action,html.rd #scheduleWorkspace .next-card-link {
+    font: inherit
+}
+html.rd #monthView .month-day {
+    font: inherit
+}
+html.rd .ev-home,html.rd .ev-card,html.rd .ev-light,html.rd .ev-form fieldset {
+    border: 1px solid #cce2dd
+}
+html.rd .ev-home {
+    background: #fbf9f5;
+    border-inline-start: 4px solid #2e7264
+}
+html.rd .ev-home-copy > span,html.rd .ev-home-copy small,html.rd .ev-card small,html.rd .ev-chooser small,html.rd .ev-help,html.rd .ev-optional,html.rd .ev-preview {
+    color: #4f736b
+}
+html.rd .ev-home-copy strong {
+    color: #1c4f44
+}
+html.rd .ev-home-actions > span {
+    color: #2e7264
+}
+html.rd .ev-light,html.rd .ev-card {
+    background: #fffdf8;
+    color: #256356;
+    font: inherit
+}
+html.rd .ev-light:hover,html.rd .ev-card:hover {
+    background: #f5efe4;
+    color: #1b5449;
+    border-color: #79aca1
+}
+html.rd .ev-light:focus-visible,html.rd .ev-card:focus-visible,html.rd .ev-save:focus-visible,html.rd .ev-delete:focus-visible {
+    outline: 2px solid #267967
+}
+html.rd .ev-card {
+    border-inline-start: 3px solid #52998a
+}
+html.rd .ev-tag {
+    background: #f5efe3;
+    color: #266457
+}
+html.rd #monthView .month-day.has-event small {
+    color: #266457
+}
+html.rd .ev-form label:not(.ev-options label) {
+    color: #245a4e
+}
+html.rd .ev-form textarea {
+    border: 1px solid #cce2dd;
+    color: #1b5449;
+    font: inherit
+}
+html.rd .ev-form fieldset {
+    background: #fbf9f5
+}
+html.rd .ev-options label {
+    background: #fffdf8;
+    border: 1px solid #cce2dd
+}
+html.rd .ev-options input {
+    accent-color: #2e7264
+}
+html.rd .ev-meeting-link {
+    color: #267967
+}
+html.rd .ev-delete {
+    background: #fffdf8;
+    color: #912e34;
+    border: 1px solid #e2bcc0;
+    font: inherit
+}
+html.rd .ev-delete:hover {
+    background: #f9eded;
+    color: #70232a
+}
+html.rd .ev-form .ev-save {
+    background: #2e7264;
+    border-color: #2e7264;
+    color: #fff
+}
+html.rd .ev-form .ev-save:hover {
+    background: #235d51;
+    border-color: #235d51;
+    color: #fff
+}
+html.rd #mawaeidiDownload .md-button {
+    border: 1px solid #B9D6CC;
+    background: #EAF5F0;
+    color: #1D6157
+}
+html.rd #mawaeidiDownload .md-button:hover {
+    background: #DFF0E9;
+    border-color: #83B7A7;
+    color: #1D6157
+}

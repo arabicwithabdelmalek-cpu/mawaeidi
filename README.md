@@ -15,9 +15,10 @@
 
 ## تنظيم فروع التطبيق
 
-- `main`: الموقع المنشور على GitHub Pages، و`development`: مراجعة تعديلات الموقع.
-- **[`android-app`](https://github.com/arabicwithabdelmalek-cpu/mawaeidi/tree/android-app)**: الفرع الرسمي الوحيد لتطوير تطبيق Android الأصلي الذي يتضمن المنبّه الحقيقي.
-- `mobile-app` و`feature/native-mobile-alarm-v1`: فروع تاريخية محفوظة، وليست مصادر للإصدارات الجديدة.
+- `main`: الموقع المنشور على GitHub Pages. أي تعديل يتم في فرع مؤقت، ثم طلب دمج (Pull Request) تُشغَّل عليه الاختبارات قبل الدمج، ويُحذف الفرع بعد الدمج.
+- **[`android-app`](https://github.com/arabicwithabdelmalek-cpu/mawaeidi/tree/android-app)**: الفرع الرسمي الوحيد لتطوير تطبيق Android الأصلي الذي يتضمن المنبّه الحقيقي، وتعديلاته أيضًا عبر طلبات دمج إليه.
+- `ios-app`: تجهيز نسخة iPhone (غير مدموج).
+- حُذفت الفروع القديمة (`development` و`mobile-app` و`feature/native-mobile-alarm-v1` وغيرها) في 10 ديسمبر 2026، ويمكن استرجاع أي منها من آخر commit له.
 - تُنشَر تحديثات التطبيق الموقّعة من `android-app` فقط، بأرقام إصدارات متتابعة وبنفس معرّف الحزمة ومفتاح التوقيع.
 - آخر إصدار موقّع قبل توحيد الفروع: [2.0.0-beta.3](https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases/tag/v2.0.0-beta.3).
 

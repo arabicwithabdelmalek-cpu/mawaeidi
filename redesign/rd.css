@@ -338,3 +338,10 @@ html.rd .session-status-option input{position:absolute;opacity:0;pointer-events:
 html.rd .session-status-option:has(input:checked){background:var(--rd-ink)!important;border-color:var(--rd-ink)!important;color:var(--rd-on-ink)!important}
 html.rd .session-status-option:has(input:checked) small,html.rd .session-status-option:has(input:checked) b{color:inherit!important}
 html.rd .session-status-option:has(input:focus-visible){outline:2px solid var(--rd-brand);outline-offset:2px}
+
+/* ===== v6: إخفاء بقايا الواجهة القديمة ===== */
+html.rd .app>.header{display:none!important}
+html.rd .iphone-pwa-hint,html.rd .ipad-pwa-hint,html.rd .install-banner{display:none!important}
+html.rd .rd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+html.rd .rd-avatar-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--rd-line);background:var(--rd-card);color:var(--rd-brand);font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+html.rd .rd-pillbtn{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--rd-line);background:var(--rd-card);color:var(--rd-brand);font:inherit;font-size:13px;font-weight:700;cursor:pointer}

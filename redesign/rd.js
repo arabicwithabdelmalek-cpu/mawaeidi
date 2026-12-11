@@ -14,7 +14,7 @@ const ICON={
   bulb:'<path d="M12 3v2M5.6 5.6 7 7M3 12h2M17 7l1.4-1.4M19 12h2"/><path d="M8 16a4 4 0 1 1 8 0v2H8z"/>',
   moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   video:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/>',
-  chevR:'<path d="m9 6 6 6-6 6"/>',chevL:'<path d="m15 6-6 6 6 6"/>'
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',chevR:'<path d="m9 6 6 6-6 6"/>',chevL:'<path d="m15 6-6 6 6 6"/>'
 };
 const svg=(name,size=22,sw=2)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
 const two=n=>String(n).padStart(2,"0");
@@ -133,7 +133,8 @@ function mount(){
     <button type="button" class="rd-fab" data-go="add" aria-label="إضافة">${svg("plus",24,2.4)}<span class="rd-fab-label">إضافة</span></button>
     <button type="button" data-go="attendance">${svg("att")}<span>الحضور</span><b class="rd-badge" hidden></b></button>
     <button type="button" data-go="students">${svg("students")}<span>الطلاب</span></button>
-    <button type="button" data-go="world" class="rd-nav-world">${svg("world")}<span>الساعة العالمية</span></button>`;
+    <button type="button" data-go="world" class="rd-nav-world">${svg("world")}<span>الساعة العالمية</span></button>
+    <button type="button" data-go="account" class="rd-nav-world">${svg("user")}<span>الحساب والأدوات</span></button>`;
   nav.addEventListener("click",event=>{
     const button=event.target.closest("button[data-go]");if(!button)return;
     go(button.dataset.go);
@@ -168,7 +169,7 @@ function go(target){
   if(target==="month"){
     screen="month";if(currentSection!=="schedule")setSection("schedule");if(currentView!=="today"){const tab=document.querySelector('.tab[aria-controls="todayView"]');if(tab)setView("today",tab)}draw();window.scrollTo({top:0});return;
   }
-  const map={attendance:"attendance",students:"students",world:"world"};
+  const map={attendance:"attendance",students:"students",world:"world",account:"account"};
   if(map[target]){screen=target;setSection(map[target]);draw();window.scrollTo({top:0})}
 }
 
@@ -225,6 +226,7 @@ function restoreEventHome(){
   if(home&&evHomeSpot&&home.closest("#rdSchedule")){evHomeSpot.parent.insertBefore(home,evHomeSpot.next&&evHomeSpot.next.parentNode===evHomeSpot.parent?evHomeSpot.next:null)}
 }
 
+function accountInitial(){try{const n=(typeof currentUser!=="undefined"&&currentUser&&(currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||currentUser.email))||"";const t=(document.querySelector(".account-menu-trigger")?.textContent||"").trim();return (t||n).trim().charAt(0)||"م"}catch{return "م"}}
 /* ===== شاشة اليوم ===== */
 function drawToday(){
   const root=document.getElementById("rdToday");if(!root)return;
@@ -240,6 +242,7 @@ function drawToday(){
     <header class="rd-head rd-rise">
       <div><span class="rd-sub">${esc(dayNameForDateKey(date))} ${esc(dateLabel(date))}${isToday?` · <b id="rdClock">${esc(fmt(n.time))}</b>`:""}</span>
       <h1>${isToday?greeting(n.min):esc(dayNameForDateKey(date))}</h1></div>
+      <button type="button" class="rd-avatar-btn" data-act="account" aria-label="حسابي">${esc(accountInitial())}</button>
     </header>
     <div class="rd-strip rd-rise rd-d1" role="tablist" aria-label="أيام الأسبوع">${strip}</div>`;
   if(isToday)html+=heroMarkup(model,n);
@@ -333,6 +336,7 @@ function bindCommon(root,items){
     const act=el.dataset.act,o=el.dataset.key?findOcc(items,el.dataset.key):null;
     if(act==="add-today"||act==="add-day"){openAddChooser(openQuickAddForToday,pickedDay||currentDateKey());return}
     if(act==="week"){go("week");return}
+    if(act==="account"){go("account");return}
     if(act==="edit"){openEdit(el.dataset.id);return}
     if(act==="attendance"){go("attendance");return}
     if(act==="status"&&o){openSessionStatus(o.lesson.id,o.date,o.time,o.kind,o.recordId||"");return}
@@ -400,8 +404,7 @@ function drawWeek(){
   const seg=(key,val,opts)=>`<div class="rd-seg rd-seg-sm" role="radiogroup">${opts.map(([k,l])=>`<button type="button" role="radio" aria-checked="${val===k}" class="${val===k?"is-on":""}" data-${key}="${k}">${l}</button>`).join("")}</div>`;
   root.innerHTML=`
     <header class="rd-head rd-rise"><div><span class="rd-sub">${esc(dateLabel(first,{day:"numeric",month:"short"}))} – ${esc(dateLabel(last,{day:"numeric",month:"short",year:"numeric"}))}</span><h1>الجدول</h1></div>
-      <div class="rd-headbtns"><button type="button" class="rd-iconbtn" data-act="prev" aria-label="الأسبوع اللي فات">${svg("chevR",18)}</button><button type="button" class="rd-iconbtn" data-act="next" aria-label="الأسبوع الجاي">${svg("chevL",18)}</button></div></header>
-    ${viewSeg("week")}
+      <div class="rd-headbtns"><button type="button" class="rd-pillbtn" data-act="view-month">الشهر</button><button type="button" class="rd-iconbtn" data-act="prev" aria-label="الأسبوع اللي فات">${svg("chevR",18)}</button><button type="button" class="rd-iconbtn" data-act="next" aria-label="الأسبوع الجاي">${svg("chevL",18)}</button></div></header>
     <div class="rd-strip rd-rise rd-d1" role="tablist" aria-label="أيام الأسبوع">${strip}</div>
     <div class="rd-wfilters rd-rise rd-d2">${seg("wmode",weekMode,[["compact","الحصص فقط"],["full","اليوم كامل"]])}${seg("wkind",weekKind,[["all","الكل"],["teach","أدرّس"],["learn","أدرس"]])}</div>
     <div class="rd-section-head rd-rise rd-d2"><h2>${isToday?"النهارده، ":""}${esc(sel.day)} ${esc(dateLabel(sel.date))}</h2><span>${items.length?items.length+" "+countWord(items.length)+(mm?"، "+esc(durText(mm)):""):"راحة"}</span></div>
@@ -444,8 +447,7 @@ function drawMonth(){
   const agenda=pit.length?pit.map(o=>{const st=statusOf(o,o.date===n.date?n.min:-1);return `<div class="rd-row${o.lesson.type==="learn"?" is-learn":""}${st&&st.key!=="live"?" is-past":""}" role="button" tabindex="0" data-act="status" data-key="${esc(occKey(o))}"><span class="rd-time">${esc(fmt(o.time))}</span>${typeIcon(o)}<div class="rd-row-text"><strong>${esc(o.lesson.name||"بدون اسم")}</strong><small>${esc(metaText(o))}</small></div>${st?`<span class="rd-chip is-${st.key}">${st.text}</span>`:""}</div>`}).join(""):`<div class="rd-empty-list">مفيش حصص في اليوم ده<button type="button" data-act="add-date" data-date="${monthPick}">إضافة حصة</button></div>`;
   root.innerHTML=`
     <header class="rd-head rd-rise"><div><span class="rd-sub">الجدول · الشهر</span><h1>${MONTHS[M]} ${Y}</h1></div>
-      <div class="rd-headbtns"><button type="button" class="rd-iconbtn" data-mnav="-1" aria-label="الشهر اللي فات">${svg("chevR",18)}</button><button type="button" class="rd-iconbtn" data-mnav="1" aria-label="الشهر الجاي">${svg("chevL",18)}</button></div></header>
-    ${viewSeg("month")}
+      <div class="rd-headbtns"><button type="button" class="rd-pillbtn" data-act="view-week">الأسبوع</button><button type="button" class="rd-iconbtn" data-mnav="-1" aria-label="الشهر اللي فات">${svg("chevR",18)}</button><button type="button" class="rd-iconbtn" data-mnav="1" aria-label="الشهر الجاي">${svg("chevL",18)}</button></div></header>
     <div class="rd-mstats rd-rise rd-d1"><div><b>${total}</b><span>${countWord(total)} الشهر ده</span></div><div><b>${esc(durText(teach))}</b><span>تدريس</span></div><div><b class="is-warn">${cancelled}</b><span>اتلغت</span></div></div>
     <div class="rd-mtools rd-rise rd-d1"><span class="rd-mlegend" aria-hidden="true">أقل<i class="lv1"></i><i class="lv2"></i><i class="lv4"></i>أكتر</span>
       <div class="rd-seg rd-seg-sm" role="radiogroup" aria-label="شكل الشهر">${[["grid","تقويم"],["weeks","أسابيع"]].map(([k,l])=>`<button type="button" role="radio" aria-checked="${monthView===k}" class="${monthView===k?"is-on":""}" data-mview="${k}">${l}</button>`).join("")}</div></div>
@@ -508,7 +510,7 @@ function draw(){
   if(screen==="today")drawToday();
   if(screen==="week")drawWeek();
   if(screen==="month")drawMonth();
-  const map={today:"today",week:"week",month:"week",attendance:"attendance",students:"students",world:"world"};
+  const map={today:"today",week:"week",month:"week",attendance:"attendance",students:"students",world:"world",account:"account"};
   document.querySelectorAll("#rdNav button[data-go]").forEach(b=>{const on=b.dataset.go===map[screen];b.classList.toggle("is-on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const badge=document.querySelector("#rdNav .rd-badge");
   if(badge){const pending=dayItems(currentDateKey()).filter(o=>o.lesson.type==="teach"&&!occurrenceIsInactive(o)&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!askHandled.has(occKey(o))).length;badge.hidden=!pending;badge.textContent=pending}

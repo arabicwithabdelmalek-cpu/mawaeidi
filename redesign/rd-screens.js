@@ -135,7 +135,7 @@ function drawAccount(){
   const adminLink=document.getElementById("adminUsageLink");const isAdmin=!!adminLink&&!adminLink.hidden&&!adminLink.closest("[hidden]");
   const android=document.getElementById("mawaeidiDownloadLink"),androidVer=(document.getElementById("mawaeidiDownloadVersion")||{}).textContent||"";
   host.innerHTML=`
-  <header class="rd-head rd-rise"><h1>الحساب والأدوات</h1></header>
+  <header class="rd-head rd-rise rd-acc-head"><button type="button" class="rd-pillbtn rd-acc-back" data-acc="back" aria-label="رجوع لليوم"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><h1>الحساب والأدوات</h1></header>
   <section class="rd-acc-me rd-rise rd-d1"><span class="rd-acc-avatar">${avatar}</span><div><b>${esc(name)}</b><small>${esc(email)}</small>${sync?`<small class="rd-acc-sync"><i></i>${esc(sync)}</small>`:""}</div></section>
   <section class="rd-acc-stats rd-rise rd-d1"><div><span>حصص الشهر</span><b>${st.lessons}</b></div><div><span>ساعات تدريس</span><b>${st.hours}</b></div><div><span>طلاب حاليين</span><b>${esc(activeStudents())}</b></div></section>
   <section class="rd-acc-group rd-rise rd-d2"><h2>الإعدادات</h2><div class="rd-acc-list">
@@ -164,9 +164,10 @@ function drawAccount(){
   </div></section>
   <h2 class="rd-acc-cards-title" id="rdAccCards">الملف الشخصي والأمان</h2>`;
 }
-function focusCard(selector){const el=document.querySelector(selector);if(!el)return;el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.focus({preventScroll:true}),350)}
+function focusCard(selector){if(window.MawaeidiRdViews&&window.MawaeidiRdViews.cardSheet)return window.MawaeidiRdViews.cardSheet(selector);const el=document.querySelector(selector);if(!el)return;el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.focus({preventScroll:true}),350)}
 function onAccountClick(e){
   const b=e.target.closest("[data-acc]");if(!b)return;
+  if(b.dataset.acc==="back"){if(window.MawaeidiRedesign)MawaeidiRedesign.go("today");else setSection("schedule");return}
   const a=b.dataset.acc;
   if(a==="theme")return window.MawaeidiRedesign&&window.MawaeidiRedesign.openThemeSheet();
   if(a==="notify")return call("openNotificationSettings");

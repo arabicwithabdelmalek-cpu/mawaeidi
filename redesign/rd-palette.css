@@ -1,0 +1,2538 @@
+/*  مولَّد تلقائيًا من ألوان الملفات الأصلية — كل لون بقى متغيّر من متغيّرات المظهر. لا تعدّله يدويًا.  */
+html.rd {
+    --paper: var(--rd-soft);
+    --paper-2: var(--rd-paper);
+    --ink: var(--rd-brand);
+    --muted: var(--rd-muted);
+    --primary: var(--rd-brand);
+    --primary-2: var(--rd-brand);
+    --accent: var(--rd-gold);
+    --accent-soft: #EEE2D2;
+    --line: var(--rd-soft);
+    --today-bg: var(--rd-soft);
+    --today-border: var(--rd-line);
+    --teach: var(--rd-brand);
+    --teach-bg: #E6F3F0;
+    --teach-border: #B4D8D1;
+    --learn: var(--rd-gold);
+    --learn-bg: #F7EBDD;
+    --learn-border: #DEC29E;
+    --danger: #A45353;
+    --danger-bg: #FCEEEE;
+    --shadow: 0 18px 46px color-mix(in srgb,var(--rd-ink) 10%,transparent);
+    --shadow-soft: 0 8px 22px color-mix(in srgb,var(--rd-ink) 8%,transparent);
+    --font: "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif
+}
+html.rd body {
+    font-family: var(--font)
+}
+html.rd button,html.rd input,html.rd select,html.rd textarea {
+    font: inherit
+}
+html.rd button:focus-visible,html.rd input:focus-visible,html.rd select:focus-visible,html.rd textarea:focus-visible,html.rd [tabindex]:focus-visible {
+    outline: 3px solid color-mix(in srgb,var(--rd-ink) 22%,transparent)
+}
+html.rd .auth-gate {
+    background: radial-gradient(circle at 15% 10%,color-mix(in srgb,var(--rd-line) 24%,transparent),transparent 31%),
+    linear-gradient(145deg,var(--rd-soft),var(--rd-paper) 52%,var(--rd-soft))
+}
+html.rd .startup-gate {
+    background: radial-gradient(circle at 15% 10%,color-mix(in srgb,var(--rd-line) 18%,transparent),transparent 31%),
+    linear-gradient(145deg,var(--rd-soft),var(--rd-paper) 52%,var(--rd-soft))
+}
+html.rd .startup-name {
+    font-family: "Reem Kufi",var(--font)
+}
+html.rd .startup-spinner {
+    border: 3px solid color-mix(in srgb,var(--rd-ink) 16%,transparent)
+}
+html.rd .auth-card {
+    border: 1px solid color-mix(in srgb,var(--rd-ink) 16%,transparent);
+    background: color-mix(in srgb,var(--rd-card) 97%,transparent);
+    box-shadow: 0 24px 70px color-mix(in srgb,var(--rd-ink) 18%,transparent)
+}
+html.rd .auth-name {
+    font-family: "Reem Kufi",var(--font)
+}
+html.rd .auth-primary {
+    color: #fff
+}
+html.rd .shell {
+    background: radial-gradient(circle at 7% 2%,color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 83%,var(--rd-card)) 13%,transparent),transparent 25%),
+    linear-gradient(180deg,var(--rd-paper) 0%,var(--paper) 100%)
+}
+html.rd .header {
+    border-bottom: 1px solid color-mix(in srgb,var(--rd-ink) 16%,transparent)
+}
+html.rd .sync-status:hover {
+    background: color-mix(in srgb,var(--rd-card) 68%,transparent)
+}
+html.rd .sync-status::before {
+    background: var(--rd-line);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-line) 14%,transparent)
+}
+html.rd .sync-status.saved::before {
+    background: #43816D;
+    box-shadow: 0 0 0 3px rgba(67,129,109,.14)
+}
+html.rd .sync-status.saving::before {
+    background: var(--rd-gold)
+}
+html.rd .data-menu>summary {
+    background: color-mix(in srgb,var(--rd-card) 82%,transparent)
+}
+html.rd .data-menu>summary:hover,html.rd .data-menu[open]>summary {
+    border-color: var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd .data-popover {
+    background: var(--rd-card);
+    box-shadow: 0 18px 42px color-mix(in srgb,var(--rd-ink) 16%,transparent)
+}
+html.rd .data-action:hover {
+    background: var(--rd-paper)
+}
+html.rd .data-state {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .brand h1 {
+    font-family: "Reem Kufi",var(--font);
+    text-shadow: 0 2px 0 color-mix(in srgb,var(--rd-ink) 8%,transparent)
+}
+html.rd .brand h1::after {
+    background: linear-gradient(90deg,var(--rd-line),var(--primary))
+}
+html.rd .add-btn {
+    color: #fff;
+    box-shadow: 5px 5px 0 color-mix(in srgb,var(--rd-ink) 18%,transparent)
+}
+html.rd .hero-copy {
+    background: radial-gradient(circle at 8% 18%,color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 66%,var(--rd-card)) 22%,transparent),transparent 29%),
+    linear-gradient(135deg,color-mix(in srgb,var(--rd-ink) 90%,var(--rd-card)),var(--primary-2));
+    box-shadow: 0 18px 42px color-mix(in srgb,var(--rd-ink) 22%,transparent)
+}
+html.rd .next {
+    border-top: 3px solid color-mix(in srgb,var(--rd-ink) 61%,var(--rd-card));
+    background: color-mix(in srgb,var(--rd-paper) 96%,transparent)
+}
+html.rd .next[role="button"]:hover {
+    border-color: var(--rd-line)
+}
+html.rd .next::before {
+    background: linear-gradient(115deg,transparent 30%,color-mix(in srgb,var(--rd-ink) 7%,transparent) 50%,transparent 70%)
+}
+html.rd .next .label {
+    color: var(--rd-line)
+}
+html.rd .tabs,html.rd .filters {
+    background: color-mix(in srgb,var(--rd-paper) 90%,transparent)
+}
+html.rd .tab:hover,html.rd .filter:hover {
+    background: var(--rd-soft)
+}
+html.rd .tab.active,html.rd .filter.active {
+    color: #fff
+}
+html.rd .filter.teach-filter.active {
+    color: #fff
+}
+html.rd .filter.learn-filter.active {
+    color: #fff
+}
+html.rd .workspace-switch {
+    background: color-mix(in srgb,var(--rd-paper) 92%,transparent);
+    box-shadow: 0 5px 16px color-mix(in srgb,var(--rd-ink) 5%,transparent)
+}
+html.rd .workspace-switch button:hover {
+    background: var(--rd-soft)
+}
+html.rd .workspace-switch button.active {
+    color: #fff;
+    box-shadow: 0 5px 14px color-mix(in srgb,var(--rd-ink) 16%,transparent)
+}
+html.rd .panel {
+    background: color-mix(in srgb,var(--rd-paper) 94%,transparent)
+}
+html.rd .panel.side {
+    border-top-color: color-mix(in srgb,var(--rd-ink) 61%,var(--rd-card))
+}
+html.rd .t-time {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .lesson {
+    background: #FCFCFA
+}
+html.rd .lesson:hover {
+    border-color: var(--rd-line)
+}
+html.rd .pill {
+    background: var(--rd-line2);
+    color: var(--rd-muted)
+}
+html.rd .icon-btn {
+    background: var(--rd-card)
+}
+html.rd .icon-btn:hover {
+    border-color: var(--rd-line)
+}
+html.rd .empty {
+    color: var(--rd-muted)
+}
+html.rd .stat {
+    background: var(--rd-paper)
+}
+html.rd .track {
+    background: var(--rd-soft)
+}
+html.rd .fill {
+    background: linear-gradient(90deg,var(--primary),color-mix(in srgb,var(--rd-ink) 60%,var(--rd-card)))
+}
+html.rd .week-navigation {
+    background: var(--rd-paper)
+}
+html.rd .week-navigation button {
+    color: var(--rd-muted)
+}
+html.rd .week-navigation button:hover,html.rd .week-navigation button:focus-visible {
+    background: var(--rd-card);
+    box-shadow: 0 2px 8px color-mix(in srgb,var(--rd-ink) 8%,transparent)
+}
+html.rd .week-navigation .week-current {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd .week-smart-summary {
+    background: var(--rd-paper)
+}
+html.rd .week-summary-card {
+    background: var(--rd-card);
+    box-shadow: 0 2px 8px color-mix(in srgb,var(--rd-ink) 4%,transparent)
+}
+html.rd .week-summary-card span {
+    color: var(--rd-muted)
+}
+html.rd .week-time-toolbar {
+    background: var(--rd-card)
+}
+html.rd .week-time-switch,html.rd .week-density-switch {
+    background: var(--rd-paper)
+}
+html.rd .week-time-switch button,html.rd .week-density-switch button {
+    color: var(--rd-muted)
+}
+html.rd .week-time-switch button:hover,html.rd .week-time-switch button:focus-visible,html.rd .week-density-switch button:hover,html.rd .week-density-switch button:focus-visible {
+    background: var(--rd-card)
+}
+html.rd .week-time-switch button.active,html.rd .week-density-switch button.active {
+    color: #fff;
+    box-shadow: 0 3px 9px color-mix(in srgb,var(--rd-ink) 14%,transparent)
+}
+html.rd .week-legend {
+    background: var(--rd-paper)
+}
+html.rd .source-chip {
+    color: var(--rd-muted)
+}
+html.rd .week-table-wrap {
+    scrollbar-color: var(--rd-line) var(--rd-soft)
+}
+html.rd .week-table-wrap:focus-visible {
+    outline: 3px solid color-mix(in srgb,var(--rd-ink) 20%,transparent)
+}
+html.rd .week-grid {
+    background: var(--rd-card)
+}
+html.rd .week-corner,html.rd .week-day-head {
+    background: var(--rd-soft)
+}
+html.rd .week-corner {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .week-day-head.today {
+    background: var(--rd-soft);
+    box-shadow: inset 0 4px 0 color-mix(in srgb,var(--rd-ink) 77%,var(--rd-card))
+}
+html.rd .week-day-head .count {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd .week-day-label small {
+    color: var(--rd-muted)
+}
+html.rd .week-time-label {
+    background: var(--rd-paper)
+}
+html.rd .week-gap-control {
+    background: var(--rd-paper)
+}
+html.rd .week-gap-control button {
+    border: 1px dashed var(--rd-line);
+    background: var(--rd-card);
+    color: var(--rd-muted);
+    font-family: var(--font)
+}
+html.rd .week-gap-control button:hover,html.rd .week-gap-control button:focus-visible {
+    border-color: color-mix(in srgb,var(--rd-ink) 57%,var(--rd-card));
+    box-shadow: 0 3px 10px color-mix(in srgb,var(--rd-ink) 8%,transparent)
+}
+html.rd .week-slot {
+    background: var(--rd-paper)
+}
+html.rd .week-slot.drag-over {
+    background: #EAF5F1;
+    box-shadow: inset 0 0 0 2px #6AA493
+}
+html.rd .quick-conflict,html.rd .week-move-conflict {
+    border: 1px solid #E7BDBD
+}
+html.rd .quick-add-note {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .quick-actions button {
+    background: var(--rd-card);
+    color: var(--rd-muted)
+}
+html.rd .quick-actions .save {
+    color: #fff
+}
+html.rd .move-scope span {
+    background: var(--rd-card);
+    color: var(--rd-muted)
+}
+html.rd .move-scope input:checked+span {
+    border-color: var(--rd-line);
+    background: var(--rd-soft);
+    box-shadow: 0 0 0 2px color-mix(in srgb,var(--rd-ink) 8%,transparent)
+}
+html.rd .week-slot {
+    background: var(--rd-paper)
+}
+html.rd .week-slot.today {
+    background: var(--rd-paper)
+}
+html.rd .week-slot.is-empty {
+    background-image: linear-gradient(135deg,color-mix(in srgb,var(--rd-soft) 14%,transparent) 25%,transparent 25%,transparent 50%,color-mix(in srgb,var(--rd-soft) 14%,transparent) 50%,color-mix(in srgb,var(--rd-soft) 14%,transparent) 75%,transparent 75%,transparent)
+}
+html.rd .quick-add-slot {
+    color: var(--rd-muted)
+}
+html.rd .quick-add-slot:hover,html.rd .quick-add-slot:focus-visible {
+    border-color: var(--rd-line);
+    background: color-mix(in srgb,var(--rd-card) 76%,transparent)
+}
+html.rd .week-card:focus-visible {
+    outline: 3px solid color-mix(in srgb,var(--rd-ink) 22%,transparent)
+}
+html.rd .week-kind.teach {
+    background: #F4FBF9
+}
+html.rd .week-kind.learn {
+    background: #FFF9F1
+}
+html.rd .week-meta {
+    color: var(--rd-muted)
+}
+html.rd .week-source {
+    color: var(--rd-muted)
+}
+html.rd .session-status-actions .save {
+    color: #fff
+}
+html.rd .session-status-actions .cancel {
+    background: var(--rd-card)
+}
+html.rd .session-status-chip {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd .session-status-chip::before {
+    background: color-mix(in srgb,var(--rd-ink) 55%,var(--rd-card))
+}
+html.rd .session-status-chip:hover,html.rd .session-status-chip:focus-visible {
+    border-color: var(--rd-line);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-ink) 10%,transparent)
+}
+html.rd .session-status-chip.completed {
+    border-color: #A7D3C7;
+    background: #E8F5F1;
+    color: #267366
+}
+html.rd .session-status-chip.completed::before {
+    background: #2F8677
+}
+html.rd .session-status-chip.ongoing {
+    border-color: var(--rd-line);
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .session-status-chip.ongoing::before {
+    background: color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card));
+    box-shadow: 0 0 0 4px color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card)) 13%,transparent)
+}
+html.rd .session-status-chip.cancelled {
+    border-color: #E2BBBB;
+    background: #FBEEEE;
+    color: #9A4141
+}
+html.rd .session-status-chip.cancelled::before {
+    background: #B84E4E
+}
+html.rd .session-status-chip.counted-cancel {
+    border-color: #E3C591;
+    background: #FFF5DF;
+    color: #8D5B17
+}
+html.rd .session-status-chip.counted-cancel::before {
+    background: #B8791C
+}
+html.rd .session-status-chip.rescheduled {
+    border-color: var(--rd-line);
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .session-status-chip.rescheduled::before {
+    background: color-mix(in srgb,var(--rd-ink) 72%,var(--rd-card))
+}
+html.rd .session-status-chip.free {
+    border-color: #C7B9DD;
+    background: #F4EFFA;
+    color: #6B5194
+}
+html.rd .session-status-chip.free::before {
+    background: #7B5AA7
+}
+html.rd .session-note-mark {
+    background: color-mix(in srgb,var(--rd-card) 72%,transparent)
+}
+html.rd .session-status-current {
+    background: var(--rd-card);
+    color: var(--rd-muted)
+}
+html.rd .session-status-option {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd .session-status-option:hover {
+    border-color: var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .session-status-option:has(input:checked) {
+    background: var(--rd-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--rd-ink) 8%,transparent)
+}
+html.rd .session-reschedule-fields {
+    border: 1px dashed var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .session-note-field textarea {
+    background: var(--rd-card)
+}
+html.rd .session-status-note {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .tool-backdrop {
+    background: color-mix(in srgb,var(--rd-ink) 48%,transparent)
+}
+html.rd .tool-dialog {
+    border: 1px solid color-mix(in srgb,var(--rd-ink) 20%,transparent);
+    background: var(--rd-paper);
+    box-shadow: 0 26px 80px color-mix(in srgb,var(--rd-ink) 25%,transparent)
+}
+html.rd .tool-head {
+    background: var(--rd-card)
+}
+html.rd .tool-card {
+    background: var(--rd-card)
+}
+html.rd .tool-field select {
+    background: var(--rd-card)
+}
+html.rd .lead-option {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd .lead-option:hover {
+    border-color: var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .lead-option:has(input:checked) {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--rd-ink) 8%,transparent)
+}
+html.rd .notification-feature {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .tool-actions .tool-primary {
+    color: #fff
+}
+html.rd .tool-actions .tool-secondary {
+    background: var(--rd-card)
+}
+html.rd .tool-status {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .tool-status::before {
+    background: var(--rd-line)
+}
+html.rd .tool-status.error {
+    border-color: #E7BDBD
+}
+html.rd .history-item {
+    background: var(--rd-card)
+}
+html.rd .history-restore {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .install-help {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .timezone-field-hint {
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd .timezone-field-hint.warn {
+    background: #FFF6E8;
+    color: #94621F
+}
+html.rd .student-time-pill {
+    border-color: var(--rd-line) !important;
+    background: var(--rd-paper) !important;
+    color: var(--rd-muted) !important
+}
+html.rd .week-student-time {
+    background: color-mix(in srgb,var(--rd-card) 72%,transparent);
+    color: var(--rd-muted)
+}
+html.rd .world-clock-hero {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 8%,transparent);
+    background: linear-gradient(135deg,var(--rd-ink) 0%,color-mix(in srgb,var(--rd-ink) 95%,var(--rd-card)) 50%,color-mix(in srgb,var(--rd-ink) 82%,var(--rd-card)) 100%);
+    color: #fff;
+    box-shadow: 0 8px 22px color-mix(in srgb,var(--rd-ink) 11%,transparent)
+}
+html.rd .world-clock-hero::after {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 6%,transparent);
+    box-shadow: 0 0 0 48px color-mix(in srgb,var(--rd-card) 1%,transparent),0 0 0 96px color-mix(in srgb,var(--rd-card) 1%,transparent)
+}
+html.rd .world-hero-kicker {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 18%,transparent);
+    background: color-mix(in srgb,var(--rd-card) 9%,transparent)
+}
+html.rd .world-hero-kicker::before {
+    background: #F0C75E;
+    box-shadow: 0 0 0 4px rgba(240,199,94,.14)
+}
+html.rd .world-hero-copy h3 {
+    color: #fff
+}
+html.rd .world-hero-copy p {
+    color: rgba(255,255,255,.72)
+}
+html.rd .world-base-control {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 16%,transparent);
+    background: color-mix(in srgb,var(--rd-ink) 17%,transparent)
+}
+html.rd .world-base-control label {
+    color: rgba(255,255,255,.72)
+}
+html.rd .world-base-control input {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 18%,transparent);
+    background: color-mix(in srgb,var(--rd-card) 12%,transparent);
+    color: #fff
+}
+html.rd .world-base-control input::placeholder {
+    color: rgba(255,255,255,.55)
+}
+html.rd .world-base-hint {
+    color: rgba(255,255,255,.6)
+}
+html.rd .world-home-meta {
+    color: rgba(255,255,255,.72)
+}
+html.rd .world-analog-clock {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 32%,transparent);
+    background: radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--rd-card) 13%,transparent) 0 4%,transparent 4.5%),linear-gradient(145deg,color-mix(in srgb,var(--rd-card) 12%,transparent),color-mix(in srgb,var(--rd-card) 5%,transparent));
+    box-shadow: inset 0 0 0 7px color-mix(in srgb,var(--rd-card) 3%,transparent),inset 0 0 28px color-mix(in srgb,var(--rd-card) 4%,transparent),0 10px 24px color-mix(in srgb,var(--rd-ink) 16%,transparent)
+}
+html.rd .world-analog-clock::before {
+    background: var(--rd-paper);
+    box-shadow: 0 0 6px color-mix(in srgb,var(--rd-text) 10%,transparent)
+}
+html.rd .world-analog-clock::after {
+    background: #F3CE69;
+    box-shadow: 0 0 5px rgba(243,206,105,.2)
+}
+html.rd .world-clock-center {
+    border: 2px solid var(--rd-card);
+    background: #F3CE69;
+    box-shadow: 0 2px 6px color-mix(in srgb,var(--rd-text) 18%,transparent)
+}
+html.rd .world-clock-tick {
+    background: color-mix(in srgb,var(--rd-card) 42%,transparent)
+}
+html.rd .world-clock-tick.major {
+    background: color-mix(in srgb,var(--rd-card) 64%,transparent)
+}
+html.rd .world-clock-number {
+    color: rgba(255,255,255,.88);
+    font-family: Arial,sans-serif;
+    text-shadow: 0 1px 3px color-mix(in srgb,var(--rd-text) 18%,transparent)
+}
+html.rd .world-clock-section {
+    background: var(--rd-card);
+    box-shadow: 0 4px 14px color-mix(in srgb,var(--rd-ink) 3%,transparent)
+}
+html.rd .world-section-badge {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .world-zone-add button,html.rd .world-convert-actions button {
+    color: #fff
+}
+html.rd .world-search-hint {
+    color: var(--rd-muted)
+}
+html.rd .world-clock-empty {
+    border: 1px dashed var(--rd-line);
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd .world-clock-card {
+    border: 1px solid var(--rd-soft);
+    background: linear-gradient(180deg,#FCFDFD,var(--rd-paper))
+}
+html.rd .world-clock-card:hover {
+    box-shadow: 0 8px 20px color-mix(in srgb,var(--rd-ink) 8%,transparent)
+}
+html.rd .world-zone-state {
+    background: var(--rd-soft);
+    color: var(--rd-muted) !important
+}
+html.rd .world-zone-state::before {
+    background: color-mix(in srgb,var(--rd-ink) 60%,var(--rd-card))
+}
+html.rd .world-zone-state.work {
+    background: #EDF7EF;
+    color: #497652 !important
+}
+html.rd .world-zone-state.work::before {
+    background: #61A06B
+}
+html.rd .world-zone-state.evening {
+    background: #FFF5E5;
+    color: #93642B !important
+}
+html.rd .world-zone-state.evening::before {
+    background: #D7A24B
+}
+html.rd .world-zone-state.night {
+    background: var(--rd-soft);
+    color: var(--rd-muted) !important
+}
+html.rd .world-zone-state.night::before {
+    background: color-mix(in srgb,var(--rd-ink) 65%,var(--rd-card))
+}
+html.rd .world-remove {
+    color: var(--rd-muted)
+}
+html.rd .world-remove:hover {
+    background: var(--rd-card);
+    box-shadow: 0 2px 7px color-mix(in srgb,var(--rd-text) 6%,transparent)
+}
+html.rd .world-converter-section {
+    background: linear-gradient(180deg,var(--rd-card),var(--rd-paper))
+}
+html.rd .world-convert-when {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-paper)
+}
+html.rd .world-zone-picker {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-card)
+}
+html.rd .world-zone-picker label,html.rd .world-convert-when label {
+    color: var(--rd-muted)
+}
+html.rd .world-swap-zone {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .world-swap-zone:hover {
+    background: var(--rd-soft)
+}
+html.rd .world-convert-actions .secondary {
+    background: var(--rd-card)
+}
+html.rd .world-convert-result {
+    border: 1px solid var(--rd-soft);
+    background: linear-gradient(135deg,var(--rd-paper),var(--rd-soft))
+}
+html.rd .world-result-head>span {
+    color: var(--rd-muted)
+}
+html.rd .world-result-head>small {
+    color: var(--rd-muted)
+}
+html.rd .world-result-time-card {
+    border: 1px solid color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 73%,var(--rd-card)) 14%,transparent);
+    background: color-mix(in srgb,var(--rd-card) 72%,transparent)
+}
+html.rd .world-result-time-card small {
+    color: var(--rd-muted)
+}
+html.rd .world-result-arrow {
+    color: var(--rd-muted)
+}
+html.rd .world-result-meta {
+    color: var(--rd-muted)
+}
+html.rd .world-result-warning {
+    background: #FFF5E7;
+    color: #91631F
+}
+html.rd .world-convert-result.error {
+    border-color: #E8C6C6
+}
+html.rd .world-timeline-legend span {
+    color: var(--rd-muted)
+}
+html.rd .world-timeline-legend i {
+    background: var(--rd-line2)
+}
+html.rd .world-timeline-legend .work i {
+    background: #DDEFE1
+}
+html.rd .world-timeline-legend .evening i {
+    background: #FCEACB
+}
+html.rd .world-timeline-label {
+    background: var(--rd-paper)
+}
+html.rd .world-timeline-label strong {
+    color: var(--rd-muted)
+}
+html.rd .world-timeline-label small {
+    color: var(--rd-muted)
+}
+html.rd .world-hour-cell {
+    background: var(--rd-line2);
+    color: var(--rd-muted)
+}
+html.rd .world-hour-cell.work {
+    background: #E2F1E5;
+    color: #4C7856
+}
+html.rd .world-hour-cell.evening {
+    background: #FCECCF;
+    color: #906A32
+}
+html.rd .world-hour-cell.night {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .world-hour-cell:hover {
+    box-shadow: 0 0 0 1px var(--rd-line)
+}
+html.rd .world-timeline-axis .world-hour-cell {
+    color: var(--rd-muted)
+}
+html.rd .world-timeline-note {
+    color: var(--rd-muted)
+}
+html.rd .world-timeline-note b {
+    color: var(--rd-muted)
+}
+html.rd .backdrop {
+    background: color-mix(in srgb,var(--rd-ink) 42%,transparent)
+}
+html.rd .drawer {
+    background: var(--rd-soft);
+    box-shadow: -22px 0 70px color-mix(in srgb,var(--rd-ink) 20%,transparent)
+}
+html.rd .close {
+    background: var(--rd-card)
+}
+html.rd .section {
+    background: var(--rd-card)
+}
+html.rd label {
+    color: var(--rd-muted)
+}
+html.rd input,html.rd select,html.rd textarea {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd input:focus,html.rd select:focus,html.rd textarea:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-ink) 12%,transparent)
+}
+html.rd .schedule {
+    border: 1px dashed var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .hint {
+    color: var(--rd-muted)
+}
+html.rd .lesson-reminder-custom {
+    border: 1px dashed var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .conflict {
+    border: 1px solid #E7BDBD
+}
+html.rd .drawer-foot {
+    background: var(--rd-card)
+}
+html.rd .primary {
+    color: #fff
+}
+html.rd .secondary {
+    background: var(--rd-card);
+    color: var(--rd-muted)
+}
+@media (max-width:760px) {
+    html.rd .sync-status {
+        background: color-mix(in srgb,var(--rd-card) 82%,transparent)
+    }
+}
+@supports ((-webkit-mask-image:url("")) or (mask-image:url(""))) {
+    html.rd .world-map-art {
+        background: color-mix(in srgb,var(--rd-card) 12%,transparent) !important
+    }
+}
+@media (max-width:720px) {
+    @supports ((-webkit-mask-image:url("")) or (mask-image:url(""))) {
+        html.rd .world-map-art {
+            background: color-mix(in srgb,var(--rd-card) 9%,transparent) !important
+        }
+    }
+}
+html.rd .world-clock-page {
+    --world-navy: var(--rd-ink);
+    --world-navy-deep: var(--rd-ink);
+    --world-blue: color-mix(in srgb,var(--rd-ink) 87%,var(--rd-card));
+    --world-gold: #F2C75C;
+    --world-surface: var(--rd-paper);
+    --world-border: var(--rd-soft);
+    --world-muted: var(--rd-muted)
+}
+html.rd .world-clock-hero {
+    border-color: color-mix(in srgb,var(--rd-card) 11%,transparent);
+    box-shadow: 0 10px 26px color-mix(in srgb,var(--rd-ink) 11%,transparent)
+}
+html.rd .world-hero-kicker::before {
+    box-shadow: 0 0 0 4px rgba(242,199,92,.13)
+}
+html.rd .world-base-control {
+    background: color-mix(in srgb,var(--rd-ink) 13%,transparent);
+    border-color: color-mix(in srgb,var(--rd-card) 14%,transparent)
+}
+html.rd .world-clock-section {
+    box-shadow: 0 5px 16px color-mix(in srgb,var(--rd-ink) 4%,transparent)
+}
+html.rd .world-section-badge {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .world-city-clock-card {
+    border-color: var(--rd-soft);
+    background: linear-gradient(145deg,var(--rd-card) 0%,var(--rd-paper) 100%);
+    box-shadow: 0 5px 14px color-mix(in srgb,var(--rd-ink) 5%,transparent)
+}
+html.rd .world-city-clock-card:hover {
+    border-color: var(--rd-line);
+    box-shadow: 0 10px 24px color-mix(in srgb,var(--rd-ink) 9%,transparent)
+}
+html.rd .world-city-title strong {
+    color: var(--rd-brand)
+}
+html.rd .world-city-title small {
+    color: var(--rd-muted)
+}
+html.rd .world-clock-date {
+    color: var(--rd-muted)
+}
+html.rd .world-offset-chip {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-paper);
+    color: var(--rd-muted) !important
+}
+html.rd .world-mini-clock {
+    border: 1px solid var(--rd-soft);
+    background: radial-gradient(circle at 50% 50%,var(--rd-card) 0 64%,var(--rd-paper) 65% 100%);
+    box-shadow: inset 0 0 0 4px color-mix(in srgb,var(--rd-ink) 3%,transparent),0 6px 16px color-mix(in srgb,var(--rd-ink) 7%,transparent)
+}
+html.rd .world-mini-clock::before {
+    background: var(--rd-ink);
+    box-shadow: 0 1px 2px color-mix(in srgb,var(--rd-text) 8%,transparent)
+}
+html.rd .world-mini-clock::after {
+    background: #D4A93F;
+    box-shadow: 0 1px 2px rgba(212,169,63,.2)
+}
+html.rd .world-mini-center {
+    border: 2px solid var(--rd-card);
+    background: #D4A93F;
+    box-shadow: 0 1px 3px color-mix(in srgb,var(--rd-text) 18%,transparent)
+}
+html.rd .world-mini-number {
+    color: var(--rd-muted);
+    font-family: Arial,sans-serif
+}
+html.rd .world-remove {
+    color: var(--rd-muted)
+}
+html.rd .world-remove:hover {
+    background: #FFF3F1
+}
+html.rd .world-timeline-section {
+    border-color: var(--rd-soft);
+    background: linear-gradient(180deg,var(--rd-card) 0%,var(--rd-paper) 100%)
+}
+html.rd .world-timeline-label {
+    background: var(--rd-paper)
+}
+html.rd .world-hour-cell {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .world-hour-cell.work {
+    background: #DFF1E5;
+    color: #486F52
+}
+html.rd .world-hour-cell.evening {
+    background: #FCECCF;
+    color: #896528
+}
+html.rd .world-hour-cell.night {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .world-hour-cell.selected {
+    color: #493C1F !important;
+    box-shadow: 0 0 0 2px rgba(212,169,63,.35)
+}
+html.rd .world-converter-section {
+    background: linear-gradient(180deg,var(--rd-card),var(--rd-paper))
+}
+html.rd .world-convert-result {
+    border-color: var(--rd-soft);
+    background: linear-gradient(135deg,var(--rd-paper),var(--rd-soft))
+}
+html.rd .world-clock-hero-v2 {
+    box-shadow: 0 10px 28px color-mix(in srgb,var(--rd-ink) 10%,transparent);
+    background: linear-gradient(125deg,var(--rd-ink) 0%,var(--rd-ink) 48%,color-mix(in srgb,var(--rd-ink) 82%,var(--rd-card)) 100%)
+}
+html.rd .world-clock-hero-v2::after {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 8%,transparent) !important;
+    box-shadow: 0 0 0 42px color-mix(in srgb,var(--rd-card) 1%,transparent),0 0 0 84px color-mix(in srgb,var(--rd-card) 1%,transparent) !important
+}
+html.rd .world-base-change {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 17%,transparent);
+    background: color-mix(in srgb,var(--rd-card) 7%,transparent);
+    color: rgba(255,255,255,.88);
+    font: inherit
+}
+html.rd .world-base-change:hover {
+    background: color-mix(in srgb,var(--rd-card) 13%,transparent)
+}
+html.rd .world-base-control-v2 {
+    background: color-mix(in srgb,var(--rd-ink) 16%,transparent) !important
+}
+html.rd .world-hero-now .world-analog-clock {
+    box-shadow: inset 0 0 0 6px color-mix(in srgb,var(--rd-card) 3%,transparent),inset 0 0 24px color-mix(in srgb,var(--rd-card) 3%,transparent),0 8px 18px color-mix(in srgb,var(--rd-ink) 13%,transparent) !important
+}
+html.rd .world-now-label {
+    color: rgba(255,255,255,.62)
+}
+html.rd .world-timeline-featured {
+    border-color: var(--rd-line) !important;
+    background: linear-gradient(180deg,var(--rd-card) 0%,var(--rd-paper) 100%) !important;
+    box-shadow: 0 8px 24px color-mix(in srgb,var(--rd-ink) 6%,transparent) !important
+}
+html.rd .world-timeline-featured::before {
+    background: linear-gradient(90deg,transparent,color-mix(in srgb,var(--rd-ink) 88%,var(--rd-card)) 30%,color-mix(in srgb,var(--rd-ink) 88%,var(--rd-card)) 70%,transparent)
+}
+html.rd .world-feature-tag {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .world-format-badge {
+    background: var(--rd-ink);
+    color: #fff
+}
+html.rd .world-timeline-featured .world-timeline-label {
+    background: var(--rd-soft)
+}
+@media (max-width:760px) {
+    html.rd .world-hero-now {
+        border-top: 1px solid color-mix(in srgb,var(--rd-card) 12%,transparent)
+    }
+}
+html.rd .world-clock-page {
+    --world-navy: var(--rd-ink);
+    --world-navy-deep: var(--rd-ink);
+    --world-blue: color-mix(in srgb,var(--rd-ink) 91%,var(--rd-card));
+    --world-gold: #DDB04A;
+    --world-surface: #FCFDFD;
+    --world-border: var(--rd-soft);
+    --world-muted: var(--rd-muted)
+}
+html.rd .world-clock-hero-v2 {
+    background: linear-gradient(125deg,var(--rd-ink) 0%,var(--rd-ink) 54%,color-mix(in srgb,var(--rd-ink) 89%,var(--rd-card)) 100%) !important;
+    border-color: color-mix(in srgb,var(--rd-card) 10%,transparent) !important;
+    box-shadow: 0 8px 20px color-mix(in srgb,var(--rd-ink) 10%,transparent) !important
+}
+html.rd .world-hero-copy-v2>p {
+    color: rgba(255,255,255,.76) !important
+}
+html.rd .world-hero-kicker {
+    background: color-mix(in srgb,var(--rd-card) 8%,transparent) !important;
+    border-color: color-mix(in srgb,var(--rd-card) 16%,transparent) !important
+}
+html.rd .world-hero-kicker::before {
+    box-shadow: 0 0 0 4px rgba(221,176,74,.13) !important
+}
+html.rd .world-base-change {
+    background: color-mix(in srgb,var(--rd-card) 8%,transparent) !important;
+    border-color: color-mix(in srgb,var(--rd-card) 16%,transparent) !important
+}
+html.rd .world-base-change:hover {
+    background: color-mix(in srgb,var(--rd-card) 13%,transparent) !important
+}
+html.rd .world-base-control-v2 {
+    background: color-mix(in srgb,var(--rd-card) 7%,transparent) !important;
+    border-color: color-mix(in srgb,var(--rd-card) 15%,transparent) !important
+}
+html.rd .world-base-control-v2 input {
+    background: color-mix(in srgb,var(--rd-card) 9%,transparent) !important;
+    border-color: color-mix(in srgb,var(--rd-card) 16%,transparent) !important
+}
+html.rd .world-hero-now .world-analog-clock {
+    border-color: color-mix(in srgb,var(--rd-card) 27%,transparent) !important;
+    box-shadow: inset 0 0 0 5px color-mix(in srgb,var(--rd-card) 3%,transparent),inset 0 0 20px color-mix(in srgb,var(--rd-card) 3%,transparent),0 7px 16px color-mix(in srgb,var(--rd-ink) 12%,transparent) !important
+}
+html.rd .world-now-label,html.rd .world-home-meta {
+    color: rgba(255,255,255,.70) !important
+}
+html.rd .world-clock-section {
+    box-shadow: 0 4px 12px color-mix(in srgb,var(--rd-ink) 4%,transparent) !important
+}
+html.rd .world-section-badge {
+    background: var(--rd-soft) !important;
+    color: var(--rd-muted) !important
+}
+html.rd .world-zone-add button:hover,html.rd .world-convert-actions button:hover {
+    background: var(--rd-ink) !important
+}
+html.rd .world-timeline-featured {
+    border-color: var(--rd-soft) !important;
+    background: linear-gradient(180deg,var(--rd-card) 0%,var(--rd-paper) 100%) !important;
+    box-shadow: 0 6px 18px color-mix(in srgb,var(--rd-ink) 5%,transparent) !important
+}
+html.rd .world-timeline-featured::before {
+    background: linear-gradient(90deg,transparent,color-mix(in srgb,var(--rd-ink) 93%,var(--rd-card)) 30%,color-mix(in srgb,var(--rd-ink) 93%,var(--rd-card)) 70%,transparent) !important
+}
+html.rd .world-timeline-label {
+    background: var(--rd-paper) !important
+}
+html.rd .world-timeline-label strong {
+    color: var(--rd-muted) !important
+}
+html.rd .world-timeline-label small {
+    color: var(--rd-muted) !important
+}
+html.rd .world-hour-cell {
+    background: var(--rd-soft) !important;
+    color: var(--rd-muted) !important
+}
+html.rd .world-hour-cell.work {
+    background: #E4F0E7 !important;
+    color: #4C7156 !important
+}
+html.rd .world-hour-cell.evening {
+    background: #F4E7CD !important;
+    color: #866326 !important
+}
+html.rd .world-hour-cell.night {
+    background: var(--rd-soft) !important;
+    color: var(--rd-muted) !important
+}
+html.rd .world-hour-cell.selected {
+    color: #3F3420 !important;
+    box-shadow: 0 0 0 2px rgba(190,145,47,.25) !important
+}
+html.rd .world-timeline-legend i {
+    background: var(--rd-soft) !important
+}
+html.rd .world-timeline-legend .work i {
+    background: #E4F0E7 !important
+}
+html.rd .world-timeline-legend .evening i {
+    background: #F4E7CD !important
+}
+html.rd .world-city-clock-card {
+    border-color: var(--rd-soft) !important;
+    background: linear-gradient(145deg,var(--rd-card) 0%,var(--rd-paper) 100%) !important;
+    box-shadow: 0 4px 12px color-mix(in srgb,var(--rd-ink) 4%,transparent) !important
+}
+html.rd .world-city-clock-card:hover {
+    border-color: var(--rd-line) !important;
+    box-shadow: 0 8px 18px color-mix(in srgb,var(--rd-ink) 8%,transparent) !important
+}
+html.rd .world-city-title strong {
+    color: var(--rd-brand) !important
+}
+html.rd .world-city-title small,html.rd .world-clock-date {
+    color: var(--rd-muted) !important
+}
+html.rd .world-offset-chip {
+    border-color: var(--rd-soft) !important;
+    background: var(--rd-paper) !important;
+    color: var(--rd-muted) !important
+}
+html.rd .world-mini-clock {
+    border-color: var(--rd-soft) !important;
+    background: radial-gradient(circle at 50% 50%,var(--rd-card) 0 64%,var(--rd-paper) 65% 100%) !important;
+    box-shadow: inset 0 0 0 4px color-mix(in srgb,var(--rd-ink) 2%,transparent),0 5px 12px color-mix(in srgb,var(--rd-ink) 6%,transparent) !important
+}
+html.rd .world-mini-clock::after {
+    background: #C99B34 !important
+}
+html.rd .world-mini-center {
+    background: #DDB04A !important
+}
+html.rd .world-country-flag {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-card);
+    box-shadow: 0 1px 3px color-mix(in srgb,var(--rd-ink) 6%,transparent)
+}
+html.rd .world-converter-section {
+    background: #FCFDFD !important
+}
+html.rd .world-convert-when {
+    background: var(--rd-paper) !important;
+    border-color: var(--rd-soft) !important
+}
+html.rd .world-zone-picker {
+    border-color: var(--rd-soft) !important
+}
+html.rd .world-convert-result {
+    border-color: var(--rd-soft) !important;
+    background: linear-gradient(135deg,var(--rd-paper),var(--rd-soft)) !important
+}
+html.rd .world-result-time-card {
+    background: color-mix(in srgb,var(--rd-card) 82%,transparent) !important
+}
+html.rd .world-convert-actions .secondary {
+    background: color-mix(in srgb,var(--rd-ink) 93%,var(--rd-card)) !important;
+    border-color: color-mix(in srgb,var(--rd-ink) 93%,var(--rd-card)) !important;
+    color: #fff !important;
+    box-shadow: 0 3px 10px color-mix(in srgb,var(--rd-ink) 10%,transparent) !important
+}
+html.rd .world-convert-actions .secondary:hover {
+    background: var(--rd-ink) !important;
+    border-color: var(--rd-ink) !important;
+    color: #fff !important
+}
+html.rd #studentsView {
+    --paper: var(--rd-soft);
+    --surface: var(--rd-card);
+    --ink: var(--rd-brand);
+    --muted: var(--rd-muted);
+    --primary: var(--rd-brand);
+    --primary-dark: var(--rd-brand);
+    --accent: var(--rd-gold);
+    --line: var(--rd-soft);
+    --soft: var(--rd-paper);
+    --green: var(--rd-brand);
+    --green-bg: #e6f3f0;
+    --green-border: #b7d9d2;
+    --gold: var(--rd-gold);
+    --gold-bg: #f7ebdd;
+    --gold-border: #e5cbaa;
+    --red: #a45353;
+    --red-bg: #fceeee;
+    --blue: var(--rd-brand);
+    --blue-bg: var(--rd-soft);
+    --blue-border: var(--rd-line);
+    --neutral: color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card));
+    --neutral-bg: var(--rd-soft);
+    --neutral-border: var(--rd-soft);
+    --purple: #665b84;
+    --purple-bg: #f0eef6;
+    --shadow: 0 14px 44px color-mix(in srgb,var(--rd-brand) 9%,transparent);
+    --font: "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;
+    font-family: var(--font)
+}
+html.rd #studentsView button,html.rd #studentsView input,html.rd #studentsView select,html.rd #studentsView textarea {
+    font: inherit
+}
+html.rd #studentsView button,html.rd #studentsView input,html.rd #studentsView select,html.rd #studentsView textarea {
+    font: inherit
+}
+html.rd #studentsView .auth-gate {
+    background: radial-gradient(circle at 18% 16%,rgba(167,131,82,.12),transparent 28%),linear-gradient(145deg,var(--rd-soft),var(--rd-paper))
+}
+html.rd #studentsView .auth-card {
+    border: 1px solid color-mix(in srgb,var(--rd-ink) 18%,transparent);
+    background: color-mix(in srgb,var(--rd-card) 97%,transparent);
+    box-shadow: 0 28px 90px color-mix(in srgb,var(--rd-ink) 14%,transparent)
+}
+html.rd #studentsView .environment-badge,html.rd #studentsView .mode-badge {
+    border: 1px solid #e0cda9;
+    background: #fff8e9;
+    color: #765926
+}
+html.rd #studentsView .demo-entry {
+    border: 1px dashed var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd #studentsView .mast {
+    background: linear-gradient(118deg,var(--rd-ink),var(--rd-ink) 67%,color-mix(in srgb,var(--rd-ink) 82%,var(--rd-card)));
+    color: #fff;
+    box-shadow: 0 8px 28px color-mix(in srgb,var(--rd-ink) 10%,transparent)
+}
+html.rd #studentsView .mast:after {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 7%,transparent);
+    box-shadow: 0 0 0 42px color-mix(in srgb,var(--rd-card) 2%,transparent),0 0 0 94px color-mix(in srgb,var(--rd-card) 1%,transparent)
+}
+html.rd #studentsView .brand span {
+    color: #eee2d2
+}
+html.rd #studentsView .mast p {
+    color: var(--rd-line)
+}
+html.rd #studentsView .mode-badge {
+    border-color: color-mix(in srgb,var(--rd-card) 28%,transparent);
+    background: color-mix(in srgb,var(--rd-card) 10%,transparent);
+    color: #fff
+}
+html.rd #studentsView .mode-badge.demo {
+    border-color: #ddc397;
+    background: #fbf3e8;
+    color: #805f35
+}
+html.rd #studentsView .header-button {
+    border: 1px solid color-mix(in srgb,var(--rd-card) 32%,transparent);
+    color: #fff
+}
+html.rd #studentsView .header-button:hover {
+    background: color-mix(in srgb,var(--rd-card) 10%,transparent)
+}
+html.rd #studentsView .notice {
+    border: 1px solid #e2d1b5;
+    background: #fbf6ee;
+    color: #7b6240
+}
+html.rd #studentsView .notice.demo {
+    border-color: var(--rd-line);
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd #studentsView .data-actions[open] summary {
+    border-color: var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd #studentsView .data-actions-menu {
+    background: var(--rd-card);
+    box-shadow: 0 14px 35px color-mix(in srgb,var(--rd-ink) 14%,transparent)
+}
+html.rd #studentsView .btn {
+    background: var(--rd-card)
+}
+html.rd #studentsView .btn:hover {
+    border-color: var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd #studentsView .btn.primary {
+    color: #fff
+}
+html.rd #studentsView .btn.danger {
+    border-color: #e8c5c5;
+    background: #fff7f7
+}
+html.rd #studentsView .btn:focus-visible,html.rd #studentsView .control:focus-visible,html.rd #studentsView .icon-button:focus-visible,html.rd #studentsView .header-button:focus-visible {
+    outline: 3px solid color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 70%,var(--rd-card)) 30%,transparent)
+}
+html.rd #studentsView .registry-panel {
+    background: var(--rd-card);
+    box-shadow: 0 10px 32px color-mix(in srgb,var(--rd-ink) 6%,transparent)
+}
+html.rd #studentsView .registry-head {
+    border-bottom: 1px solid var(--rd-soft)
+}
+html.rd #studentsView .registry-head #resultsCount {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .filters {
+    border-bottom: 1px solid var(--rd-soft);
+    background: var(--rd-paper)
+}
+html.rd #studentsView .more-filters>summary {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .filters-extra {
+    border-top: 1px solid var(--rd-soft)
+}
+html.rd #studentsView .field label {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .field label span {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .control {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .student-row {
+    border-bottom: 1px solid var(--rd-line)
+}
+html.rd #studentsView .student-row:hover {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .student-avatar {
+    background: var(--rd-soft)
+}
+html.rd #studentsView .student-name {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-study strong {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-meta-item {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-meta-item.country {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .student-meta-item.subtle {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .student-meta-empty {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .chip.intermediate {
+    border-color: #d8d2e8
+}
+html.rd #studentsView .chip.advanced {
+    border-color: var(--rd-line);
+    background: var(--rd-soft)
+}
+html.rd #studentsView .quick-contact {
+    background: var(--rd-card)
+}
+html.rd #studentsView .quick-contact:focus-visible {
+    outline: 3px solid color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 70%,var(--rd-card)) 30%,transparent)
+}
+html.rd #studentsView .loading-state span {
+    border: 2px solid var(--rd-line)
+}
+html.rd #studentsView .shell>footer {
+    color: var(--rd-muted)
+}
+html.rd #studentsView dialog {
+    background: var(--rd-card);
+    box-shadow: 0 34px 100px color-mix(in srgb,var(--rd-ink) 32%,transparent)
+}
+html.rd #studentsView dialog::backdrop {
+    background: color-mix(in srgb,var(--rd-ink) 62%,transparent)
+}
+html.rd #studentsView .dialog-head {
+    background: var(--rd-card)
+}
+html.rd #studentsView .icon-button {
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd #studentsView .dialog-foot {
+    background: var(--rd-card)
+}
+html.rd #studentsView .photo-editor {
+    border: 1px solid var(--rd-line);
+    background: linear-gradient(135deg,var(--rd-paper),var(--rd-card))
+}
+html.rd #studentsView .photo-preview {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-soft);
+    box-shadow: inset 0 0 0 4px color-mix(in srgb,var(--rd-card) 55%,transparent)
+}
+html.rd #studentsView .photo-editor-content h3 {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .photo-meta {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .form-section {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .form-section-head h3 {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .country-results {
+    background: var(--rd-card);
+    box-shadow: 0 12px 30px color-mix(in srgb,var(--rd-ink) 14%,transparent)
+}
+html.rd #studentsView .country-option {
+    border-bottom: 1px solid var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd #studentsView .country-option:hover,html.rd #studentsView .country-option.active {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .profile-avatar {
+    background: var(--rd-soft)
+}
+html.rd #studentsView .profile-section {
+    background: var(--rd-card)
+}
+html.rd #studentsView .profile-section-head {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .detail-item {
+    border-bottom: 1px solid var(--rd-line)
+}
+html.rd #studentsView .detail-action {
+    background: var(--rd-card)
+}
+html.rd #studentsView .detail-action:hover {
+    background: var(--rd-paper);
+    border-color: var(--rd-line)
+}
+html.rd #studentsView .contact-row {
+    border-bottom: 1px solid var(--rd-line)
+}
+html.rd #studentsView .contact-row a {
+    background: var(--rd-card)
+}
+html.rd #studentsView .import-summary article {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .import-errors {
+    border: 1px solid #e8c7c7
+}
+html.rd #studentsView .import-note {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd #studentsView .toast {
+    background: var(--rd-ink);
+    color: #fff;
+    box-shadow: 0 16px 45px color-mix(in srgb,var(--rd-ink) 24%,transparent)
+}
+html.rd #studentsView .toast.error {
+    background: #893f3f
+}
+html.rd #studentsView .registry-view-switch {
+    border-bottom: 1px solid var(--rd-soft);
+    background: var(--rd-card)
+}
+html.rd #studentsView .registry-switch-actions {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-paper)
+}
+html.rd #studentsView .registry-switch {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .registry-switch[aria-pressed="true"] {
+    background: var(--rd-card);
+    box-shadow: 0 1px 5px color-mix(in srgb,var(--rd-ink) 11%,transparent)
+}
+html.rd #studentsView .registry-switch:focus-visible {
+    outline: 3px solid color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 70%,var(--rd-card)) 30%,transparent)
+}
+html.rd #studentsView .trash-counter {
+    background: var(--rd-soft);
+    color: var(--rd-brand)
+}
+html.rd #studentsView .trash-retention-note {
+    border-bottom: 1px solid var(--rd-soft);
+    background: #fcfaf5;
+    color: #806746
+}
+html.rd #studentsView .student-history-list {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .student-history-item {
+    background: var(--rd-card)
+}
+html.rd #studentsView .student-history-item p {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-history-item ul {
+    border-top: 1px solid var(--rd-line);
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-history-item li strong {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-summary {
+    border-bottom: 1px solid var(--rd-soft);
+    background: var(--rd-card)
+}
+html.rd #studentsView .student-summary-heading h3 {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-summary-heading p {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-summary-metric {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-paper)
+}
+html.rd #studentsView .student-summary-metric span {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-summary-metric strong {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-insights {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-card)
+}
+html.rd #studentsView .student-insights>summary {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-insights>summary::after {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-insights>summary span {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-insights>summary:focus-visible {
+    outline: 3px solid color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 70%,var(--rd-card)) 28%,transparent)
+}
+html.rd #studentsView .student-insights-grid {
+    border-top: 1px solid var(--rd-soft)
+}
+html.rd #studentsView .student-insight-section h4 {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-insight-row-heading span {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-insight-row-heading strong {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-insight-track {
+    background: var(--rd-soft)
+}
+html.rd #studentsView .student-insight-bar {
+    background: color-mix(in srgb,var(--rd-ink) 74%,var(--rd-card))
+}
+html.rd #studentsView .student-insight-empty {
+    color: var(--rd-muted)
+}
+html.rd #studentsView {
+    --muted: var(--rd-muted)
+}
+html.rd #studentsView .student-sub,html.rd #studentsView .student-meta-empty,html.rd #studentsView .photo-editor-content p,html.rd #studentsView .photo-meta,html.rd #studentsView .form-section-head p,html.rd #studentsView .profile-section-head span,html.rd #studentsView .detail-item span,html.rd #studentsView .contact-row span,html.rd #studentsView .student-summary-heading p,html.rd #studentsView .student-insights>summary span {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .registry-head p {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-summary-heading p {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-summary-metric span,html.rd #studentsView .student-summary-card span {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-insights>summary {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-insights>summary span {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .control::placeholder {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .registry-head p {
+    color: var(--rd-brand) !important
+}
+html.rd #studentsView .student-summary-heading p {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView .student-summary-metric span,html.rd #studentsView .student-summary-card span {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView .student-insights>summary {
+    color: var(--rd-brand) !important
+}
+html.rd #studentsView .student-insights>summary span {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView .control::placeholder {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView .student-name {
+    color: var(--rd-brand) !important
+}
+html.rd #studentsView .student-sub {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView .student-study strong {
+    color: var(--rd-brand) !important
+}
+html.rd #studentsView .student-meta-item {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView .student-meta-empty {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView {
+    --sw-line: var(--rd-soft);
+    --sw-ink: var(--rd-brand);
+    --sw-muted: var(--rd-muted);
+    --sw-focus: var(--rd-brand)
+}
+html.rd #studentsView .student-workspace-bar {
+    background: var(--rd-card)
+}
+html.rd #studentsView .student-workspace-bar button,html.rd #studentsView .student-bulk-bar button,html.rd #studentsView .sw-followup-actions button {
+    background: var(--rd-paper);
+    font-family: "IBM Plex Sans Arabic",sans-serif
+}
+html.rd #studentsView .student-workspace-bar button:hover,html.rd #studentsView .student-bulk-bar button:hover,html.rd #studentsView .sw-followup-actions button:hover {
+    background: var(--rd-soft);
+    border-color: var(--rd-line)
+}
+html.rd #studentsView .student-workspace-bar button.active {
+    background: var(--rd-soft);
+    border-color: var(--rd-line);
+    color: var(--rd-brand)
+}
+html.rd #studentsView .student-workspace-extra label {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-workspace-extra select,html.rd #studentsView .student-bulk-bar select,html.rd #studentsView .student-bulk-bar input,html.rd #studentsView .sw-followup-shell input,html.rd #studentsView .sw-followup-shell select,html.rd #studentsView .sw-followup-shell textarea,html.rd #studentsView .sw-message-row select {
+    background: var(--rd-card);
+    font: 600 13px/1.6 "IBM Plex Sans Arabic",sans-serif
+}
+html.rd #studentsView .student-bulk-bar {
+    border-bottom: 1px solid var(--rd-line);
+    background: var(--rd-soft)
+}
+html.rd #studentsView .student-bulk-bar #swBulkCount {
+    color: var(--rd-brand)
+}
+html.rd #studentsView #studentRows[data-view="cards"] .student-row {
+    background: var(--rd-card);
+    box-shadow: 0 5px 16px color-mix(in srgb,var(--rd-ink) 5%,transparent)
+}
+html.rd #studentsView #studentRows[data-view="cards"] .row-actions {
+    border-top: 1px solid var(--rd-soft)
+}
+html.rd #studentsView .sw-select-box input {
+    accent-color: var(--rd-brand)
+}
+html.rd #studentsView .sw-advanced {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .sw-advanced summary {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .sw-followup-section,html.rd #studentsView .sw-message-section {
+    border: 1px solid var(--rd-soft)
+}
+html.rd #studentsView #swFollowupForm {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-paper)
+}
+html.rd #studentsView #swFollowupForm label {
+    color: var(--rd-muted)
+}
+html.rd #studentsView #swFollowupStatus {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .sw-followup-item {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-card)
+}
+html.rd #studentsView .sw-followup-head {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .sw-followup-head time {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .sw-followup-item p {
+    color: var(--rd-brand)
+}
+html.rd #studentsView .sw-followup-item .sw-due {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd #studentsView .sw-followup-item .sw-due.overdue {
+    background: #fff0e5;
+    color: #a15e24
+}
+html.rd #studentsView .sw-message-hint {
+    color: var(--rd-muted)
+}
+html.rd #studentsView .student-workspace-bar button:focus-visible,html.rd #studentsView .student-bulk-bar button:focus-visible,html.rd #studentsView .sw-select-box input:focus-visible,html.rd #studentsView .sw-advanced summary:focus-visible {
+    outline: 3px solid color-mix(in srgb,var(--rd-brand) 30%,transparent)
+}
+html.rd #studentsView .sw-due-reminders {
+    border-bottom: 1px solid #efd9b7;
+    background: #fff9ee;
+    color: #735321
+}
+html.rd #studentsView .sw-due-reminders button {
+    border: 1px solid #d6ba83;
+    background: var(--rd-card);
+    color: #714d17;
+    font: 800 13px "IBM Plex Sans Arabic",sans-serif
+}
+html.rd .unified-trash-filter {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd .unified-trash-filter[aria-pressed="true"] {
+    border-color: var(--rd-brand);
+    background: var(--rd-ink)
+}
+html.rd .unified-trash-info {
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd .unified-trash-item {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-card)
+}
+html.rd .unified-trash-heading strong {
+    color: var(--rd-brand)
+}
+html.rd .unified-trash-item p {
+    color: var(--rd-muted)
+}
+html.rd .unified-trash-controls button {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-card);
+    color: var(--rd-brand)
+}
+html.rd .unified-trash-controls button.danger {
+    border-color: #f0d9d9;
+    background: #fff7f7;
+    color: #ab4c4c
+}
+html.rd .unified-trash-empty {
+    color: var(--rd-muted)
+}
+html.rd .lesson[role="button"]:focus-visible {
+    outline: 3px solid color-mix(in srgb,var(--rd-ink) 30%,transparent)
+}
+html.rd .backup-status-toast {
+    background: var(--rd-card)
+}
+html.rd .unified-trash-retry {
+    background: var(--rd-card);
+    font: inherit
+}
+html.rd .unified-trash-filter:focus-visible,html.rd .unified-trash-retry:focus-visible {
+    outline: 3px solid color-mix(in srgb,var(--rd-ink) 28%,transparent)
+}
+html.rd {
+    --surface: var(--rd-card);
+    --surface-soft: var(--rd-paper);
+    --surface-muted: var(--rd-line);
+    --surface-blue: var(--rd-soft);
+    --line-strong: var(--rd-line);
+    --primary-hover: var(--rd-ink);
+    --primary-soft: var(--rd-soft);
+    --primary-soft-2: var(--rd-soft);
+    --success: var(--rd-brand);
+    --success-bg: #E6F3F0;
+    --success-border: #B7D9D2;
+    --info: var(--rd-brand);
+    --info-bg: var(--rd-soft);
+    --info-border: var(--rd-line);
+    --warning: var(--rd-gold);
+    --warning-bg: #F7EBDD;
+    --warning-border: #E5CBAA;
+    --neutral: color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card));
+    --neutral-bg: var(--rd-soft);
+    --neutral-border: var(--rd-soft);
+    --purple: #665B84;
+    --purple-bg: #F0EEF6;
+    --purple-border: #D8D2E8
+}
+html.rd .auth-gate,html.rd .startup-gate {
+    background: radial-gradient(circle at 15% 10%,color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 76%,var(--rd-card)) 16%,transparent),transparent 31%),
+    linear-gradient(145deg,var(--rd-soft),var(--rd-paper) 54%,var(--rd-soft))
+}
+html.rd .shell {
+    background: radial-gradient(circle at 7% 2%,color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 76%,var(--rd-card)) 10%,transparent),transparent 25%),
+    linear-gradient(180deg,var(--rd-paper) 0%,var(--paper) 100%)
+}
+html.rd .header {
+    border-bottom-color: color-mix(in srgb,var(--rd-brand) 15%,transparent)
+}
+html.rd .sync-status:hover {
+    background: color-mix(in srgb,var(--rd-card) 72%,transparent)
+}
+html.rd .sync-status::before {
+    background: var(--rd-line);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-line) 14%,transparent)
+}
+html.rd .sync-status.saved::before {
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-brand) 14%,transparent)
+}
+html.rd .data-popover {
+    box-shadow: 0 18px 42px color-mix(in srgb,var(--rd-brand) 14%,transparent)
+}
+html.rd .brand h1::after {
+    background: linear-gradient(90deg,var(--rd-line),var(--primary))
+}
+html.rd .add-btn {
+    box-shadow: 5px 5px 0 color-mix(in srgb,var(--rd-brand) 16%,transparent)
+}
+html.rd .hero-copy {
+    background: radial-gradient(circle at 8% 18%,color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 68%,var(--rd-card)) 18%,transparent),transparent 29%),linear-gradient(135deg,color-mix(in srgb,var(--rd-ink) 89%,var(--rd-card)),var(--primary-2));
+    box-shadow: 0 18px 42px color-mix(in srgb,var(--rd-brand) 18%,transparent)
+}
+html.rd .next {
+    border-top-color: color-mix(in srgb,var(--rd-ink) 58%,var(--rd-card));
+    background: color-mix(in srgb,var(--rd-paper) 97%,transparent)
+}
+html.rd .next[role="button"]:hover {
+    border-color: var(--rd-line)
+}
+html.rd .next .label {
+    color: var(--rd-line)
+}
+html.rd .tab.active,html.rd .filter.active,html.rd .workspace-switch button.active {
+    color: #fff;
+    box-shadow: 0 5px 14px color-mix(in srgb,var(--rd-brand) 14%,transparent)
+}
+html.rd .workspace-switch {
+    background: color-mix(in srgb,var(--rd-paper) 94%,transparent);
+    box-shadow: 0 5px 16px color-mix(in srgb,var(--rd-brand) 5%,transparent)
+}
+html.rd .panel {
+    background: color-mix(in srgb,var(--rd-paper) 96%,transparent);
+    box-shadow: 0 14px 38px color-mix(in srgb,var(--rd-brand) 8%,transparent)
+}
+html.rd .panel.side {
+    border-top-color: color-mix(in srgb,var(--rd-ink) 58%,var(--rd-card))
+}
+html.rd .lesson:hover {
+    border-color: var(--rd-line)
+}
+html.rd .empty {
+    color: var(--rd-muted)
+}
+html.rd .track {
+    background: var(--rd-soft)
+}
+html.rd .fill {
+    background: linear-gradient(90deg,var(--primary),color-mix(in srgb,var(--rd-ink) 60%,var(--rd-card)))
+}
+html.rd .week-kind.teach {
+    background: #F1F8F6
+}
+html.rd .week-kind.learn {
+    background: #FCF6EE
+}
+html.rd .week-time-switch button.active,html.rd .week-density-switch button.active {
+    color: #fff;
+    box-shadow: 0 3px 9px color-mix(in srgb,var(--rd-brand) 13%,transparent)
+}
+html.rd .week-summary-card span {
+    color: var(--rd-muted)
+}
+html.rd .week-legend {
+    background: var(--rd-paper)
+}
+html.rd .source-chip {
+    color: var(--rd-muted)
+}
+html.rd .week-table-wrap {
+    scrollbar-color: var(--rd-line) var(--rd-soft)
+}
+html.rd .week-corner {
+    background: var(--rd-soft);
+    color: var(--rd-muted)
+}
+html.rd .week-day-head.today {
+    box-shadow: inset 0 4px 0 color-mix(in srgb,var(--rd-ink) 71%,var(--rd-card))
+}
+html.rd .week-day-label small {
+    color: var(--rd-muted)
+}
+html.rd .week-gap-control button {
+    border-color: var(--rd-line);
+    color: var(--rd-muted)
+}
+html.rd .week-gap-control button:hover,html.rd .week-gap-control button:focus-visible {
+    border-color: color-mix(in srgb,var(--rd-ink) 58%,var(--rd-card))
+}
+html.rd .week-slot.today {
+    background: var(--rd-paper)
+}
+html.rd .week-slot.drag-over {
+    box-shadow: inset 0 0 0 2px #76A99E
+}
+html.rd .quick-add-slot {
+    color: var(--rd-muted)
+}
+html.rd .quick-add-slot:hover,html.rd .quick-add-slot:focus-visible {
+    border-color: var(--rd-line);
+    background: color-mix(in srgb,var(--rd-card) 82%,transparent)
+}
+html.rd .quick-actions button {
+    color: var(--rd-muted)
+}
+html.rd .move-scope span {
+    color: var(--rd-muted)
+}
+html.rd .move-scope input:checked+span {
+    border-color: var(--rd-line)
+}
+html.rd .session-status-chip::before {
+    background: color-mix(in srgb,var(--rd-ink) 55%,var(--rd-card))
+}
+html.rd .session-status-chip:hover,html.rd .session-status-chip:focus-visible {
+    border-color: var(--rd-line);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-brand) 10%,transparent)
+}
+html.rd .session-status-chip.ongoing::before {
+    box-shadow: 0 0 0 4px color-mix(in srgb,var(--rd-brand) 13%,transparent)
+}
+html.rd .session-status-chip.cancelled {
+    border-color: #E5C4C4
+}
+html.rd .session-status-option:hover {
+    border-color: var(--rd-line)
+}
+html.rd .session-reschedule-fields {
+    border-color: var(--rd-line);
+    background: var(--rd-paper)
+}
+html.rd .drawer {
+    background: var(--rd-soft);
+    box-shadow: -22px 0 70px color-mix(in srgb,var(--rd-brand) 18%,transparent)
+}
+html.rd input:focus,html.rd select:focus,html.rd textarea:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-brand) 12%,transparent)
+}
+html.rd .secondary {
+    color: var(--rd-muted)
+}
+html.rd .tool-dialog {
+    border-color: color-mix(in srgb,var(--rd-brand) 18%,transparent);
+    box-shadow: 0 26px 80px color-mix(in srgb,var(--rd-brand) 22%,transparent)
+}
+html.rd .lead-option {
+    color: var(--rd-muted)
+}
+html.rd .lead-option:hover {
+    border-color: var(--rd-line)
+}
+html.rd .notification-feature,html.rd .tool-status,html.rd .install-help {
+    color: var(--rd-muted)
+}
+html.rd .tool-status::before {
+    background: var(--rd-line)
+}
+html.rd .timezone-field-hint {
+    background: var(--rd-paper);
+    color: var(--rd-muted)
+}
+html.rd .student-time-pill {
+    border-color: var(--rd-line) !important;
+    background: var(--rd-paper) !important;
+    color: var(--rd-muted) !important
+}
+html.rd .world-clock-hero {
+    background: linear-gradient(135deg,var(--rd-ink) 0%,var(--rd-ink) 52%,color-mix(in srgb,var(--rd-ink) 76%,var(--rd-card)) 100%);
+    box-shadow: 0 8px 22px color-mix(in srgb,var(--rd-brand) 12%,transparent)
+}
+html.rd .world-hero-kicker::before {
+    background: #D8B56B;
+    box-shadow: 0 0 0 4px rgba(216,181,107,.14)
+}
+html.rd .world-analog-clock::after,html.rd .world-clock-center {
+    background: #D8B56B
+}
+html.rd .world-clock-center {
+    border-color: var(--rd-card)
+}
+html.rd .world-clock-section {
+    box-shadow: 0 4px 14px color-mix(in srgb,var(--rd-brand) 3%,transparent)
+}
+html.rd .world-section-badge {
+    color: var(--rd-muted)
+}
+html.rd .world-clock-empty {
+    color: var(--rd-muted)
+}
+html.rd .world-clock-card {
+    border-color: var(--rd-soft);
+    background: linear-gradient(180deg,#FDFEFE,var(--rd-paper))
+}
+html.rd .world-zone-state {
+    color: var(--rd-muted) !important
+}
+html.rd #studentsView {
+    --paper: var(--rd-soft);
+    --surface: var(--rd-card);
+    --ink: var(--rd-brand);
+    --muted: var(--rd-muted);
+    --primary: var(--rd-brand);
+    --primary-dark: var(--rd-brand);
+    --accent: var(--rd-gold);
+    --line: var(--rd-soft);
+    --soft: var(--rd-paper);
+    --green: var(--rd-brand);
+    --green-bg: #E6F3F0;
+    --green-border: #B7D9D2;
+    --gold: var(--rd-gold);
+    --gold-bg: #F7EBDD;
+    --gold-border: #E5CBAA;
+    --red: #A45353;
+    --red-bg: #FCEEEE;
+    --blue: var(--rd-brand);
+    --blue-bg: var(--rd-soft);
+    --blue-border: var(--rd-line);
+    --neutral: color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card));
+    --neutral-bg: var(--rd-soft);
+    --neutral-border: var(--rd-soft);
+    --purple: #665B84;
+    --purple-bg: #F0EEF6
+}
+html.rd #studentsView .student-row:hover {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .control {
+    background: var(--rd-paper)
+}
+html.rd button:focus-visible,html.rd input:focus-visible,html.rd select:focus-visible,html.rd textarea:focus-visible,html.rd [tabindex]:focus-visible,html.rd #studentsView .btn:focus-visible,html.rd #studentsView .control:focus-visible,html.rd #studentsView .icon-button:focus-visible,html.rd #studentsView .header-button:focus-visible {
+    outline-color: color-mix(in srgb,var(--rd-brand) 28%,transparent)
+}
+html.rd {
+    --muted: var(--rd-muted);
+    --font: "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif
+}
+html.rd body {
+    font-family: var(--font)
+}
+html.rd button,html.rd input,html.rd select,html.rd textarea {
+    font-family: var(--font)
+}
+html.rd .lesson-meta,html.rd .panel-head span,html.rd .week-meta,html.rd .week-source,html.rd .week-summary-card span,html.rd .world-search-hint,html.rd .drawer-head p {
+    color: var(--rd-muted)
+}
+html.rd .data-action small,html.rd .week-summary-card small,html.rd .week-summary-card span,html.rd .week-time-toolbar-copy span,html.rd .week-day-label small,html.rd .week-meta,html.rd .week-source,html.rd .session-status-option small,html.rd .history-time,html.rd .history-detail,html.rd .timezone-field-hint,html.rd .world-clock-section p,html.rd .world-search-hint,html.rd .world-clock-card small,html.rd .world-clock-card span,html.rd .world-result-head>small,html.rd .world-result-time-card small,html.rd .world-result-meta,html.rd .world-timeline-legend span,html.rd .world-timeline-label small,html.rd .world-timeline-note,html.rd .world-city-title small,html.rd .world-clock-date {
+    color: var(--rd-muted)
+}
+html.rd .auth-card>p {
+    color: var(--rd-muted)
+}
+html.rd .next .meta {
+    color: var(--rd-muted)
+}
+html.rd .panel-head span {
+    color: var(--rd-muted)
+}
+html.rd .lesson-meta {
+    color: var(--rd-muted)
+}
+html.rd .stat small {
+    color: var(--rd-muted)
+}
+html.rd .week-panel-title span {
+    color: var(--rd-muted)
+}
+html.rd .week-summary-card small {
+    color: var(--rd-muted)
+}
+html.rd .week-summary-card span {
+    color: var(--rd-muted)
+}
+html.rd .week-time-toolbar-copy span {
+    color: var(--rd-muted)
+}
+html.rd .week-day-label small {
+    color: var(--rd-muted)
+}
+html.rd .week-meta {
+    color: var(--rd-muted)
+}
+html.rd .week-source {
+    color: var(--rd-muted)
+}
+html.rd .session-status-option small {
+    color: var(--rd-muted)
+}
+html.rd .drawer-head p {
+    color: var(--rd-muted)
+}
+html.rd .tool-head p,html.rd .tool-card p,html.rd .tool-field label {
+    color: var(--rd-muted)
+}
+html.rd .world-clock-section p {
+    color: var(--rd-muted)
+}
+html.rd .world-search-hint {
+    color: var(--rd-muted)
+}
+html.rd .world-clock-card small,html.rd .world-clock-card span {
+    color: var(--rd-muted)
+}
+html.rd .world-result-meta {
+    color: var(--rd-muted)
+}
+html.rd .world-timeline-note {
+    color: var(--rd-muted)
+}
+html.rd .data-action small,html.rd .week-summary-card small,html.rd .week-summary-card span,html.rd .week-time-toolbar-copy span,html.rd .week-day-label small,html.rd .week-meta,html.rd .week-source,html.rd .session-status-option small,html.rd .history-time,html.rd .history-detail,html.rd .timezone-field-hint,html.rd .world-clock-section p,html.rd .world-search-hint,html.rd .world-clock-card small,html.rd .world-clock-card span,html.rd .world-result-head>small,html.rd .world-result-time-card small,html.rd .world-result-meta,html.rd .world-timeline-legend span,html.rd .world-timeline-label small,html.rd .world-timeline-note,html.rd .world-city-title small,html.rd .world-clock-date {
+    color: var(--rd-muted)
+}
+html.rd {
+    --paper: var(--rd-paper);
+    --paper-2: var(--rd-paper);
+    --surface: var(--rd-card);
+    --surface-soft: var(--rd-paper);
+    --surface-muted: var(--rd-line);
+    --ink: var(--rd-brand);
+    --muted: var(--rd-muted);
+    --primary: var(--rd-brand);
+    --primary-2: var(--rd-brand);
+    --primary-hover: var(--rd-ink);
+    --primary-soft: var(--rd-soft);
+    --primary-soft-2: var(--rd-soft);
+    --accent: #AD8656;
+    --accent-soft: #F1E6D8;
+    --line: var(--rd-soft);
+    --line-strong: var(--rd-line);
+    --today-bg: var(--rd-soft);
+    --today-border: var(--rd-line);
+    --teach: var(--rd-brand);
+    --teach-bg: #E8F4F1;
+    --teach-border: #B9DAD3;
+    --learn: var(--rd-gold);
+    --learn-bg: #F8EEE3;
+    --learn-border: #E5CDAF;
+    --success: var(--rd-brand);
+    --success-bg: #E8F4F1;
+    --success-border: #B9DAD3;
+    --info: var(--rd-brand);
+    --info-bg: var(--rd-soft);
+    --info-border: var(--rd-line);
+    --warning: var(--rd-gold);
+    --warning-bg: #F8EEE3;
+    --warning-border: #E5CDAF;
+    --danger: #A04D51;
+    --danger-bg: #FBEDEE;
+    --danger-border: #E7C3C5;
+    --neutral: color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card));
+    --neutral-bg: var(--rd-soft);
+    --neutral-border: var(--rd-soft);
+    --purple: #675C83;
+    --purple-bg: #F0EEF6;
+    --purple-border: #D7D1E6;
+    --shadow: 0 18px 46px color-mix(in srgb,var(--rd-brand) 9%,transparent);
+    --shadow-soft: 0 8px 22px color-mix(in srgb,var(--rd-brand) 7%,transparent)
+}
+html.rd .shell {
+    background: radial-gradient(circle at 7% 2%,color-mix(in srgb,color-mix(in srgb,var(--rd-ink) 84%,var(--rd-card)) 10%,transparent),transparent 25%),linear-gradient(180deg,var(--rd-paper) 0%,var(--paper) 100%)
+}
+html.rd .header {
+    border-bottom-color: color-mix(in srgb,var(--rd-brand) 14%,transparent)
+}
+html.rd .add-btn,html.rd .auth-primary,html.rd .primary,html.rd .tool-actions .tool-primary,html.rd .world-zone-add button,html.rd .world-convert-actions button {
+    color: #fff
+}
+html.rd .workspace-switch,html.rd .tabs,html.rd .filters,html.rd .week-navigation,html.rd .week-time-switch,html.rd .week-density-switch {
+    background: color-mix(in srgb,var(--rd-paper) 95%,transparent)
+}
+html.rd .workspace-switch button.active,html.rd .tab.active,html.rd .filter.active,html.rd .week-time-switch button.active,html.rd .week-density-switch button.active {
+    color: #fff
+}
+html.rd .hero-copy {
+    background: radial-gradient(circle at 8% 18%,color-mix(in srgb,var(--rd-line) 16%,transparent),transparent 30%),linear-gradient(135deg,color-mix(in srgb,var(--rd-ink) 89%,var(--rd-card)),var(--primary-2))
+}
+html.rd .next {
+    border-top-color: color-mix(in srgb,var(--rd-ink) 58%,var(--rd-card))
+}
+html.rd .next .label {
+    color: var(--rd-line)
+}
+html.rd .week-day-head.today {
+    box-shadow: inset 0 4px 0 color-mix(in srgb,var(--rd-ink) 69%,var(--rd-card))
+}
+html.rd .week-slot.today {
+    background: var(--rd-paper)
+}
+html.rd .week-slot.drag-over {
+    box-shadow: inset 0 0 0 2px #78AA9F
+}
+html.rd input:focus,html.rd select:focus,html.rd textarea:focus,html.rd #studentsView .control:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-brand) 12%,transparent)
+}
+html.rd .world-clock-hero {
+    background: linear-gradient(135deg,var(--rd-ink) 0%,var(--rd-ink) 52%,color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card)) 100%);
+    box-shadow: 0 8px 22px color-mix(in srgb,var(--rd-brand) 13%,transparent)
+}
+html.rd .world-hero-kicker::before,html.rd .world-analog-clock::after,html.rd .world-clock-center {
+    background: #D6B26A
+}
+html.rd .world-section-badge,html.rd .world-zone-state {
+    color: var(--rd-muted) !important
+}
+html.rd .world-clock-card {
+    background: linear-gradient(180deg,var(--rd-card),var(--rd-paper))
+}
+html.rd #studentsView {
+    --paper: var(--rd-paper);
+    --surface: var(--rd-card);
+    --ink: var(--rd-brand);
+    --muted: var(--rd-muted);
+    --primary: var(--rd-brand);
+    --primary-dark: var(--rd-brand);
+    --accent: #AD8656;
+    --line: var(--rd-soft);
+    --soft: var(--rd-paper);
+    --green: var(--rd-brand);
+    --green-bg: #E8F4F1;
+    --green-border: #B9DAD3;
+    --gold: var(--rd-gold);
+    --gold-bg: #F8EEE3;
+    --gold-border: #E5CDAF;
+    --red: #A04D51;
+    --red-bg: #FBEDEE;
+    --blue: var(--rd-brand);
+    --blue-bg: var(--rd-soft);
+    --blue-border: var(--rd-line);
+    --neutral: color-mix(in srgb,var(--rd-ink) 75%,var(--rd-card));
+    --neutral-bg: var(--rd-soft);
+    --neutral-border: var(--rd-soft);
+    --purple: #675C83;
+    --purple-bg: #F0EEF6
+}
+html.rd #studentsView .student-row:hover {
+    background: var(--rd-paper)
+}
+html.rd #studentsView .student-meta-item {
+    border-color: var(--rd-soft);
+    background: var(--rd-paper)
+}
+html.rd .track {
+    background: var(--rd-soft)
+}
+html.rd .fill {
+    background: linear-gradient(90deg,var(--primary),color-mix(in srgb,var(--rd-ink) 60%,var(--rd-card)))
+}
+html.rd.mawaeidi-ipad .workspace-switch {
+    background: color-mix(in srgb,var(--rd-paper) 96%,transparent);
+    box-shadow: 0 7px 22px color-mix(in srgb,var(--rd-brand) 9%,transparent)
+}
+html.rd.mawaeidi-ipad .ipad-week-mode {
+    background: var(--rd-paper)
+}
+html.rd.mawaeidi-ipad .ipad-week-mode-switch {
+    background: var(--rd-soft)
+}
+html.rd.mawaeidi-ipad .ipad-week-mode-switch button {
+    font-family: var(--font)
+}
+html.rd.mawaeidi-ipad .ipad-week-mode-switch button.active {
+    background: var(--rd-card);
+    box-shadow: 0 2px 8px color-mix(in srgb,var(--rd-ink) 10%,transparent)
+}
+html.rd.mawaeidi-ipad .ipad-week-agenda {
+    background: var(--rd-paper)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-day {
+    border: 1px solid var(--rd-soft);
+    background: var(--rd-card);
+    box-shadow: 0 3px 12px color-mix(in srgb,var(--rd-ink) 4%,transparent)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-day.today {
+    border-color: var(--rd-line)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-day.today>summary {
+    background: var(--rd-soft)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-count {
+    background: var(--rd-soft)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-chevron {
+    border-inline-end: 2px solid color-mix(in srgb,var(--rd-ink) 73%,var(--rd-card));
+    border-bottom: 2px solid color-mix(in srgb,var(--rd-ink) 73%,var(--rd-card))
+}
+html.rd.mawaeidi-ipad .ipad-agenda-content {
+    border-top: 1px solid var(--rd-soft)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson {
+    border: 1px solid var(--rd-soft);
+    border-inline-start: 4px solid var(--rd-brand);
+    background: #F9FCFB
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson.learn {
+    border-inline-start-color: #AE8150;
+    background: #FFFDF9
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson.is-inactive {
+    background: #F7F9F9
+}
+html.rd.mawaeidi-ipad .ipad-agenda-details p {
+    color: var(--rd-muted)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-kind {
+    background: #E5F2EE;
+    color: #286D63
+}
+html.rd.mawaeidi-ipad .ipad-agenda-lesson.learn .ipad-agenda-kind {
+    background: #F8EFE2;
+    color: #8A633A
+}
+html.rd.mawaeidi-ipad .ipad-agenda-edit,html.rd.mawaeidi-ipad .ipad-agenda-lesson-tools .session-status-chip {
+    font-family: var(--font)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-edit {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-empty {
+    color: var(--rd-muted)
+}
+html.rd.mawaeidi-ipad .ipad-agenda-add {
+    border: 1px dashed var(--rd-line);
+    background: var(--rd-paper);
+    font-family: var(--font)
+}
+html.rd.mawaeidi-ipad .ipad-install-hint {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper);
+    box-shadow: 0 4px 18px color-mix(in srgb,var(--rd-ink) 5%,transparent)
+}
+html.rd.mawaeidi-ipad .ipad-install-hint button {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-card);
+    font-family: var(--font)
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-paper);
+    box-shadow: 0 3px 11px color-mix(in srgb,var(--rd-ink) 5%,transparent)
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint-copy span {
+    color: var(--rd-muted)
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint :is(button) {
+    font-family: var(--font)
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint-action {
+    color: #fff
+}
+html.rd.mawaeidi-iphone .iphone-pwa-hint-dismiss {
+    border: 1px solid var(--rd-line);
+    background: var(--rd-card)
+}
+html.rd .app > .header .header-actions .account-menu-trigger {
+    border-color: color-mix(in srgb,var(--rd-brand) 20%,transparent)
+}
+html.rd .app > .header .header-actions .admin-shortcut {
+    border: 1px solid #b9d6cc;
+    color: #1d6157;
+    background: #eaf5f0
+}
+html.rd .app > .header .header-actions .admin-shortcut:hover {
+    background: #dff0e9;
+    border-color: #83b7a7
+}
+html.rd .app > .header .header-actions .admin-shortcut:focus-visible {
+    outline: 3px solid #85bbad
+}
+html.rd #attendanceView,html.rd .attendance-export-form,html.rd .attendance-student-overview {
+    --att-ink: var(--rd-brand);
+    --att-muted: var(--rd-muted);
+    --att-primary: color-mix(in srgb,var(--rd-ink) 96%,var(--rd-card));
+    --att-soft: var(--rd-paper);
+    --att-blue-soft: var(--rd-soft);
+    --att-line: var(--rd-soft);
+    --att-present: color-mix(in srgb,var(--rd-ink) 83%,var(--rd-card));
+    --att-excused: #956127;
+    --att-absent: #99483e;
+    --att-empty: var(--rd-soft)
+}
+html.rd .attendance-button-primary {
+    color: #fff
+}
+html.rd #attendanceView .attendance-button-primary:hover:not(:disabled),html.rd .attendance-export-form .attendance-button-primary:hover:not(:disabled),html.rd .attendance-student-overview .attendance-button-primary:hover:not(:disabled) {
+    background: var(--rd-ink);
+    border-color: var(--rd-ink)
+}
+html.rd .attendance-metric {
+    background: var(--rd-card)
+}
+html.rd .attendance-metric:first-child {
+    border-color: var(--rd-line)
+}
+html.rd .attendance-text-action,html.rd .attendance-student-link {
+    font: inherit
+}
+html.rd .attendance-track {
+    background: var(--rd-soft)
+}
+html.rd .attendance-present {
+    --att-state: var(--rd-soft) 
+}
+html.rd .attendance-excused {
+    --att-state: #f7efe4 
+}
+html.rd .attendance-absent {
+    --att-state: #f9eeeb 
+}
+html.rd .attendance-card-tools .attendance-button[aria-pressed="true"] {
+    border-color: var(--rd-line)
+}
+html.rd .attendance-complete {
+    --att-state: #e8f2ed;
+    --att-status: #2d6454 
+}
+html.rd .attendance-partial {
+    --att-state: #f7efe4
+}
+html.rd .attendance-pending {
+    --att-state: #f7efe4;
+    --att-status: #805124 
+}
+html.rd .attendance-upcoming {
+    --att-status: color-mix(in srgb,var(--rd-ink) 84%,var(--rd-card)) 
+}
+html.rd .attendance-cancelled {
+    --att-state: #f9eeeb
+}
+html.rd #groupAttendanceEnabled:checked + .attendance-switch-track::before {
+    background: var(--rd-card)
+}
+html.rd .attendance-export-choices label {
+    background: var(--rd-card)
+}
+html.rd .attendance-export-choices label:has(:checked) {
+    border-color: var(--rd-line)
+}
+html.rd .attendance-export-student select {
+    font: inherit
+}
+html.rd #scheduleConflictLayer {
+    background: color-mix(in srgb,var(--rd-ink) 63%,transparent)
+}
+html.rd #scheduleConflictLayer .schedule-conflict-panel {
+    font-family: var(--font)
+}
+html.rd #scheduleConflictLayer button {
+    font-family: var(--font)
+}
+html.rd #todayView .daily-lesson-title {
+    font: inherit
+}
+html.rd #scheduleWorkspace .next-card-action,html.rd #scheduleWorkspace .next-card-link {
+    font: inherit
+}
+html.rd #monthView .month-day {
+    font: inherit
+}
+html.rd .ev-home,html.rd .ev-card,html.rd .ev-light,html.rd .ev-form fieldset {
+    border: 1px solid var(--rd-line)
+}
+html.rd .ev-home {
+    background: var(--rd-paper);
+    border-inline-start: 4px solid color-mix(in srgb,var(--rd-ink) 94%,var(--rd-card))
+}
+html.rd .ev-home-copy > span,html.rd .ev-home-copy small,html.rd .ev-card small,html.rd .ev-chooser small,html.rd .ev-help,html.rd .ev-optional,html.rd .ev-preview {
+    color: var(--rd-muted)
+}
+html.rd .ev-home-copy strong {
+    color: var(--rd-brand)
+}
+html.rd .ev-home-actions > span {
+    color: var(--rd-brand)
+}
+html.rd .ev-light,html.rd .ev-card {
+    background: var(--rd-card);
+    color: var(--rd-brand);
+    font: inherit
+}
+html.rd .ev-light:hover,html.rd .ev-card:hover {
+    background: var(--rd-soft);
+    color: var(--rd-brand);
+    border-color: color-mix(in srgb,var(--rd-ink) 58%,var(--rd-card))
+}
+html.rd .ev-light:focus-visible,html.rd .ev-card:focus-visible,html.rd .ev-save:focus-visible,html.rd .ev-delete:focus-visible {
+    outline: 2px solid color-mix(in srgb,var(--rd-ink) 94%,var(--rd-card))
+}
+html.rd .ev-card {
+    border-inline-start: 3px solid color-mix(in srgb,var(--rd-ink) 74%,var(--rd-card))
+}
+html.rd .ev-tag {
+    background: var(--rd-soft);
+    color: var(--rd-brand)
+}
+html.rd #monthView .month-day.has-event small {
+    color: var(--rd-brand)
+}
+html.rd .ev-form label:not(.ev-options label) {
+    color: var(--rd-brand)
+}
+html.rd .ev-form textarea {
+    border: 1px solid var(--rd-line);
+    color: var(--rd-brand);
+    font: inherit
+}
+html.rd .ev-form fieldset {
+    background: var(--rd-paper)
+}
+html.rd .ev-options label {
+    background: var(--rd-card);
+    border: 1px solid var(--rd-line)
+}
+html.rd .ev-options input {
+    accent-color: color-mix(in srgb,var(--rd-ink) 94%,var(--rd-card))
+}
+html.rd .ev-meeting-link {
+    color: var(--rd-brand)
+}
+html.rd .ev-delete {
+    background: var(--rd-card);
+    color: #912e34;
+    border: 1px solid #e2bcc0;
+    font: inherit
+}
+html.rd .ev-delete:hover {
+    background: #f9eded;
+    color: #70232a
+}
+html.rd .ev-form .ev-save {
+    background: color-mix(in srgb,var(--rd-ink) 94%,var(--rd-card));
+    border-color: color-mix(in srgb,var(--rd-ink) 94%,var(--rd-card));
+    color: #fff
+}
+html.rd .ev-form .ev-save:hover {
+    background: var(--rd-ink);
+    border-color: var(--rd-ink);
+    color: #fff
+}
+html.rd #mawaeidiDownload .md-button {
+    border: 1px solid #B9D6CC;
+    background: #EAF5F0;
+    color: #1D6157
+}
+html.rd #mawaeidiDownload .md-button:hover {
+    background: #DFF0E9;
+    border-color: #83B7A7;
+    color: #1D6157
+}

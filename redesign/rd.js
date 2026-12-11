@@ -84,6 +84,7 @@ function openThemeSheet(){
   let dlg=document.getElementById("rdThemeSheet");
   if(!dlg){dlg=document.createElement("dialog");dlg.id="rdThemeSheet";dlg.className="rd-sheet";dlg.setAttribute("aria-labelledby","rdThemeTitle");
     dlg.addEventListener("click",e=>{if(e.target===dlg){dlg.close();return}
+      if(window.MawaeidiFeel&&window.MawaeidiFeel.handleSheetClick(e)){drawThemeSheet();return}
       const sw=e.target.closest("[data-theme-id]");if(sw){saveTheme({id:sw.dataset.themeId});return}
       const md=e.target.closest("[data-theme-mode]");if(md){saveTheme({mode:md.dataset.themeMode});return}
       if(e.target.closest("[data-close]"))dlg.close()});
@@ -102,6 +103,7 @@ function drawThemeSheet(){
     ${group("strong","ألوان قوية")}${group("calm","ألوان هادية")}
     <div class="rd-sheet-row"><b>الوضع</b></div>
     <div class="rd-seg" role="radiogroup" aria-label="الوضع">${[["light","فاتح"],["dark","داكن"],["auto","زي الجهاز"]].map(([k,l])=>`<button type="button" role="radio" aria-checked="${pref.mode===k}" data-theme-mode="${k}">${l}</button>`).join("")}</div>
+    ${window.MawaeidiFeel?window.MawaeidiFeel.settingsHtml():""}
     <div class="rd-sheet-preview"><div><small>الحصة القادمة</small><b>فاطمة · 1:00 م</b></div><span>دخول الحصة</span></div>
   </div>`;
 }
@@ -139,14 +141,16 @@ function mount(){
     menu.prepend(item);
     const themeItem=document.createElement("button");
     themeItem.type="button";themeItem.className="data-action";themeItem.id="rdThemeAction";
-    themeItem.innerHTML="<strong>المظهر</strong><small>لون التطبيق وفاتح أو داكن</small>";
+    themeItem.innerHTML="<strong>المظهر والأصوات</strong><small>لون التطبيق، فاتح أو داكن، وأصوات التطبيق</small>";
     themeItem.onclick=openThemeSheet;
     item.after(themeItem);
   }
   mounted=true;
   setInterval(()=>{if(document.documentElement.classList.contains("rd")&&!document.hidden)liveTick()},1000);
 }
+const feel=n=>{if(window.MawaeidiFeel)window.MawaeidiFeel.play(n)};
 function go(target){
+  if(target!==screen&&target!=="add")feel("page");
   if(target==="add"){if(typeof handlePrimaryAction==="function"){if(currentSection!=="schedule")setSection("schedule");openAddChooser(openQuickAddForToday,currentDateKey())}return}
   if(target==="today"||target==="week"){
     screen=target;pickedDay="";

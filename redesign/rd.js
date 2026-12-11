@@ -20,6 +20,13 @@ const svg=(name,size=22,sw=2)=>`<svg width="${size}" height="${size}" viewBox="0
 const two=n=>String(n).padStart(2,"0");
 const SHORT={"الاثنين":"اثنين","الثلاثاء":"ثلاثاء","الأربعاء":"أربعاء","الخميس":"خميس","الجمعة":"جمعة","السبت":"سبت","الأحد":"أحد"};
 
+const IMG=new URL("./redesign/img/",document.baseURI).href;
+function typeKey(o){const l=o.lesson;if(l.type==="learn")return"self";if(l.lessonSource==="center")return"center";if(l.studentType==="group")return"group";return"individual"}
+const TYPE_LABEL={individual:"فردي",group:"مجموعة",center:"جهة / معهد",self:"أدرس أنا"};
+function typeIcon(o,size=34){const k=typeKey(o);return `<span class="rd-ticon is-${k}" aria-hidden="true" style="--s:${size}px"><i style="--m:url(${IMG}icon-${k}.webp)"></i></span>`}
+function periodOf(min){const h=min/60;return h>=4&&h<10?"dawn":h>=10&&h<16?"noon":h>=16&&h<19?"sunset":"night"}
+function countWord(c){return c===1?"حصة":c===2?"حصتين":c<=10?"حصص":"حصة"}
+let monthOffset=0,monthPick="",monthView="grid",weekDay="",weekMode="compact",weekKind="all";
 let admin=null,checkingFor="",screen="today",pickedDay="",mounted=false,askHandled=new Set(),askDone=null,tick=0;
 
 function enabled(){
@@ -116,7 +123,7 @@ function mount(){
   if(!workspace)return;
   const host=document.createElement("div");
   host.id="rdSchedule";host.className="rd-schedule";
-  host.innerHTML='<div id="rdToday" class="rd-screen"></div><div id="rdWeek" class="rd-screen" hidden></div>';
+  host.innerHTML='<div id="rdToday" class="rd-screen"></div><div id="rdWeek" class="rd-screen" hidden></div><div id="rdMonth" class="rd-screen" hidden></div>';
   workspace.prepend(host);
   const nav=document.createElement("nav");
   nav.id="rdNav";nav.className="rd-nav";nav.setAttribute("aria-label","التنقل الرئيسي");
@@ -145,7 +152,7 @@ function mount(){
     themeItem.onclick=openThemeSheet;
     item.after(themeItem);
   }
-  mounted=true;
+  mounted=true;hookDrawer();
   setInterval(()=>{if(document.documentElement.classList.contains("rd")&&!document.hidden)liveTick()},1000);
 }
 const feel=n=>{if(window.MawaeidiFeel)window.MawaeidiFeel.play(n)};
@@ -159,7 +166,7 @@ function go(target){
     draw();window.scrollTo({top:0,behavior:"smooth"});return;
   }
   if(target==="month"){
-    screen="month";const tab=document.querySelector('.tab[aria-controls="monthView"]');if(tab)setView("month",tab);draw();return;
+    screen="month";if(currentSection!=="schedule")setSection("schedule");if(currentView!=="today"){const tab=document.querySelector('.tab[aria-controls="todayView"]');if(tab)setView("today",tab)}draw();window.scrollTo({top:0});return;
   }
   const map={attendance:"attendance",students:"students",world:"world"};
   if(map[target]){screen=target;setSection(map[target]);draw();window.scrollTo({top:0})}
@@ -204,8 +211,8 @@ function drawToday(){
   const items=dayItems(date),model=dailyOverviewModel(items,isToday?n.min:-1);
   const weekStart=addDaysToDateKey(n.date,-days.indexOf(dayNameForDateKey(n.date)));
   const strip=days.map((day,i)=>{
-    const key=addDaysToDateKey(weekStart,i),busy=dayItems(key).some(o=>!occurrenceIsInactive(o));
-    return `<button type="button" role="tab" class="rd-day${key===date?" is-on":""}${busy?" is-busy":""}" aria-selected="${key===date}" data-day="${key}"><span>${SHORT[day]||day}</span><b>${Number(key.slice(8))}</b><i aria-hidden="true"></i></button>`;
+    const key=addDaysToDateKey(weekStart,i),cnt=dayItems(key).filter(o=>!occurrenceIsInactive(o)).length;
+    return `<button type="button" role="tab" class="rd-day${key===date?" is-on":""}${cnt?" is-busy":""}${key===n.date?" is-today":""}${key<n.date?" is-pastday":""}" aria-selected="${key===date}" aria-label="${esc(day)} ${Number(key.slice(8))}، ${cnt?cnt+" "+countWord(cnt):"مفيش حصص"}" data-day="${key}"><span>${SHORT[day]||day}</span><b>${Number(key.slice(8))}</b><i aria-hidden="true">${cnt||"–"}</i></button>`;
   }).join("");
   const teachMin=model.teachMinutes,learnMin=model.learnMinutes;
   let html=`
@@ -232,6 +239,7 @@ function heroMarkup(model,n){
   if(!next){
     const upcoming=nextUpcoming(n.date);
     return `<section class="rd-hero rd-hero-empty rd-rise rd-d2" aria-label="الحصة القادمة">
+      <picture class="rd-hero-tex" aria-hidden="true"><source media="(max-width: 700px)" srcset="${IMG}time-${periodOf(n.min)}-m.webp"><img src="${IMG}time-${periodOf(n.min)}.webp" alt="" decoding="async"></picture>
       <span class="rd-pill"><i class="rd-ping"></i>${model.total?"خلصت حصص النهارده":"لا حصص اليوم"}</span>
       <strong class="rd-hero-name">${model.total?"يومك خلص":"يوم راحة"}</strong>
       ${upcoming?`<span class="rd-hero-meta">أقرب حصة: ${esc(upcoming.item.lesson.name||"بدون اسم")} · ${esc(dayNameForDateKey(upcoming.date))} ${esc(fmt(upcoming.item.time))}</span>`:""}
@@ -240,7 +248,9 @@ function heroMarkup(model,n){
   }
   const state=nextLessonCardState(model.next,n.min),info=typeof studentTimeInfo==="function"?studentTimeInfo(next):null;
   const end=minToKey(mins(next.time)+duration(next));
+  const per=periodOf(n.min);
   return `<section class="rd-hero rd-rise rd-d2${state?.ongoing?" is-live":""}" aria-label="${state?.ongoing?"الحصة الجارية":"الحصة القادمة"}" data-id="${esc(next.lesson.id)}">
+    <picture class="rd-hero-tex" aria-hidden="true"><source media="(max-width: 700px)" srcset="${IMG}time-${per}-m.webp"><img src="${IMG}time-${per}.webp" alt="" decoding="async"></picture>
     <div class="rd-hero-top"><span class="rd-pill"><i class="rd-ping"></i>${state?.ongoing?"الحصة الجارية":"الحصة القادمة"} · ${kindText(next)}</span><span class="rd-hero-label">${state?.ongoing?"تنتهي بعد":"تبدأ بعد"}</span></div>
     <div class="rd-hero-row">
       <div class="rd-hero-text"><strong class="rd-hero-name">${esc(next.lesson.name||"بدون اسم")}</strong>
@@ -285,7 +295,7 @@ function listMarkup(items,isToday,n,model){
     else if(learn)chip=`<span class="rd-chip is-learn">أدرس</span>`;
     const att=group&&!learn&&(past||st?.key==="live")?`<button type="button" class="rd-att" data-act="attendance">${svg("att",15,2.2)}الحضور</button>`:"";
     html+=`<div class="rd-row${learn?" is-learn":""}${isNext?" is-next":""}${past?" is-past":""}" role="button" tabindex="0" data-act="status" data-key="${esc(occKey(o))}" aria-label="${esc((o.lesson.name||"بدون اسم")+" "+fmt(o.time))}">
-      <span class="rd-time">${esc(fmt(o.time))}</span>
+      <span class="rd-time">${esc(fmt(o.time))}</span>${typeIcon(o)}
       <div class="rd-row-text"><strong>${esc(o.lesson.name||"بدون اسم")}</strong><small>${esc(metaText(o))}</small></div>
       ${att||chip}
     </div>`;
@@ -324,54 +334,141 @@ async function quickStatus(o,status){
   render();return true;
 }
 
-/* ===== شاشة الجدول (الأسبوع) ===== */
+/* ===== شاشة الجدول (الأسبوع): شريط الأيام + يوم واحد ===== */
+function viewSeg(on){return `<div class="rd-seg rd-viewseg" role="tablist" aria-label="طريقة العرض">${[["today","اليوم"],["week","الأسبوع"],["month","الشهر"]].map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===on}" class="${k===on?"is-on":""}" data-act="${k===on?"":"view-"+k}">${l}</button>`).join("")}</div>`}
+function weekCard(o,n,isNext){
+  const st=statusOf(o,o.date===n.date?n.min:-1),learn=o.lesson.type==="learn",past=o.date<n.date||(st&&st.key!=="live"&&st.key!=="next");
+  const end=minToKey(mins(o.time)+duration(o)),info=typeof studentTimeInfo==="function"?studentTimeInfo(o):null;
+  const chip=st?`<span class="rd-chip is-${st.key}">${st.text}</span>`:isNext?`<span class="rd-chip is-next">القادمة</span>`:"";
+  return `<div class="rd-wcard${learn?" is-learn":""}${isNext?" is-next":""}${past&&!isNext?" is-past":""}" role="button" tabindex="0" data-act="status" data-key="${esc(occKey(o))}" aria-label="${esc((o.lesson.name||"بدون اسم")+" "+fmt(o.time))}">
+    <div class="rd-wcard-top"><b dir="rtl">${esc(fmt(o.time))}–${esc(fmt(end))}</b><span class="rd-tag">${learn?"أدرس":"أدرّس"}</span></div>
+    <div class="rd-wcard-mid">${typeIcon(o,30)}<div><strong>${esc(o.lesson.name||"بدون اسم")}</strong><small>${esc(durText(duration(o)))}${o.lesson.platform?" · "+esc(o.lesson.platform):""}${info?" · عنده "+esc(info.time):""}</small></div></div>
+    <div class="rd-wcard-bot"><span>${esc(TYPE_LABEL[typeKey(o)])}${o.lesson.lessonSource==="center"&&o.lesson.centerName?" · "+esc(o.lesson.centerName):""}</span>${chip}</div>
+  </div>`;
+}
 function drawWeek(){
   const root=document.getElementById("rdWeek");if(!root)return;
   const n=nowParts(),anchor=selectedWeekAnchor();
   const weekDays=days.map(day=>{const date=weekDateForDay(day,anchor);return {day,date,items:dayItems(date)}});
-  const active=weekDays.flatMap(d=>d.items.filter(o=>!occurrenceIsInactive(o)));
-  const teach=active.filter(o=>o.lesson.type==="teach").reduce((s,o)=>s+duration(o),0),learn=active.filter(o=>o.lesson.type==="learn").reduce((s,o)=>s+duration(o),0);
-  const maxMin=Math.max(60,...weekDays.map(d=>d.items.filter(o=>!occurrenceIsInactive(o)).reduce((s,o)=>s+duration(o),0)));
+  if(!weekDays.some(d=>d.date===weekDay))weekDay=(weekDays.find(d=>d.date===n.date)||weekDays[0]).date;
+  const kindOk=o=>weekKind==="all"||o.lesson.type===weekKind;
   const first=weekDays[0].date,last=weekDays[6].date;
-  const bars=weekDays.map((d,i)=>{const m=d.items.filter(o=>!occurrenceIsInactive(o)).reduce((s,o)=>s+duration(o),0);const cls=d.date===n.date?"is-today":d.date<n.date?"is-past":"";
-    return `<div class="rd-barcol ${cls}"><div class="rd-barbox"><i style="height:${m?Math.max(6,Math.round(m/maxMin*100)):3}%;animation-delay:${(.12+i*.05).toFixed(2)}s"></i></div><span>${SHORT[d.day]}</span></div>`}).join("");
-  const sections=weekDays.map((d,i)=>{
-    const isToday=d.date===n.date,isPast=d.date<n.date,count=d.items.filter(o=>!occurrenceIsInactive(o)).length;
-    const head=`<div class="rd-wday-head"><span><b>${esc(d.day)} ${Number(d.date.slice(8))}</b>${isToday?'<em>اليوم</em>':""}</span><small>${count?count+" "+(count===1?"حصة":count===2?"حصتان":"حصص"):""}</small></div>`;
-    if(!d.items.length)return `<section class="rd-wday rd-rise" style="animation-delay:${(.2+i*.04).toFixed(2)}s">${head}<div class="rd-rest">يوم راحة · لا حصص<button type="button" data-act="add-date" data-date="${d.date}">إضافة حصة</button></div></section>`;
-    const rows=d.items.map(o=>{
-      const st=statusOf(o,isToday?n.min:-1),learn=o.lesson.type==="learn";
-      const chip=st?`<span class="rd-chip is-${st.key}">${st.text}</span>`:learn?`<span class="rd-chip is-learn">أدرس</span>`:"";
-      return `<div class="rd-row${learn?" is-learn":""}${isPast||(st&&st.key!=="live")?" is-past":""}" role="button" tabindex="0" data-act="status" data-key="${esc(occKey(o))}"><span class="rd-time">${esc(fmt(o.time))}</span><div class="rd-row-text"><strong>${esc(o.lesson.name||"بدون اسم")}</strong><small>${esc(metaText(o))}</small></div>${chip}</div>`;
-    }).join("");
-    return `<section class="rd-wday rd-rise${isToday?" is-today":""}" style="animation-delay:${(.2+i*.04).toFixed(2)}s" aria-label="${esc(d.day)}">${head}<div class="rd-list">${rows}</div></section>`;
-  }).join("");
+  const strip=weekDays.map(d=>{const c=d.items.filter(o=>!occurrenceIsInactive(o)&&kindOk(o)).length;
+    return `<button type="button" role="tab" class="rd-day${d.date===weekDay?" is-on":""}${c?" is-busy":""}${d.date===n.date?" is-today":""}${d.date<n.date?" is-pastday":""}" aria-selected="${d.date===weekDay}" aria-label="${esc(d.day)} ${Number(d.date.slice(8))}، ${c?c+" "+countWord(c):"مفيش حصص"}" data-wday="${d.date}"><span>${SHORT[d.day]||d.day}</span><b>${Number(d.date.slice(8))}</b><i aria-hidden="true">${c||"–"}</i></button>`}).join("");
+  const sel=weekDays.find(d=>d.date===weekDay),items=sel.items.filter(kindOk),isToday=sel.date===n.date;
+  const nextKey=isToday?(()=>{const x=items.find(o=>!occurrenceIsInactive(o)&&mins(o.time)+duration(o)>n.min);return x?occKey(x):""})():"";
+  const mm=items.filter(o=>!occurrenceIsInactive(o)).reduce((s,o)=>s+duration(o),0);
+  let body="";
+  if(!items.length)body=`<div class="rd-empty-state"><i style="--m:url(${IMG}empty-rest-day.webp)" aria-hidden="true"></i><b>يوم راحة</b><span>مفيش حصص في اليوم ده</span><button type="button" class="rd-ghost-dark" data-act="add-date" data-date="${sel.date}">${svg("plus",16,2.4)}إضافة حصة</button></div>`;
+  else if(weekMode==="full"){
+    const H0=Math.min(8,...items.map(o=>Math.floor(mins(o.time)/60))),H1=Math.max(23,...items.map(o=>Math.ceil((mins(o.time)+duration(o))/60))),PX=64;
+    const axis=Array.from({length:H1-H0},(_,k)=>`<span style="top:${k*PX}px">${esc(fmt(two(H0+k)+":00"))}</span>`).join("");
+    const blocks=items.map(o=>`<div class="rd-wblock" style="top:${(mins(o.time)/60-H0)*PX+3}px;height:${Math.max(duration(o)/60*PX-6,50)}px">${weekCard(o,n,occKey(o)===nextKey)}</div>`).join("");
+    const now=isToday&&n.min/60>=H0&&n.min/60<=H1?`<div class="rd-wnow" style="top:${(n.min/60-H0)*PX}px"><i></i></div>`:"";
+    body=`<div class="rd-wfull" style="height:${(H1-H0)*PX}px"><div class="rd-waxis">${axis}</div><div class="rd-wlane">${blocks}${now}</div></div>`;
+  }else{
+    let nowPlaced=!isToday;
+    items.forEach((o,k)=>{
+      if(k){const p=items[k-1],g=Math.floor((mins(o.time)-(mins(p.time)+duration(p)))/60);if(g>=1)body+=`<div class="rd-wgap"><span>${g===1?"ساعة فاضية":g===2?"ساعتين فاضيين":g+" ساعات فاضية"}</span><button type="button" data-act="add-date" data-date="${sel.date}">+ إضافة</button></div>`}
+      if(!nowPlaced&&mins(o.time)>=n.min){nowPlaced=true;body+=`<div class="rd-now" aria-label="الوقت الآن"><i></i><b>الآن ${esc(fmt(n.time))}</b><span class="rd-now-line"></span></div>`}
+      body+=weekCard(o,n,occKey(o)===nextKey);
+    });
+  }
+  const seg=(key,val,opts)=>`<div class="rd-seg rd-seg-sm" role="radiogroup">${opts.map(([k,l])=>`<button type="button" role="radio" aria-checked="${val===k}" class="${val===k?"is-on":""}" data-${key}="${k}">${l}</button>`).join("")}</div>`;
   root.innerHTML=`
-    <header class="rd-head rd-rise"><div><span class="rd-sub">${esc(dateLabel(first,{day:"numeric",month:"short"}))} – ${esc(dateLabel(last,{day:"numeric",month:"short"}))}</span><h1>الجدول</h1></div>
-      <button type="button" class="rd-iconbtn" data-act="world" aria-label="الساعة العالمية">${svg("world",20)}</button></header>
-    <div class="rd-weekbar rd-rise rd-d1">
-      <div class="rd-seg" role="tablist" aria-label="طريقة العرض"><button type="button" role="tab" aria-selected="false" data-act="today">اليوم</button><button type="button" role="tab" aria-selected="true" class="is-on">الأسبوع</button><button type="button" role="tab" aria-selected="false" data-act="month">الشهر</button></div>
-      <button type="button" class="rd-iconbtn" data-act="prev" aria-label="الأسبوع السابق">${svg("chevR",18)}</button>
-      <button type="button" class="rd-iconbtn" data-act="next" aria-label="الأسبوع التالي">${svg("chevL",18)}</button>
-    </div>
-    <section class="rd-weeksum rd-rise rd-d2" aria-label="ملخص الأسبوع">
-      <div class="rd-section-head"><h2>${active.length} ${active.length===1?"حصة":active.length===2?"حصتان":active.length<=10?"حصص":"حصة"} هذا الأسبوع</h2><span>${teach?"تدريس "+esc(durText(teach)):""}${teach&&learn?" · ":""}${learn?"دراسة "+esc(durText(learn)):""}</span></div>
-      <div class="rd-bars" role="img" aria-label="ساعات كل يوم">${bars}</div>
-    </section>
-    <div class="rd-weekdays">${sections}</div>`;
-  const all=weekDays.flatMap(d=>d.items);
-  bindCommon(root,all);
+    <header class="rd-head rd-rise"><div><span class="rd-sub">${esc(dateLabel(first,{day:"numeric",month:"short"}))} – ${esc(dateLabel(last,{day:"numeric",month:"short",year:"numeric"}))}</span><h1>الجدول</h1></div>
+      <div class="rd-headbtns"><button type="button" class="rd-iconbtn" data-act="prev" aria-label="الأسبوع اللي فات">${svg("chevR",18)}</button><button type="button" class="rd-iconbtn" data-act="next" aria-label="الأسبوع الجاي">${svg("chevL",18)}</button></div></header>
+    ${viewSeg("week")}
+    <div class="rd-strip rd-rise rd-d1" role="tablist" aria-label="أيام الأسبوع">${strip}</div>
+    <div class="rd-wfilters rd-rise rd-d2">${seg("wmode",weekMode,[["compact","الحصص فقط"],["full","اليوم كامل"]])}${seg("wkind",weekKind,[["all","الكل"],["teach","أدرّس"],["learn","أدرس"]])}</div>
+    <div class="rd-section-head rd-rise rd-d2"><h2>${isToday?"النهارده، ":""}${esc(sel.day)} ${esc(dateLabel(sel.date))}</h2><span>${items.length?items.length+" "+countWord(items.length)+(mm?"، "+esc(durText(mm)):""):"راحة"}</span></div>
+    <div class="rd-wbody rd-rise rd-d3">${body}</div>`;
+  bindCommon(root,items);
   const base=root.onclick;
   root.onclick=event=>{
+    const d=event.target.closest("[data-wday]");if(d){weekDay=d.dataset.wday;window.MawaeidiFeel&&MawaeidiFeel.play("tab");drawWeek();return}
+    const m=event.target.closest("[data-wmode]");if(m){weekMode=m.dataset.wmode;drawWeek();return}
+    const k=event.target.closest("[data-wkind]");if(k){weekKind=k.dataset.wkind;drawWeek();return}
     const el=event.target.closest("[data-act]");if(!el)return;
     const act=el.dataset.act;
-    if(act==="prev"||act==="next"){selectedWeekOffset+=act==="next"?1:-1;render();return}
-    if(act==="today"){selectedWeekOffset=0;go("today");return}
-    if(act==="month"){go("month");return}
-    if(act==="world"){go("world");return}
+    if(act==="prev"||act==="next"){selectedWeekOffset+=act==="next"?1:-1;weekDay="";window.MawaeidiFeel&&MawaeidiFeel.play("flip");render();return}
+    if(act==="view-today"){selectedWeekOffset=0;go("today");return}
+    if(act==="view-month"){go("month");return}
     if(act==="add-date"){openAddChooser(openQuickAddForToday,el.dataset.date);return}
     base(event);
   };
+}
+
+/* ===== شاشة الشهر: تقويم بالكثافة أو أسابيع ===== */
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function drawMonth(){
+  const root=document.getElementById("rdMonth");if(!root)return;
+  const n=nowParts(),[ty,tm]=n.date.split("-").map(Number);
+  const base=new Date(Date.UTC(ty,tm-1+monthOffset,1)),Y=base.getUTCFullYear(),M=base.getUTCMonth();
+  const dim=new Date(Date.UTC(Y,M+1,0)).getUTCDate(),key=d=>`${Y}-${two(M+1)}-${two(d)}`;
+  const firstDay=dayNameForDateKey(key(1)),order=["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"],lead=order.indexOf(firstDay);
+  const info={};let total=0,teach=0,cancelled=0;
+  for(let d=1;d<=dim;d++){const it=dayItems(key(d)),act=it.filter(o=>!occurrenceIsInactive(o));info[d]={it,c:act.length,off:it.length-act.length};total+=act.length;teach+=act.filter(o=>o.lesson.type==="teach").reduce((s,o)=>s+duration(o),0);cancelled+=it.length-act.length}
+  if(!monthPick||monthPick.slice(0,7)!==key(1).slice(0,7))monthPick=n.date.slice(0,7)===key(1).slice(0,7)?n.date:key(1);
+  const max=Math.max(1,...Object.values(info).map(x=>x.c));
+  let cells="";for(let i=0;i<lead;i++)cells+='<span class="rd-mcell is-blank"></span>';
+  for(let d=1;d<=dim;d++){const k=key(d),x=info[d],lvl=x.c?Math.ceil(x.c/max*4):0;
+    cells+=`<button type="button" class="rd-mcell lv${lvl}${k===monthPick?" is-on":""}${k===n.date?" is-today":""}${k<n.date?" is-pastday":""}" data-mday="${k}" aria-pressed="${k===monthPick}" aria-label="${d} ${MONTHS[M]}، ${x.c?x.c+" "+countWord(x.c):"مفيش حصص"}${x.off?"، "+x.off+" اتلغت":""}"><b>${d}</b>${x.off?'<i class="rd-moff"></i>':""}</button>`}
+  const weeks=[];for(let w=0;w*7-lead<dim;w++){const ds=[];let tot=0,hasToday=false;for(let k=0;k<7;k++){const d=w*7+k-lead+1,ok=d>=1&&d<=dim,c=ok?info[d].c:0;tot+=c;if(ok&&key(d)===n.date)hasToday=true;ds.push({d:ok?d:"",c,k:ok?key(d):""})}
+    const f=Math.max(1,w*7-lead+1),t=Math.min(dim,w*7-lead+7);weeks.push(`<div class="rd-mweek${hasToday?" is-today":""}"><div class="rd-section-head"><h2>${f}–${t} ${MONTHS[M]}</h2><span>${tot} ${countWord(tot)}</span></div><div class="rd-mbars">${ds.map(x=>`<button type="button" ${x.k?`data-mday="${x.k}" data-mgo="1"`:"disabled"} aria-label="${x.d?x.d+" "+MONTHS[M]+"، "+x.c+" "+countWord(x.c):""}"><i style="height:${x.c?8+x.c*9:3}px" class="${x.k===n.date?"is-today":x.c?"is-on":""}"></i><span>${x.d}</span></button>`).join("")}</div></div>`)}
+  const pickD=Number(monthPick.slice(8)),pit=info[pickD]?info[pickD].it:[];
+  const agenda=pit.length?pit.map(o=>{const st=statusOf(o,o.date===n.date?n.min:-1);return `<div class="rd-row${o.lesson.type==="learn"?" is-learn":""}${st&&st.key!=="live"?" is-past":""}" role="button" tabindex="0" data-act="status" data-key="${esc(occKey(o))}"><span class="rd-time">${esc(fmt(o.time))}</span>${typeIcon(o)}<div class="rd-row-text"><strong>${esc(o.lesson.name||"بدون اسم")}</strong><small>${esc(metaText(o))}</small></div>${st?`<span class="rd-chip is-${st.key}">${st.text}</span>`:""}</div>`}).join(""):`<div class="rd-empty-list">مفيش حصص في اليوم ده<button type="button" data-act="add-date" data-date="${monthPick}">إضافة حصة</button></div>`;
+  root.innerHTML=`
+    <header class="rd-head rd-rise"><div><span class="rd-sub">الجدول · الشهر</span><h1>${MONTHS[M]} ${Y}</h1></div>
+      <div class="rd-headbtns"><button type="button" class="rd-iconbtn" data-mnav="-1" aria-label="الشهر اللي فات">${svg("chevR",18)}</button><button type="button" class="rd-iconbtn" data-mnav="1" aria-label="الشهر الجاي">${svg("chevL",18)}</button></div></header>
+    ${viewSeg("month")}
+    <div class="rd-mstats rd-rise rd-d1"><div><b>${total}</b><span>${countWord(total)} الشهر ده</span></div><div><b>${esc(durText(teach))}</b><span>تدريس</span></div><div><b class="is-warn">${cancelled}</b><span>اتلغت</span></div></div>
+    <div class="rd-mtools rd-rise rd-d1"><span class="rd-mlegend" aria-hidden="true">أقل<i class="lv1"></i><i class="lv2"></i><i class="lv4"></i>أكتر</span>
+      <div class="rd-seg rd-seg-sm" role="radiogroup" aria-label="شكل الشهر">${[["grid","تقويم"],["weeks","أسابيع"]].map(([k,l])=>`<button type="button" role="radio" aria-checked="${monthView===k}" class="${monthView===k?"is-on":""}" data-mview="${k}">${l}</button>`).join("")}</div></div>
+    ${monthView==="grid"?`<section class="rd-mcal rd-rise rd-d2" aria-label="تقويم ${MONTHS[M]}"><div class="rd-mhead">${order.map(d=>`<span>${SHORT[d]||d}</span>`).join("")}</div><div class="rd-mgrid">${cells}</div></section>
+    <section class="rd-section rd-rise rd-d3"><div class="rd-section-head"><h2>${monthPick===n.date?"النهارده، ":""}${esc(dayNameForDateKey(monthPick))} ${pickD} ${MONTHS[M]}</h2><span>${pit.length?pit.length+" "+countWord(pit.length):"راحة"}</span></div><div class="rd-list">${agenda}</div></section>`
+    :`<div class="rd-mweeks rd-rise rd-d2">${weeks.join("")}</div>`}`;
+  bindCommon(root,pit);
+  const baseClick=root.onclick;
+  root.onclick=event=>{
+    const nv=event.target.closest("[data-mnav]");if(nv){monthOffset+=Number(nv.dataset.mnav);monthPick="";window.MawaeidiFeel&&MawaeidiFeel.play("flip");drawMonth();return}
+    const mv=event.target.closest("[data-mview]");if(mv){monthView=mv.dataset.mview;drawMonth();return}
+    const md=event.target.closest("[data-mday]");if(md){monthPick=md.dataset.mday;if(md.dataset.mgo)monthView="grid";window.MawaeidiFeel&&MawaeidiFeel.play("tab");drawMonth();return}
+    const el=event.target.closest("[data-act]");if(!el)return;
+    if(el.dataset.act==="view-today"){go("today");return}
+    if(el.dataset.act==="view-week"){go("week");return}
+    if(el.dataset.act==="add-date"){openAddChooser(openQuickAddForToday,el.dataset.date);return}
+    baseClick(event);
+  };
+}
+
+/* ===== نموذج الحصة: اختيار النوع بالصور ===== */
+function typeFromForm(){
+  const t=document.getElementById("type"),src=document.getElementById("lessonSource"),st=document.getElementById("studentType");
+  if(!t)return"individual";if(t.value==="learn")return"self";if(src&&src.value==="center")return"center";if(st&&st.value==="group")return"group";return"individual";
+}
+function syncTypePicker(){
+  const box=document.getElementById("rdTypePicker");if(!box)return;const cur=typeFromForm();
+  box.querySelectorAll("[data-ltype]").forEach(b=>{const on=b.dataset.ltype===cur;b.classList.toggle("is-on",on);b.setAttribute("aria-checked",String(on))});
+}
+function setFormType(k){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&el.value!==v){el.value=v;el.dispatchEvent(new Event("change",{bubbles:true}))}};
+  if(k==="self"){set("type","learn")}else{set("type","teach");set("lessonSource",k==="center"?"center":"private");set("studentType",k==="group"?"group":"individual")}
+  if(typeof toggleFields==="function")toggleFields();
+  syncTypePicker();window.MawaeidiFeel&&MawaeidiFeel.play("tab");
+}
+function mountTypePicker(){
+  if(document.getElementById("rdTypePicker"))return;
+  const sec=document.querySelector("#drawer .drawer-body .section");if(!sec)return;
+  const box=document.createElement("div");box.id="rdTypePicker";box.className="rd-typepick";box.setAttribute("role","radiogroup");box.setAttribute("aria-label","نوع الحصة");
+  box.innerHTML=[["individual","فردي","طالب واحد"],["group","مجموعة","كذا طالب"],["center","جهة / معهد","حصة لمركز"],["self","أدرس أنا","أنا الطالب"]].map(([k,n,d])=>`<button type="button" role="radio" data-ltype="${k}"><span class="rd-ticon is-${k}" style="--s:40px" aria-hidden="true"><i style="--m:url(${IMG}icon-${k}.webp)"></i></span><b>${n}</b><small>${d}</small></button>`).join("");
+  box.addEventListener("click",e=>{const b=e.target.closest("[data-ltype]");if(b)setFormType(b.dataset.ltype)});
+  const title=sec.querySelector(".section-title");(title||sec.firstChild).after(box);
+  ["type","lessonSource","studentType"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("change",syncTypePicker)});
+}
+function hookDrawer(){
+  const fn=window.openDrawer;if(typeof fn!=="function"||fn.__rdPick)return;
+  const w=function(...a){const r=fn.apply(this,a);if(document.documentElement.classList.contains("rd")){mountTypePicker();syncTypePicker()}return r};w.__rdPick=true;window.openDrawer=w;
 }
 
 /* ===== الرسم والتحديث كل ثانية ===== */
@@ -382,10 +479,11 @@ function draw(){
   if(onSchedule&&!["today","week","month"].includes(screen))screen="today";
   if(!onSchedule)screen=currentSection==="world"?"world":currentSection;
   document.documentElement.dataset.rdScreen=screen;
-  const t=document.getElementById("rdToday"),w=document.getElementById("rdWeek");
-  if(t)t.hidden=screen!=="today";if(w)w.hidden=screen!=="week";
+  const t=document.getElementById("rdToday"),w=document.getElementById("rdWeek"),mo=document.getElementById("rdMonth");
+  if(t)t.hidden=screen!=="today";if(w)w.hidden=screen!=="week";if(mo)mo.hidden=screen!=="month";
   if(screen==="today")drawToday();
   if(screen==="week")drawWeek();
+  if(screen==="month")drawMonth();
   const map={today:"today",week:"week",month:"week",attendance:"attendance",students:"students",world:"world"};
   document.querySelectorAll("#rdNav button[data-go]").forEach(b=>{const on=b.dataset.go===map[screen];b.classList.toggle("is-on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const badge=document.querySelector("#rdNav .rd-badge");

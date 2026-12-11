@@ -1762,6 +1762,10 @@ return Object.freeze({
   reset,
   refresh:()=>loadCloudData(),
   openNew,
+  openProfile:id=>openProfile(id),
+  openEditor:id=>openStudentEditor(id?students.find(item=>item.id===id)||null:null),
+  list:()=>students.map(student=>({...student,name:studentName(student),countryName:countryName(student.country)})),
+  isLoaded:()=>summaryLoaded,
   createBackupSnapshot,
   inspectBackupSnapshot,
   restoreBackupSnapshot

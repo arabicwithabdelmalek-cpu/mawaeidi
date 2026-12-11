@@ -1,5 +1,5 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v120";
+const CACHE_NAME=CACHE_PREFIX+"v121";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -29,7 +29,8 @@ const APP_SHELL=[
   "./app/12-week-view.js?v=35",
   "./app/13-lesson-editor.js?v=35",
   "./app/14-boot.js?v=35",
-  "./redesign/rd.js?v=1",
+  "./redesign/rd-themes.js?v=1",
+  "./redesign/rd.js?v=2",
   "./events.js?v=1",
   "./events.css?v=1",
   "./iphone-pwa.js?v=1",
@@ -47,8 +48,8 @@ const APP_SHELL=[
   "./styles/theme.css?v=1",
   "./styles/today-and-month.css?v=1",
   "./styles/android-download.css?v=1",
-  "./redesign/rd-palette.css?v=1",
-  "./redesign/rd.css?v=1",
+  "./redesign/rd-palette.css?v=2",
+  "./redesign/rd.css?v=2",
   "./icons/logo-cutout.svg?v=1",
   "./manifest.webmanifest",
   "./icons/huruf-background.png",

@@ -40,6 +40,7 @@ async function checkAdmin(){
 function apply(){
   const on=enabled();
   document.documentElement.classList.toggle("rd",on);
+  if(on)applyTheme();else document.documentElement.classList.remove("rd-dark");
   if(on){mount();draw()}
   syncToggle();
 }
@@ -47,6 +48,7 @@ function syncToggle(){
   const item=document.getElementById("rdToggleAction");
   if(!item)return;
   item.hidden=!(admin===true||window.__rdForce===true);
+  const themeItem=document.getElementById("rdThemeAction");if(themeItem)themeItem.hidden=!document.documentElement.classList.contains("rd");
   const label=item.querySelector("strong");
   if(label)label.textContent=document.documentElement.classList.contains("rd")?"الرجوع للشكل القديم":"تشغيل الشكل الجديد";
 }
@@ -57,6 +59,52 @@ window.rdToggleDesign=function(){
   const menu=document.getElementById("dataMenu");if(menu)menu.open=false;
   apply();if(!on)render();
 };
+
+
+/* ===== المظهر: لون التطبيق + فاتح/داكن/زي الجهاز ===== */
+const THEME_KEY="mawaeidi.theme";
+function themePrefs(){let p={};try{p=JSON.parse(localStorage.getItem(THEME_KEY)||"{}")||{}}catch{}
+  const list=window.MAWAEIDI_THEMES||[];return{id:list.some(t=>t.id===p.id)?p.id:"slate",mode:["light","dark","auto"].includes(p.mode)?p.mode:"light"}}
+const darkQuery=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
+function applyTheme(){
+  const list=window.MAWAEIDI_THEMES||[];if(!list.length)return;
+  const pref=themePrefs(),t=list.find(x=>x.id===pref.id)||list[0];
+  const dark=pref.mode==="dark"||(pref.mode==="auto"&&!!darkQuery&&darkQuery.matches);
+  const vars=dark?t.D:t.L;
+  let el=document.getElementById("rdThemeVars");
+  if(!el){el=document.createElement("style");el.id="rdThemeVars";document.head.append(el)}
+  el.textContent="html.rd{"+Object.entries(vars).map(([k,v])=>"--rd-"+k+":"+v).join(";")+"}";
+  document.documentElement.classList.toggle("rd-dark",dark);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta&&document.documentElement.classList.contains("rd"))meta.setAttribute("content",vars.paper);
+}
+function saveTheme(patch){const p={...themePrefs(),...patch};try{localStorage.setItem(THEME_KEY,JSON.stringify(p))}catch{}applyTheme();drawThemeSheet()}
+if(darkQuery&&darkQuery.addEventListener)darkQuery.addEventListener("change",()=>{if(themePrefs().mode==="auto")applyTheme()});
+function openThemeSheet(){
+  let dlg=document.getElementById("rdThemeSheet");
+  if(!dlg){dlg=document.createElement("dialog");dlg.id="rdThemeSheet";dlg.className="rd-sheet";dlg.setAttribute("aria-labelledby","rdThemeTitle");
+    dlg.addEventListener("click",e=>{if(e.target===dlg){dlg.close();return}
+      const sw=e.target.closest("[data-theme-id]");if(sw){saveTheme({id:sw.dataset.themeId});return}
+      const md=e.target.closest("[data-theme-mode]");if(md){saveTheme({mode:md.dataset.themeMode});return}
+      if(e.target.closest("[data-close]"))dlg.close()});
+    document.body.append(dlg)}
+  drawThemeSheet();
+  const menu=document.getElementById("dataMenu");if(menu)menu.open=false;
+  if(!dlg.open)dlg.showModal();
+}
+function drawThemeSheet(){
+  const dlg=document.getElementById("rdThemeSheet");if(!dlg)return;
+  const list=window.MAWAEIDI_THEMES||[],pref=themePrefs(),cur=list.find(t=>t.id===pref.id)||list[0];
+  const group=(g,title)=>`<div class="rd-sheet-group"><span>${title}</span><div class="rd-swatches" role="radiogroup" aria-label="${title}">${list.filter(t=>t.group===g).map(t=>`<button type="button" role="radio" aria-checked="${t.id===pref.id}" aria-label="${esc(t.name)}" title="${esc(t.name)}" data-theme-id="${t.id}" style="--a:${t.swatch[0]};--b:${t.swatch[1]}"></button>`).join("")}</div></div>`;
+  dlg.innerHTML=`<div class="rd-sheet-card">
+    <div class="rd-sheet-head"><h2 id="rdThemeTitle">المظهر</h2><button type="button" class="rd-iconbtn" data-close aria-label="إغلاق">✕</button></div>
+    <div class="rd-sheet-row"><b>لون التطبيق</b><span>${esc(cur?cur.name:"")}</span></div>
+    ${group("strong","ألوان قوية")}${group("calm","ألوان هادية")}
+    <div class="rd-sheet-row"><b>الوضع</b></div>
+    <div class="rd-seg" role="radiogroup" aria-label="الوضع">${[["light","فاتح"],["dark","داكن"],["auto","زي الجهاز"]].map(([k,l])=>`<button type="button" role="radio" aria-checked="${pref.mode===k}" data-theme-mode="${k}">${l}</button>`).join("")}</div>
+    <div class="rd-sheet-preview"><div><small>الحصة القادمة</small><b>فاطمة · 1:00 م</b></div><span>دخول الحصة</span></div>
+  </div>`;
+}
 
 /* ===== الهيكل: الشاشة وشريط التنقل ===== */
 function mount(){
@@ -89,6 +137,11 @@ function mount(){
     item.innerHTML="<strong>الرجوع للشكل القديم</strong><small>يظهر لحسابات الإدارة فقط</small>";
     item.onclick=window.rdToggleDesign;
     menu.prepend(item);
+    const themeItem=document.createElement("button");
+    themeItem.type="button";themeItem.className="data-action";themeItem.id="rdThemeAction";
+    themeItem.innerHTML="<strong>المظهر</strong><small>لون التطبيق وفاتح أو داكن</small>";
+    themeItem.onclick=openThemeSheet;
+    item.after(themeItem);
   }
   mounted=true;
   setInterval(()=>{if(document.documentElement.classList.contains("rd")&&!document.hidden)liveTick()},1000);
@@ -364,5 +417,5 @@ window.render=function(){
   }
   return result;
 };
-window.MawaeidiRedesign={apply,draw,go,state:()=>({admin,screen})};
+window.MawaeidiRedesign={apply,draw,go,applyTheme,openThemeSheet,setTheme:saveTheme,state:()=>({admin,screen,theme:themePrefs()})};
 })();

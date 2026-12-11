@@ -1,0 +1,249 @@
+/* مواعيدي — الواجهة الجديدة، المرحلة 3. كل القواعد تحت html.rd (أو html.rd-pre لشاشة البداية والدخول على جهاز شغّال بالشكل الجديد). */
+html.rd-pre{
+  --rd-ink:#334155;--rd-ink2:#1d2b3e;--rd-on-ink:#FFFFFF;--rd-on-ink-soft:#9eadc5;--rd-brand:#1d2b3e;
+  --rd-paper:#f5f3f5;--rd-card:#ffffff;--rd-line:#c5c6cd;--rd-line2:#eae7e9;--rd-text:#1b1b1d;--rd-muted:#44474c;
+  --rd-soft:#dee2ee;--rd-gold:#B7862F;--rd-gold2:#E7C984;
+}
+html.rd .rd-kufi,html.rd-pre .rd-kufi{display:block;overflow:visible;fill:currentColor}
+
+/* ===== شاشة البداية ===== */
+.rd-splash{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--rd-ink);color:var(--rd-on-ink);font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;transition:opacity .45s ease}
+.rd-splash.is-out{opacity:0;pointer-events:none}
+.rd-splash-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:luminosity;opacity:.9;animation:rd-bgin 2.4s cubic-bezier(.22,1,.36,1) both}
+.rd-splash-tint{position:absolute;inset:0;background:var(--rd-ink);mix-blend-mode:color;opacity:.85}
+.rd-splash::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 45%,transparent 0 40%,rgba(0,0,0,.35) 100%);pointer-events:none}
+.rd-splash-mark{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:40px}
+.rd-splash .rd-kufi{width:min(280px,72vw);height:auto;margin-bottom:20px;color:var(--rd-on-ink);
+  -webkit-mask-image:linear-gradient(to right,transparent 0%,transparent 45%,#000 55%,#000 100%);mask-image:linear-gradient(to right,transparent 0%,transparent 45%,#000 55%,#000 100%);
+  -webkit-mask-size:220% 100%;mask-size:220% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0;
+  animation:rd-kwipe 1.9s .25s cubic-bezier(.45,.05,.25,1) forwards,rd-klift 1.9s .25s cubic-bezier(.2,.8,.2,1) both}
+.rd-splash-name{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:30px;font-weight:700;line-height:1}
+.rd-splash-motto{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:17px;color:var(--rd-gold2)}
+.rd-splash-note{font-size:13.5px;color:#C8D1DE;letter-spacing:.3px}
+.rd-splash-bar{width:140px;height:3px;margin-top:20px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--rd-on-ink) 16%,transparent)}
+.rd-splash-bar i{display:block;height:100%;background:var(--rd-gold2);transform-origin:right;transform:scaleX(0);animation:rd-growx 1.4s 1.9s cubic-bezier(.6,0,.2,1) forwards}
+.rd-up{opacity:0;animation:rd-up .6s 1.75s cubic-bezier(.2,.8,.2,1) forwards}
+.rd-up2{opacity:0;animation:rd-up .6s 1.95s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rd-bgin{from{opacity:0;transform:scale(1.06)}to{opacity:.9;transform:none}}
+@keyframes rd-kwipe{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
+@keyframes rd-klift{from{opacity:0;transform:translateY(10px)}25%{opacity:1}to{opacity:1;transform:none}}
+@keyframes rd-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rd-growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.rd-splash *,.rd-splash .rd-kufi{animation:none!important;opacity:1!important;transform:none!important;-webkit-mask-image:none!important;mask-image:none!important}}
+
+/* شاشة الانتظار القديمة بلون المظهر */
+html.rd-pre .startup-gate,html.rd .startup-gate{background:var(--rd-ink)!important;color:var(--rd-on-ink)}
+html.rd-pre .startup-gate .site-logo-image,html.rd .startup-gate .site-logo-image{display:none}
+html.rd-pre .startup-name,html.rd .startup-name{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-on-ink)!important}
+html.rd-pre .startup-note,html.rd .startup-note{color:var(--rd-on-ink-soft)!important}
+
+/* ===== شاشة الدخول ===== */
+html.rd-pre .auth-gate,html.rd .auth-gate{background:var(--rd-ink)!important;overflow:hidden}
+html.rd-pre .rd-auth-bg,html.rd .rd-auth-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:soft-light;opacity:.6;pointer-events:none}
+html:not(.rd):not(.rd-pre) .rd-auth-bg,html:not(.rd):not(.rd-pre) .rd-auth-motto,html:not(.rd):not(.rd-pre) .rd-auth-note,html:not(.rd):not(.rd-pre) .rd-pw-toggle{display:none!important}
+html.rd-pre .auth-card,html.rd .auth-card{position:relative;z-index:1;background:var(--rd-card)!important;color:var(--rd-text);border:0!important;border-radius:24px!important;box-shadow:0 24px 60px rgba(0,0,0,.28)!important;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif}
+html.rd-pre .auth-brand-lockup,html.rd .auth-brand-lockup{flex-direction:column;align-items:center;gap:2px;margin:-4px 0 14px;text-align:center}
+html.rd-pre .auth-brand-lockup .site-logo-image,html.rd .auth-brand-lockup .site-logo-image{display:none}
+html.rd-pre .auth-name,html.rd .auth-name{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif!important;font-size:34px!important;font-weight:700;color:var(--rd-brand)!important}
+.rd-auth-motto{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:16px;color:var(--rd-gold)}
+html.rd-pre .auth-card h2,html.rd .auth-card h2{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-brand);font-size:20px}
+html.rd-pre .auth-card>p,html.rd .auth-card>p{color:var(--rd-muted)}
+html.rd-pre .auth-field label,html.rd .auth-field label{color:var(--rd-muted);font-size:13px;font-weight:600}
+html.rd-pre .auth-field input,html.rd .auth-field input{min-height:50px;border-radius:13px!important;border:1px solid var(--rd-line)!important;background:var(--rd-paper)!important;color:var(--rd-text)!important;font-size:16px!important}
+html.rd-pre .auth-field input:focus,html.rd .auth-field input:focus{outline:2px solid var(--rd-gold);outline-offset:1px}
+.rd-pw-field{position:relative}
+.rd-pw-toggle{position:absolute;inset-inline-end:6px;bottom:6px;min-height:38px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--rd-brand);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+html.rd-pre .auth-primary,html.rd .auth-primary{min-height:52px;border-radius:14px!important;background:var(--rd-ink)!important;color:var(--rd-on-ink)!important;font-size:16px!important;font-weight:700}
+html.rd-pre .auth-forgot,html.rd .auth-forgot,html.rd-pre .auth-switch,html.rd .auth-switch{color:var(--rd-brand)!important;min-height:40px}
+.rd-auth-note{margin:10px 0 0!important;text-align:center;font-size:12.5px!important;font-weight:500!important;color:var(--rd-muted)!important}
+.rd-pw-field input{padding-left:76px!important}
+
+/* ===== الهيدر: صورة الحساب بس ===== */
+html.rd .app>.header #dataMenu,html.rd .app>.header #adminUsageLink{display:none!important}
+html.rd .app>.header .header-actions #syncStatus{min-height:44px;padding:0 12px;border-radius:999px;background:var(--rd-card);border:1px solid var(--rd-line);color:var(--rd-muted);font-size:12px}
+html.rd .app>.header .header-actions .account-menu-trigger{border:1px solid var(--rd-line);background:var(--rd-card)}
+html.rd .app>.header .header-actions .account-small-avatar{background:var(--rd-ink);color:var(--rd-on-ink);font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif}
+@media (max-width:899px){html.rd .app>.header{justify-content:flex-start}html.rd .app>.header .identity{display:none!important}html.rd .app>.header .header-actions{margin-inline-start:auto!important}}
+
+/* ===== الحساب والأدوات ===== */
+html.rd .account-page{max-width:760px!important;margin:0 auto 24px!important;padding:0 4px;gap:12px!important}
+html.rd .account-page>.account-btn.secondary:first-child,html.rd .account-page>.account-btn.secondary:nth-child(2),html.rd .account-page .account-hero{display:none!important}
+html.rd #rdAccount{display:flex;flex-direction:column;gap:12px}
+html.rd .rd-account .rd-head{padding:6px 4px 0}
+html.rd .rd-acc-me{display:flex;align-items:center;gap:13px;padding:14px;border-radius:18px;background:var(--rd-ink);color:var(--rd-on-ink)}
+html.rd .rd-acc-avatar{width:56px;height:56px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--rd-on-ink) 16%,transparent);font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:22px}
+html.rd .rd-acc-avatar img{width:100%;height:100%;object-fit:cover}
+html.rd .rd-acc-me>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+html.rd .rd-acc-me b{font-size:18px;font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;overflow-wrap:anywhere}
+html.rd .rd-acc-me small{font-size:12.5px;color:var(--rd-on-ink-soft);overflow-wrap:anywhere}
+html.rd .rd-acc-sync{display:inline-flex;align-items:center;gap:6px}
+html.rd .rd-acc-sync i{width:7px;height:7px;border-radius:50%;background:var(--rd-gold2)}
+html.rd .rd-acc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+html.rd .rd-acc-stats div{display:flex;flex-direction:column;gap:2px;padding:11px 12px;border-radius:14px;background:var(--rd-card);border:1px solid var(--rd-line)}
+html.rd .rd-acc-stats span{font-size:12px;color:var(--rd-muted)}
+html.rd .rd-acc-stats b{font-size:22px;color:var(--rd-brand);font-variant-numeric:tabular-nums}
+html.rd .rd-acc-group{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+html.rd .rd-acc-group h2,html.rd .rd-acc-cards-title{margin:0;padding:0 4px;font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:18px;color:var(--rd-brand)}
+html.rd .rd-acc-cards-title{margin-top:10px}
+html.rd .rd-acc-list{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--rd-card);border:1px solid var(--rd-line)}
+html.rd .rd-acc-row{display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 14px;border:0;border-bottom:1px solid var(--rd-line2);background:transparent;color:var(--rd-text);font:inherit;text-align:start;cursor:pointer;transition:background-color .2s}
+html.rd .rd-acc-row:last-child{border-bottom:0}
+html.rd .rd-acc-row:hover{background:var(--rd-paper)}
+html.rd .rd-acc-row:active{transform:scale(.99)}
+html.rd .rd-acc-row:focus-visible{outline:2px solid var(--rd-gold);outline-offset:-2px}
+html.rd .rd-acc-ico{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--rd-soft);color:var(--rd-brand)}
+html.rd .rd-acc-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+html.rd .rd-acc-text b{font-size:15px;font-weight:700}
+html.rd .rd-acc-text small{font-size:12.5px;color:var(--rd-muted);overflow-wrap:anywhere}
+html.rd .rd-acc-chev{color:var(--rd-muted);display:flex}
+html.rd .rd-acc-open{font-size:13px;font-weight:700;color:var(--rd-brand);padding:6px 12px;border-radius:999px;border:1px solid var(--rd-line)}
+html.rd .rd-acc-row[data-acc="logout"] .rd-acc-ico{background:var(--rd-bad-bg);color:var(--rd-bad)}
+html.rd .rd-acc-row[data-acc="logout"] b{color:var(--rd-bad)}
+html.rd .account-grid{gap:10px!important}
+html.rd .account-card{background:var(--rd-card)!important;border:1px solid var(--rd-line)!important;border-radius:16px!important;box-shadow:none!important}
+html.rd .account-card h3{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-brand)}
+html.rd .account-card:last-child{display:none}
+html.rd .account-field input{min-height:48px;border-radius:12px;border:1px solid var(--rd-line);background:var(--rd-paper);color:var(--rd-text);font-size:16px}
+html.rd .account-btn{min-height:46px;border-radius:12px!important;font-weight:700}
+html.rd .account-btn:not(.secondary):not(.danger){background:var(--rd-ink)!important;color:var(--rd-on-ink)!important}
+
+/* ===== الطلاب ===== */
+html.rd #studentsView{max-width:760px;margin:0 auto}
+html.rd #studentsView .registry-panel{background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible}
+html.rd #studentsView .registry-head{padding:6px 4px 8px!important;border:0!important;flex-direction:row;justify-content:space-between;align-items:center}
+html.rd #studentsView .registry-head>div:first-child{display:flex;flex-direction:column-reverse;gap:1px}
+html.rd #studentsView .registry-head h2{margin:0;font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:25px;font-weight:700;color:var(--rd-brand)}
+html.rd #studentsView .registry-head p{font-size:13px!important;color:var(--rd-muted)}
+html.rd #studentsView .registry-head p #resultsCount{color:var(--rd-muted)!important;font-weight:600}
+html.rd #studentsView .registry-head .page-actions{display:flex;gap:6px;align-items:center}
+html.rd #studentsView .rd-add-student{width:44px;height:44px;min-height:44px;padding:0!important;border-radius:12px!important;font-size:0!important;border:1px solid var(--rd-line)!important;background:var(--rd-card)!important;color:var(--rd-brand)!important;display:grid;place-items:center}
+html.rd #studentsView .rd-add-student::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M3 20a6 6 0 0 1 12 0M19 8v6M16 11h6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M3 20a6 6 0 0 1 12 0M19 8v6M16 11h6'/%3E%3C/svg%3E") center/contain no-repeat}
+html.rd #studentsView #studentDataTools>summary{width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--rd-line);background:var(--rd-card);color:var(--rd-brand);display:grid;place-items:center}
+html.rd #studentsView .student-summary{display:none!important}
+html.rd #studentsView .filters{display:flex!important;flex-wrap:wrap;gap:8px;padding:6px 0 0!important;border:0!important;background:transparent!important}
+html.rd #studentsView .filters .rd-search{flex:1 1 100%;position:relative}
+html.rd #studentsView .filters .rd-search input{width:100%;min-height:48px;padding-inline-start:42px;border-radius:13px;border:1px solid var(--rd-line);background:var(--rd-card);color:var(--rd-text);font-size:16px}
+html.rd #studentsView .filters .rd-search::before{content:"";position:absolute;inset-inline-start:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);background:var(--rd-muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+html.rd #studentsView .filters>.field:not(.rd-search){display:none}
+html.rd #studentsView .filters .more-filters{flex:1;border:0;background:transparent}
+html.rd #studentsView .filters .more-filters>summary{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid var(--rd-line);background:var(--rd-card);color:var(--rd-brand);font-size:13px;font-weight:700;cursor:pointer}
+html.rd #studentsView .filters .more-filters[open]{flex-basis:100%;padding:10px;border-radius:16px;background:var(--rd-card);border:1px solid var(--rd-line)}
+html.rd #studentsView .filters .more-filters select,html.rd #studentsView .student-workspace-extra select{min-height:44px;border-radius:11px;border:1px solid var(--rd-line);background:var(--rd-paper);color:var(--rd-text)}
+html.rd #studentsView #clearFilters{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--rd-muted);font-size:13px;font-weight:700}
+html.rd #studentsView .student-workspace-bar{padding:8px 0 0!important;border:0!important;background:transparent!important;display:flex;flex-direction:column;gap:8px}
+html.rd #studentsView .student-quick-filters{display:flex;justify-content:flex-start!important;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding:0!important;background:transparent!important}
+html.rd #studentsView .student-quick-filters::-webkit-scrollbar{display:none}
+html.rd #studentsView .student-quick-filters button{flex:none;min-height:44px;padding:0 15px;border-radius:999px!important;border:1px solid var(--rd-line)!important;background:var(--rd-card)!important;color:var(--rd-muted)!important;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:none!important}
+html.rd #studentsView .student-quick-filters button.active,html.rd #studentsView .student-quick-filters button[aria-pressed="true"]{background:var(--rd-ink)!important;border-color:var(--rd-ink)!important;color:var(--rd-on-ink)!important}
+html.rd #studentsView .student-view-actions{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding:0!important;background:transparent!important}
+html.rd #studentsView .student-view-actions button{flex:none;min-height:36px;padding:0 11px;border-radius:10px!important;border:0!important;background:var(--rd-line2)!important;color:var(--rd-muted)!important;font-size:12.5px;font-weight:700;white-space:nowrap}
+html.rd #studentsView .student-view-actions button.active,html.rd #studentsView .student-view-actions button[aria-pressed="true"]{background:var(--rd-card)!important;color:var(--rd-brand)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)!important}
+html.rd #studentsView .student-list-wrap{margin-top:12px;border-radius:18px;overflow:hidden;background:var(--rd-card);border:1px solid var(--rd-line)}
+html.rd #studentsView #studentRows[data-view="list"] .student-row{display:flex!important;flex-wrap:wrap;align-items:center}
+html.rd #studentsView #studentRows[data-view="list"] .student-open{flex:1 1 220px;min-width:0}
+html.rd #studentsView #studentRows[data-view="list"] .row-actions{flex:0 1 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+html.rd #studentsView .student-study{display:flex;flex-direction:column;gap:4px}
+html.rd #studentsView .student-row{gap:10px!important;padding:11px 14px!important;border-bottom:1px solid var(--rd-line2)!important;background:transparent!important;animation:rd-rise .45s cubic-bezier(.22,1,.36,1) both}
+html.rd #studentsView .student-row:last-child{border-bottom:0!important}
+html.rd #studentsView .student-row:hover{background:var(--rd-paper)!important}
+html.rd #studentsView .student-open{gap:12px!important;min-height:52px}
+html.rd #studentsView .student-avatar,html.rd .profile-avatar{border-radius:50%!important;background:var(--rd-soft)!important;color:var(--rd-brand)!important;font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif}
+html.rd #studentsView .student-avatar{width:44px!important;height:44px!important;min-width:44px}
+html.rd #studentsView .student-name{font-size:15px!important;font-weight:700;color:var(--rd-text)!important}
+html.rd #studentsView .student-study>strong{font-size:12.5px!important;font-weight:600;color:var(--rd-muted)!important}
+html.rd #studentsView .student-meta-item{font-size:11.5px!important;padding:2px 8px!important;border-radius:999px!important;background:var(--rd-line2)!important;color:var(--rd-muted)!important;border:0!important}
+html.rd #studentsView .chip{font-size:12px!important;font-weight:700;padding:4px 10px!important;border-radius:999px!important;border:0!important;background:var(--rd-soft)!important;color:var(--rd-brand)!important}
+html.rd #studentsView .chip.paused,html.rd #studentsView .chip[class*="paused"]{background:var(--rd-learn-bg)!important;color:var(--rd-learn)!important}
+html.rd #studentsView .quick-contact{min-height:36px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px!important;border:1px solid var(--rd-line)!important;background:var(--rd-card)!important;color:var(--rd-brand)!important;font-size:12px!important}
+html.rd #studentsView .edit-student{min-height:36px;border-radius:10px!important;border:1px solid var(--rd-line)!important;background:transparent!important;color:var(--rd-brand)!important;font-size:12.5px!important}
+html.rd #studentsView #studentRows[data-view="cards"]{padding:10px;gap:10px;background:var(--rd-paper)}
+html.rd #studentsView #studentRows[data-view="cards"] .student-row{border:1px solid var(--rd-line)!important;border-radius:16px!important;background:var(--rd-card)!important}
+html.rd #studentsView .student-bulk-bar{border-radius:14px;background:var(--rd-ink);color:var(--rd-on-ink)}
+
+/* ===== ملف الطالب والنوافذ (dialog) ===== */
+html.rd #studentsView dialog,html.rd .profile-dialog{border:0!important;border-radius:22px!important;background:var(--rd-card)!important;color:var(--rd-text);box-shadow:0 24px 48px rgba(0,0,0,.25)!important}
+html.rd #studentsView dialog::backdrop{background:color-mix(in srgb,#000 45%,transparent)}
+html.rd #studentsView dialog[open]{animation:rd-sheet .32s cubic-bezier(.22,1,.36,1)}
+html.rd .profile-head{flex-direction:column-reverse;align-items:stretch!important;gap:6px!important;padding:14px 16px 16px!important;background:var(--rd-ink)!important;color:var(--rd-on-ink);border:0!important}
+html.rd .profile-head .icon-button{align-self:flex-start;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,var(--rd-on-ink) 35%,transparent)!important;background:transparent!important;color:var(--rd-on-ink)!important}
+html.rd .profile-identity{flex-direction:column;align-items:center!important;text-align:center;gap:8px!important}
+html.rd .profile-avatar{width:92px!important;height:92px!important;min-width:92px;font-size:32px!important;background:color-mix(in srgb,var(--rd-on-ink) 92%,transparent)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--rd-on-ink) 18%,transparent)}
+html.rd .profile-head .eyebrow{color:var(--rd-gold2)!important}
+html.rd .profile-head h2{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:26px!important;color:var(--rd-on-ink)!important;margin:0}
+html.rd .profile-head p{color:var(--rd-on-ink-soft)!important}
+html.rd .rd-pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+html.rd .rd-pstats div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;background:var(--rd-soft);text-align:center}
+html.rd .rd-pstats b{font-size:17px;color:var(--rd-brand);font-variant-numeric:tabular-nums}
+html.rd .rd-pstats span{font-size:11.5px;color:var(--rd-muted)}
+html.rd .profile-section{border:1px solid var(--rd-line)!important;border-radius:16px!important;background:var(--rd-card)!important;overflow:hidden}
+html.rd .profile-section-head{background:var(--rd-paper)!important;border-color:var(--rd-line2)!important}
+html.rd .profile-section-head h3{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-brand)}
+html.rd .detail-item{border-color:var(--rd-line2)!important}
+html.rd .detail-item>span{color:var(--rd-muted)!important}
+
+/* نوافذ الأدوات (التنبيهات، السجل، المحذوفات، النسخ، التثبيت) */
+html.rd .tool-dialog{background:var(--rd-card)!important;color:var(--rd-text);border:0!important;border-radius:22px!important;box-shadow:0 24px 48px rgba(0,0,0,.25)!important}
+html.rd .tool-backdrop{background:color-mix(in srgb,#000 45%,transparent)!important}
+html.rd .tool-head{border-bottom:1px solid var(--rd-line2)!important;background:transparent!important;flex-direction:row-reverse;justify-content:space-between}
+html.rd .tool-head>div{margin-inline-end:auto}
+html.rd .tool-head h2{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:22px!important;color:var(--rd-brand)!important}
+html.rd .tool-head p{color:var(--rd-muted)!important}
+html.rd .tool-head .close{width:44px;height:44px;border-radius:12px!important;border:1px solid var(--rd-line)!important;background:var(--rd-card)!important;color:var(--rd-brand)!important}
+html.rd .tool-backdrop[data-rd-tool] .tool-head::before{content:"";width:54px;height:54px;flex:none;background:var(--rd-brand);opacity:.9;-webkit-mask:var(--rd-tool-art) center/contain no-repeat;mask:var(--rd-tool-art) center/contain no-repeat}
+html.rd .tool-backdrop[data-rd-tool=""] .tool-head::before{display:none}
+html.rd .tool-backdrop[data-rd-tool="trash"]{--rd-tool-art:url("./img/trash-empty.webp")}
+html.rd .tool-backdrop[data-rd-tool="history"]{--rd-tool-art:url("./img/hist-edit.webp")}
+html.rd .tool-backdrop[data-rd-tool="notify"]{--rd-tool-art:url("./img/state-reminder.webp")}
+html.rd .tool-backdrop[data-rd-tool="backup"]{--rd-tool-art:url("./img/backup-lock.webp")}
+html.rd .tool-backdrop[data-rd-tool="install"]{--rd-tool-art:url("./img/onboard-1.webp")}
+html.rd .tool-body button{border-radius:12px}
+html.rd .tool-body .tool-primary,html.rd .tool-actions .tool-primary{background:var(--rd-ink)!important;color:var(--rd-on-ink)!important;min-height:46px}
+html.rd .rd-empty-art{display:block;width:120px;height:120px;margin:4px auto 8px;background:var(--rd-brand);opacity:.85;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+
+/* ===== الساعة العالمية ===== */
+html.rd #worldClockView{max-width:880px;margin:0 auto}
+html.rd .world-clock-hero{position:relative;overflow:hidden;border:0!important;border-radius:22px!important;background:var(--rd-ink)!important;color:var(--rd-on-ink)!important;box-shadow:0 12px 26px color-mix(in srgb,var(--rd-ink) 22%,transparent)!important}
+html.rd .world-clock-hero>*{position:relative}
+html.rd .world-clock-hero>.rd-world-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:luminosity;opacity:.35;pointer-events:none}
+html.rd .world-clock-hero h3{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:26px!important;color:var(--rd-on-ink)!important}
+html.rd .world-clock-hero p,html.rd .world-home-meta,html.rd .world-now-label,html.rd .world-base-hint,html.rd .world-base-control label{color:var(--rd-on-ink-soft)!important}
+html.rd .world-home-time{font-family:"MwRakkas","Reem Kufi",sans-serif!important;font-size:44px!important;color:var(--rd-gold2)!important;font-weight:400!important}
+html.rd .world-hero-kicker{background:color-mix(in srgb,var(--rd-on-ink) 14%,transparent)!important;color:var(--rd-on-ink)!important;border:0!important}
+html.rd .world-base-change{min-height:40px;border-radius:999px!important;border:1px solid color-mix(in srgb,var(--rd-on-ink) 35%,transparent)!important;background:transparent!important;color:var(--rd-on-ink)!important}
+html.rd .world-base-control input{min-height:48px;border-radius:12px!important;border:1px solid color-mix(in srgb,var(--rd-on-ink) 30%,transparent)!important;background:color-mix(in srgb,var(--rd-on-ink) 10%,transparent)!important;color:var(--rd-on-ink)!important;font-size:16px}
+html.rd .world-analog-clock,html.rd .world-mini-clock{background:var(--rd-card)!important;border:0!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--rd-gold2) 45%,transparent),0 8px 18px rgba(0,0,0,.18)!important;color:var(--rd-brand)!important}
+html.rd .world-clock-number,html.rd .world-mini-number{font-family:"MwRakkas","Reem Kufi",sans-serif!important;font-weight:400!important;color:var(--rd-brand)!important}
+html.rd .world-clock-number{font-size:15px!important}
+html.rd .world-analog-clock::before,html.rd .world-analog-clock::after{background:var(--rd-brand)!important}
+html.rd .world-clock-tick{background:var(--rd-line)!important}
+html.rd .world-clock-tick.major{background:var(--rd-brand)!important}
+html.rd .world-clock-section{border:1px solid var(--rd-line)!important;border-radius:18px!important;background:var(--rd-card)!important;box-shadow:none!important}
+html.rd .world-clock-section h3,html.rd .world-timeline-head h3{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-brand)!important;font-size:19px!important}
+html.rd .world-clock-section p{color:var(--rd-muted)!important}
+html.rd .world-section-badge,html.rd .world-feature-tag,html.rd .world-format-badge{background:var(--rd-soft)!important;color:var(--rd-brand)!important;border:0!important;border-radius:999px!important}
+html.rd .world-zone-add input,html.rd .world-convert-shell input{min-height:48px;border-radius:12px!important;border:1px solid var(--rd-line)!important;background:var(--rd-paper)!important;color:var(--rd-text)!important;font-size:16px}
+html.rd .world-zone-add button,html.rd .world-convert-actions button{min-height:48px;border-radius:12px!important;background:var(--rd-ink)!important;color:var(--rd-on-ink)!important}
+html.rd .world-clock-card{border:1px solid var(--rd-line)!important;border-radius:16px!important;background:var(--rd-card)!important;box-shadow:none!important}
+html.rd .world-clock-card .world-clock-time{font-family:"MwRakkas","Reem Kufi",sans-serif!important;font-weight:400!important;font-size:30px!important;color:var(--rd-brand)!important}
+html.rd .world-city-title strong{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-brand)}
+html.rd .world-offset-chip{background:var(--rd-soft)!important;color:var(--rd-brand)!important;border:0!important}
+html.rd .world-remove{width:40px;height:40px;border-radius:12px!important}
+html.rd .world-hour-cell{border-radius:9px!important}
+html.rd .world-hour-cell.selected{background:var(--rd-ink)!important;color:var(--rd-on-ink)!important}
+@media (max-width:599px){
+  html.rd #studentsView #studentRows[data-view="list"] .student-row{flex-wrap:nowrap}
+  html.rd #studentsView #studentRows[data-view="list"] .student-open{flex:1 1 auto}
+  html.rd #studentsView #studentRows[data-view="list"] .row-actions .quick-contact,html.rd #studentsView #studentRows[data-view="list"] .row-actions .edit-student{display:none!important}
+  html.rd #studentsView #studentRows[data-view="list"] .row-actions{margin:0}
+}
+html.rd #studentsView .student-open{display:flex!important;align-items:center;text-align:start}
+html.rd #studentsView .student-identity{display:flex;flex-direction:column;min-width:0}
+html.rd #studentsView .student-study{flex:1;min-width:0}
+html.rd #studentsView .student-open{flex-wrap:wrap}
+html.rd #studentsView .student-open>.student-avatar{order:-1}
+html.rd #studentsView .student-open>.student-identity{flex:1 1 auto}
+html.rd #studentsView .student-open>.student-study{flex:1 1 100%;padding-inline-start:56px;margin-top:-6px}
+html.rd #studentsView .student-meta{display:flex!important;flex-wrap:wrap;gap:4px}
+html.rd .tool-body button[aria-pressed="true"],html.rd .tool-body button.active,html.rd .tool-body .selected{background:var(--rd-ink)!important;color:var(--rd-on-ink)!important;border-color:var(--rd-ink)!important}
+html.rd #studentsView #studentRows[data-view="list"] .row-actions{padding:0!important;flex:none}
+html.rd #studentsView #studentRows[data-view="list"] .student-open{padding:2px 0!important;min-height:0}

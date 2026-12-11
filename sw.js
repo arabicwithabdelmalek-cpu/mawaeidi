@@ -1,5 +1,5 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v123";
+const CACHE_NAME=CACHE_PREFIX+"v124";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -33,6 +33,7 @@ const APP_SHELL=[
   "./redesign/rd-sounds.js?v=1",
   "./redesign/rd-feel.js?v=1",
   "./redesign/rd.js?v=4",
+  "./redesign/rd-screens.js?v=1",
   "./redesign/sounds/absent.mp3",
   "./redesign/sounds/alldone.mp3",
   "./redesign/sounds/back.mp3",
@@ -81,6 +82,17 @@ const APP_SHELL=[
   "./styles/android-download.css?v=1",
   "./redesign/rd-palette.css?v=2",
   "./redesign/rd.css?v=4",
+  "./redesign/rd-screens.css?v=1",
+  "./redesign/img/splash-mobile.webp",
+  "./redesign/img/splash-desktop.webp",
+  "./redesign/img/login-bg.webp",
+  "./redesign/img/world-hero.webp",
+  "./redesign/img/trash-empty.webp",
+  "./redesign/img/hist-edit.webp",
+  "./redesign/img/state-reminder.webp",
+  "./redesign/img/state-success.webp",
+  "./redesign/img/backup-lock.webp",
+  "./redesign/img/onboard-1.webp",
   "./icons/logo-cutout.svg?v=1",
   "./manifest.webmanifest",
   "./icons/huruf-background.png",

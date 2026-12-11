@@ -1,0 +1,23 @@
+/* مواعيدي — لوحة الإدارة بالشكل الجديد (html.rd-admin بيتحط من rd-admin.js) */
+html.rd-admin{
+  --bg:var(--rd-paper);--paper:var(--rd-paper);--surface:var(--rd-card);--ink:var(--rd-text);--muted:var(--rd-muted);
+  --primary:var(--rd-ink);--primary-deep:var(--rd-ink2);--line:var(--rd-line);--teal:var(--rd-ink);--teal-soft:var(--rd-soft);
+  --amber:var(--rd-learn);--amber-soft:var(--rd-learn-bg);--shadow:none;
+  font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color-scheme:light;
+}
+html.rd-admin.rd-admin-dark{color-scheme:dark}
+html.rd-admin body{background:var(--rd-paper);color:var(--rd-text);font-family:inherit}
+html.rd-admin h1,html.rd-admin h2,html.rd-admin h3,html.rd-admin .panel-heading h2{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-brand);letter-spacing:0}
+html.rd-admin .top{border-bottom:0}
+html.rd-admin .admin-pill{background:var(--rd-soft);border:0;color:var(--rd-brand)}
+html.rd-admin .panel,html.rd-admin .metric{background:var(--rd-card);border:1px solid var(--rd-line);border-radius:18px;box-shadow:none}
+html.rd-admin .metric .metric-value{color:var(--rd-brand);font-family:"IBM Plex Sans Arabic",sans-serif}
+html.rd-admin .metric .metric-line{background:var(--rd-gold2)}
+html.rd-admin .btn{min-height:44px;border-radius:12px;border-color:var(--rd-line);background:var(--rd-card);color:var(--rd-brand)}
+html.rd-admin .btn.primary{background:var(--rd-ink);border-color:var(--rd-ink);color:var(--rd-on-ink)}
+html.rd-admin .btn.primary:hover:not(:disabled){background:var(--rd-ink2)}
+html.rd-admin input,html.rd-admin select,html.rd-admin textarea{border-radius:12px;border-color:var(--rd-line);background:var(--rd-card);color:var(--rd-text)}
+html.rd-admin .admin-section-links a,html.rd-admin .admin-section-links button{border-radius:999px}
+html.rd-admin table{color:var(--rd-text)}
+html.rd-admin th{color:var(--rd-muted)}
+html.rd-admin :focus-visible{outline-color:var(--rd-gold)}

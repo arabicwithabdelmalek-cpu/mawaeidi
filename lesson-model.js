@@ -13,11 +13,6 @@ const NOTIFICATION_LEAD_OPTIONS=[5,10,15,30,60];
 const MAX_NOTIFICATION_LEADS=3;
 const SESSION_RECORD_STATUSES=["default","completed","cancelled_unpaid","cancelled_counted","free","rescheduled"];
 function textValue(value){return typeof value==="string"?value:""}
-function meetingUrlValue(value){
-  const text=textValue(value).trim();
-  if(!text||text.length>500)return "";
-  try{const url=new URL(text);return url.protocol==="https:"||url.protocol==="http:"?url.href:""}catch{return ""}
-}
 function validTimeZone(...args){return root.MawaeidiScheduleTime.validTimeZone(...args)}
 function validDateKey(...args){return root.MawaeidiScheduleTime.validDateKey(...args)}
 function makeId(){if(root.crypto&&typeof root.crypto.randomUUID==="function")return root.crypto.randomUUID();return `lesson-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;}
@@ -80,7 +75,6 @@ function normalizeLesson(item){
     subject:textValue(item.subject),
     duration:Number.isFinite(duration)&&duration>=15&&duration<=720?duration:60,
     platform:textValue(item.platform),
-    meetingUrl:meetingUrlValue(item.meetingUrl),
     repeat:"أسبوعيًا",
     reminderMode,
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),

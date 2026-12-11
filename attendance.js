@@ -660,63 +660,7 @@
       const session = report?.sessions.find(item => item.id === button.dataset.attendanceSession);
       if(session) openEditor(session);
     });
-    async function rdGroupReport(userId, group, lesson, monthKey){
-      const {start, end} = bounds(monthKey);
-      const records = await savedSessions(userId, group.lesson_id, lesson, start, end);
-      const sessions = model.monthlySessions({group, lesson, records, start, end});
-      const day = today(), time = root.MawaeidiScheduleTime.currentTimeKey();
-      const totals = model.summarize(sessions, day, lesson?.groupStudents, time);
-      return {group, lesson, name:lesson?.name || group.name, period:monthKey, day, time, sessions, totals,
-        active:Boolean(group.active_since && lesson?.studentType === "group" && lesson?.type === "teach")};
-    }
-    // واجهة قراءة للشكل الجديد: نفس البيانات ونفس الحفظ، بدون رسم الشاشة القديمة.
-    const rd = {
-      statuses: model.statuses,
-      async month(monthKey){
-        const userId = account();
-        if(!userId) return null;
-        const {data, error} = await cloud.from(groupsTable).select("lesson_id,name,active_since").eq("user_id", userId).order("name");
-        if(error) throw error;
-        const current = new Map(lessons().map(lesson => [lesson.id, lesson]));
-        const reports = [];
-        for(const group of data) reports.push(await rdGroupReport(userId, group, current.get(group.lesson_id), monthKey));
-        return reports;
-      },
-      async openSession(groupId, sessionId, monthKey){
-        const userId = account();
-        if(!userId) return false;
-        owner = userId;
-        const {data, error} = await cloud.from(groupsTable).select("lesson_id,name,active_since").eq("user_id", userId).eq("lesson_id", groupId).maybeSingle();
-        if(error || !data) return false;
-        const lesson = lessons().find(item => item.id === groupId);
-        report = await rdGroupReport(userId, data, lesson, monthKey);
-        selectedGroup = groupId;
-        const session = report.sessions.find(item => item.id === sessionId);
-        if(!session) return false;
-        openEditor(session);
-        return true;
-      },
-      async exportGroup(groupId, monthKey){
-        const userId = account();
-        if(!userId) return;
-        owner = userId;
-        const {data} = await cloud.from(groupsTable).select("lesson_id,name,active_since").eq("user_id", userId).eq("lesson_id", groupId).maybeSingle();
-        if(!data) return;
-        report = await rdGroupReport(userId, data, lessons().find(item => item.id === groupId), monthKey);
-        exportButton.disabled = false;
-        openExport();
-      },
-      async openGroup(groupId, monthKey){
-        selectedGroup = groupId;
-        if(monthKey) month.value = monthKey;
-        await refresh();
-      },
-      sessionState(session){ return sessionState(session); },
-      counts(session){ return model.sessionCounts(session); },
-      rate(totals){ return model.attendanceRate(totals); },
-      needsRecording(session, day, time){ return model.needsRecording(session, day, time); }
-    };
-    return {reset, open, refresh, configuration, rd};
+    return {reset, open, refresh, configuration};
   }
   root.MawaeidiAttendance = Object.freeze({create});
 })(window);

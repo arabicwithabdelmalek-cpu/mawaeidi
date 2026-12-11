@@ -45,7 +45,7 @@ async function main(){
   assert.match(require("./helpers/app-source.cjs").appSource(root),/قد تحتوي النسخة على كلمات سر الطلاب المحفوظة/);
   assert.match(html,/دمج البيانات دون حذف الموجود/);
   assert.match(html,/backup-manager\.js\?v=3/);
-  assert.match(html,/student-registry\.js\?v=21/);
+  assert.match(html,/student-registry\.js\?v=20/);
   assert.doesNotMatch(html,/id="backupStudents"/);
   assert.match(students,/createBackupSnapshot/);
   assert.match(students,/inspectBackupSnapshot/);

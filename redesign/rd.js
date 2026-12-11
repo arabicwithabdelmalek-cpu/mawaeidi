@@ -48,7 +48,7 @@ function apply(){
   const on=enabled();
   document.documentElement.classList.toggle("rd",on);
   if(on)applyTheme();else document.documentElement.classList.remove("rd-dark");
-  if(on){mount();draw()}
+  if(on){mount();draw()}else restoreEventHome();
   syncToggle();
 }
 function syncToggle(){
@@ -204,6 +204,27 @@ function nextUpcoming(fromDate,limit=14){
 }
 function dateLabel(date,opts={day:"numeric",month:"long"}){return new Date(date+"T12:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{...opts,timeZone:"UTC"})}
 
+
+/* ===== المواعيد اللي لمرة واحدة (مؤتمر، اجتماع…) — نفس كروت التطبيق ===== */
+let evHomeSpot=null;
+function eventsFor(date){try{return (typeof eventsWorkspace!=="undefined"&&eventsWorkspace)?eventsWorkspace.forDate(date)||[]:[]}catch{return []}}
+function appendEvents(container,date,title){
+  const list=eventsFor(date);if(!list.length||!container)return;
+  const sec=document.createElement("section");sec.className="rd-section rd-events rd-rise rd-d5";sec.setAttribute("aria-label",title);
+  sec.innerHTML=`<div class="rd-section-head"><h2>${esc(title)}</h2><span>${list.length===1?"موعد واحد":list.length===2?"موعدين":list.length+" مواعيد"}</span></div><div class="rd-evlist"></div>`;
+  const box=sec.querySelector(".rd-evlist");list.forEach(e=>box.appendChild(eventsWorkspace.card(e)));
+  container.appendChild(sec);
+}
+function placeEventHome(root){
+  const home=document.getElementById("eventHome");if(!home||!root)return;
+  if(!evHomeSpot&&home.parentNode&&!home.closest("#rdSchedule"))evHomeSpot={parent:home.parentNode,next:home.nextSibling};
+  const head=root.querySelector(".rd-strip");if(head)head.after(home);
+}
+function restoreEventHome(){
+  const home=document.getElementById("eventHome");
+  if(home&&evHomeSpot&&home.closest("#rdSchedule")){evHomeSpot.parent.insertBefore(home,evHomeSpot.next&&evHomeSpot.next.parentNode===evHomeSpot.parent?evHomeSpot.next:null)}
+}
+
 /* ===== شاشة اليوم ===== */
 function drawToday(){
   const root=document.getElementById("rdToday");if(!root)return;
@@ -229,6 +250,8 @@ function drawToday(){
   </section>`;
   if(isToday&&model.gap&&model.gap.minutes>=60)html+=`<section class="rd-hint rd-rise rd-d5">${svg("bulb",18)}<span>عندك فراغ من <b>${esc(fmt(minToKey(model.gap.start)))}</b> لـ <b>${esc(fmt(minToKey(model.gap.end)))}</b>. تحب تضيف حصة فيه؟</span><button type="button" data-act="add-today">إضافة</button></section>`;
   root.innerHTML=html;
+  if(isToday)placeEventHome(root);
+  appendEvents(root,date,isToday?"مواعيد النهارده":"مواعيد اليوم ده");
   root.querySelectorAll(".rd-day").forEach(b=>b.onclick=()=>{pickedDay=b.dataset.day===n.date?"":b.dataset.day;draw()});
   bindCommon(root,items);
 }
@@ -383,6 +406,7 @@ function drawWeek(){
     <div class="rd-wfilters rd-rise rd-d2">${seg("wmode",weekMode,[["compact","الحصص فقط"],["full","اليوم كامل"]])}${seg("wkind",weekKind,[["all","الكل"],["teach","أدرّس"],["learn","أدرس"]])}</div>
     <div class="rd-section-head rd-rise rd-d2"><h2>${isToday?"النهارده، ":""}${esc(sel.day)} ${esc(dateLabel(sel.date))}</h2><span>${items.length?items.length+" "+countWord(items.length)+(mm?"، "+esc(durText(mm)):""):"راحة"}</span></div>
     <div class="rd-wbody rd-rise rd-d3">${body}</div>`;
+  if(weekKind==="all")appendEvents(root,sel.date,"مواعيد لمرة واحدة");
   bindCommon(root,items);
   const base=root.onclick;
   root.onclick=event=>{

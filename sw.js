@@ -1,5 +1,5 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v124";
+const CACHE_NAME=CACHE_PREFIX+"v125";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -32,7 +32,7 @@ const APP_SHELL=[
   "./redesign/rd-themes.js?v=1",
   "./redesign/rd-sounds.js?v=1",
   "./redesign/rd-feel.js?v=1",
-  "./redesign/rd.js?v=4",
+  "./redesign/rd.js?v=5",
   "./redesign/rd-screens.js?v=1",
   "./redesign/sounds/absent.mp3",
   "./redesign/sounds/alldone.mp3",
@@ -82,7 +82,7 @@ const APP_SHELL=[
   "./styles/android-download.css?v=1",
   "./redesign/rd-palette.css?v=2",
   "./redesign/rd.css?v=4",
-  "./redesign/rd-screens.css?v=1",
+  "./redesign/rd-screens.css?v=2",
   "./redesign/img/splash-mobile.webp",
   "./redesign/img/splash-desktop.webp",
   "./redesign/img/login-bg.webp",

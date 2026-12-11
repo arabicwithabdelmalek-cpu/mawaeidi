@@ -247,3 +247,50 @@ html.rd #studentsView .student-meta{display:flex!important;flex-wrap:wrap;gap:4p
 html.rd .tool-body button[aria-pressed="true"],html.rd .tool-body button.active,html.rd .tool-body .selected{background:var(--rd-ink)!important;color:var(--rd-on-ink)!important;border-color:var(--rd-ink)!important}
 html.rd #studentsView #studentRows[data-view="list"] .row-actions{padding:0!important;flex:none}
 html.rd #studentsView #studentRows[data-view="list"] .student-open{padding:2px 0!important;min-height:0}
+
+/* ===== المرحلة 4: المواعيد اللي لمرة واحدة جوه الشكل الجديد ===== */
+html.rd .rd-evlist{display:flex;flex-direction:column;gap:8px}
+html.rd .rd-schedule .ev-card{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;padding:11px 14px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--rd-gold) 60%,var(--rd-line));background:var(--rd-card);color:var(--rd-text);font:inherit;text-align:start;cursor:pointer}
+html.rd .rd-schedule .ev-card strong{font-size:15px}
+html.rd .rd-schedule .ev-card small{color:var(--rd-muted)}
+html.rd .rd-schedule .ev-tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--rd-learn-bg);color:var(--rd-learn)}
+html.rd #rdToday #eventHome{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:var(--rd-card);border:1.5px solid color-mix(in srgb,var(--rd-gold) 55%,var(--rd-card));box-shadow:none}
+html.rd #rdToday #eventHome[hidden]{display:none}
+html.rd #rdToday #eventHome .ev-home-copy>span{color:var(--rd-learn);font-size:12px;font-weight:700}
+html.rd #rdToday #eventHome .ev-home-copy strong{color:var(--rd-brand);font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:18px}
+html.rd #rdToday #eventHome .ev-home-copy small{color:var(--rd-muted)}
+html.rd #rdToday #eventHome .ev-home-actions>span{color:var(--rd-brand);font-size:13px}
+html.rd #rdToday #eventHome .ev-light{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--rd-line);background:var(--rd-paper);color:var(--rd-brand);font:inherit;font-weight:700}
+
+/* ===== الحضور والغياب ===== */
+html.rd #attendanceView,html.rd .attendance-export-form,html.rd .attendance-student-overview{
+  --att-ink:var(--rd-text);--att-muted:var(--rd-muted);--att-primary:var(--rd-brand);--att-soft:var(--rd-soft);
+  --att-blue-soft:color-mix(in srgb,var(--rd-brand) 10%,var(--rd-card));--att-line:var(--rd-line);
+  --att-present:var(--rd-ok,#2f7a5b);--att-excused:var(--rd-gold2,#9a6a22);--att-absent:var(--rd-bad,#a44a3f);
+  --att-empty:var(--rd-soft)}
+html.rd #attendanceView{max-width:760px;margin:0 auto;gap:14px}
+html.rd #attendanceView .attendance-heading{background:transparent;border:0;padding:6px 4px 0}
+html.rd #attendanceView .attendance-heading h2{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:25px;font-weight:700;color:var(--rd-brand)}
+html.rd #attendanceView .attendance-heading p{color:var(--rd-muted)}
+html.rd #attendanceView .attendance-card,html.rd #attendanceView .attendance-empty,html.rd #attendanceView .attendance-group-card{background:var(--rd-card);border:1px solid var(--rd-line);border-radius:18px;box-shadow:0 6px 18px color-mix(in srgb,var(--rd-ink) 6%,transparent)}
+html.rd #attendanceView .attendance-card h3,html.rd #attendanceView .attendance-empty h3{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;color:var(--rd-brand)}
+html.rd #attendanceView .attendance-metric{background:var(--rd-card);border-color:var(--rd-line);border-radius:16px}
+html.rd #attendanceView .attendance-metric strong,html.rd #attendanceView .attendance-metric b{color:var(--rd-brand)}
+html.rd #attendanceView .attendance-button,html.rd .attendance-export-form .attendance-button,html.rd .attendance-student-overview .attendance-button{border-radius:12px;border-color:var(--rd-line);background:var(--rd-card);color:var(--rd-brand)}
+html.rd #attendanceView .attendance-button-primary,html.rd .attendance-export-form .attendance-button-primary,html.rd .attendance-student-overview .attendance-button-primary{background:var(--rd-ink);border-color:var(--rd-ink);color:var(--rd-on-ink)}
+html.rd #attendanceView .attendance-back{border-radius:999px;background:var(--rd-card);border-color:var(--rd-line);color:var(--rd-brand)}
+html.rd #attendanceView input[type=month]{border-radius:12px;border-color:var(--rd-line);background:var(--rd-card);color:var(--rd-text);color-scheme:light}
+html.rd.rd-dark #attendanceView input[type=month]{color-scheme:dark}
+html.rd #attendanceView table{border-radius:12px;overflow:hidden}
+html.rd #attendanceView thead th{background:var(--rd-soft);color:var(--rd-brand)}
+html.rd #attendanceView .attendance-session{border-color:var(--rd-line)}
+html.rd .attendance-export-choices label{background:var(--rd-card);border-color:var(--rd-line);border-radius:12px}
+html.rd.rd-dark .attendance-excused,html.rd.rd-dark .attendance-partial,html.rd.rd-dark .attendance-pending{--att-state:color-mix(in srgb,var(--rd-gold) 18%,var(--rd-card))}
+html.rd.rd-dark .attendance-absent,html.rd.rd-dark .attendance-cancelled{--att-state:color-mix(in srgb,#c0574c 20%,var(--rd-card))}
+html.rd #attendanceView h2[tabindex="-1"]:focus{outline:0}
+html.rd #attendanceView .attendance-card-title p{font-family:"IBM Plex Sans Arabic","Segoe UI",sans-serif}
+html.rd #attendanceView .attendance-upcoming{--att-status:var(--rd-muted);--att-state:var(--rd-soft)}
+html.rd.rd-dark #attendanceView .attendance-pending,html.rd.rd-dark #attendanceView .attendance-partial,html.rd.rd-dark #attendanceView .attendance-excused{--att-status:var(--rd-gold)}
+html.rd .attendance-editor-row{border-radius:14px;border-color:var(--rd-line);background:var(--rd-card)}
+html.rd .attendance-editor select,html.rd .attendance-editor input,html.rd .attendance-editor textarea{border-radius:12px;border-color:var(--rd-line);background:var(--rd-card);color:var(--rd-text)}
+html.rd .attendance-editor .attendance-button{border-radius:12px}

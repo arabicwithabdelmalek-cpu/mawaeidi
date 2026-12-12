@@ -308,6 +308,18 @@
   }
   A.home=(c,d,H)=>H.ready()?todayModel(c,H):null;
   A.desktop=A.home;
+
+  // ===== شاشة البداية والترحيب (موبايل + كمبيوتر) =====
+  A.splash=(c,d,H)=>{
+    if(!c.__spT)c.__spT=setTimeout(()=>H.afterSplash(),1800);
+    return {ink:"var(--ink)",themes:[],show:true,replay:()=>{}};
+  };
+  A["desk-splash"]=A.splash;
+  A.onboarding=(c,d,H)=>{
+    if(!c.__obMark){c.__obMark=true;H.markOnboarded()}
+    return ((c.state||{}).i||0)===2?{next:()=>H.finishOnboarding()}:{};
+  };
+  A["desk-onboarding"]=A.onboarding;
 })();
 
 // ===== الجدول الأسبوعي (موبايل: week) =====

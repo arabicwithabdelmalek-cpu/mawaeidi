@@ -1,4 +1,4 @@
-const CACHE_NAME="mawaeidi-shell-v92";
+const CACHE_NAME="mawaeidi-shell-v93";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -13,10 +13,10 @@ const APP_SHELL=[
   "./attendance.js?v=4",
   "./attendance.css?v=4",
   "./app-main.js?v=26",
-  "./events.js?v=1",
+  "./events.js?v=2",
   "./events.css?v=1",
   "./schedule-concurrency.js?v=1",
-  "./students/student-registry.js?v=18",
+  "./students/student-registry.js?v=19",
   "./account.js?v=1",
   "./account-page.js?v=6",
   "./day-order.js?v=2",

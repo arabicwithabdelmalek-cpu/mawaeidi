@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -60,6 +60,9 @@
     "event-new":()=>{setSection("schedule");eventsWorkspace&&eventsWorkspace.editor(null)},
     "event-edit":p=>{setSection("schedule");const ev=eventsWorkspace&&eventsWorkspace.list().find(e=>e.id===p.id);if(ev)eventsWorkspace.editor(ev)},
     "notif-settings":()=>{setSection("schedule");openNotificationSettings()},
+    "backup-restore":()=>{setSection("schedule");chooseBackupFile()},
+    conflict:()=>{setSection("schedule");try{showScheduleConflict()}catch{}},
+    "install-help":()=>{setSection("schedule");installApp()},
     "student-new":()=>{setSection("students");studentsWorkspace.openNew()},
     "student-edit":p=>{setSection("students");studentsWorkspace.openEdit(p.id)},
     "student-old":p=>{setSection("students");studentsWorkspace.openProfile(p.id)},
@@ -360,7 +363,35 @@
     try{if(!await persist()){lessons=previous;notify();return false}}catch(error){lessons=previous;notify();return false}
     render();return true;
   }
+  // النسخ والمزامنة
+  function syncInfo(){
+    const box=document.getElementById("syncStatus"),text=document.getElementById("syncStatusText");
+    const cls=box?box.className:"";
+    return {state:/error/.test(cls)?"error":/saving/.test(cls)?"saving":"saved",text:text?text.textContent.trim():"",
+      conflict:typeof pendingScheduleConflict!=="undefined"&&!!pendingScheduleConflict};
+  }
+  async function encryptedBackup(password){
+    if(!cloudReady||!currentUser||backupInFlight)return {ok:false,reason:"busy"};
+    backupInFlight=true;
+    try{
+      setSync("saving","جارٍ تجهيز النسخة الكاملة");
+      const result=await createAndDownloadFullBackup("mawaeidi-full-backup",password);
+      setSync("saved",result.warnings.length?"تم تنزيل النسخة مع تنبيه صور":"تم تنزيل النسخة الكاملة");
+      try{localStorage.setItem("mawaeidi.v2.lastBackup."+currentUser.id,new Date().toISOString())}catch{}
+      return {ok:true,warnings:result.warnings.length};
+    }catch(error){
+      console.error("[v2] backup",error);setSync("error","تعذّر إنشاء النسخة");
+      return {ok:false,reason:error?.code==="crypto_unavailable"?"crypto":"network"};
+    }finally{backupInFlight=false}
+  }
+  function apkInfo(){
+    const link=document.getElementById("mawaeidiDownloadLink"),ver=document.getElementById("mawaeidiDownloadVersion");
+    return {href:link&&/^https:\/\/github\.com\/arabicwithabdelmalek-cpu\/mawaeidi\/releases\//.test(link.href)?link.href:"https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases/latest",
+      version:ver?ver.textContent.trim():"",native:Boolean(window.MawaeidiNative?.isNative||window.Capacitor?.isNativePlatform?.()),standalone:typeof isStandalone==="function"&&isStandalone()};
+  }
   window.MawaeidiV2={
+    syncInfo,encryptedBackup,apkInfo,refreshCloud:()=>refreshFromCloud(false),
+    lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
     trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
     notifState,upcomingAlerts,eventsList,testNotification,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),

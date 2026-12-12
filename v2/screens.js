@@ -832,7 +832,7 @@
     }
     const {students}=studentEntries(H);
     const e=students.find(x=>x.id===s.id);
-    const name=fullName(s),first=String(s.first_name||name).trim().split(/\s+/)[0];
+    const name=fullName(s),fw=String(s.first_name||name).trim().split(/\s+/),first=fw.slice(0,/^عبد$/.test(fw[0]||"")?2:1).join(" ");
     const av=st.v2av||avatarFor(s.id);
     const weekly=e.lessons.reduce((n,L)=>n+(L.schedules||[]).length,0);
     const nextText=e.agg.next?nextLabel(H,e.agg.next):"";
@@ -1125,7 +1125,7 @@
     const entry=z=>{const e=H.zoneEntry(z)||{zone:z,country:z.split("/").pop().replace(/_/g," "),city:"",label:z};return Object.assign({},e,{city:CITY_AR[z]||e.city||""})};
     // الأماكن: توقيتك، بعدين بلاد الطلاب (من الحصص)، بعدين الساعات المحفوظة
     const people=new Map();
-    H.lessons().forEach(L=>{if(L.type!=="teach"||!L.studentTimeZone)return;const z=L.studentTimeZone;if(!people.has(z))people.set(z,[]);const nm=L.studentType==="group"?lessonTitle(L):String(L.name||"").split(/\s+/)[0];if(nm&&!people.get(z).includes(nm))people.get(z).push(nm)});
+    H.lessons().forEach(L=>{if(L.type!=="teach"||!L.studentTimeZone)return;const z=L.studentTimeZone;if(!people.has(z))people.set(z,[]);const ws=String(L.name||"").trim().split(/\s+/),nm=L.studentType==="group"?lessonTitle(L):ws.slice(0,/^عبد$/.test(ws[0]||"")?2:1).join(" ");if(nm&&!people.get(z).includes(nm))people.get(z).push(nm)});
     const zonesList=[base];people.forEach((_,z)=>{if(!zonesList.includes(z))zonesList.push(z)});saved.forEach(z=>{if(!zonesList.includes(z))zonesList.push(z)});
     const places=zonesList.map(z=>{const e=entry(z),names=people.get(z)||[];
       return {z,name:e.country||e.label,city:e.city||"",sub:z===base?((e.city?e.city+" · ":"")+"توقيتك"):[e.city,names.slice(0,2).join(" و")].filter(Boolean).join(" · "),
@@ -1285,4 +1285,61 @@
   }
   A.trash=(c,d,H)=>H.ready()?trashModel(c,H):null;
   A["desk-trash"]=A.trash;
+
+  // ===== النسخ والمزامنة + تثبيت التطبيق =====
+  function backupModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),3000)};
+    const si=H.syncInfo();
+    const last=H.lastBackup();
+    const pw1=st.pw1||"",pw2=st.pw2||"";
+    return {
+      xToast:st.x_toast||"",xToastOn:!!st.x_toast,
+      syncTitle:si.state==="error"?"محتاج مراجعة":si.state==="saving"?"بيتحفظ دلوقتي…":"متزامن",
+      syncSub:si.text||"كل تعديلاتك محفوظة في حسابك",
+      refresh:()=>{toast("بنحدّث من حسابك…");Promise.resolve(H.refreshCloud()).then(()=>toast("✓ اتحدّث"))},
+      restoreFile:act(()=>H.legacy("backup-restore",{})),
+      lastBackup:last?"آخر نسخة من الجهاز ده: "+fmtDay(new Date(last).toISOString().slice(0,10),{weekday:"long",day:"numeric",month:"long"}):"لسه ما نزّلتش نسخة من الجهاز ده",
+      hasConflict:si.conflict,conflictOpen:act(()=>H.legacy("conflict",{})),
+      exp:!!st.e,openExp:()=>set({e:true,pw1:"",pw2:"",pwErrText:""}),closeExp:()=>set({e:false,pw1:"",pw2:"",pwErrText:""}),
+      pw1,pw2,pw1Set:e=>set({pw1:e.target.value,pwErrText:""}),pw2Set:e=>set({pw2:e.target.value,pwErrText:""}),
+      pwErr:!!st.pwErrText,pwErrText:st.pwErrText||"",
+      dlBusy:String(!!st.dlBusy),dlLabel:st.dlBusy?"بنجهّز الملف…":"تنزيل الملف",
+      download:()=>{
+        if(st.dlBusy)return;
+        if(pw1.length<12){set({pwErrText:"استخدم 12 حرف على الأقل"});return}
+        if(pw1.length>1024){set({pwErrText:"كلمة السر طويلة قوي"});return}
+        if(pw1!==pw2){set({pwErrText:"الكلمتين مش زي بعض"});return}
+        set({dlBusy:true});
+        H.encryptedBackup(pw1).then(r=>{
+          set({dlBusy:false,e:!r.ok,pw1:r.ok?"":pw1,pw2:r.ok?"":pw2});
+          if(r.ok)toast(r.warnings?"✓ نزلت النسخة، بس "+r.warnings+" صورة مدخلتش فيها":"✓ نزلت النسخة. احفظها في مكان آمن");
+          else set({pwErrText:r.reason==="crypto"?"التشفير مش متاح في المتصفح ده":r.reason==="busy"?"في نسخة بتتجهز دلوقتي":"مقدرناش نجهّز النسخة. اتأكد من النت"});
+        });
+      }
+    };
+  }
+  A.backup=(c,d,H)=>H.ready()?backupModel(c,H):null;
+  A["desk-backup"]=A.backup;
+  function installModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const info=H.apkInfo();
+    const hour=Number(H.nowTime().slice(0,2));
+    const nm=(H.userName()||"").trim().split(/\s+/).filter(Boolean),first=nm.slice(0,/^عبد$/.test(nm[0]||"")?2:1).join(" ");
+    const iosLike=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const tab=st.v2t||(iosLike?"ios":"and");
+    return {
+      xToast:st.x_toast||"",xToastOn:!!st.x_toast,
+      dateText:fmtDay(H.today(),{weekday:"long",day:"numeric",month:"long"}),
+      greet:(hour<12?"صباح الخير":"مساء الخير")+(first?"، "+first:""),
+      dismiss:()=>H.back(),
+      apkVersion:info.native?"التطبيق متثبت على الجهاز ده":(info.version||"آخر إصدار"),
+      download:()=>{if(info.native){return}try{window.open(info.href,"_blank","noopener")}catch{}},
+      sheet:st.s!==false,open:()=>set({s:true}),
+      isAndroid:tab==="and",isIphone:tab==="ios",
+      tabs:[["and","أندرويد"],["ios","آيفون"]].map(([k,l])=>({l,sel:String(tab===k),pick:()=>set({v2t:k}),st:tab===k?"background:var(--card);color:var(--brand)":"background:transparent;color:var(--muted)"}))
+    };
+  }
+  A.install=(c,d,H)=>H.ready()?installModel(c,H):null;
+  A["desk-install"]=A.install;
 })();

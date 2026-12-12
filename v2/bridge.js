@@ -41,5 +41,5 @@ window.__resources=Object.assign(window.__resources||{},{"https://cdn.jsdelivr.n
     try{const o=fn(c,d,host);if(!o)return d;const chrome=window.V2C?window.V2C(host):{};return Object.assign({},d,chrome,o)}
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<script src="./screens.js?v=4"><\/script>');
+  document.write('<script src="./screens.js?v=5"><\/script>');
 })();

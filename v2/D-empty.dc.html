@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — يوم بلا حصص</title>
-<script src="./bridge.js?v=6"></script>
+<script src="./bridge.js?v=7"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -62,10 +62,10 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="scroll" style="position: absolute; top: 0; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding-bottom: 20px">
 <header class="rise" style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 6px">
 <div style="display: flex; flex-direction: column; gap: 1px">
-<span style="font-size: 13px; color: var(--muted)">الجمعة 11 ديسمبر</span>
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">جمعة مباركة، عبد الملك</h1>
+<span style="font-size: 13px; color: var(--muted)">{{dateLabel}}</span>
+<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">{{greeting}}</h1>
 </div>
-<a class="press" href="D-account-m.dc.html" aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CBD1DA; background: var(--card); font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--brand); display: flex; align-items: center; justify-content: center; text-decoration: none">ع</a>
+<a class="press" href="D-account-m.dc.html" aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CBD1DA; background: var(--card); font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--brand); display: flex; align-items: center; justify-content: center; text-decoration: none">{{initial}}</a>
 </header>
 
 <div class="stagger rise d1" role="tablist" aria-label="أيام الأسبوع" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 8px 16px 0">
@@ -77,20 +77,20 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 
 <section class="rise d2" aria-label="لا حصص اليوم" style="margin: 14px 20px 0; padding: 22px 18px 22px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
 <div aria-hidden="true" style="width: 180px; height: 180px; background: var(--ink); -webkit-mask: url(assets/empty-rest-day.webp) center/contain no-repeat; mask: url(assets/empty-rest-day.webp) center/contain no-repeat"></div>
-<h2 style="margin: 4px 0 0; font-family: 'Reem Kufi', sans-serif; font-size: 22px; color: var(--brand)">لا حصص اليوم</h2>
+<h2 style="margin: 4px 0 0; font-family: 'Reem Kufi', sans-serif; font-size: 22px; color: var(--brand)">{{emptyTitle}}</h2>
 <p style="margin: 0; font-size: 14px; color: var(--muted)">يوم راحة. استمتع به، أو أضف حصة إن احتجت.</p>
-<button class="press" style="margin-top: 4px; height: 46px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--ink); background: transparent; color: var(--brand); font-family: inherit; font-size: 14.5px; font-weight: 700">إضافة حصة اليوم</button>
+<button onClick="{{addHere}}" class="press" style="margin-top: 4px; height: 46px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--ink); background: transparent; color: var(--brand); font-family: inherit; font-size: 14.5px; font-weight: 700">{{addLabel}}</button>
 </section>
 
-<section class="rise d3" aria-label="أقرب حصة" style="margin: 18px 20px 0; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}"><section class="rise d3" aria-label="أقرب حصة" style="margin: 18px 20px 0; display: flex; flex-direction: column; gap: 10px">
 <h2 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 19px; color: var(--brand)">أقرب حصة</h2>
 <div style="display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: var(--ink); color: var(--on-ink)">
-<div style="width: 58px; height: 58px; flex: none; border-radius: 12px; background: color-mix(in srgb,var(--on-ink) 12%,transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2"><span style="font-size: 12px; color: #C8D1DE">السبت</span><span style="font-size: 20px; font-weight: 700">12</span></div>
-<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 16px; font-weight: 700">فاطمة</span><span style="font-size: 12.5px; color: #C8D1DE">1:00 م · Zoom</span></div>
-<span style="font-size: 12.5px; font-weight: 700; color: var(--gold2)">بعد يوم</span>
+<div style="width: 58px; height: 58px; flex: none; border-radius: 12px; background: color-mix(in srgb,var(--on-ink) 12%,transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2"><span style="font-size: 12px; color: #C8D1DE">{{nDay}}</span><span style="font-size: 20px; font-weight: 700">{{nNum}}</span></div>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 16px; font-weight: 700">{{nName}}</span><span style="font-size: 12.5px; color: #C8D1DE">{{nMeta}}</span></div>
+<span style="font-size: 12.5px; font-weight: 700; color: var(--gold2)">{{nIn}}</span>
 </div>
-<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13px"><span style="color: var(--muted)">باقي هذا الأسبوع</span><span style="font-weight: 700">3 حصص · 4 ساعات</span></div>
-</section>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13px"><span style="color: var(--muted)">باقي هذا الأسبوع</span><span style="font-weight: 700">{{weekLeft}}</span></div>
+</section></sc-if>
 
 </div>
 

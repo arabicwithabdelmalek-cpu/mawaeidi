@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding","empty","desk-empty"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -88,7 +88,7 @@
   const stack=[];
   function load(name){
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=4";
+    if(frame)frame.src="./v2/D-"+name+".dc.html?v=5";
   }
   function showPill(on){
     if(on&&!pill){
@@ -127,9 +127,17 @@
     const next=variant(name);
     params=p||{};
     if(!WIRED.has(next)){legacy(next,params);return}
-    if(current&&current!==next){stack.push(current);try{history.pushState({v2:next},"")}catch{}}
+    if(current&&current!==next&&!TRANSIENT.has(current)){stack.push(current);try{history.pushState({v2:next},"")}catch{}}
     load(next);
   }
+  // شاشة البداية والترحيب واليوم الفاضي مش بتتحط في سجل الرجوع
+  const TRANSIENT=new Set(["splash","desk-splash","onboarding","desk-onboarding"]);
+  function swap(name,p){params=p||{};load(variant(name))}
+  const ONBOARD="mawaeidi.v2.onboarded.";
+  const onboarded=()=>{try{return !!currentUser&&localStorage.getItem(ONBOARD+currentUser.id)==="1"}catch{return true}};
+  function markOnboarded(){try{if(currentUser)localStorage.setItem(ONBOARD+currentUser.id,"1")}catch{}}
+  function afterSplash(){if(frame&&(current==="splash"||current==="desk-splash"))swap(onboarded()?"home":"onboarding")}
+  function finishOnboarding(){markOnboarded();stack.length=0;swap("home")}
   function back(){const prev=stack.pop();if(prev)load(prev);else load(variant("home"))}
   window.addEventListener("popstate",()=>{if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
@@ -457,6 +465,7 @@
     user:()=>currentUser,
     userName,
     isAdmin:()=>isAdmin,
+    afterSplash,finishOnboarding,markOnboarded,swap,
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
@@ -503,7 +512,9 @@
     frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
     document.body.appendChild(frame);
     document.documentElement.style.overflow="hidden";
-    stack.length=0;inLegacy=false;load(variant("home"));
+    stack.length=0;inLegacy=false;params={};
+    let splashShown=false;try{splashShown=sessionStorage.getItem("mawaeidi.v2.splash")==="1";sessionStorage.setItem("mawaeidi.v2.splash","1")}catch{}
+    load(variant(!splashShown?"splash":onboarded()?"home":"onboarding"));
     try{localStorage.setItem(DEVICE,"1")}catch{}
   }
   // شاشة الدخول بالتصميم الجديد: بتظهر بس على الجهاز اللي اتفتح عليه الشكل الجديد قبل كده
@@ -520,7 +531,7 @@
     loginFrame.id="v2Login";loginFrame.title="تسجيل الدخول";
     loginFrame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
     document.body.appendChild(loginFrame);
-    loginFrame.src="./v2/D-"+variant("login")+".dc.html?v=4";
+    loginFrame.src="./v2/D-"+variant("login")+".dc.html?v=5";
   }
   function unmountLogin(){if(loginFrame){loginFrame.remove();loginFrame=null}}
   function unmount(){if(frame){frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow=""}}

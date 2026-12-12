@@ -23,7 +23,8 @@
     const st=c.state||{};
     const today=H.today();
     const nowMin=toMin(H.nowTime());
-    const sel=st.v2day||today;
+    const p0=H.params()||{};
+    const sel=st.v2day||(/^\d{4}-\d\d-\d\d$/.test(p0.day||"")?p0.day:today);
     const isToday=sel===today;
     const clock=h12(nowMin);
     const hour=Math.floor(nowMin/60);
@@ -50,6 +51,8 @@
 
     const occ=H.occurrences(sel);
     const active=occ.filter(o=>!H.inactive(o));
+    // يوم مفيهوش ولا حصة: شاشة «اليوم الفاضي» من التصميم
+    if(!occ.length&&H.wired("empty")){if(c.__toEmpty!==sel){c.__toEmpty=sel;setTimeout(()=>{if(H.screen()==="home"||H.screen()==="desktop")H.swap("empty",{day:sel})},0)}}
 
     // الحصة الحالية أو القادمة (لليوم الحالي بس)
     let next=null,nextOngoing=false;
@@ -242,6 +245,61 @@
   }
   A.home=(c,d,H)=>H.ready()?todayModel(c,H):null;
   A.desktop=A.home;
+
+  // ===== اليوم الفاضي (موبايل + كمبيوتر) =====
+  const WEEK_AR=["اثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت","أحد"];
+  function emptyModel(c,H){
+    const st=c.state||{},p=H.params()||{},today=H.today();
+    const sel=st.v2day||(/^\d{4}-\d\d-\d\d$/.test(p.day||"")?p.day:today);
+    // لو اليوم ده بقى فيه حصص نرجع لشاشة اليوم العادية
+    if(H.occurrences(sel).length){if(c.__toHome!==sel){c.__toHome=sel;setTimeout(()=>{if(H.screen()==="empty"||H.screen()==="desk-empty")H.swap("home",{day:sel})},0)}}
+    const nowMin=toMin(H.nowTime()),hour=Math.floor(nowMin/60),name=H.userName();
+    const shortName=name?name.split(/\s+/).slice(0,/^عبد$/.test(name.split(/\s+/)[0])?2:1).join(" "):"";
+    const friday=new Date(today+"T12:00:00").getDay()===5;
+    const greeting=(friday?"جمعة مباركة":hour<12?"صباح الخير":"مساء الخير")+(shortName?"، "+shortName:"");
+    const selDate=new Date(sel+"T12:00:00"),monday=H.addDays(sel,-((selDate.getDay()+6)%7));
+    const days=WEEK_AR.map((label,i)=>{const key=H.addDays(monday,i);
+      const busy=H.occurrences(key).some(o=>!H.inactive(o)),picked=key===sel,isT=key===today,past=key<today;
+      return {name:label,num:String(Number(key.slice(8))),selected:String(picked),
+        labelStyle:isT?"color:var(--brand);font-weight:700":"color:var(--muted)",
+        style:picked?"background:var(--ink);color:var(--on-ink)":(!busy||past?"color:var(--muted)":"color:var(--text)")+(isT&&!picked?";box-shadow:inset 0 0 0 1.5px var(--ink)":""),
+        dot:busy?(past?"#C3C9D3":"var(--gold)"):"transparent",
+        pick:()=>{if(H.occurrences(key).length)H.swap("home",{day:key});else c.setState({v2day:key})}}});
+    // أقرب حصة جاية من دلوقتي
+    let next=null;
+    for(let k=0;k<21&&!next;k++){const key=H.addDays(today,k);
+      next=H.occurrences(key).find(o=>!H.inactive(o)&&(key>today||toMin(o.time)>nowMin))||null}
+    const dayDiff=next?Math.round((new Date(next.date+"T12:00:00")-new Date(today+"T12:00:00"))/864e5):0;
+    const inText=!next?"":dayDiff===0?"النهارده":dayDiff===1?"بعد يوم":dayDiff===2?"بعد يومين":dayDiff<=10?"بعد "+dayDiff+" أيام":"بعد "+dayDiff+" يوم";
+    // باقي الأسبوع: من بعد اليوم المختار لحد الأحد
+    let n=0,mins=0;
+    for(let i=0;i<7;i++){const key=H.addDays(monday,i);if(key<=sel||key<today)continue;
+      H.occurrences(key).forEach(o=>{if(H.inactive(o))return;n++;mins+=o.lesson.duration||60})}
+    const hrs=Math.round(mins/60*10)/10;
+    const isToday=sel===today;
+    return {dateLabel:fmtDay(sel,{weekday:"long"})+" "+Number(sel.slice(8))+" "+fmtDay(sel,{month:"long"}),
+      greeting,initial:name?name.trim().replace(/^عبد\s*/,"ع").charAt(0):"م",days,
+      emptyTitle:isToday?"لا حصص اليوم":"لا حصص يوم "+fmtDay(sel,{weekday:"long"}),
+      addLabel:isToday?"إضافة حصة اليوم":"إضافة حصة في اليوم ده",addHere:()=>H.go("add",{d:sel}),
+      hasNext:!!next,nDay:next?fmtDay(next.date,{weekday:"long"}):"",nNum:next?String(Number(next.date.slice(8))):"",
+      nName:next?lessonTitle(next.lesson):"",nMeta:next?h12(toMin(next.time))+(placeOf(next.lesson)?" · "+placeOf(next.lesson):""):"",nIn:inText,
+      weekLeft:n?countAr(n)+" · "+(hrs===1?"ساعة":hrs===2?"ساعتين":hrs+" ساعات"):"مفيش حصص تانية الأسبوع ده"};
+  }
+  A.empty=(c,d,H)=>H.ready()?emptyModel(c,H):null;
+  A["desk-empty"]=A.empty;
+
+  // ===== شاشة البداية والترحيب =====
+  A.splash=(c,d,H)=>{
+    if(!c.__spT)c.__spT=setTimeout(()=>H.afterSplash(),1800);
+    return {ink:"var(--ink)",themes:[],show:true,replay:()=>{}};
+  };
+  A["desk-splash"]=A.splash;
+  A.onboarding=(c,d,H)=>{
+    if(!c.__obMark){c.__obMark=true;H.markOnboarded()}
+    const last=((c.state||{}).i||0)===2;
+    return last?{next:()=>H.finishOnboarding()}:{};
+  };
+  A["desk-onboarding"]=A.onboarding;
 })();
 
 // ===== الجدول الأسبوعي (موبايل: week) =====

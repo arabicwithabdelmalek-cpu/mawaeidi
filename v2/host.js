@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -180,7 +180,53 @@
     return commit(lessons.map((item,i)=>i===index?updated:item));
   }
 
+  // كشف حضور المجموعات: نفس جداول ونموذج شاشة «الحضور والغياب» في التطبيق
+  const ATT_GROUPS="mawaeidi_attendance_groups",ATT_SESSIONS="mawaeidi_attendance_sessions";
+  async function attendanceLoad(lessonId,date,time){
+    const userId=cloudReady?currentUser?.id:null;
+    const model=window.MawaeidiAttendanceModel;
+    if(!userId||typeof cloud==="undefined"||!cloud||!model)return {state:"error"};
+    const lesson=lessons.find(item=>item.id===lessonId);
+    if(!lesson)return {state:"missing"};
+    try{
+      const {data:group,error}=await cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).eq("lesson_id",lessonId).maybeSingle();
+      if(error)throw error;
+      if(!group?.active_since)return {state:"disabled",lesson};
+      const {start,end}=monthBounds(date.slice(0,7));
+      const {data:records,error:e2}=await cloud.from(ATT_SESSIONS)
+        .select("source_date,source_time,session_date,session_time,topic,students,revision")
+        .eq("user_id",userId).eq("lesson_id",lessonId)
+        .or(`and(source_date.gte.${start},source_date.lte.${end}),and(session_date.gte.${start},session_date.lte.${end})`)
+        .order("source_date").order("source_time").range(0,399);
+      if(e2)throw e2;
+      const sessions=model.monthlySessions({group,lesson,records:records||[],start,end});
+      const session=sessions.find(item=>item.date===date&&item.time===time)||sessions.find(item=>item.sourceDate===date&&item.sourceTime===time)||null;
+      const {data:prev}=await cloud.from(ATT_SESSIONS).select("topic,source_date").eq("user_id",userId).eq("lesson_id",lessonId)
+        .lt("source_date",date).neq("topic","").order("source_date",{ascending:false}).limit(1);
+      return {state:session?"ok":"nosession",lesson,group,session,sessions,prevTopic:(prev&&prev[0]&&prev[0].topic)||"",userId};
+    }catch(error){console.error("[v2] attendance load",error);return {state:"error"}}
+  }
+  async function attendanceSave(ctx,students,topic){
+    const userId=cloudReady?currentUser?.id:null;
+    if(!ctx||!ctx.session||userId!==ctx.userId)return {ok:false,reason:"account"};
+    const session=ctx.session;
+    const values={session_date:session.date,session_time:session.time,topic:String(topic||"").slice(0,2000),students,revision:session.revision+1};
+    try{
+      const table=cloud.from(ATT_SESSIONS);
+      const query=session.revision
+        ?table.update(values).eq("user_id",userId).eq("lesson_id",ctx.lesson.id).eq("source_date",session.sourceDate).eq("source_time",session.sourceTime).eq("revision",session.revision)
+        :table.insert({...values,user_id:userId,lesson_id:ctx.lesson.id,source_date:session.sourceDate,source_time:session.sourceTime});
+      const {data,error}=await query.select("revision").maybeSingle();
+      if(error?.code==="23505"||(!error&&!data))return {ok:false,reason:"changed"};
+      if(error)throw error;
+      session.revision=data.revision;session.students=students;session.topic=values.topic;
+      try{attendanceWorkspace?.reset()}catch{}
+      return {ok:true};
+    }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
+  }
+
   window.MawaeidiV2={
+    attendanceLoad,attendanceSave,
     findOccurrence,moveProblem,saveOccurrence,
     dateLabel:d=>formatSessionDate(d),
     ready:()=>!!currentUser&&cloudReady,

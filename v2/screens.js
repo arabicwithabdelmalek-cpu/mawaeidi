@@ -507,3 +507,137 @@
   A.status=(c,d,H)=>H.ready()?statusModel(c,H):null;
   A["desk-status"]=A.status;
 })();
+
+// ===== كشف حضور المجموعة (موبايل: attendance، كمبيوتر: desk-attendance) =====
+(function(){
+  const A=window.V2A,U=window.V2U;
+  const {toMin,h12,fmtDay,lessonTitle,openStatus,countAr}=U;
+  const K2S={p:"present",a:"absent",e:"excused"},S2K={present:"p",absent:"a",excused:"e"};
+  const isGroup=o=>o.lesson.type==="teach"&&o.lesson.studentType==="group";
+  // الحصة اللي يفتح عليها الكشف لو مفيش حصة محددة: آخر حصة مجموعة بدأت (آخر 7 أيام)، وإلا أقرب حصة جاية
+  function pickTarget(H){
+    const today=H.today();
+    for(let back=0;back<7;back++){
+      const key=H.addDays(today,-back);
+      const list=H.occurrences(key).filter(o=>isGroup(o)&&!H.inactive(o)&&(back>0||H.started(o))).reverse();
+      if(list[0])return list[0];
+    }
+    for(let f=0;f<7;f++){const o=H.occurrences(H.addDays(today,f)).find(o=>isGroup(o)&&!H.inactive(o));if(o)return o}
+    return null;
+  }
+  function dayLabel(H,key){const t=H.today();return key===t?"اليوم":key===H.addDays(t,-1)?"امبارح":fmtDay(key,{weekday:"long",day:"numeric",month:"long"})}
+  function rollModel(c,H,target){
+    const st=c.state||{};
+    const key=target?target.lesson.id+"|"+target.date+"|"+target.time:"";
+    if(key&&c.__attKey!==key){
+      c.__attKey=key;
+      c.setState({v2att:{key,loading:true},v2marks:null,v2note:null,v2done:false,v2prev:null,v2err:""});
+      H.attendanceLoad(target.lesson.id,target.date,target.time).then(res=>{if(c.__attKey===key)c.setState({v2att:Object.assign({key,loading:false},res)})});
+    }
+    const att=st.v2att&&st.v2att.key===key?st.v2att:{loading:!!key};
+    const L=target?target.lesson:null;
+    const base={groupTitle:L?lessonTitle(L):"الحضور والغياب",
+      whenText:target?fmtDay(target.date,{weekday:"long"})+" "+Number(target.date.slice(8))+" "+fmtDay(target.date,{month:"long"})+" · "+h12(toMin(target.time),false)+" – "+h12(toMin(target.time)+(L.duration||60)):"",
+      students:[],present:0,absent:0,excused:0,total:0,ringDash:"0 151",ringAria:"",note:"",setNote:()=>{},showSuggest:false,suggestText:"",useSuggest:()=>{},
+      allPresent:()=>{},done:false,saved:false,summary:"",save:()=>{},undo:()=>{},saveLabel:"حفظ الحضور",hasNextUp:false,nextUp:"",
+      hasBanner:false,bannerText:"",bannerBg:"var(--ink)"};
+    if(!target)return Object.assign(base,{footer:"مفيش حصص مجموعات في الجدول.",hasRoll:false,noRoll:true,noRollTitle:"مفيش حصة مجموعة",noRollText:"الكشف بيظهر لحصص المجموعات اللي مفعّل لها الحضور."});
+    if(att.loading)return Object.assign(base,{footer:"جاري تحميل الكشف…",hasRoll:true,noRoll:false});
+    if(att.state==="disabled")return Object.assign(base,{footer:"الحضور مش متفعّل للمجموعة دي.",hasRoll:false,noRoll:true,noRollTitle:"الحضور مش متفعّل للمجموعة دي",noRollText:"فعّله من تعديل الحصة، واختار «تسجيل الحضور».",
+      save:()=>H.go("lesson-form",{l:L.id}),saveLabel:"فعّل الحضور"});
+    if(att.state!=="ok")return Object.assign(base,{footer:att.state==="nosession"?"مفيش كشف للحصة دي (يمكن قبل تفعيل الحضور).":"ما قدرتش أحمّل الكشف. اتأكد من الاتصال.",hasRoll:false,noRoll:true,
+      noRollTitle:att.state==="nosession"?"مفيش كشف للحصة دي":"ما قدرتش أحمّل الكشف",noRollText:att.state==="nosession"?"الكشف بيبدأ من يوم تفعيل الحضور للمجموعة.":"اتأكد من الاتصال وجرّب تاني."});
+    const session=att.session;
+    if(session.cancelled)return Object.assign(base,{footer:"الحصة دي متلغية، فمفيش كشف ليها.",hasRoll:false,noRoll:true,noRollTitle:"الحصة دي متلغية",noRollText:"غيّر حالتها الأول لو اتعملت."});
+    const marks=st.v2marks||Object.fromEntries(session.students.map(s=>[s.id,S2K[s.status]||"p"]));
+    const note=st.v2note!=null?st.v2note:session.topic||"";
+    const on={p:"background:var(--ink);color:var(--on-ink);box-shadow:0 1px 3px rgba(0,0,0,.12)",a:"background:var(--bad);color:var(--on-ink);box-shadow:0 1px 3px rgba(0,0,0,.12)",e:"background:#8A6420;color:var(--on-ink);box-shadow:0 1px 3px rgba(0,0,0,.12)"};
+    const off="background:transparent;color:var(--muted)";
+    // نسبة كل طالب في الشهر من الكشوف المحفوظة
+    const stat=id=>{let p=0,t=0,a=0;(att.sessions||[]).forEach(x=>{if(x.cancelled)return;const s=x.students.find(y=>y.id===id);if(!s||!S2K[s.status])return;t++;if(s.status==="present")p++;if(s.status==="absent")a++});return {p,t,a}};
+    const students=session.students.map(s=>{
+      const v=marks[s.id]||"p",sx=stat(s.id),pct=sx.t?Math.round(sx.p*100/sx.t):null;
+      const opt=k=>({on:String(v===k),style:v===k?on[k]:off,set:()=>c.setState({v2marks:Object.assign({},marks,{[s.id]:k}),v2last:s.id})});
+      return {name:s.name,initial:(s.name||"؟").trim().charAt(0),
+        note:s.note||(sx.t?(sx.a>=2?"غاب "+(sx.a===2?"مرتين":sx.a+" مرات")+" هذا الشهر":pct===100?"حضر كل الحصص":"حضور "+pct+"% هذا الشهر"):"أول كشف الشهر ده"),
+        noteColor:sx.a>=2?"var(--bad)":"var(--muted)",pct:pct==null?"—":pct+"%",
+        anim:st.v2last===s.id?"pop":"",groupAria:"حضور "+s.name,
+        avatar:v==="a"?"background:var(--bad);color:var(--on-ink)":v==="e"?"background:#8A6420;color:var(--on-ink)":"background:var(--soft);color:var(--brand)",
+        rowBg:v==="a"?"#FDF3F1":v==="e"?"#FBF6EA":"var(--card)",p:opt("p"),a:opt("a"),e:opt("e")};
+    });
+    const vals=session.students.map(s=>marks[s.id]||"p");
+    const present=vals.filter(v=>v==="p").length,absent=vals.filter(v=>v==="a").length,excused=vals.filter(v=>v==="e").length,total=vals.length;
+    const names=k=>session.students.filter(s=>(marks[s.id]||"p")===k).map(s=>s.name);
+    const away=session.students.filter(s=>(marks[s.id]||"p")!=="p").map(s=>s.name);
+    const C=2*Math.PI*24;
+    const doSave=async(studentsOut,topic,after)=>{
+      c.setState({v2busy:true,v2err:""});
+      const res=await H.attendanceSave(att,studentsOut,topic);
+      if(res.ok){after();c.setState({v2busy:false})}
+      else c.setState({v2busy:false,v2err:res.reason==="changed"?"الكشف اتغيّر من جهاز تاني. ارجع وافتحه تاني.":"ما اتحفظش. اتأكد من الاتصال وجرّب تاني."});
+    };
+    const save=()=>{
+      if(st.v2busy||!total&&!note.trim())return;
+      const prev={students:session.students.map(s=>Object.assign({},s)),topic:session.topic};
+      const out=session.students.map(s=>Object.assign({},s,{status:K2S[marks[s.id]||"p"]}));
+      doSave(out,note.trim(),()=>c.setState({v2done:true,v2prev:prev}));
+    };
+    const undo=()=>{const pv=st.v2prev;if(!pv||st.v2busy)return;doSave(pv.students,pv.topic,()=>c.setState({v2done:false,v2prev:null,v2marks:null,v2note:null}))};
+    // التالي النهارده
+    const nowMin=toMin(H.nowTime());
+    const next=H.occurrences(H.today()).find(o=>!H.inactive(o)&&toMin(o.time)>nowMin&&o!==target);
+    const err=st.v2err||"";
+    return Object.assign(base,{students,present,absent,excused,total,
+      ringDash:(total?C*present/total:0).toFixed(1)+" "+C.toFixed(1),ringAria:"حضر "+present+" من "+total,
+      footer:!total?"مفيش طلاب في المجموعة. ضيفهم من تعديل الحصة.":away.length?"غياب: "+away.join("، "):"كل الطلاب حاضرين",
+      note,setNote:e=>c.setState({v2note:e.target.value}),
+      showSuggest:!note&&!!att.prevTopic,suggestText:att.prevTopic,useSuggest:()=>c.setState({v2note:att.prevTopic}),
+      allPresent:()=>c.setState({v2marks:Object.fromEntries(session.students.map(s=>[s.id,"p"])),v2last:null}),
+      done:!!st.v2done,saved:!!st.v2done,
+      summary:"حضر "+present+" من "+total+(names("a").length?"، وغاب "+names("a").join(" و"):"")+(names("e").length?"، واعتذر "+names("e").join(" و"):"")+"."+(note.trim()?" وحفظنا ملاحظتك: «"+note.trim()+"».":""),
+      save,undo,saveLabel:st.v2busy?"بيتحفظ…":"حفظ الحضور",
+      hasNextUp:!!next,nextUp:next?"التالي: "+lessonTitle(next.lesson)+" · "+h12(toMin(next.time))+(next.lesson.type==="learn"?" (أدرس)":""):"",
+      hasBanner:!!err,bannerText:err,bannerBg:"var(--bad)",hasRoll:true,noRoll:false});
+  }
+  function targetFor(H,c){
+    const st=c.state||{};
+    if(st.v2sel)return H.findOccurrence(st.v2sel);
+    const p=H.params()||{};
+    if(p.l)return H.findOccurrence({l:p.l,d:p.d,t:p.t,kind:p.kind||"base",recordId:p.recordId||""});
+    return pickTarget(H);
+  }
+  A.attendance=(c,d,H)=>{
+    if(!H.ready())return null;
+    const target=targetFor(H,c);
+    if(!target||!isGroup(target)){
+      // مفيش حصص مجموعات: شاشة الحضور القديمة (فيها التقارير وتفعيل المجموعات)
+      if(!c.__legacyAsked){c.__legacyAsked=true;setTimeout(()=>H.legacy("attendance",{}),0)}
+      return rollModel(c,H,null);
+    }
+    return rollModel(c,H,target);
+  };
+  A["desk-attendance"]=(c,d,H)=>{
+    if(!H.ready())return null;
+    const today=H.today();
+    const target=targetFor(H,c);
+    const roll=rollModel(c,H,target&&isGroup(target)?target:null);
+    const needs=[],recent=[];
+    for(let back=0;back<7;back++){
+      const key=H.addDays(today,-back);
+      H.occurrences(key).filter(o=>o.lesson.type==="teach"&&!H.inactive(o)&&H.ended(o)).reverse().forEach(o=>{
+        const raw=H.rawStatus(o),group=isGroup(o);
+        if(group){
+          if(needs.length<6)needs.push({name:lessonTitle(o.lesson),when:dayLabel(H,key)+" · "+h12(toMin(o.time)),kind:(o.lesson.groupStudents||[]).length+" طلاب",
+            go:()=>c.setState({v2sel:{l:o.lesson.id,d:o.date,t:o.time,kind:o.kind,recordId:o.recordId||""}})});
+        }else if(raw==="default"){
+          if(needs.length<6)needs.push({name:lessonTitle(o.lesson),when:dayLabel(H,key)+" · "+h12(toMin(o.time)),kind:"فردي · تأكيد الحصة",go:openStatus(H,o)});
+        }else if(recent.length<5){
+          recent.push({name:lessonTitle(o.lesson),when:dayLabel(H,key)+" · "+h12(toMin(o.time)),
+            result:raw==="completed"?"حضر":raw==="free"?"مجانية":"غاب"});
+        }
+      });
+    }
+    return Object.assign(roll,{needList:needs,needCount:String(needs.length),noNeeds:!needs.length,recent,noRecent:!recent.length,
+      openReport:()=>H.legacy("att-report",{})});
+  };
+})();

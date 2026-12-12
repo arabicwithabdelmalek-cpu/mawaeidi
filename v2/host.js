@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -88,7 +88,7 @@
   const stack=[];
   function load(name){
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=3";
+    if(frame)frame.src="./v2/D-"+name+".dc.html?v=4";
   }
   function showPill(on){
     if(on&&!pill){
@@ -318,6 +318,21 @@
     }
     return notifCache;
   }
+  // لوحة الإدارة: نفس قراءة admin.html (دالة محمية للمدير فقط)، للقراءة بس
+  let adminCache=null,adminAt=0,adminLoading=false;
+  function adminUsage(force){
+    if(!currentUser||!isAdmin)return null;
+    if(adminCache&&adminCache.uid!==currentUser.id){adminCache=null;adminAt=0}
+    if(!adminLoading&&(force||Date.now()-adminAt>120000)){
+      adminLoading=true;const uid=currentUser.id;
+      Promise.resolve().then(()=>cloud.rpc("mawaeidi_admin_usage",{p_days:90})).then(({data,error})=>{
+        if(error){adminCache={uid,ok:false,at:Date.now(),denied:error.code==="42501"||/admin_only/i.test(error.message||"")};return}
+        adminCache={uid,ok:true,at:Date.now(),users:Array.isArray(data?.users)?data.users:[],sessions:Array.isArray(data?.sessions)?data.sessions:[]};
+      }).catch(()=>{adminCache={uid,ok:false,at:Date.now()}})
+        .finally(()=>{adminLoading=false;adminAt=Date.now();notify()});
+    }
+    return adminCache;
+  }
   function upcomingAlerts(){
     const now=Date.now();
     let model={alerts:[],tight:[]};
@@ -442,6 +457,7 @@
     user:()=>currentUser,
     userName,
     isAdmin:()=>isAdmin,
+    adminUsage,openAdminOld:()=>{location.href="./admin.html"},
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
@@ -459,7 +475,18 @@
     commit,
     go,back,params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
-    oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
+    oldUI:()=>{try{localStorage.setItem(FLAG,"0");localStorage.removeItem(DEVICE)}catch{};unmount()},
+    login:async(email,password)=>{
+      const e=document.getElementById("authEmail"),p=document.getElementById("authPassword");
+      if(!e||!p)return {ok:false,text:"صفحة الدخول مش جاهزة، حدّث الصفحة"};
+      if(typeof authMode!=="undefined"&&authMode!=="signin")setAuthMode("signin");
+      e.value=String(email||"").trim();p.value=String(password||"");
+      await submitAuth();
+      p.value="";
+      const m=document.getElementById("authMessage");
+      return {ok:!!currentUser,text:m?m.textContent.trim():"",error:!!(m&&m.classList.contains("error"))};
+    },
+    forgot:()=>{unmountLogin();startPasswordRecovery()},
     legacy,
     subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
     notify
@@ -477,11 +504,30 @@
     document.body.appendChild(frame);
     document.documentElement.style.overflow="hidden";
     stack.length=0;inLegacy=false;load(variant("home"));
+    try{localStorage.setItem(DEVICE,"1")}catch{}
   }
+  // شاشة الدخول بالتصميم الجديد: بتظهر بس على الجهاز اللي اتفتح عليه الشكل الجديد قبل كده
+  const DEVICE="mawaeidi.v2.device";
+  let loginFrame=null;
+  function loginWanted(){
+    let mark=null;try{mark=localStorage.getItem(DEVICE)}catch{}
+    const gate=document.getElementById("authGate");
+    return mark==="1"&&forced()!=="0"&&!!gate&&!gate.classList.contains("hidden")&&(typeof authMode==="undefined"||authMode==="signin");
+  }
+  function mountLogin(){
+    if(loginFrame)return;
+    loginFrame=document.createElement("iframe");
+    loginFrame.id="v2Login";loginFrame.title="تسجيل الدخول";
+    loginFrame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
+    document.body.appendChild(loginFrame);
+    loginFrame.src="./v2/D-"+variant("login")+".dc.html?v=4";
+  }
+  function unmountLogin(){if(loginFrame){loginFrame.remove();loginFrame=null}}
   function unmount(){if(frame){frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow=""}}
   function sync(){
+    if(currentUser){unmountLogin()}
     if(currentUser&&cloudReady){checkAdmin();if(enabled())mount();else unmount()}
-    else{unmount();adminFor=null;isAdmin=false}
+    else{unmount();adminFor=null;isAdmin=false;if(!currentUser){if(loginWanted())mountLogin();else unmountLogin()}}
   }
   listeners.add(sync);
   setInterval(()=>{sync();watchLegacy()},1000);

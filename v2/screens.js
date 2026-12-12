@@ -1385,4 +1385,64 @@
   }
   A["account-m"]=(c,d,H)=>H.ready()?accountModel(c,H):null;
   A.account=A["account-m"];
+
+  // ===== الشهر (موبايل + كمبيوتر) =====
+  const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  const CANCEL_TXT={cancelled_counted:"مدفوعة",cancelled_unpaid:"من غير دفع",rescheduled:"اتأجلت"};
+  function monthModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const today=H.today();
+    const ym=st.v2m||today.slice(0,7);
+    const Y=Number(ym.slice(0,4)),M=Number(ym.slice(5,7));
+    const dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
+    const lead=(new Date(Date.UTC(Y,M-1,1)).getUTCDay()+1)%7;
+    const key=n=>ym+"-"+pad(n);
+    const days={};let total=0,mins=0,held=0,counted=0;const cancelled=[];
+    for(let n=1;n<=dim;n++){
+      const k=key(n),list=H.occurrences(k);
+      const active=list.filter(o=>!H.inactive(o));
+      days[n]={all:list,active,cancel:false};
+      active.forEach(o=>{total++;if(o.lesson.type==="teach")mins+=o.lesson.duration||60;
+        if(o.lesson.type==="teach"&&H.ended(o)){const s=H.status(o);if(s==="completed"||s==="cancelled_counted"){counted++;if(s==="completed")held++}}});
+      list.forEach(o=>{const raw=H.rawStatus(o);if(CANCEL_TXT[raw]){days[n].cancel=true;cancelled.push({d:fmtDay(k,{weekday:"long"})+" "+n,n:lessonTitle(o.lesson)+" · "+h12(toMin(o.time)),s:CANCEL_TXT[raw]})}});
+    }
+    const selN=st.v2d&&st.v2d<=dim?st.v2d:(today.slice(0,7)===ym?Number(today.slice(8,10)):1);
+    const todayN=today.slice(0,7)===ym?Number(today.slice(8,10)):-1;
+    const heat=c2=>c2?[0,10,22,35,50][Math.min(4,c2)]:0;
+    const cells=[];
+    for(let i=0;i<Math.ceil((lead+dim)/7)*7;i++){
+      const n=i-lead+1;
+      if(n<1||n>dim){cells.push({n:"",dots:[],st:"background:transparent;cursor:default",pick:()=>{},aria:"",sel:"false"});continue}
+      const cnt=days[n].active.length,sel=selN===n,past=todayN>0?n<todayN:key(n)<today;
+      cells.push({n,dots:days[n].cancel?[{c:sel?"#FFB4AB":"var(--bad)"}]:[],sel:String(sel),aria:n+" "+MONTHS[M-1]+"، "+(cnt?countAr(cnt):"مفيش حصص"),
+        pick:()=>set({v2d:n}),
+        st:sel?"background:var(--ink);color:var(--on-ink)":n===todayN?"background:var(--paper);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)":
+          "background:"+(cnt?"color-mix(in srgb,var(--ink) "+heat(cnt)+"%,var(--card))":"transparent")+";color:"+(cnt>=4?"var(--card)":past?"#667085":"var(--text)")+(past?";opacity:.7":"")});
+    }
+    const selKey=key(selN);
+    const agenda=days[selN].all.slice().sort((a,b)=>a.time<b.time?-1:1).map(o=>{
+      const raw=H.rawStatus(o),inactive=H.inactive(o),ended=H.ended(o),started=H.started(o);
+      const s=CANCEL_TXT[raw]?"اتلغت":raw==="free"?"مجانية":ended?"تمت":started?"دلوقتي":"قادمة";
+      return {t:h12(toMin(o.time)),n:lessonTitle(o.lesson),s,open:openStatus(H,o),
+        st:started&&!ended?"border-color:var(--ink);box-shadow:0 6px 14px color-mix(in srgb,var(--ink) 14%,transparent)":"",
+        bst:ended||inactive?"background:var(--soft);color:var(--brand)":"background:var(--learn-bg);color:var(--learn)"}});
+    const weeks=[];
+    for(let w=0;w<Math.ceil((lead+dim)/7);w++){
+      const ds=[];let tot=0;
+      for(let k=0;k<7;k++){const n=w*7+k-lead+1,inM=n>=1&&n<=dim,cnt=inM?days[n].active.length:0;tot+=cnt;
+        ds.push({n:inM?n:"",aria:inM?n+" "+MONTHS[M-1]:"",pick:()=>{if(inM)set({v2d:n,v:"grid"})},bar:"height:"+(cnt?8+Math.min(cnt,6)*9:3)+"px;background:"+(n===todayN?"var(--gold)":cnt?"var(--ink)":"var(--line)")})}
+      const f=Math.max(1,w*7-lead+1),t=Math.min(dim,w*7-lead+7);
+      weeks.push({t:f+"–"+t+" "+MONTHS[M-1],sum:countAr(tot).replace("مفيش حصص","0 حصة"),days:ds,st:todayN>=f&&todayN<=t?"border-color:var(--ink)":""});
+    }
+    const shift=dlt=>()=>{const d=new Date(Date.UTC(Y,M-1+dlt,1));set({v2m:d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1),v2d:null})};
+    const cnt=agenda.length;
+    return {monthTitle:MONTHS[M-1]+" "+Y,prevMonth:shift(-1),nextMonth:shift(1),
+      mCount:String(total),mHours:Math.round(mins/60)+" س",mCancel:String(cancelled.length),mRate:counted?Math.round(held*100/counted)+"%":"—",
+      cancelTitle:"الحصص الملغاة · "+MONTHS[M-1],cancelled,noCancelled:!cancelled.length,
+      cells,agenda,noLessons:!cnt,weeks,
+      selTitle:(selKey===today?"النهارده، ":"")+selN+" "+MONTHS[M-1],selSum:cnt?countAr(cnt):"راحة",
+      addOnDay:e=>{if(e&&e.preventDefault)e.preventDefault();H.go("add",{d:selKey})}};
+  }
+  A.month=(c,d,H)=>H.ready()?monthModel(c,H):null;
+  A["desk-month"]=A.month;
 })();

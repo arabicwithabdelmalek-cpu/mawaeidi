@@ -1538,4 +1538,102 @@
   }
   A["att-report"]=(c,d,H)=>H.ready()?reportModel(c,H):null;
   A["desk-report"]=A["att-report"];
+
+  // ===== تسجيل الدخول (موبايل + كمبيوتر) =====
+  function loginModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const hour=new Date().getHours();
+    const go=()=>{
+      if(st.lgBusy)return;
+      const email=String(st.lgEmail||"").trim(),pw=String(st.lgPw||"");
+      if(!email||!email.includes("@")){set({lgMsg:"اكتب بريد إلكتروني صحيح",lgErr:true});return}
+      if(pw.length<6){set({lgMsg:"كلمة المرور 6 حروف على الأقل",lgErr:true});return}
+      set({lgBusy:true,lgMsg:"بندخّلك…",lgErr:false});
+      H.login(email,pw).then(r=>{set({lgBusy:false,lgPw:"",lgMsg:r.ok?"":(r.error?"البريد أو كلمة المرور مش صح":(r.text||"")),lgErr:!r.ok})})
+        .catch(()=>set({lgBusy:false,lgMsg:"مقدرناش ندخّلك دلوقتي، اتأكد من النت",lgErr:true}));
+    };
+    return {greet:hour<12?"صباح الخير":"مساء الخير",
+      email:st.lgEmail||"",emailSet:e=>set({lgEmail:e.target.value,lgMsg:""}),
+      pw:st.lgPw||"",pwSet:e=>set({lgPw:e.target.value,lgMsg:""}),pwKey:e=>{if(e&&e.key==="Enter")go()},
+      submit:go,busy:String(!!st.lgBusy),submitLabel:st.lgBusy?"لحظة…":"دخول",
+      hasMsg:!!st.lgMsg,msg:st.lgMsg||"",msgColor:st.lgErr?"var(--bad)":"var(--muted)",
+      forgot:()=>H.forgot()};
+  }
+  A.login=(c,d,H)=>loginModel(c,H);
+  A["desk-login"]=A.login;
+
+  // ===== لوحة الإدارة (موبايل + كمبيوتر): قراءة بس من نفس بيانات admin.html =====
+  const CAIRO_KEY=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});
+  const cairoKey=ms=>CAIRO_KEY.format(new Date(ms));
+  const msOf=v=>{const t=v?new Date(v).getTime():0;return Number.isFinite(t)?t:0};
+  const durAr=sec=>{const m=Math.floor(Math.max(0,Number(sec)||0)/60);if(!m)return Number(sec)>0?"أقل من دقيقة":"0 د";const h=Math.floor(m/60),r=m%60;return h?h+" س"+(r?" "+r+" د":""):m+" د"};
+  const agoAr=ms=>{if(!ms)return "مفيش زيارة";const e=Math.max(0,Date.now()-ms);
+    if(e<300000)return "نشط الآن";if(e<3600000)return "منذ "+Math.ceil(e/60000)+" دقيقة";
+    if(e<86400000)return "منذ "+Math.floor(e/3600000)+" ساعة";if(e<7*86400000)return "منذ "+Math.floor(e/86400000)+" أيام";
+    return fmtDay(cairoKey(ms),{day:"numeric",month:"long"})};
+  const CLIENT_AR={android:"تطبيق أندرويد",ios:"تطبيق iOS",web:"الموقع"};
+  function adminModel(c,H,desk){
+    const st=c.state||{},set=o=>c.setState(o);
+    const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
+    const openOld=act(()=>H.openAdminOld());
+    const base={openOld,xNewToggle:openOld,xNewSave:openOld,xDelToggle:openOld,xDelGo:()=>{},xDelOpen:false,xNewOpen:false,
+      xToast:st.x_toast||"",xToastOn:!!st.x_toast};
+    const empty={...base,users:[],onCount:"0",userCount:"0",bars:[],barsTotal:"",devices:[],appVer:"",
+      sTotal:"…",sTotalSub:"",sActive:"…",sActiveSub:"",sToday:"…",sTodaySub:"",sTime:"…",sTimeSub:"",exportCsv:()=>{}};
+    if(!H.isAdmin())return {...empty,updated:"اللوحة دي للمدير بس"};
+    const r=H.adminUsage();
+    if(!r)return {...empty,updated:"بنحمّل البيانات…"};
+    if(!r.ok)return {...empty,updated:r.denied?"الحساب ده مالوش صلاحية الإدارة":"مقدرناش نقرا البيانات، اتأكد من النت",exportCsv:act(()=>{H.adminUsage(true);toast("بنحاول تاني…")})};
+    const now=Date.now(),today=cairoKey(now),me=H.user()&&H.user().id;
+    const keys=[];for(let i=29;i>=0;i--)keys.push(cairoKey(now-i*86400000));
+    const in30=new Set(keys),daily=new Map(keys.map(k=>[k,0])),yesterday=keys[keys.length-2];
+    const stats=new Map(r.users.map(u=>[u.id,{visits:0,today:0,secs:0,seen:0,activeToday:false}]));
+    const dev=new Map();let periodVisits=0,periodSecs=0;
+    for(const s of r.sessions){const rec=stats.get(s.user_id);if(!rec)continue;
+      const seen=msOf(s.last_seen_at),start=msOf(s.started_at);
+      if(seen>rec.seen)rec.seen=seen;if(seen&&cairoKey(seen)===today)rec.activeToday=true;
+      if(!start)continue;const k=cairoKey(start);if(!in30.has(k))continue;
+      const secs=Math.max(0,Number(s.active_seconds)||0);
+      rec.visits++;rec.secs+=secs;if(k===today)rec.today++;
+      daily.set(k,daily.get(k)+1);periodVisits++;periodSecs+=secs;
+      const ct=CLIENT_AR[s.client_type]?s.client_type:"web";dev.set(ct,(dev.get(ct)||0)+1)}
+    const all=[...stats.values()];
+    const total=r.users.length,activeToday=all.filter(x=>x.activeToday).length;
+    const visitsToday=daily.get(today)||0,visitsYest=daily.get(yesterday)||0;
+    const month=today.slice(0,7),newThisMonth=r.users.filter(u=>{const t=msOf(u.created_at);return t&&cairoKey(t).slice(0,7)===month}).length;
+    const last14=keys.slice(-14),max=Math.max(1,...last14.map(k=>daily.get(k)));
+    const bars=last14.map((k,i)=>({h:Math.max(4,Math.round(daily.get(k)/max*100))+"%",bg:k===today?"var(--ink)":"var(--soft)",
+      label:String(Number(k.slice(8))),delay:(0.2+i*0.03).toFixed(2)+"s"}));
+    const sum14=last14.reduce((n,k)=>n+daily.get(k),0);
+    const order=["android","web","ios"].filter(k=>dev.get(k));
+    const devices=order.map((k,i)=>({label:CLIENT_AR[k],pct:Math.round(dev.get(k)/Math.max(1,periodVisits)*100)+"%",color:i===order.length-1&&order.length>1?"var(--gold)":"var(--ink)"}));
+    const apk=H.apkInfo();
+    const people=r.users.map(u=>({u,s:stats.get(u.id)})).sort((a,b)=>(b.u.id===me)-(a.u.id===me)||b.s.seen-a.s.seen);
+    const users=people.map(({u,s})=>{const mine=u.id===me;
+      const nm=String(u.name||"").trim()||String(u.email||"").split("@")[0]||"حساب";
+      const on=mine,last=agoAr(s.seen);
+      return {name:nm,role:mine?"أنت · مدير":(u.email||""),last,visits:String(s.today),time:durAr(s.secs),
+        i:nm.charAt(0),on:String(on),aria:"الشكل الجديد لحساب "+nm,
+        av:mine?"var(--gold2)":"#DCE0E7",dot:last==="نشط الآن"?"var(--ink)":"#C3C9D3",
+        track:on?"background:var(--ink);justify-content:flex-start":"background:#CBD1DA;justify-content:flex-end",knob:"",
+        toggle:act(()=>{
+          if(!mine){toast("باقي الحسابات لسه على الشكل القديم لحد ما تعتمده");return}
+          if(st.v2adOff){H.oldUI()}else{set({v2adOff:true});toast("دوس تاني عشان ترجع للشكل القديم على الجهاز ده");clearTimeout(c.__adT);c.__adT=setTimeout(()=>set({v2adOff:false}),4000)}}),
+        details:openOld}});
+    const esc=v=>{let t=String(v==null?"":v);if(/^[=+@\-\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+    const exportCsv=act(()=>{
+      const rows=[["المستخدم","البريد الإلكتروني","زيارات اليوم","زيارات آخر 30 يوم","الوقت النشط بالدقائق","آخر زيارة"]]
+        .concat(people.map(({u,s})=>[u.name||"",u.email||"",s.today,s.visits,Math.round(s.secs/60),s.seen?new Date(s.seen).toISOString():""]));
+      if(H.downloadFile("﻿"+rows.map(x=>x.map(esc).join(",")).join("\r\n"),"mawaeidi-usage-"+today+".csv","text/csv;charset=utf-8"))toast("✓ نزل ملف CSV")});
+    const d=new Date(r.at);
+    return {...base,updated:"آخر تحديث "+h12(d.getHours()*60+d.getMinutes()),
+      sTotal:String(total),sTotalSub:newThisMonth?"+"+newThisMonth+" هذا الشهر":"مفيش جديد الشهر ده",
+      sActive:String(activeToday),sActiveSub:"من "+total+" حساب",
+      sToday:String(visitsToday),sTodaySub:visitsToday>visitsYest?"أعلى من أمس":visitsToday<visitsYest?"أقل من أمس":"زي أمس",
+      sTime:durAr(periodSecs),sTimeSub:periodVisits?"متوسط "+durAr(periodSecs/periodVisits)+" للزيارة":"مفيش زيارات",
+      bars,barsTotal:sum14+" زيارة",devices,appVer:apk.version?"آخر إصدار للتطبيق: "+apk.version.split(" · ")[0]:"",
+      users,onCount:String(users.filter(x=>x.on==="true").length),userCount:String(users.length),exportCsv};
+  }
+  A.admin=(c,d,H)=>H.ready()?adminModel(c,H,true):null;
+  A["admin-m"]=(c,d,H)=>H.ready()?adminModel(c,H,false):null;
 })();

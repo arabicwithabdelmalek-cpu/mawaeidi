@@ -6,8 +6,8 @@ const root=options.root;
 const cloud=options.cloud;
 if(!root)throw new Error("Student workspace root is required.");
 
-const SUPABASE_URL="https://nvefdkkjkyalpsrgoffj.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_t0pqtkV0-3Wj0htl-eGR9w_BsifiUDE";
+const SUPABASE_URL="https://api.mawaeidi.online";
+const SUPABASE_PUBLISHABLE_KEY="pb_mawaeidi";
 const STUDENTS_TABLE="mawaeidi_students";
 const STUDENT_HISTORY_TABLE="mawaeidi_student_history";
 const STUDENT_PHOTO_CLEANUP_TABLE="mawaeidi_student_photo_cleanup";

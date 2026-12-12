@@ -3,8 +3,9 @@
 const days=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
 const LEGACY_STORAGE_KEY="mawaeidi_arabic_v7";
 const MIGRATION_KEY_PREFIX="mawaeidi_cloud_migration_";
-const SUPABASE_URL="https://nvefdkkjkyalpsrgoffj.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_t0pqtkV0-3Wj0htl-eGR9w_BsifiUDE";
+const MAWAEIDI_API_URL="https://api.mawaeidi.online";
+const SUPABASE_URL=MAWAEIDI_API_URL;
+const SUPABASE_PUBLISHABLE_KEY="pb_mawaeidi";
 const STUDENTS_TABLE="mawaeidi_students";
 const STUDENT_PHOTO_BUCKET="mawaeidi-student-photos";
 const STUDENT_PHOTO_SIGNED_SECONDS=60*60;

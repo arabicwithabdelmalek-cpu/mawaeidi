@@ -2,8 +2,8 @@
    All account data comes exclusively from an admin-guarded database RPC. */
 (() => {
   "use strict";
-  const SUPABASE_URL = "https://nvefdkkjkyalpsrgoffj.supabase.co";
-  const PUBLISHABLE_KEY = "sb_publishable_t0pqtkV0-3Wj0htl-eGR9w_BsifiUDE";
+  const SUPABASE_URL = "https://api.mawaeidi.online";
+  const PUBLISHABLE_KEY = "pb_mawaeidi";
   const $ = id => document.getElementById(id);
   const client = window.supabase?.createClient(SUPABASE_URL, PUBLISHABLE_KEY);
   window.mawaeidiAdminClient = client;

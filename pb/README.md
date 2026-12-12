@@ -1,0 +1,71 @@
+# Mawaeidi PocketBase backend
+
+Self-hosted replacement for the Supabase project the Mawaeidi app used to run on.
+It is a normal PocketBase application (Go) with a small compatibility layer on top:
+
+- `pb-compat.js` (repo root) re-implements the subset of `supabase-js` the frontend
+  uses, so the app keeps calling `cloud.from(...)`, `cloud.auth`, `cloud.storage`
+  and `cloud.channel(...)` unchanged.
+- `pb/` (this folder) holds the Go server: schema, rules, RPCs, auth helpers,
+  storage endpoints, admin endpoints and web-push delivery.
+
+## Local development
+
+```bash
+cd pb
+PB_SUPERUSER_EMAIL=admin@local.test \
+PB_SUPERUSER_PASSWORD=local-test-password-1 \
+go run . serve --http=127.0.0.1:8090 --dir=./pb_data
+```
+
+On first start the server creates every collection, index and access rule
+(`schema.go`), then the superuser from `PB_SUPERUSER_*`.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `PB_SUPERUSER_EMAIL` / `PB_SUPERUSER_PASSWORD` | Superuser created on first boot. |
+| `MAWAEIDI_APP_URL` | Public frontend URL, used in password-reset emails (default `https://mawaeidi.online`). |
+| `MAWAEIDI_ALLOWED_ORIGINS` | Comma separated CORS origins (defaults cover the production domains and localhost). |
+| `MAWAEIDI_VAULT_KEY` | Base64 (or 32+ char) key for AES-256-GCM encryption of admin-managed credentials. Generated into `<data dir>/mawaeidi_vault.key` when missing — keep the volume to keep it. |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web-push credentials for reminder notifications. |
+
+SMTP is configured from the PocketBase admin UI (Settings → Mail settings) so
+password-reset mails are delivered; the reset template is Arabic and links to
+`{APP_URL}/?type=recovery&token={TOKEN}`.
+
+## HTTP surface
+
+Native PocketBase REST (`/api/collections/...`) is used by `pb-compat.js`.
+The following custom routes exist on top of it, grouped under `/api/mawaeidi`:
+
+| Route | Replaces |
+| --- | --- |
+| `POST /rpc/{name}` | Supabase RPC functions (schedule CAS, attendance, trash, world clock, …). |
+| `POST /auth/recovery` | Recovery-link metadata lookup. |
+| `POST /auth/change-password`, `/auth/change-email` | Supabase `updateUser`. |
+| `POST /storage/{bucket}` | `storage.upload` |
+| `POST /storage-sign/{bucket}` | `storage.createSignedUrl(s)` |
+| `DELETE /storage/{bucket}` | `storage.remove` |
+| `GET /files/{id}?exp=&sig=` | Short-lived signed download (HMAC, 1 h). |
+| `POST /functions/v1/mawaeidi-push-test` | Edge function of the same name. |
+| `POST /functions/v1/mawaeidi-admin-accounts` | Edge function of the same name. |
+
+## Collections
+
+`mawaeidi_data`, `mawaeidi_students`, `mawaeidi_attendance_*`, `mawaeidi_trash`,
+`mawaeidi_history`, `mawaeidi_admin_*`, `mawaeidi_push_*`, `mawaeidi_storage_files`,
+… (see `schema.go`). Every user-scoped collection uses owner rules
+(`user_id = @request.auth.id`); record ids are migrated UUIDs, so the id pattern
+is relaxed to `^[a-zA-Z0-9_-]+$`.
+
+## Deploying with Coolify
+
+- Build pack: **Dockerfile**, base directory `/pb`.
+- Domain: `api.mawaeidi.online` (TLS through Coolify/Traefik).
+- Persistent volume: `/pb/pb_data` (database, uploads, vault key).
+- Health check: `GET /api/health`.
+
+Deployments are triggered by the GitHub webhook on this repository; pushing to
+`main` rebuilds the image.

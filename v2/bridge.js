@@ -34,7 +34,7 @@
     const fn=A[screen];
     if(!host||!fn)return d;
     if(!c.__v2sub){c.__v2sub=true;host.subscribe(()=>{try{c.setState({__v2:Date.now()})}catch{}})}
-    try{const o=fn(c,d,host);return o?Object.assign({},d,o):d}
+    try{const o=fn(c,d,host);if(!o)return d;const chrome=window.V2C?window.V2C(host):{};return Object.assign({},d,chrome,o)}
     catch(error){console.error("[v2]",screen,error);return d}
   };
   document.write('<script src="./screens.js?v=2"><\/script>');

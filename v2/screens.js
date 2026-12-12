@@ -74,8 +74,8 @@
         nextName:lessonTitle(L),
         nextRange:h12(start,false)+" – "+h12(end),
         nextMeta:h12(start,false)+" – "+h12(end)+(place?" · "+place:""),
-        nextMetaDesk:[place,durText(L.duration||60),zone?"عنده "+zone.time+" · "+zone.label:""].filter(Boolean).join(" · "),
-        hasNextZone:!!zone,nextZone:zone?"عنده "+zone.time+" · "+zone.label:"",
+        nextMetaDesk:[place,durText(L.duration||60),zone?zone.time+" في "+zone.label:""].filter(Boolean).join(" · "),
+        hasNextZone:!!zone,nextZone:zone?zone.time+" في "+zone.label:"",
         countdown:pad(h)+":"+pad(m)+":"+pad(sx),
         countAria:(nextOngoing?"تنتهي بعد ":"تبدأ بعد ")+h+" ساعة و"+m+" دقيقة",
         waitPct:Math.max(0,Math.min(100,100-left/10800*100)).toFixed(2)+"%",
@@ -130,7 +130,7 @@
       const place=placeOf(L);
       const zone=H.studentTime(o);
       const meta=[durText(L.duration||60),learn?null:people,place].filter(Boolean).join(" · ");
-      const metaDesk=[durText(L.duration||60),learn?null:people,place,zone?zone.time+" "+zone.label:""].filter(Boolean).join(" · ");
+      const metaDesk=[durText(L.duration||60),learn?null:people,place,zone?zone.time+" في "+zone.label:""].filter(Boolean).join(" · ");
       const row={isNow:false,isRow:true,time:h12(toMin(o.time)),name:lessonTitle(L),meta,metaDesk,
         showChip:false,showChipDesk:false,showNext:false,showAtt:false,showLearn:false,showAsk:false,canUndo:false,chip:"",chipText:"",
         open:openStatus(H,o),
@@ -236,7 +236,6 @@
       tightText:tight?lessonTitle(tight.a.lesson)+" "+h12(toMin(tight.a.time),false)+" – "+h12(tight.endA)+"، وبعدها "+lessonTitle(tight.b.lesson)+" "+h12(toMin(tight.b.time))+". "+(tight.between?tight.between+" دقايق بس بينهم.":"مفيش وقت بينهم."):"",
       pendingList,pendingEmpty:!pendingList.length&&!(isToday&&!ask&&!mark&&active.some(o=>H.ended(o)&&o.lesson.type==="teach")),hasRate:total>0,rateText:total?"نسبة الحضور هذا الشهر: "+Math.round(present/total*100)+"%":"",
       restWeek,noRestWeek:!restWeek.length,
-      hasPending:pendingList.length>0,pendingCount:String(pendingList.length),pendingAria:pendingList.length+" حضور لم يُسجَّل",
       // الإضافة السريعة بتفتح نموذج «حصة سريعة النهارده» الموجود في التطبيق
       xQaToggle:()=>H.go("quick-add",{d:sel}),xQaOpen:false
     };
@@ -424,5 +423,26 @@
       cancelCount:String(cancelCount),cancelSel:String(onlyCancelled),cancelToggle:()=>c.setState({v2cancel:!onlyCancelled}),
       cancelStyle:onlyCancelled?"background:var(--ink)!important;color:var(--on-ink)!important;border-color:var(--ink)!important":"",
       hint:full?"كل ساعات اليوم ظاهرة، والخانات الفاضية وقتك الفاضي. دوس على أي خانة عشان تضيف حصة.":"ظاهر بس الساعات اللي فيها حصص. دوس على «+ ساعة» عشان تفتح ساعة فاضية وتضيف فيها."};
+  };
+})();
+
+// ===== بيانات مشتركة في كل الشاشات: اسم الحساب وعدد الحضور اللي مستني التسجيل =====
+(function(){
+  let cache={at:0,val:null};
+  window.V2C=function(H){
+    if(!H||!H.ready())return {};
+    const now=Date.now();
+    if(cache.val&&now-cache.at<1500)return cache.val;
+    const name=H.userName();
+    const today=H.today();
+    let pending=0;
+    for(let back=0;back<7;back++){
+      H.occurrences(H.addDays(today,-back)).forEach(o=>{
+        if(H.ended(o)&&H.rawStatus(o)==="default"&&o.lesson.type==="teach"&&o.lesson.studentType!=="group")pending++;
+      });
+    }
+    cache={at:now,val:{userName:name||"حسابي",initial:name?name.trim().replace(/^عبد\s*/,"ع").charAt(0):"م",
+      hasPending:pending>0,pendingCount:String(Math.min(pending,99)),pendingAria:pending+" حضور لم يُسجَّل",isAdmin:!!H.isAdmin()}};
+    return cache.val;
   };
 })();

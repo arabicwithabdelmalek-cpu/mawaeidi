@@ -1,3 +1,5 @@
+// التطبيق بيشتغل من غير نت كمان: React من نسخة محلية بدل الـ CDN (نفس الملف ونفس البصمة)
+window.__resources=Object.assign(window.__resources||{},{"https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js":"./vendor/react.production.min.js","https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js":"./vendor/react-dom.production.min.js"});
 // يربط شاشات التصميم ببيانات التطبيق الحقيقية. الشاشة نفسها هي ملف التصميم كما هو.
 // كل شاشة فيها سطر واحد زيادة: renderVals بيعدّي قيم التصميم على V2X عشان يبدّلها بالبيانات الحقيقية.
 (function(){
@@ -31,9 +33,11 @@
   // محولات الشاشات
   const A=window.V2A=window.V2A||{};
   window.V2X=function(c,d){
-    const fn=A[screen];
-    if(!host||!fn)return d;
+    if(!host)return d;
     if(!c.__v2sub){c.__v2sub=true;host.subscribe(()=>{try{c.setState({__v2:Date.now()})}catch{}})}
+    const fn=A[screen];
+    // أول رسم ممكن يحصل قبل ما screens.js يخلص؛ نستنى المحول ونرسم تاني بدل ما الشاشة تفضل ببيانات التصميم
+    if(!fn){if(!c.__v2wait){c.__v2wait=true;let n=0;const t=setInterval(()=>{if(A[screen]||++n>100){clearInterval(t);c.__v2wait=false;try{c.setState({__v2:Date.now()})}catch{}}},50)}return d}
     try{const o=fn(c,d,host);if(!o)return d;const chrome=window.V2C?window.V2C(host):{};return Object.assign({},d,chrome,o)}
     catch(error){console.error("[v2]",screen,error);return d}
   };

@@ -59,11 +59,8 @@ func ensureUsersCollection(app core.App) error {
 
 	users.PasswordAuth.Enabled = true
 	users.PasswordAuth.IdentityFields = []string{"email"}
-	users.ResetPasswordTemplate.Subject = "ط§ط³طھط¹ط§ط¯ط© ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط± | ظ…ظˆط§ط¹ظٹط¯ظٹ"
-	users.ResetPasswordTemplate.Body = `<div dir="rtl" style="font-family:system-ui,sans-serif;line-height:1.8">` +
-		`<p>ظ…ط±ط­ط¨ظ‹ط§طŒ</p><p>ط§ط¶ط؛ط· ط§ظ„ط²ط± ط£ط¯ظ†ط§ظ‡ ظ„ط§ط®طھظٹط§ط± ظƒظ„ظ…ط© ظ…ط±ظˆط± ط¬ط¯ظٹط¯ط© ظپظٹ ظ…ظˆط§ط¹ظٹط¯ظٹ.</p>` +
-		`<p><a class="btn" href="` + core.EmailPlaceholderAppURL + `/?type=recovery&token=` + core.EmailPlaceholderToken + `" target="_blank" rel="noopener">ط¥ط¹ط§ط¯ط© طھط¹ظٹظٹظ† ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±</a></p>` +
-		`<p><i>ط¥ظ† ظ„ظ… طھط·ظ„ط¨ ط°ظ„ظƒطŒ ظٹظ…ظƒظ†ظƒ طھط¬ط§ظ‡ظ„ ظ‡ط°ظ‡ ط§ظ„ط±ط³ط§ظ„ط© ط¨ط£ظ…ط§ظ†.</i></p></div>`
+	users.ResetPasswordTemplate.Subject = "استعادة كلمة المرور | مواعيدي"
+	users.ResetPasswordTemplate.Body = `<div dir="rtl" style="font-family:system-ui,sans-serif;line-height:1.8"><p>مرحبًا،</p><p>اضغط الزر أدناه لاختيار كلمة مرور جديدة في مواعيدي.</p><p><a class="btn" href="` + core.EmailPlaceholderAppURL + `/?type=recovery&token=` + core.EmailPlaceholderToken + `" target="_blank" rel="noopener">إعادة تعيين كلمة المرور</a></p><p><i>إن لم تطلب ذلك، يمكنك تجاهل هذه الرسالة بأمان.</i></p></div>`
 
 	return app.Save(users)
 }

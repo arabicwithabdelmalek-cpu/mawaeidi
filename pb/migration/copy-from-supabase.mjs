@@ -35,7 +35,10 @@ const onlyArg = process.argv.find(value => value.startsWith("--only="));
 const only = new Set(onlyArg ? onlyArg.slice("--only=".length).split(",").map(v => v.trim()).filter(Boolean) : ["users", "tables", "storage"]);
 
 // PocketBase-only collections are rebuilt by the server, never copied.
-const SKIP_TABLES = new Set(["mawaeidi_storage_files"]);
+// Push subscriptions are skipped on purpose: the self-hosted VAPID key is new,
+// so old endpoints would be rejected by the push services. Clients re-register
+// when the user enables notifications again.
+const SKIP_TABLES = new Set(["mawaeidi_storage_files", "mawaeidi_push_subscriptions"]);
 
 const BUCKETS = ["mawaeidi-avatars", "mawaeidi-student-photos"];
 

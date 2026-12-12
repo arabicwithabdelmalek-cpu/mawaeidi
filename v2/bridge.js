@@ -14,6 +14,7 @@
     '#v2root.v2fixed{height:100vh!important;height:100dvh!important}';
   document.head.appendChild(css);
   function fit(){
+    if(typeof document==="undefined"||!document||!document.querySelector)return;
     const root=document.querySelector('div[style*="width: 390px"],div[style*="width:390px"],div[style*="width: 1440px"],div[style*="width:1440px"]');
     if(root&&root.id!=="v2root"){root.id="v2root";if(/overflow:\s*hidden/.test(root.getAttribute("style")||""))root.classList.add("v2fixed")}
   }

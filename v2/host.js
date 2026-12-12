@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -333,7 +333,35 @@
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
     try{await testNotificationNow();return "ok"}catch{return "error"}
   }
+  // السجل والمحذوفات: نفس السلة الموحدة وسجل التعديلات بتوع التطبيق القديم
+  async function trashLoad(){await loadUnifiedTrash();return unifiedTrashItems.slice()}
+  async function trashRestore(token){
+    const before=unifiedTrashItems.length;
+    await restoreUnifiedTrash(token,null);
+    return unifiedTrashItems.length<before||!unifiedTrashItems.some(i=>i.token===token);
+  }
+  async function trashPurge(token){
+    const before=unifiedTrashItems.length;
+    await permanentlyDeleteUnifiedTrash(token,null);
+    return unifiedTrashItems.length<before||!unifiedTrashItems.some(i=>i.token===token);
+  }
+  async function historyLoad(){
+    const {data,error}=await cloud.from(HISTORY_TABLE).select("id,before_lessons,after_lessons,created_at")
+      .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+    if(error)throw error;
+    historySnapshots=new Map((data||[]).map(row=>[String(row.id),row]));
+    return (data||[]).map(row=>Object.assign({id:String(row.id),at:row.created_at},historyChangeSummary(row)));
+  }
+  async function historyRestore(id){
+    if(!scheduleWriteAllowed())return false;
+    const snap=historySnapshots.get(String(id));
+    if(!snap||!Array.isArray(snap.before_lessons))return false;
+    const previous=lessons;lessons=normalizeLessons(snap.before_lessons);
+    try{if(!await persist()){lessons=previous;notify();return false}}catch(error){lessons=previous;notify();return false}
+    render();return true;
+  }
   window.MawaeidiV2={
+    trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
     notifState,upcomingAlerts,eventsList,testNotification,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),
     worldInfo,

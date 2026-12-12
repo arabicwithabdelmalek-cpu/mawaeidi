@@ -1238,4 +1238,51 @@
   }
   A.reminders=(c,d,H)=>H.ready()?remindersModel(c,H):null;
   A["desk-reminders"]=A.reminders;
+
+  // ===== السجل والمحذوفات (موبايل + كمبيوتر) =====
+  const agoText=ts=>{const days=Math.floor((Date.now()-Date.parse(ts))/864e5);return days<=0?"النهارده":days===1?"امبارح":days===2?"من يومين":days<=10?"من "+days+" أيام":"من "+days+" يوم"};
+  function trashModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
+    const loadTrash=()=>H.trashLoad().then(v=>set({v2tr:v,v2trErr:""})).catch(()=>set({v2tr:[],v2trErr:"مقدرناش نحمّل المحذوفات. اتأكد من النت."}));
+    const loadHist=()=>H.historyLoad().then(v=>set({v2hi:v,v2hiErr:""})).catch(()=>set({v2hi:[],v2hiErr:"مقدرناش نحمّل السجل دلوقتي."}));
+    if(!c.__trLoad){c.__trLoad=true;loadTrash();loadHist()}
+    const tab=st.t||"trash",isTrash=tab==="trash";
+    const F=[["all","الكل"],["lesson","حصص"],["student","طلاب"],["world_zone","ساعات"]];
+    const f=F.some(x=>x[0]===st.f)?st.f:"all";
+    let rows=[];
+    if(isTrash){
+      rows=(st.v2tr||[]).filter(it=>f==="all"||it.kind===f).map(it=>{
+        const left=Math.max(0,30-Math.floor((Date.now()-Date.parse(it.deletedAt))/864e5));
+        const busy=st.v2busy===it.token;
+        return {i:it.kind==="student"?avatarFor(it.recordId):it.kind==="world_zone"?"icon-self":(it.payload&&it.payload.studentType==="group"?"icon-group":"icon-individual"),
+          t:(it.kind==="student"?"الطالب ":it.kind==="world_zone"?"ساعة ":"حصة ")+it.label,
+          w:(it.kind==="student"?"اتحذف ":"اتحذفت ")+agoText(it.deletedAt)+" · فاضل "+left+" يوم",
+          a:busy?"لحظة…":"استرجاع",busy:String(busy),del:true,purgeLabel:"حذف نهائي",ist:"background:var(--learn-bg);color:var(--learn)",
+          act:()=>{if(st.v2busy)return;set({v2busy:it.token});H.trashRestore(it.token).then(ok=>{set({v2busy:null,v2tr:null});loadTrash();if(ok)toast("✓ اترجعت")}).catch(()=>set({v2busy:null}))},
+          purge:()=>{if(st.v2busy)return;set({v2busy:it.token});H.trashPurge(it.token).then(ok=>{set({v2busy:null});loadTrash();if(ok)toast("✓ اتحذفت نهائيًا")}).catch(()=>set({v2busy:null}))}};
+      });
+    }else{
+      rows=(st.v2hi||[]).map(h=>{
+        const icon=/^إضافة/.test(h.title)?"hist-add":/^حذف/.test(h.title)?"hist-restore":/حالة/.test(h.title)?"hist-attend":"hist-edit";
+        const armed=st.v2hc===h.id,busy=st.v2busy===h.id;
+        return {i:icon,t:h.title,w:h.detail+" · "+agoText(h.at),a:busy?"لحظة…":armed?"متأكد؟ دوس تاني":"ارجع له",busy:String(busy),del:false,purgeLabel:"",
+          ist:"background:var(--soft);color:var(--brand)",purge:()=>{},
+          act:()=>{
+            if(st.v2busy)return;
+            if(!armed){set({v2hc:h.id});clearTimeout(c.__hc);c.__hc=setTimeout(()=>set({v2hc:null}),4000);return}
+            set({v2busy:h.id,v2hc:null});
+            H.historyRestore(h.id).then(ok=>{set({v2busy:null});if(ok){toast("✓ رجعنا الجدول لقبل التغيير ده");loadHist()}else toast("مقدرناش نرجع التغيير، جرّب تاني")});
+          }};
+      });
+    }
+    const loading=isTrash?!st.v2tr:!st.v2hi;
+    return {isTrash,rows,none:!rows.length,
+      noneText:loading?"بنحمّل…":isTrash?(st.v2trErr||"مفيش حاجة محذوفة هنا"):(st.v2hiErr||"مفيش تعديلات متسجلة لسه"),
+      foot:isTrash?"المحذوفات بتتمسح لوحدها بعد 30 يوم":"تقدر ترجع الجدول لحالته قبل أي تعديل من دول",
+      tabs:[["trash","المحذوفات"],["hist","سجل التعديلات"]].map(([k,l])=>({l,sel:String(tab===k),pick:()=>set({t:k}),st:tab===k?"background:var(--card);color:var(--brand)":"background:transparent;color:var(--muted)"})),
+      filters:F.map(([k,l])=>({l,sel:String(f===k),pick:()=>set({f:k}),st:f===k?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--card);color:var(--text)"}))};
+  }
+  A.trash=(c,d,H)=>H.ready()?trashModel(c,H):null;
+  A["desk-trash"]=A.trash;
 })();

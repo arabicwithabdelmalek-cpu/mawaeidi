@@ -48,7 +48,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -91,7 +91,7 @@
   const stack=[];
   function load(name){
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=8";
+    if(frame)frame.src="./v2/D-"+name+".dc.html?v=9";
   }
   function showPill(on){
     if(on&&!pill){
@@ -130,9 +130,16 @@
     const next=variant(name);
     if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
     if(!WIRED.has(next)){legacy(next,p||{});return}
-    if(current&&current!==next&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params});try{history.pushState({v2:next},"")}catch{}}
+    if(current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params});try{history.pushState({v2:next},"")}catch{}}
     params=p||{};load(next);
   }
+  // شاشة البداية والترحيب مش بيدخلوا في سجل الرجوع
+  const TRANSIENT=new Set(["splash","desk-splash","onboarding","desk-onboarding"]);
+  const ONBOARD="mawaeidi.v2.onboarded.";
+  const onboarded=()=>{try{return !!currentUser&&localStorage.getItem(ONBOARD+currentUser.id)==="1"}catch{return true}};
+  function markOnboarded(){try{if(currentUser)localStorage.setItem(ONBOARD+currentUser.id,"1")}catch{}}
+  function afterSplash(){if(frame&&TRANSIENT.has(current)&&/splash$/.test(current)){params={};load(variant(onboarded()?"home":"onboarding"))}}
+  function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
   function back(){
     const prev=stack.pop();
     params=prev?.params||{};
@@ -464,6 +471,7 @@
     user:()=>currentUser,
     userName,
     isAdmin:()=>isAdmin,
+    afterSplash,finishOnboarding,markOnboarded,
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
@@ -511,7 +519,10 @@
     document.body.classList.add("v2-active");
     document.body.appendChild(frame);
     document.documentElement.style.overflow="hidden";
-    stack.length=0;params={};inLegacy=false;load(variant("home"));
+    stack.length=0;params={};inLegacy=false;
+    // شاشة البداية مرة في كل فتحة للتطبيق، والترحيب أول مرة على الجهاز
+    let splashShown=false;try{splashShown=sessionStorage.getItem("mawaeidi.v2.splash")==="1";sessionStorage.setItem("mawaeidi.v2.splash","1")}catch{}
+    load(variant(!splashShown?"splash":onboarded()?"home":"onboarding"));
   }
   // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الجدول</title>
-<script src="./bridge.js?v=9"></script>
+<script src="./bridge.js?v=10"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -74,6 +74,9 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="rise d2" style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; padding: 10px 20px 0"><div role="tablist" style="display: flex; padding: 3px; border-radius: 12px; background: var(--soft)"><sc-for list="{{modes}}" as="o" hint-placeholder-count="2"><button role="tab" aria-selected="{{o.sel}}" onClick="{{o.pick}}" style="flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; {{o.style}}">{{o.label}}</button></sc-for></div><div role="tablist" style="display: flex; padding: 3px; border-radius: 12px; background: var(--soft)"><sc-for list="{{kinds}}" as="o" hint-placeholder-count="3"><button role="tab" aria-selected="{{o.sel}}" onClick="{{o.pick}}" style="flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; {{o.style}}">{{o.label}}</button></sc-for></div></div>
 <div class="rise d2" style="display: flex; align-items: baseline; justify-content: space-between; padding: 18px 20px 8px"><h2 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 20px; color: var(--brand)">{{dayTitle}}</h2><span style="font-size: 13px; color: var(--muted)">{{daySum}}</span></div>
 <div class="swap rise d3" style="padding: 0 20px 24px">
+<sc-if value="{{hasAppointments}}" hint-placeholder-val="{{ false }}"><section aria-label="مواعيد شخصية" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0">
+<sc-for list="{{appointments}}" as="eventItem" hint-placeholder-count="1"><button class="press" onClick="{{eventItem.open}}" style="flex:1 1 260px;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;text-align:start;font:inherit;border:1px solid var(--line);border-inline-start:4px solid #AC782F;border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer">
+<span style="font-size:13px;color:var(--muted)">موعد · {{eventItem.when}}</span><b style="overflow-wrap:anywhere">{{eventItem.title}}</b><span style="margin-inline-start:auto">←</span></button></sc-for></section></sc-if>
 <sc-if value="{{compact}}" hint-placeholder-val="{{ true }}"><div class="stagger" style="display: flex; flex-direction: column; gap: 8px">
 <sc-for list="{{items}}" as="it" hint-placeholder-count="4">
 <sc-if value="{{it.isGap}}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{it.add}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-family: inherit; color: var(--muted); font-size: 13px; cursor: pointer"><span style="flex: 1; border-top: 1px dashed #CBD1DA"></span>{{it.gapText}}<span style="color: var(--learn); font-weight: 700">+ إضافة</span><span style="flex: 1; border-top: 1px dashed #CBD1DA"></span></button></sc-if>

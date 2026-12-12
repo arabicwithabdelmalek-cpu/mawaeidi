@@ -1078,4 +1078,116 @@
   const hmLongL=min=>{const h=Math.floor(min/60),m=min%60;return ((h?h+" س":"")+(h&&m?" ":"")+(m?m+" د":""))||"0 د"};
   A["lesson-form"]=(c,d,H)=>H.ready()?lessonFormModel(c,H):null;
   A["desk-lesson"]=A["lesson-form"];
+
+  // ===== الساعة العالمية (موبايل + كمبيوتر) =====
+  // إحداثيات تقريبية لعاصمة كل بلد (للنقط على الصورة وللشروق والغروب)
+  const GEO={EG:[30.04,31.24],SA:[24.71,46.68],AE:[24.45,54.38],KW:[29.38,47.99],QA:[25.29,51.53],BH:[26.23,50.59],OM:[23.59,58.41],YE:[15.37,44.19],
+    JO:[31.95,35.93],PS:[31.9,35.2],IL:[31.78,35.22],LB:[33.89,35.5],SY:[33.51,36.29],IQ:[33.31,44.36],IR:[35.69,51.39],TR:[41.01,28.98],AZ:[40.41,49.87],
+    GE:[41.72,44.79],AM:[40.18,44.51],KZ:[51.17,71.45],UZ:[41.3,69.24],TJ:[38.56,68.77],KG:[42.87,74.59],TM:[37.96,58.33],AF:[34.53,69.17],PK:[33.68,73.05],
+    IN:[28.61,77.21],BD:[23.81,90.41],LK:[6.93,79.86],MV:[4.18,73.51],MY:[3.14,101.69],ID:[-6.21,106.85],SG:[1.35,103.82],BN:[4.9,114.94],TH:[13.76,100.5],
+    PH:[14.6,120.98],CN:[39.9,116.4],JP:[35.68,139.69],KR:[37.57,126.98],AU:[-33.87,151.21],NZ:[-41.29,174.78],RU:[55.76,37.62],UA:[50.45,30.52],
+    GB:[51.51,-0.13],IE:[53.35,-6.26],FR:[48.86,2.35],DE:[52.52,13.4],NL:[52.37,4.9],BE:[50.85,4.35],CH:[46.95,7.45],AT:[48.21,16.37],IT:[41.9,12.5],
+    ES:[40.42,-3.7],PT:[38.72,-9.14],SE:[59.33,18.07],NO:[59.91,10.75],DK:[55.68,12.57],FI:[60.17,24.94],PL:[52.23,21.01],CZ:[50.08,14.44],GR:[37.98,23.73],
+    BA:[43.86,18.41],AL:[41.33,19.82],XK:[42.66,21.17],MK:[41.99,21.43],RS:[44.79,20.45],BG:[42.7,23.32],RO:[44.43,26.1],HU:[47.5,19.04],
+    MA:[34.02,-6.84],DZ:[36.75,3.06],TN:[36.81,10.18],LY:[32.89,13.19],SD:[15.5,32.56],SO:[2.05,45.32],ET:[9.03,38.74],KE:[-1.29,36.82],NG:[9.08,7.4],
+    SN:[14.72,-17.47],ML:[12.64,-8.0],MR:[18.08,-15.98],TD:[12.13,15.06],NE:[13.51,2.13],GH:[5.6,-0.19],ZA:[-25.75,28.19],TZ:[-6.79,39.21],
+    US:[40.71,-74.01],CA:[45.42,-75.7],MX:[19.43,-99.13],BR:[-15.79,-47.88],AR:[-34.6,-58.38],CL:[-33.45,-70.67],CO:[4.71,-74.07],VE:[10.49,-66.88],PE:[-12.05,-77.04]};
+  const CITY_AR={"Africa/Cairo":"القاهرة","Europe/Istanbul":"إسطنبول","Asia/Baku":"باكو","America/New_York":"نيويورك","America/Chicago":"شيكاغو","America/Denver":"دنفر",
+    "America/Los_Angeles":"لوس أنجلوس","America/Toronto":"تورنتو","America/Vancouver":"فانكوفر","Europe/London":"لندن","Europe/Paris":"باريس","Europe/Berlin":"برلين",
+    "Europe/Amsterdam":"أمستردام","Europe/Brussels":"بروكسل","Europe/Madrid":"مدريد","Europe/Rome":"روما","Europe/Vienna":"فيينا","Europe/Stockholm":"ستوكهولم",
+    "Europe/Oslo":"أوسلو","Europe/Copenhagen":"كوبنهاجن","Europe/Moscow":"موسكو","Europe/Kiev":"كييف","Europe/Kyiv":"كييف","Europe/Sarajevo":"سراييفو","Europe/Athens":"أثينا",
+    "Asia/Riyadh":"الرياض","Asia/Dubai":"دبي","Asia/Kuwait":"الكويت","Asia/Qatar":"الدوحة","Asia/Bahrain":"المنامة","Asia/Muscat":"مسقط","Asia/Amman":"عمّان",
+    "Asia/Beirut":"بيروت","Asia/Damascus":"دمشق","Asia/Baghdad":"بغداد","Asia/Tehran":"طهران","Asia/Jerusalem":"القدس","Asia/Gaza":"غزة","Asia/Hebron":"الخليل",
+    "Asia/Karachi":"كراتشي","Asia/Kolkata":"كلكتا","Asia/Dhaka":"دكا","Asia/Kuala_Lumpur":"كوالالمبور","Asia/Jakarta":"جاكرتا","Asia/Singapore":"سنغافورة",
+    "Asia/Tashkent":"طشقند","Asia/Almaty":"ألماتي","Asia/Tokyo":"طوكيو","Asia/Seoul":"سول","Asia/Shanghai":"شنغهاي","Australia/Sydney":"سيدني",
+    "Africa/Casablanca":"الدار البيضاء","Africa/Algiers":"الجزائر","Africa/Tunis":"تونس","Africa/Tripoli":"طرابلس","Africa/Khartoum":"الخرطوم","Africa/Lagos":"لاجوس",
+    "Africa/Nairobi":"نيروبي","Africa/Johannesburg":"جوهانسبرج","America/Sao_Paulo":"ساو باولو","America/Mexico_City":"مكسيكو سيتي"};
+  const geoOf=(H,z)=>{const e=H.zoneEntry(z);if(e&&GEO[e.code])return GEO[e.code];return [30,H.zoneOffset(z)/4]};
+  // شروق وغروب (معادلة NOAA المختصرة) بتوقيت المنطقة
+  function sunTimes(dateKey,lat,lon,offMin){
+    const d=new Date(dateKey+"T12:00:00Z"),start=Date.UTC(d.getUTCFullYear(),0,0),N=Math.floor((d-start)/864e5);
+    const rad=Math.PI/180,g=2*Math.PI/365*(N-1);
+    const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+    const decl=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+    const cosH=(Math.cos(90.833*rad)/(Math.cos(lat*rad)*Math.cos(decl)))-Math.tan(lat*rad)*Math.tan(decl);
+    if(cosH<-1||cosH>1)return null;
+    const ha=Math.acos(cosH)/rad;
+    return {rise:Math.round(720-4*(lon+ha)-eq+offMin),set:Math.round(720-4*(lon-ha)-eq+offMin)};
+  }
+  const offText=m=>{const sgn=m>0?"+":"−",a=Math.abs(m),h=Math.floor(a/60),mm=a%60;return sgn+h+(mm?":"+pad(mm):"")};
+  const kindOf=h=>h>=8&&h<18?"ok":h>=18&&h<23?"eve":"night";
+  const CSW={ok:"background:#FBF6EA;color:var(--brand);box-shadow:inset 0 0 0 1px var(--line)",eve:"background:var(--learn-bg);color:var(--learn)",night:"background:#D5DBE4;color:var(--muted)"};
+  function worldModel(c,H,desk){
+    const st=c.state||{},set=o=>c.setState(o);
+    const {base,saved}=H.worldInfo();
+    const now=new Date(),baseOff=H.zoneOffset(base,now);
+    const rel=z=>H.zoneOffset(z,now)-baseOff;
+    const entry=z=>{const e=H.zoneEntry(z)||{zone:z,country:z.split("/").pop().replace(/_/g," "),city:"",label:z};return Object.assign({},e,{city:CITY_AR[z]||e.city||""})};
+    // الأماكن: توقيتك، بعدين بلاد الطلاب (من الحصص)، بعدين الساعات المحفوظة
+    const people=new Map();
+    H.lessons().forEach(L=>{if(L.type!=="teach"||!L.studentTimeZone)return;const z=L.studentTimeZone;if(!people.has(z))people.set(z,[]);const nm=L.studentType==="group"?lessonTitle(L):String(L.name||"").split(/\s+/)[0];if(nm&&!people.get(z).includes(nm))people.get(z).push(nm)});
+    const zonesList=[base];people.forEach((_,z)=>{if(!zonesList.includes(z))zonesList.push(z)});saved.forEach(z=>{if(!zonesList.includes(z))zonesList.push(z)});
+    const places=zonesList.map(z=>{const e=entry(z),names=people.get(z)||[];
+      return {z,name:e.country||e.label,city:e.city||"",sub:z===base?((e.city?e.city+" · ":"")+"توقيتك"):[e.city,names.slice(0,2).join(" و")].filter(Boolean).join(" · "),
+        names,off:rel(z),saved:saved.includes(z)&&!people.has(z)}});
+    const baseSec=((now.getUTCHours()*60+now.getUTCMinutes()+baseOff)%1440+1440)%1440*60+now.getUTCSeconds();
+    const nowH=Math.floor(baseSec/3600);
+    const span=st.span||(desk?24:12);
+    const startH=span===24?0:nowH-2;
+    const hrs=Array.from({length:span},(_,i)=>startH+i);
+    const md=h=>((h%24)+24)%24;
+    const pick=st.wPick!=null?st.wPick:nowH;
+    const lanes=places.slice(0,6).map(pl=>({name:pl.name,sub:pl.sub,chips:hrs.map(h=>{const lm=((h*60+pl.off)%1440+1440)%1440,lh=Math.floor(lm/60),sel=md(h)===md(pick),isNow=md(h)===md(nowH);
+      return {label:h12(lm),pick:()=>set({wPick:md(h)}),style:isNow&&sel?"background:var(--gold2);color:var(--brand)":sel?"background:var(--ink);color:var(--on-ink)":(isNow?"background:var(--card);color:var(--learn);box-shadow:inset 0 0 0 2px var(--gold)":CSW[kindOf(lh)])}})}));
+    const others=places.filter(pl=>pl.z!==base);
+    const baseName=entry(base).country||base;
+    const cities=others.map(pl=>{const sec=baseSec+pl.off*60,lh=Math.floor(((sec/3600)%24+24)%24),k=kindOf(lh),night=k==="night";
+      return {name:pl.name,city:[pl.city,pl.names.slice(0,2).join(" و")].filter(Boolean).join(" · "),time:h12(Math.floor(sec/60)),
+        h:((sec/3600)%12)*30,m:((sec/60)%60)*6,diff:pl.off===0?"نفس توقيت "+baseName:offText(pl.off)+" عن "+baseName,
+        state:k==="ok"?"وقت شغل":k==="eve"?"مساء":"نايم غالبًا",stateStyle:k==="ok"?"background:var(--soft);color:var(--brand)":k==="eve"?"background:var(--learn-bg);color:var(--learn)":"background:#FDE7E5;color:var(--bad)",
+        bg:night?"var(--ink)":"#F8F9FB",fg:night?"var(--paper)":"var(--ink)",del:act(()=>H.legacy("world",{}))}});
+    // التحويل
+    const fromKey=st.wFrom&&zonesList.includes(st.wFrom)?st.wFrom:base;
+    const toKey=st.wTo&&zonesList.includes(st.wTo)?st.wTo:(others[0]?others[0].z:base);
+    const [a,b]=st.swap?[toKey,fromKey]:[fromKey,toKey];
+    const pa=places.find(x=>x.z===a),pb=places.find(x=>x.z===b);
+    const tFrom=pick*60+pa.off,tTo=pick*60+pb.off,dlt=pb.off-pa.off;
+    const tl=Math.floor((((tTo%1440)+1440)%1440)/60);
+    const today=H.today();
+    const dateText=fmtDay(today,{weekday:"long",day:"numeric",month:"long"});
+    // الحصة الجاية
+    let next=null;
+    for(let k=0;k<2&&!next;k++){const key=H.addDays(today,k);next=H.occurrences(key).find(o=>!H.inactive(o)&&!H.started(o))||null}
+    let nextLine="مفيش حصص جاية النهارده وبكرة",nextTheir="",nextIn="";
+    if(next){
+      const startMs=H.instant(next.date,next.time)||now.getTime();
+      const left=Math.max(0,Math.round((startMs-now.getTime())/60000)),nh=Math.floor(left/60),nm=left%60;
+      nextIn=(nh?nh+" س ":"")+nm+" د";
+      nextLine=lessonTitle(next.lesson)+" بعد "+nextIn;
+      const zi=H.studentTime(next);nextTheir=zi?"عنده "+zi.time:"";
+    }
+    let dateLine=dateText;
+    const g=geoOf(H,base),sun=sunTimes(today,g[0],g[1],baseOff);
+    if(sun)dateLine+=" · شروق "+h12(sun.rise)+" · غروب "+h12(sun.set);
+    const pinsSrc=others.filter(pl=>pl.names.length).slice(0,5);
+    const selI=Math.min(st.pin||0,Math.max(0,pinsSrc.length-1));
+    const pins=pinsSrc.map((pl,i)=>{const [lat,lon]=geoOf(H,pl.z);
+      const x=Math.max(6,Math.min(94,44-(lon-29)*0.667)),y=Math.max(30,Math.min(86,66+(41-lat)*0.8));
+      return {name:pl.names[0],city:pl.city||pl.name,x:x.toFixed(1)+"%",y:y.toFixed(1)+"%",av:avatarFor(pl.z),sel:String(i===selI),cls:i===selI?"on":"",
+        pick:()=>set({pin:i}),time:h12(Math.floor((baseSec+pl.off*60)/60))}});
+    const zoneOpts=places.map(pl=>({v:pl.z,l:pl.name+(pl.city?" · "+pl.city:"")}));
+    return {nowText:h12(Math.floor(baseSec/60)),hDeg:((baseSec/3600)%12)*30,mDeg:((baseSec/60)%60)*6,sDeg:(baseSec%60)*6,
+      dateText,dateLine,nextIn,nextLine,nextTheir,baseName,
+      changeBase:act(()=>H.legacy("world",{})),addPlace:act(()=>H.legacy("world",{})),
+      lanes,count:span,cities,places:zoneOpts,
+      spans:[[12,"12 ساعة"],[24,"اليوم كله"]].map(([k,label])=>({label,sel:String(span===k),pick:()=>set({span:k}),
+        style:span===k?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)":"background:transparent;color:var(--muted)"})),
+      pickText:h12(pick*60),fromKey:a,toKey:b,fromSet:e=>set(st.swap?{wTo:e.target.value}:{wFrom:e.target.value}),toSet:e=>set(st.swap?{wFrom:e.target.value}:{wTo:e.target.value}),
+      fromName:pa.name,toName:pb.name,fromTime:h12(tFrom),toTime:h12(tTo),
+      toNote:(dlt===0?"نفس الساعة":(dlt>0?"قدّام ":"ورا ")+hmLongL(Math.abs(dlt)).replace(" س"," ساعة"))+(kindOf(tl)==="night"&&b!==base?" · نايم في الوقت ده":""),
+      minus:()=>set({wPick:md(pick-1)}),plus:()=>set({wPick:md(pick+1)}),swap:()=>set({swap:!st.swap}),reset:()=>set({wPick:nowH,swap:false}),
+      pins,selPin:pins[selI]||null};
+  }
+  A.world=(c,d,H)=>H.ready()?worldModel(c,H,false):null;
+  A["desk-world"]=(c,d,H)=>H.ready()?worldModel(c,H,true):null;
 })();

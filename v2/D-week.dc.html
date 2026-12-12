@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الجدول</title>
+<script src="./bridge.js?v=3"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -62,10 +63,10 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="scroll" style="position: absolute; top: 0; bottom: 84px; left: 0; right: 0; overflow-y: auto; display: flex; flex-direction: column">
 <header class="rise" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 8px">
 <div style="display: flex; flex-direction: column; gap: 1px">
-<span style="font-size: 13px; color: var(--muted)">7 – 13 ديسمبر 2026</span>
+<span style="font-size: 13px; color: var(--muted)">{{range}}</span>
 <h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">الجدول</h1>
 </div>
-<div style="display: flex; gap: 6px"><button aria-label="الأسبوع السابق" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--brand); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><button aria-label="الأسبوع التالي" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--brand); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button></div>
+<div style="display: flex; gap: 6px"><button aria-label="الأسبوع السابق" onClick="{{prevW}}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--brand); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><button aria-label="الأسبوع التالي" onClick="{{nextW}}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--brand); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button></div>
 </header>
 <div class="stagger rise d1" role="tablist" aria-label="أيام الأسبوع" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 4px 14px 0">
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7"><button class="press" role="tab" aria-selected="{{d.selected}}" onClick="{{d.pick}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; min-height: 70px; border: 0; background: transparent; font-family: inherit; cursor: pointer"><span style="font-size: 12px; {{d.labelStyle}}">{{d.short}}</span><span style="width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; transition: background .2s, color .2s; {{d.style}}">{{d.num}}</span><span style="font-size: 12px; font-weight: 700; color: {{d.countColor}}">{{d.count}}</span></button></sc-for>
@@ -75,23 +76,23 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="swap rise d3" style="padding: 0 20px 24px">
 <sc-if value="{{compact}}" hint-placeholder-val="{{ true }}"><div class="stagger" style="display: flex; flex-direction: column; gap: 8px">
 <sc-for list="{{items}}" as="it" hint-placeholder-count="4">
-<sc-if value="{{it.isGap}}" hint-placeholder-val="{{ false }}"><button class="press" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-family: inherit; color: var(--muted); font-size: 13px; cursor: pointer"><span style="flex: 1; border-top: 1px dashed #CBD1DA"></span>{{it.gapText}}<span style="color: var(--learn); font-weight: 700">+ إضافة</span><span style="flex: 1; border-top: 1px dashed #CBD1DA"></span></button></sc-if>
-<sc-if value="{{it.isNow}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; color: var(--learn); font-size: 12.5px; font-weight: 700"><i class="ping" style="width: 8px; height: 8px; border-radius: 50%; background: var(--gold)"></i>الآن 11:30 ص<span style="flex: 1; height: 2px; background: var(--gold); opacity: .5"></span></div></sc-if>
-<sc-if value="{{it.isLesson}}" hint-placeholder-val="{{ true }}"><article class="press" style="position: relative; box-sizing: border-box; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; background: {{it.bg}}; color: {{it.fg}}; opacity: {{it.op}}; box-shadow: {{it.ring}}; {{it.pos}}">
+<sc-if value="{{it.isGap}}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{it.add}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-family: inherit; color: var(--muted); font-size: 13px; cursor: pointer"><span style="flex: 1; border-top: 1px dashed #CBD1DA"></span>{{it.gapText}}<span style="color: var(--learn); font-weight: 700">+ إضافة</span><span style="flex: 1; border-top: 1px dashed #CBD1DA"></span></button></sc-if>
+<sc-if value="{{it.isNow}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; color: var(--learn); font-size: 12.5px; font-weight: 700"><i class="ping" style="width: 8px; height: 8px; border-radius: 50%; background: var(--gold)"></i>الآن {{nowClock}}<span style="flex: 1; height: 2px; background: var(--gold); opacity: .5"></span></div></sc-if>
+<sc-if value="{{it.isLesson}}" hint-placeholder-val="{{ true }}"><article class="press" onClick="{{it.open}}" style="cursor: pointer; position: relative; box-sizing: border-box; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; background: {{it.bg}}; color: {{it.fg}}; opacity: {{it.op}}; box-shadow: {{it.ring}}; {{it.pos}}">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 13px; font-weight: 700; color: {{it.sub}}">{{it.time}}</span><span style="font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: {{it.tagBg}}">{{it.tag}}</span></div>
 <b style="font-size: 16px">{{it.name}}</b>
 <sc-if value="{{it.more}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: {{it.sub}}"><span>{{it.meta}}</span><sc-if value="{{it.hasLocal}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/></svg>{{it.local}}</span></sc-if></div>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: {{it.sub}}"><i style="width: 3px; height: 12px; border-radius: 2px; background: {{it.srcColor}}"></i>{{it.src}}</span><span style="font-size: 12.5px; font-weight: 700; color: {{it.stColor}}">{{it.status}}</span></div></sc-if>
 </article></sc-if>
 </sc-for>
-<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 28px 18px; border-radius: 18px; border: 1px dashed #CBD1DA; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center"><span style="font-size: 15px; font-weight: 700; color: var(--brand)">يوم راحة</span><span style="font-size: 13px; color: var(--muted)">مفيش حصص في اليوم ده.</span><button style="min-height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">+ إضافة حصة</button></div></sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 28px 18px; border-radius: 18px; border: 1px dashed #CBD1DA; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center"><div aria-hidden="true" class="pop" style="width: 170px; height: 170px; flex: none; background: var(--brand); -webkit-mask: url(assets/{{emptyImg}}.webp) center/contain no-repeat; mask: url(assets/{{emptyImg}}.webp) center/contain no-repeat"></div><span style="font-size: 15px; font-weight: 700; color: var(--brand)">{{emptyT}}</span><span style="font-size: 13px; color: var(--muted)">{{emptyD}}</span><button onClick="{{addDay}}" style="min-height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">+ إضافة حصة</button></div></sc-if>
 </div></sc-if>
 <sc-if value="{{full}}" hint-placeholder-val="{{ false }}"><div style="position: relative; display: grid; grid-template-columns: 56px 1fr; height: {{fullH}}">
 <div style="position: relative"><sc-for list="{{axis}}" as="a" hint-placeholder-count="15"><span style="position: absolute; right: 0; top: {{a.top}}; transform: translateY(-50%); font-size: 12px; color: {{a.color}}; font-weight: {{a.w}}">{{a.label}}</span></sc-for></div>
 <div style="position: relative; border-radius: 16px; background: #F8F9FB">
-<sc-for list="{{axis}}" as="a" hint-placeholder-count="15"><button aria-label="إضافة حصة الساعة {{a.label}}" style="position: absolute; right: 0; left: 0; top: {{a.top}}; height: {{slot}}; border: 0; border-top: 1px solid var(--soft); background: transparent; color: #B9C0CB; font-family: inherit; font-size: 12px; cursor: pointer; text-align: left; padding: 0 12px">+</button></sc-for>
+<sc-for list="{{axis}}" as="a" hint-placeholder-count="15"><button aria-label="إضافة حصة الساعة {{a.label}}" onClick="{{a.add}}" style="position: absolute; right: 0; left: 0; top: {{a.top}}; height: {{slot}}; border: 0; border-top: 1px solid var(--soft); background: transparent; color: #B9C0CB; font-family: inherit; font-size: 12px; cursor: pointer; text-align: left; padding: 0 12px">+</button></sc-for>
 <sc-if value="{{nowOn}}" hint-placeholder-val="{{ false }}"><span aria-label="الآن" style="position: absolute; right: 0; left: 0; top: {{nowTop}}; height: 2px; background: var(--gold); z-index: 3"><i class="ping" style="position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold)"></i></span></sc-if>
-<sc-for list="{{blocks}}" as="it" hint-placeholder-count="3"><article class="press" style="box-sizing: border-box; border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: {{it.bg}}; color: {{it.fg}}; opacity: {{it.op}}; box-shadow: {{it.ring}}; {{it.pos}}"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><b style="font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.name}}</b><span style="font-size: 12px; font-weight: 700; color: {{it.stColor}}">{{it.status}}</span></div><span style="font-size: 12px; color: {{it.sub}}">{{it.time}} · {{it.tag}}</span></article></sc-for>
+<sc-for list="{{blocks}}" as="it" hint-placeholder-count="3"><article class="press" onClick="{{it.open}}" style="cursor: pointer; box-sizing: border-box; border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: {{it.bg}}; color: {{it.fg}}; opacity: {{it.op}}; box-shadow: {{it.ring}}; {{it.pos}}"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><b style="font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.name}}</b><span style="font-size: 12px; font-weight: 700; color: {{it.stColor}}">{{it.status}}</span></div><span style="font-size: 12px; color: {{it.sub}}">{{it.time}} · {{it.tag}}</span></article></sc-for>
 </div></div></sc-if>
 </div></div>
 <nav aria-label="التنقل الرئيسي" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; padding-top: 10px; box-sizing: border-box">
@@ -110,11 +111,140 @@ const dark=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').m
 for(const k in v)root.style.setProperty('--'+k,v[k]);root.style.setProperty('--fab',dark?'#B7862F':'#946A22');root.style.colorScheme=dark?'dark':'light'}
 window.rdSetTheme=function(p){try{const o=JSON.parse(localStorage.getItem('mawaeidi.theme')||'{}');localStorage.setItem('mawaeidi.theme',JSON.stringify(Object.assign(o,p)))}catch(e){}apply()};
 apply();addEventListener('storage',e=>{if(e.key==='mawaeidi.theme')apply()});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply)}catch(e){}})();/*/rdvars*/
+/*sfx*/(function(){if(window.__mwSfx)return;window.__mwSfx=1;
+window.MW_SND = window.MW_SND || (() => {
+  let AC = null, OUT = null, VERB = null;
+  function ctx(c) {
+    if (c) { AC = c; OUT = null; }
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (!OUT) {
+      OUT = AC.createGain(); OUT.gain.value = 1;
+      const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .15;
+      // غرفة صغيرة: صدى قصير مفلتر
+      VERB = AC.createGain(); VERB.gain.value = .14;
+      const d1 = AC.createDelay(), d2 = AC.createDelay(), fb = AC.createGain(), lp = AC.createBiquadFilter();
+      d1.delayTime.value = .053; d2.delayTime.value = .089; fb.gain.value = .32; lp.type = 'lowpass'; lp.frequency.value = 3200;
+      VERB.connect(d1); d1.connect(d2); d2.connect(lp); lp.connect(fb); fb.connect(d1); lp.connect(comp);
+      OUT.connect(comp); comp.connect(AC.destination);
+    }
+    return AC;
+  }
+  let NB = null;
+  function noiseBuf(kind) {
+    if (NB && NB[kind]) return NB[kind]; NB = NB || {};
+    const len = AC.sampleRate * 1.5, b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, last = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1;
+      if (kind === 'pink') { b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * .1848) * .18; }
+      else if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.2; }
+      else d[i] = w * .5; }
+    return (NB[kind] = b);
+  }
+  function env(g, t, a, peak, dur, curve) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(0.0001, t + a, (dur - a) / (curve || 4)); }
+  // نفس/سحب: ضوضاء وردي بفلتر بيتحرك
+  function swoosh(t, dur, f0, f1, vol, q) {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf('pink'); const bp = AC.createBiquadFilter(), g = AC.createGain();
+    bp.type = 'bandpass'; bp.Q.value = q || 1.4; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 2.2, t + dur * .45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(bp); bp.connect(g); g.connect(OUT); g.connect(VERB); n.start(t, Math.random() * .5); n.stop(t + dur + .05);
+  }
+  // حبّة ورق: نقرة قصيرة بفلتر عالي
+  function grain(t, dur, freq, vol) {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf('white'); const hp = AC.createBiquadFilter(), bp = AC.createBiquadFilter(), g = AC.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 900; bp.type = 'peaking'; bp.frequency.value = freq; bp.gain.value = 9; bp.Q.value = 2;
+    env(g, t, .002, vol * 1.8, dur, 3); n.connect(hp); hp.connect(bp); bp.connect(g); g.connect(OUT); n.start(t, Math.random()); n.stop(t + dur + .02);
+  }
+  function rustle(t, dur, density, vol) { const n = Math.round(dur * density); for (let i = 0; i < n; i++) { const tt = t + Math.random() * dur; grain(tt, .012 + Math.random() * .025, 2200 + Math.random() * 3500, vol * (.4 + Math.random() * .6)); } }
+  // نوتة كاليمبا ناعمة (نغمة + هارمونيك بيختفي بسرعة + نقرة خفيفة)
+  function pluck(f, t, vol, len) {
+    len = len || .9;
+    [[1, 1, len], [2.01, .18, len * .35], [4.2, .08, .08]].forEach(([m, a, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+      env(g, t, .003, vol * a, d, 5); o.connect(g); g.connect(OUT); g.connect(VERB); o.start(t); o.stop(t + d + .1); });
+    grain(t, .008, f * 3, vol * .25);
+  }
+  function thump(t, f, vol) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .05);
+    env(g, t, .004, vol, .18, 4); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .3); }
+  // مقام الراست على ري: ري، مي نص بيمول، فا#، صول، لا، سي نص بيمول، دو، ري
+  const R = { D4: 293.7, D5: 587.3, Eq5: 640.7, Fs5: 740, G5: 784, A5: 880, Bq5: 960.8, C6: 1046.5, D6: 1174.7, A4: 440, G4: 392 };
+  const S = {
+    // التنقل
+    page:   t => { swoosh(t, .22, 700, 2600, .22, 1.2); rustle(t + .05, .14, 90, .05); },
+    back:   t => { swoosh(t, .2, 2400, 650, .2, 1.2); rustle(t + .02, .12, 80, .045); },
+    sheetUp:   t => swoosh(t, .28, 400, 1600, .2, .9),
+    sheetDown: t => swoosh(t, .24, 1500, 380, .16, .9),
+    tab:    t => { grain(t, .02, 3200, .12); swoosh(t, .09, 1800, 3000, .07, 2); },
+    flip:   t => { swoosh(t, .16, 1200, 3800, .2, 1.6); rustle(t, .18, 140, .07); grain(t + .17, .02, 2600, .14); },
+    // الحضور
+    present: t => { grain(t, .018, 4200, .16); pluck(R.D5, t + .02, .2, .55); pluck(R.A5, t + .085, .18, .8); },
+    absent:  t => { thump(t, 150, .3); pluck(R.A4, t + .01, .12, .6); pluck(R.Fs5 / 2, t + .1, .1, .7); },
+    excused: t => { swoosh(t, .12, 1600, 2600, .1, 2); pluck(R.Eq5, t + .03, .14, .6); },
+    allDone: t => { [R.D5, R.Eq5, R.Fs5, R.A5, R.D6].forEach((f, i) => pluck(f, t + i * .075, .16 + i * .01, i === 4 ? 1.4 : .6)); rustle(t + .36, .2, 50, .04); },
+    // الحفظ والحذف
+    save:    t => { thump(t, 120, .26); grain(t, .03, 1800, .14); pluck(R.A5, t + .03, .1, .5); },
+    remove:  t => { rustle(t, .32, 220, .09); swoosh(t + .05, .25, 2600, 500, .12, 1); },
+    undo:    t => { swoosh(t, .2, 500, 1800, .14, 1.4); pluck(R.Fs5, t + .12, .1, .5); },
+    // التنبيه والتوقيع
+    remind:  t => { [R.A5, R.Fs5, R.A5, R.D6].forEach((f, i) => pluck(f, t + i * .16, .18, i === 3 ? 1.6 : .7)); },
+    signature: t => { [R.D5, R.Eq5, R.Fs5, R.G5, R.A5, R.G5, R.Fs5, R.Eq5, R.D5].forEach((f, i) => pluck(f, t + i * .11, .14, i === 8 ? 1.8 : .5)); }
+  };
+  // أصوات متسجّلة (ElevenLabs) — بتتحمّل مرة وتتخزن
+  let BASE = 'assets/sounds/';
+  const FILES = { present: 'present', absent: 'absent', excused: 'excused', allDone: 'alldone', page: 'page', back: 'back', sheetUp: 'sheetup', sheetDown: 'sheetdown', tab: 'tab', flip: 'flip', remove: 'remove', save: 'save', undo: 'undo', remind: 'remind', signature: 'signature' };
+  const BUF = {};
+  function load(name) { const f = FILES[name]; if (!f) return Promise.resolve(null); if (BUF[name]) return BUF[name];
+    return (BUF[name] = window.MWS(BASE, f).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).catch(() => null)); }
+  function sample(name, t, vol) { return load(name).then(b => { if (!b) return false; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = b; g.gain.value = vol;
+    src.connect(g); g.connect(OUT); src.start(Math.max(t, AC.currentTime)); return true; }); }
+  function play(name, vol, mode) { try { ctx(); if (AC.state === 'suspended') AC.resume(); OUT.gain.value = vol == null ? 1 : vol;
+    if (mode !== 'synth' && FILES[name]) { sample(name, AC.currentTime + .01, 1).then(ok => { if (!ok) S[name](AC.currentTime + .02); }); return; }
+    S[name](AC.currentTime + .03); } catch (e) {} }
+  function preload() { try { ctx(); Object.keys(FILES).forEach(load); } catch (e) {} }
+  return { play, preload, ctx, names: Object.keys(S), S, recorded: Object.keys(FILES), setBase: b => { BASE = b; } };
+})();
+var last=0;function P(n,d){var now=Date.now();if(now-last<220&&!d)return;last=now;var go=function(){try{MW_SND.play(n,1)}catch(e){}};d?setTimeout(go,d):go();if(navigator.vibrate&&(n==='present'||n==='absent'))try{navigator.vibrate(n==='absent'?[30,40,30]:18)}catch(e){}}
+function kind(t){var tx=(t.textContent||'').replace(/\s+/g,' ').trim(),al=t.getAttribute('aria-label')||'',s=al+' '+tx;
+if(/^(حضر|حاضر|الكل حاضر|إعادة الكل حاضر|تمت)/.test(tx))return'present';
+if(/^(غاب|غائب)/.test(tx))return'absent';
+if(/^(بعذر|معتذر|اتلغت من غير دفع)/.test(tx))return'excused';
+if(/^تراجع/.test(tx))return'undo';
+if(/^(حذف|شيل|امسح)/.test(s.trim())||/^(حذف|شيل)/.test(al))return'remove';
+if(/^جرّب إشعار/.test(tx))return'remind';
+if(/^(حفظ|تمام|إرسال)/.test(tx))return'save';
+if(/(اللي فات|الجاي|السابق|التالي|أبكر|أبعد|أبدر|أتأخر)/.test(s)||/^(هذا الأسبوع)$/.test(tx))return'flip';
+if(t.getAttribute('role')==='tab'||t.hasAttribute('aria-pressed')||t.hasAttribute('aria-selected'))return'tab';
+if(/^(رجوع|إغلاق|مش دلوقتي)/.test(al)||/^(→|إلغاء|×)/.test(tx))return'back';
+if(t.tagName==='A'&&t.getAttribute('href')&&t.getAttribute('href')!=='#')return'page';
+return null}
+document.addEventListener('pointerdown',function(){try{MW_SND.ctx();MW_SND.preload()}catch(e){}},{capture:true,once:true});
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,a,[role=tab]');if(!t)return;var k=kind(t);if(k)P(k)},true);
+var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;
+if((n.outerHTML||'').indexOf('all-done.webp')>=0)P('allDone',380);
+else if(n.matches('[role=dialog]')||n.querySelector('[role=dialog]'))P('sheetUp')});
+m.removedNodes.forEach(function(n){if(n.nodeType===1&&(n.matches('[role=dialog]')||n.querySelector('[role=dialog]')))P('sheetDown')})})});
+function obs(){if(document.body)mo.observe(document.body,{childList:true,subtree:true});else setTimeout(obs,50)}obs();
+})();/*/sfx*/
 
+
+
+/*mwa*/window.MW_IN_CANVAS=document.baseURI.indexOf('/appifact/')>=0||location.protocol==='about:';
+window.MWS=window.MWS||function(base,f){if(!window.MW_IN_CANVAS)return fetch(base+f+'.mp3').then(function(r){return r.arrayBuffer();});
+var p=window.__mwSndP||(window.__mwSndP=new Promise(function(ok){if(window.MW_SND_DATA)return ok();var s=document.createElement('script');s.src='/_blob/c9451c4f59521a347a2cb7ed13245188';s.onload=ok;s.onerror=ok;document.head.appendChild(s);}));
+return p.then(function(){var b=(window.MW_SND_DATA||{})[f];if(!b)throw 0;var x=atob(b),u=new Uint8Array(x.length);for(var i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u.buffer;});};
+window.MWF=window.MWF||function(fam,id,d){if(!window.MW_IN_CANVAS)return;var k='__mwf_'+fam+id;if(window[k])return;window[k]=1;try{new FontFace(fam,'url(/_blob/'+id+')',d||{}).load().then(function(x){document.fonts.add(x);}).catch(function(){});}catch(e){}};
+(function(){var M=window.MW_IMG=window.MW_IMG||{};var A={'empty-rest-day':'url(assets/empty-rest-day.webp)','state-empty-week':'url(assets/state-empty-week.webp)'};for(var k in A)if(!M[k]||M[k].indexOf('url(assets/')===0)M[k]=A[k];
+if(!window.MW_IN_CANVAS||window.__mwObs)return;window.__mwObs=1;
+function fix(el){var s=el.getAttribute&&el.getAttribute('style');if(s&&s.indexOf('url(assets/')>=0){var n=s.replace(/url\(assets\/([\w-]+)\.webp\)/g,function(a,k){var v=window.MW_IMG[k];return v&&v!==a?v:a;});if(n!==s)el.setAttribute('style',n);}
+if(el.tagName==='IMG'){var r=el.getAttribute('src')||'',m=/^assets\/([\w-]+)\.webp$/.exec(r),v=m&&window.MW_IMG[m[1]];if(v){v=v.slice(4,-1);if(v!==r)el.setAttribute('src',v);}}}
+function scan(r){if(!r||r.nodeType!==1)return;fix(r);r.querySelectorAll('[style*="url(assets/"],img[src^="assets/"]').forEach(fix);}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')fix(m.target);else m.addedNodes.forEach(scan);});}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','src']});
+setTimeout(function(){scan(document.body);},0);})();
+/*/mwa*/
 class Component extends DCLogic {
+/*v2x*/renderVals() { const d = this._rv0(); return window.V2X ? window.V2X(this, d) : d; }
 constructor(props) { super(props); this.state = { day: 3, mode: 'compact', kind: 'all' }; }
-renderVals() {
+_rv0() {
 const D = [["الاثنين", "7", [[13, 60, "فاطمة", "Zoom", "t", "تمت", "خاص", "2:00 م · تركيا"], [19, 90, "درس النحو", "Meet", "t", "تمت", "خاص", ""]]], ["الثلاثاء", "8", [[10, 45, "أحمد من باكو", "Zoom", "t", "غاب", "مركز الضاد", "12:00 م · أذربيجان"], [16, 60, "مجموعة «مايكل»", "Zoom", "t", "تأكيد؟", "خاص", "9:00 ص · نيويورك"]]], ["الأربعاء", "9", [[13, 60, "فاطمة", "Zoom", "t", "تمت", "خاص", "2:00 م · تركيا"], [19, 60, "درس الصرف", "Meet", "t", "تمت", "خاص", ""]]], ["الخميس", "10", [[10, 45, "أحمد من باكو", "Zoom", "t", "تأكيد؟", "مركز الضاد", "12:00 م · أذربيجان"], [13, 60, "فاطمة", "Zoom", "t", "القادمة", "خاص", "2:00 م · تركيا"], [16, 60, "مجموعة «مايكل»", "Zoom", "t", "قادمة", "خاص", "9:00 ص · نيويورك"], [20, 90, "شرح الأصبهانية", "YouTube", "l", "قادمة", "خاص", ""]]], ["الجمعة", "11", []], ["السبت", "12", [[10, 45, "أحمد من باكو", "Zoom", "t", "قادمة", "مركز الضاد", "12:00 م · أذربيجان"], [13, 60, "فاطمة", "Zoom", "t", "قادمة", "خاص", "2:00 م · تركيا"], [19, 90, "درس النحو", "Meet", "t", "قادمة", "خاص", ""]]], ["الأحد", "13", [[10, 45, "أحمد من باكو", "Zoom", "t", "قادمة", "مركز الضاد", "12:00 م · أذربيجان"], [16, 60, "مجموعة «مايكل»", "Zoom", "t", "قادمة", "خاص", "9:00 ص · نيويورك"]]]], st = this.state, TODAY = 3, NOW = 11.5;
+const WK = st.wk || 0; const DD = WK ? D.map(d => [d[0], String(+d[1] + 7), []]) : D;
 const clock = t => { const h = Math.floor(t), m = Math.round((t - h) * 60); return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' ص' : ' م'); };
 const lab = h => ((h + 11) % 12 + 1) + (h < 12 ? ' ص' : ' م');
 const seg = (key, opts) => opts.map(([k, label]) => ({ label, sel: String(st[key] === k), pick: () => this.setState({ [key]: k }), style: st[key] === k ? 'background:var(--card);color:var(--brand);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)' : 'background:transparent;color:var(--muted)' }));
@@ -125,7 +255,7 @@ const cardOf = (l, i) => { const next = l[5] === 'القادمة', learn = l[4] 
     status: l[5] === 'بانتظار التأكيد' ? 'تأكيد؟' : l[5], stColor: next ? 'var(--gold2)' : (stc[l[5]] || '#6F521C'), tag: learn ? 'أدرس' : 'أدرّس', tagBg: next ? 'color-mix(in srgb,var(--on-ink) 16%,transparent)' : (learn ? 'var(--gold2)' : 'var(--soft)'),
     bg: next ? 'var(--ink)' : (learn ? 'var(--learn-bg)' : 'var(--soft)'), fg: next ? 'var(--paper)' : (learn ? '#5E4415' : '#1F2937'), sub: next ? 'color-mix(in srgb,var(--on-ink) 80%,transparent)' : (learn ? '#8A6420' : '#4A5568'),
     op: past ? '.62' : '1', ring: next ? '0 10px 22px color-mix(in srgb,var(--ink) 22%,transparent)' : 'none', more: true, pos: '' }; };
-const day = D[st.day], ls = day[2].filter(vis);
+const day = DD[st.day], ls = day[2].filter(vis);
 const items = [];
 ls.forEach((l, k) => {
   if (k) { const p = ls[k - 1], g = Math.floor(l[0] - (p[0] + p[1] / 60)); if (g >= 1) items.push({ isGap: true, gapText: (g === 1 ? 'ساعة فاضية' : g === 2 ? 'ساعتين فاضيين' : g + ' ساعات فاضية') + ' · ' }); }
@@ -135,13 +265,13 @@ ls.forEach((l, k) => {
 const H0 = 8, H1 = 23, PX = 64;
 const blocks = ls.map(l => { const c = cardOf(l, st.day); c.more = l[1] >= 60; c.pos = 'position:absolute;right:6px;left:34px;top:' + ((l[0] - H0) * PX + 3) + 'px;height:' + Math.max(l[1] / 60 * PX - 6, 50) + 'px;z-index:2;overflow:hidden'; return c; });
 const shorts = ['اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت', 'أحد'];
-const days = D.map((d, i) => { const n = d[2].filter(vis).length, sel = st.day === i;
+const days = DD.map((d, i) => { const n = d[2].filter(vis).length, sel = st.day === i;
   return { short: shorts[i], num: d[1], count: n ? String(n) : '–', selected: String(sel), pick: () => this.setState({ day: i }), countColor: n ? '#8A6420' : '#667085',
-    labelStyle: i === TODAY ? 'color:var(--brand);font-weight:700' : (n ? 'color:var(--muted)' : 'color:var(--muted)'),
-    style: sel ? 'background:var(--ink);color:var(--on-ink)' : (i === TODAY ? 'color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)' : (i < TODAY ? 'color:var(--muted)' : 'color:var(--text)')) }; });
+    labelStyle: (!WK && i === TODAY) ? 'color:var(--brand);font-weight:700' : (n ? 'color:var(--muted)' : 'color:var(--muted)'),
+    style: sel ? 'background:var(--ink);color:var(--on-ink)' : ((!WK && i === TODAY) ? 'color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)' : ((!WK && i < TODAY) ? 'color:var(--muted)' : 'color:var(--text)')) }; });
 const mins = ls.reduce((s, l) => s + l[1], 0);
-return { days, items, blocks, empty: !ls.length, compact: st.mode === 'compact', full: st.mode === 'full',
-  dayTitle: (st.day === TODAY ? 'النهارده، ' : '') + day[0] + ' ' + day[1] + ' ديسمبر', daySum: ls.length ? ls.length + (ls.length === 1 ? ' حصة' : ls.length === 2 ? ' حصتين' : ' حصص') + '، ' + Math.floor(mins / 60) + ' س' + (mins % 60 ? ' و' + (mins % 60) + ' د' : '') : 'راحة',
+return { range: WK ? '14 – 20 ديسمبر 2026' : '7 – 13 ديسمبر 2026', prevW: () => this.setState({ wk: 0 }), nextW: () => this.setState({ wk: 1, day: 0 }), emptyImg: WK ? 'state-empty-week' : 'empty-rest-day', emptyT: WK ? 'أسبوع فاضي' : 'يوم راحة', emptyD: WK ? 'مفيش حصص الأسبوع ده.' : 'مفيش حصص في اليوم ده.', days, items, blocks, empty: !ls.length, compact: st.mode === 'compact', full: st.mode === 'full',
+  dayTitle: (!WK && st.day === TODAY ? 'النهارده، ' : '') + day[0] + ' ' + day[1] + ' ديسمبر', daySum: ls.length ? ls.length + (ls.length === 1 ? ' حصة' : ls.length === 2 ? ' حصتين' : ' حصص') + '، ' + Math.floor(mins / 60) + ' س' + (mins % 60 ? ' و' + (mins % 60) + ' د' : '') : 'راحة',
   modes: seg('mode', [['compact', 'الحصص فقط'], ['full', 'اليوم كامل']]), kinds: seg('kind', [['all', 'الكل'], ['t', 'أدرّس'], ['l', 'أدرس']]),
   axis: Array.from({ length: H1 - H0 }, (_, k) => ({ label: lab(H0 + k), top: (k * PX) + 'px', color: H0 + k === 11 ? '#8A6420' : '#5B6472', w: H0 + k === 11 ? '700' : '400' })),
   slot: PX + 'px', fullH: ((H1 - H0) * PX) + 'px', nowOn: st.day === TODAY, nowTop: ((NOW - H0) * PX) + 'px' };

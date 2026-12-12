@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مواعيدي — شاشة البداية</title>
+<script src="./bridge.js?v=3"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@700&display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+@keyframes kwipe{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
+@keyframes klift{from{opacity:.0;transform:translateY(10px)}25%{opacity:1}to{opacity:1;transform:none}}
+@keyframes bgin{from{opacity:0;transform:scale(1.06)}to{opacity:.9;transform:none}}
+.bgin{animation:bgin 2.4s cubic-bezier(.22,1,.36,1) both}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.kreveal{-webkit-mask-image:linear-gradient(to right,transparent 0%,transparent 45%,#000 55%,#000 100%);mask-image:linear-gradient(to right,transparent 0%,transparent 45%,#000 55%,#000 100%);-webkit-mask-size:220% 100%;mask-size:220% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0;animation:kwipe 1.9s .25s cubic-bezier(.45,.05,.25,1) forwards,klift 1.9s .25s cubic-bezier(.2,.8,.2,1) both}
+.up{opacity:0;animation:up .6s 1.95s cubic-bezier(.2,.8,.2,1) forwards}
+.up2{opacity:0;animation:up .6s 2.15s cubic-bezier(.2,.8,.2,1) forwards}
+.grow{transform-origin:right;transform:scaleX(0);animation:grow 1.4s 2.2s cubic-bezier(.6,0,.2,1) forwards}
+@media (prefers-reduced-motion: reduce){.kreveal{animation:none;-webkit-mask-image:none;mask-image:none}.up,.up2{animation:none;opacity:1;transform:none}.grow{animation:none;transform:none}}
+</style>
+</helmet>
+<div dir="rtl" style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: {{ink}}; color: var(--on-ink); transition: background .5s; font-family: 'IBM Plex Sans Arabic', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px">
+<img src="assets/splash-desktop.webp" alt="" aria-hidden="true" class="bgin" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: luminosity; opacity: .9">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: {{ink}}; mix-blend-mode: color; opacity: .85; transition: background .5s"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 45%, transparent 0 40%, rgba(0,0,0,.35) 100%)"></div>
+<div role="group" aria-label="معاينة لون المظهر" style="position: absolute; top: 22px; right: 16px; left: 16px; display: flex; gap: 6px; justify-content: center; z-index: 2">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="5"><button onClick="{{t.pick}}" aria-pressed="{{t.sel}}" style="height: 32px; padding: 0 10px; border-radius: 999px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; {{t.st}}">{{t.name}}</button></sc-for></div>
+<sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 30px; margin-top: 40px">
+<svg width="460" height="70.6" viewBox="94 311 892 137" role="img" aria-label="هذا الوقت سيمضي" class="kreveal" style="display: block; overflow: visible"><path d="M 961.76 381.48 L 949.07 381.48 L 949.07 368.79 L 961.76 368.79 Z M 961.76 414.71 L 949.07 414.71 L 949.07 402.02 L 961.76 402.02 Z M 949.07 348.25 L 928.53 348.25 L 928.53 414.71 L 915.83 414.71 L 915.83 348.25 L 862.07 348.25 L 862.07 381.48 L 828.83 381.48 L 828.83 402.02 L 882.60 402.02 L 882.60 368.79 L 895.30 368.79 L 895.30 414.71 L 828.83 414.71 L 828.83 435.25 L 982.30 435.25 L 982.30 348.25 Z M 949.07 348.25" style="fill: var(--on-ink)"/><path d="M 961.76 315.01 L 828.83 315.01 L 828.83 335.55 L 982.30 335.55 L 982.30 315.01 Z M 961.76 315.01" style="fill: var(--on-ink)"/><path d="M 795.60 335.55 L 795.60 414.71 L 762.36 414.71 L 762.36 435.25 L 816.14 435.25 L 816.14 315.01 L 795.60 315.01 Z M 795.60 335.55" style="fill: var(--on-ink)"/><path d="M 729.13 381.48 L 716.44 381.48 L 716.44 368.79 L 729.13 368.79 Z M 762.36 315.01 L 496.49 315.01 L 496.49 335.55 L 762.36 335.55 L 762.36 381.48 L 749.67 381.48 L 749.67 348.25 L 695.89 348.25 L 695.89 402.02 L 729.13 402.02 L 729.13 414.71 L 695.89 414.71 L 695.89 435.25 L 749.67 435.25 L 749.67 402.02 L 782.90 402.02 L 782.90 315.01 Z M 762.36 315.01" style="fill: var(--on-ink)"/><path d="M 662.66 381.48 L 649.97 381.48 L 649.97 368.79 L 662.66 368.79 Z M 649.97 348.25 L 629.43 348.25 L 629.43 402.02 L 662.66 402.02 L 662.66 414.71 L 583.50 414.71 L 583.50 348.25 L 562.96 348.25 L 562.96 414.71 L 517.03 414.71 L 517.03 348.25 L 496.49 348.25 L 496.49 435.25 L 683.20 435.25 L 683.20 348.25 Z M 649.97 348.25" style="fill: var(--on-ink)"/><path d="M 396.85 414.71 L 396.79 414.71 L 396.79 435.25 L 396.85 435.25 Z M 396.85 414.71" style="fill: var(--on-ink)"/><path d="M 330.32 348.25 L 317.63 348.25 L 317.63 335.55 L 330.32 335.55 Z M 263.85 348.25 L 263.85 381.48 L 184.69 381.48 L 184.69 368.79 L 251.16 368.79 L 251.16 335.55 L 263.85 335.55 Z M 463.26 335.55 L 463.26 381.48 L 450.56 381.48 L 450.56 315.01 L 430.02 315.01 L 430.02 381.48 L 417.33 381.48 L 417.33 315.01 L 396.79 315.01 L 396.79 348.25 L 384.10 348.25 L 384.10 315.01 L 363.56 315.01 L 363.56 381.48 L 350.86 381.48 L 350.86 315.01 L 297.09 315.01 L 297.09 381.48 L 284.39 381.48 L 284.39 315.01 L 230.62 315.01 L 230.62 348.25 L 184.69 348.25 L 184.69 315.01 L 164.15 315.01 L 164.15 381.48 L 151.46 381.48 L 151.46 315.01 L 97.69 315.01 L 97.69 435.25 L 351.05 435.25 L 351.05 414.71 L 118.23 414.71 L 118.23 335.55 L 130.92 335.55 L 130.92 402.02 L 317.63 402.02 L 317.63 368.79 L 330.32 368.79 L 330.32 402.02 L 384.10 402.02 L 384.10 368.79 L 396.79 368.79 L 396.79 402.02 L 483.80 402.02 L 483.80 315.01 L 463.26 315.01 Z M 463.26 335.55" style="fill: var(--on-ink)"/><path d="M 849.37 348.25 L 828.83 348.25 L 828.83 368.79 L 849.37 368.79 Z M 849.37 348.25" style="fill: var(--on-ink)"/><path d="M 616.73 348.25 L 596.19 348.25 L 596.19 368.79 L 616.73 368.79 Z M 616.73 348.25" style="fill: var(--on-ink)"/><path d="M 596.19 402.02 L 616.73 402.02 L 616.73 381.48 L 596.19 381.48 Z M 596.19 402.02" style="fill: var(--on-ink)"/><path d="M 217.92 315.01 L 197.39 315.01 L 197.39 335.55 L 217.92 335.55 Z M 217.92 315.01" style="fill: var(--on-ink)"/><path d="M 463.26 435.25 L 483.80 435.25 L 483.80 414.71 L 463.26 414.71 Z M 463.26 435.25" style="fill: var(--on-ink)"/><path d="M 430.02 435.25 L 450.56 435.25 L 450.56 414.71 L 430.02 414.71 Z M 430.02 435.25" style="fill: var(--on-ink)"/><path d="M 363.56 435.25 L 384.10 435.25 L 384.10 414.71 L 363.56 414.71 Z M 363.56 435.25" style="fill: var(--on-ink)"/><path d="M 417.39 414.71 L 417.33 414.71 L 417.33 435.25 L 417.39 435.25 Z M 417.39 414.71" style="fill: var(--on-ink)"/><path d="M 417.33 414.71 L 396.85 414.71 L 396.85 435.25 L 417.33 435.25 Z M 417.33 414.71" style="fill: var(--on-ink)"/><path d="M 550.26 348.25 L 529.73 348.25 L 529.73 368.79 L 550.26 368.79 Z M 550.26 348.25" style="fill: var(--on-ink)"/><path d="M 529.73 402.02 L 550.26 402.02 L 550.26 381.48 L 529.73 381.48 Z M 529.73 402.02" style="fill: var(--on-ink)"/><path d="M 384.10 436.64 L 396.79 436.64 L 396.79 435.25 L 384.10 435.25 Z M 384.10 436.64" style="fill: var(--brand)"/><path d="M 384.10 393.38 L 384.10 414.71 L 396.79 414.71 L 396.79 393.38 Z M 384.10 393.38" style="fill: var(--brand)"/><path d="M 384.10 435.25 L 396.79 435.25 L 396.79 414.71 L 384.10 414.71 Z M 384.10 435.25" style="fill: var(--brand)"/><path d="M 351.05 444.42 L 363.56 444.42 L 363.56 435.25 L 351.05 435.25 Z M 351.05 444.42" style="fill: var(--brand)"/><path d="M 363.56 405.95 L 351.05 405.95 L 351.05 414.71 L 363.56 414.71 Z M 363.56 405.95" style="fill: var(--brand)"/><path d="M 351.05 435.25 L 363.56 435.25 L 363.56 414.71 L 351.05 414.71 Z M 351.05 435.25" style="fill: var(--brand)"/></svg>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div class="up" style="display: flex; align-items: flex-end; gap: 6px"><span style="font-family: 'Reem Kufi', sans-serif; font-size: 40px; font-weight: 700; line-height: 1">مواعيدي</span></div>
+<span class="up2" style="font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--gold2)">الوقت أمانة</span>
+<span class="up2" style="font-size: 13.5px; color: #C8D1DE; letter-spacing: .3px">مواعيد حصصك وحضور طلابك</span>
+</div>
+<div aria-hidden="true" style="width: 140px; height: 3px; background: color-mix(in srgb,var(--on-ink) 16%,transparent); border-radius: 3px; overflow: hidden"><div class="grow" style="height: 100%; background: var(--gold2)"></div></div>
+</div>
+</sc-if>
+<button onClick="{{replay}}" style="position: absolute; z-index: 2; bottom: 30px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid color-mix(in srgb,var(--on-ink) 35%,transparent); background: transparent; color: #C8D1DE; font-family: inherit; font-size: 12.5px; font-weight: 600">إعادة الحركة</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>/*rdvars*/(function(){const TH=[{"id":"slate","name":"أردوازي","L":{"ink":"#334155","ink2":"#1d2b3e","on-ink":"#FFFFFF","on-ink-soft":"#9eadc5","brand":"#1d2b3e","paper":"#f5f3f5","card":"#ffffff","line":"#c5c6cd","line2":"#eae7e9","text":"#1b1b1d","muted":"#44474c","soft":"#dee2ee","on-soft":"#5f656e","ok":"#334155","ok-bg":"#dee2ee","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#334155","ink2":"#515f74","on-ink":"#FFFFFF","on-ink-soft":"#9eadc5","brand":"#b9c7e0","paper":"#131315","card":"#1f1f21","line":"#44474c","line2":"#2a2a2b","text":"#e4e2e4","muted":"#c5c6cd","soft":"#424750","on-soft":"#b0b5c0","ok":"#334155","ok-bg":"#424750","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"ocean","name":"أزرق محيطي","L":{"ink":"#0369a1","ink2":"#00507d","on-ink":"#FFFFFF","on-ink-soft":"#cbe4ff","brand":"#00507d","paper":"#f2f3f9","card":"#ffffff","line":"#c0c7d1","line2":"#e6e8ed","text":"#191c20","muted":"#40474f","soft":"#c9e2fe","on-soft":"#4c657c","ok":"#0369a1","ok-bg":"#c9e2fe","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#0369a1","ink2":"#006399","on-ink":"#FFFFFF","on-ink-soft":"#cbe4ff","brand":"#94ccff","paper":"#101417","card":"#1d2024","line":"#40474f","line2":"#272a2e","text":"#e0e2e8","muted":"#c0c7d1","soft":"#334b62","on-soft":"#a2bbd5","ok":"#0369a1","ok-bg":"#334b62","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"night-indigo","name":"نيلي ليلي","L":{"ink":"#3730a3","ink2":"#1f108e","on-ink":"#FFFFFF","on-ink-soft":"#a9a7ff","brand":"#1f108e","paper":"#f6f2fc","card":"#ffffff","line":"#c8c4d5","line2":"#eae6f1","text":"#1b1b22","muted":"#464553","soft":"#cdcafd","on-soft":"#555380","ok":"#3730a3","ok-bg":"#cdcafd","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#3730a3","ink2":"#544fc0","on-ink":"#FFFFFF","on-ink-soft":"#a9a7ff","brand":"#c3c0ff","paper":"#13131a","card":"#1f1f26","line":"#464553","line2":"#2a2931","text":"#e4e1eb","muted":"#c8c4d5","soft":"#43426d","on-soft":"#b3b0e2","ok":"#3730a3","ok-bg":"#43426d","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"deep-sky","name":"أزرق سماوي غامق","L":{"ink":"#075985","ink2":"#004163","on-ink":"#FFFFFF","on-ink-soft":"#96cfff","brand":"#004163","paper":"#f2f3f8","card":"#ffffff","line":"#c0c7d0","line2":"#e7e8ec","text":"#191c1f","muted":"#41474e","soft":"#cfe5fc","on-soft":"#51677a","ok":"#075985","ok-bg":"#cfe5fc","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#075985","ink2":"#1c6390","on-ink":"#FFFFFF","on-ink-soft":"#96cfff","brand":"#90cdff","paper":"#111417","card":"#1d2023","line":"#41474e","line2":"#272a2d","text":"#e1e2e6","muted":"#c0c7d0","soft":"#364b5d","on-soft":"#a5bbd0","ok":"#075985","ok-bg":"#364b5d","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"deep-teal","name":"تركواز غامق","L":{"ink":"#0e7490","ink2":"#005a71","on-ink":"#FFFFFF","on-ink-soft":"#d3f1ff","brand":"#005a71","paper":"#f1f4f6","card":"#ffffff","line":"#bec8cd","line2":"#e6e8eb","text":"#181c1e","muted":"#3f484c","soft":"#c9e7f5","on-soft":"#4c6874","ok":"#0e7490","ok-bg":"#c9e7f5","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#0e7490","ink2":"#006781","on-ink":"#FFFFFF","on-ink-soft":"#d3f1ff","brand":"#81d1f0","paper":"#101416","card":"#1c2022","line":"#3f484c","line2":"#272b2c","text":"#e0e3e5","muted":"#bec8cd","soft":"#314d58","on-soft":"#a0bdca","ok":"#0e7490","ok-bg":"#314d58","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"sea-green","name":"أخضر بحري","L":{"ink":"#134e4a","ink2":"#003633","on-ink":"#FFFFFF","on-ink-soft":"#87beb8","brand":"#003633","paper":"#f3f4f2","card":"#ffffff","line":"#bfc8c6","line2":"#e7e8e7","text":"#191c1c","muted":"#404847","soft":"#d1e7e4","on-soft":"#546866","ok":"#134e4a","ok-bg":"#d1e7e4","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#134e4a","ink2":"#316763","on-ink":"#FFFFFF","on-ink-soft":"#87beb8","brand":"#9ad1cb","paper":"#111413","card":"#1d2020","line":"#404847","line2":"#282a2a","text":"#e1e3e1","muted":"#bfc8c6","soft":"#394d4b","on-soft":"#a7bdba","ok":"#134e4a","ok-bg":"#394d4b","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"honey","name":"عسلي","L":{"ink":"#a16207","ink2":"#804c00","on-ink":"#FFFFFF","on-ink-soft":"#fff4ec","brand":"#804c00","paper":"#fff1e7","card":"#ffffff","line":"#d7c3b1","line2":"#f4e6db","text":"#211a14","muted":"#524437","soft":"#ffd2a6","on-soft":"#795935","ok":"#a16207","ok-bg":"#ffd2a6","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#a16207","ink2":"#895200","on-ink":"#FFFFFF","on-ink-soft":"#fff4ec","brand":"#ffb86a","paper":"#18120c","card":"#251e18","line":"#524437","line2":"#302922","text":"#eee0d6","muted":"#d7c3b1","soft":"#614322","on-soft":"#dbb187","ok":"#a16207","ok-bg":"#614322","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"amber","name":"كهرماني محروق","L":{"ink":"#b45309","ink2":"#903f00","on-ink":"#FFFFFF","on-ink-soft":"#fff1eb","brand":"#903f00","paper":"#fff1eb","card":"#ffffff","line":"#ddc1b3","line2":"#f8e4db","text":"#231914","muted":"#564338","soft":"#fdba96","on-soft":"#79482c","ok":"#b45309","ok-bg":"#fdba96","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#b45309","ink2":"#9b4500","on-ink":"#FFFFFF","on-ink-soft":"#fff1eb","brand":"#ffb68e","paper":"#1b110c","card":"#281d18","line":"#564338","line2":"#332822","text":"#f2dfd6","muted":"#ddc1b3","soft":"#693b20","on-soft":"#e7a784","ok":"#b45309","ok-bg":"#693b20","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"brick","name":"أحمر قرميدي","L":{"ink":"#b91c1c","ink2":"#93000b","on-ink":"#FFFFFF","on-ink-soft":"#ffcdc7","brand":"#93000b","paper":"#fff0ee","card":"#ffffff","line":"#e4beb9","line2":"#ffe2de","text":"#271816","muted":"#5b403d","soft":"#ff897d","on-soft":"#76211c","ok":"#b91c1c","ok-bg":"#ff897d","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#b91c1c","ink2":"#b91c1c","on-ink":"#FFFFFF","on-ink-soft":"#ffcdc7","brand":"#ffb4ab","paper":"#1e100e","card":"#2c1c1a","line":"#5b403d","line2":"#372624","text":"#f9dcd8","muted":"#e4beb9","soft":"#802822","on-soft":"#ff9a8e","ok":"#b91c1c","ok-bg":"#802822","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"berry","name":"توتي","L":{"ink":"#9f1239","ink2":"#780026","on-ink":"#FFFFFF","on-ink-soft":"#ffadb6","brand":"#780026","paper":"#fff0f0","card":"#ffffff","line":"#e0bec1","line2":"#fce2e3","text":"#251819","muted":"#594143","soft":"#ff9da8","on-soft":"#7a313c","ok":"#9f1239","ok-bg":"#ff9da8","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#9f1239","ink2":"#b32446","on-ink":"#FFFFFF","on-ink-soft":"#ffadb6","brand":"#ffb2ba","paper":"#1d1011","card":"#2a1c1d","line":"#594143","line2":"#352627","text":"#f6ddde","muted":"#e0bec1","soft":"#7a313c","on-soft":"#ff9da8","ok":"#9f1239","ok-bg":"#7a313c","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"deep-violet","name":"بنفسجي عميق","L":{"ink":"#7e22ce","ink2":"#6200a9","on-ink":"#FFFFFF","on-ink-soft":"#e4c5ff","brand":"#6200a9","paper":"#fbf0fe","card":"#ffffff","line":"#cfc2d6","line2":"#efe5f3","text":"#1f1a23","muted":"#4c4354","soft":"#d4aafd","on-soft":"#5e3983","ok":"#7e22ce","ok-bg":"#d4aafd","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#7e22ce","ink2":"#832ad3","on-ink":"#FFFFFF","on-ink-soft":"#e4c5ff","brand":"#ddb8ff","paper":"#16111b","card":"#231e27","line":"#4c4354","line2":"#2e2832","text":"#eadfed","muted":"#cfc2d6","soft":"#5c3781","on-soft":"#d1a7fa","ok":"#7e22ce","ok-bg":"#5c3781","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"midnight","name":"سليت ليلي","L":{"ink":"#1e293b","ink2":"#091426","on-ink":"#FFFFFF","on-ink-soft":"#8590a6","brand":"#091426","paper":"#f5f3f4","card":"#ffffff","line":"#c5c6cd","line2":"#eae7e9","text":"#1b1b1d","muted":"#45474c","soft":"#dfe2ed","on-soft":"#61646d","ok":"#1e293b","ok-bg":"#dfe2ed","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#1e293b","ink2":"#545f73","on-ink":"#FFFFFF","on-ink-soft":"#8590a6","brand":"#bcc7de","paper":"#131315","card":"#1f1f21","line":"#45474c","line2":"#2a2a2b","text":"#e4e2e3","muted":"#c5c6cd","soft":"#454952","on-soft":"#b5b8c2","ok":"#1e293b","ok-bg":"#454952","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"calendar-blue","name":"أزرق التقويم","L":{"ink":"#4b5c92","ink2":"#4b5c92","on-ink":"#FFFFFF","on-ink-soft":"#dbe1ff","brand":"#4b5c92","paper":"#f4f3fa","card":"#ffffff","line":"#c5c6d0","line2":"#e8e7ef","text":"#1a1b21","muted":"#45464f","soft":"#dde1f9","on-soft":"#414659","ok":"#4b5c92","ok-bg":"#dde1f9","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#324478","ink2":"#4b5c92","on-ink":"#FFFFFF","on-ink-soft":"#dbe1ff","brand":"#b4c5ff","paper":"#121318","card":"#1e1f25","line":"#45464f","line2":"#292a2f","text":"#e3e2e9","muted":"#c5c6d0","soft":"#414659","on-soft":"#dde1f9","ok":"#324478","ok-bg":"#414659","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"indigo","name":"نيلي تعليمي","L":{"ink":"#5a5892","ink2":"#5a5892","on-ink":"#FFFFFF","on-ink-soft":"#e2dfff","brand":"#5a5892","paper":"#f6f2fa","card":"#ffffff","line":"#c8c5d0","line2":"#eae7ef","text":"#1b1b21","muted":"#47464f","soft":"#e3e0f9","on-soft":"#464559","ok":"#5a5892","ok-bg":"#e3e0f9","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#424178","ink2":"#5a5892","on-ink":"#FFFFFF","on-ink-soft":"#e2dfff","brand":"#c3c0ff","paper":"#131318","card":"#201f25","line":"#47464f","line2":"#2a292f","text":"#e5e1e9","muted":"#c8c5d0","soft":"#464559","on-soft":"#e3e0f9","ok":"#424178","ok-bg":"#464559","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"sky","name":"سماوي","L":{"ink":"#256489","ink2":"#256489","on-ink":"#FFFFFF","on-ink-soft":"#c9e6ff","brand":"#256489","paper":"#f1f4f9","card":"#ffffff","line":"#c1c7ce","line2":"#e5e8ed","text":"#181c20","muted":"#41474d","soft":"#d3e5f5","on-soft":"#384956","ok":"#256489","ok-bg":"#d3e5f5","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#004c6e","ink2":"#256489","on-ink":"#FFFFFF","on-ink-soft":"#c9e6ff","brand":"#94cdf7","paper":"#101417","card":"#1c2024","line":"#41474d","line2":"#262a2e","text":"#dfe3e8","muted":"#c1c7ce","soft":"#384956","on-soft":"#d3e5f5","ok":"#004c6e","ok-bg":"#384956","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"blue-gray","name":"رمادي أزرق","L":{"ink":"#39608f","ink2":"#39608f","on-ink":"#FFFFFF","on-ink-soft":"#d3e4ff","brand":"#39608f","paper":"#f2f3fa","card":"#ffffff","line":"#c3c6cf","line2":"#e7e8ee","text":"#191c20","muted":"#43474e","soft":"#d7e3f8","on-soft":"#3c4758","ok":"#39608f","ok-bg":"#d7e3f8","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#1e4875","ink2":"#39608f","on-ink":"#FFFFFF","on-ink-soft":"#d3e4ff","brand":"#a3c9fe","paper":"#111418","card":"#1d2024","line":"#43474e","line2":"#272a2f","text":"#e1e2e8","muted":"#c3c6cf","soft":"#3c4758","on-soft":"#d7e3f8","ok":"#1e4875","ok-bg":"#3c4758","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"mawaeidi-green","name":"أخضر مواعيدي","L":{"ink":"#006b5e","ink2":"#006b5e","on-ink":"#FFFFFF","on-ink-soft":"#9ff2e1","brand":"#006b5e","paper":"#eff5f2","card":"#ffffff","line":"#bec9c5","line2":"#e3eae7","text":"#171d1b","muted":"#3f4946","soft":"#cde8e1","on-soft":"#334b46","ok":"#006b5e","ok-bg":"#cde8e1","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#005046","ink2":"#006b5e","on-ink":"#FFFFFF","on-ink-soft":"#9ff2e1","brand":"#83d5c5","paper":"#0e1513","card":"#1b211f","line":"#3f4946","line2":"#252b2a","text":"#dee4e1","muted":"#bec9c5","soft":"#334b46","on-soft":"#cde8e1","ok":"#005046","ok-bg":"#334b46","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"mawaeidi-gold","name":"ذهبي مواعيدي","L":{"ink":"#7d570e","ink2":"#7d570e","on-ink":"#FFFFFF","on-ink-soft":"#ffdead","brand":"#7d570e","paper":"#fef2e5","card":"#ffffff","line":"#d2c4b4","line2":"#f2e6da","text":"#201b13","muted":"#4e4539","soft":"#f9dfbb","on-soft":"#55442a","ok":"#7d570e","ok-bg":"#f9dfbb","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#604100","ink2":"#7d570e","on-ink":"#FFFFFF","on-ink-soft":"#ffdead","brand":"#f1be6d","paper":"#18130b","card":"#241f17","line":"#4e4539","line2":"#2f2921","text":"#ece1d4","muted":"#d2c4b4","soft":"#55442a","on-soft":"#f9dfbb","ok":"#604100","ok-bg":"#55442a","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}}];const root=document.documentElement;
+function apply(){let p={};try{p=JSON.parse(localStorage.getItem('mawaeidi.theme')||'{}')}catch(e){}
+const t=TH.find(x=>x.id===p.id||x.name===p.name)||TH[0];const m=p.mode||'light';
+const dark=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const v=dark?t.D:t.L;
+for(const k in v)root.style.setProperty('--'+k,v[k]);root.style.setProperty('--fab',dark?'#B7862F':'#946A22');root.style.colorScheme=dark?'dark':'light'}
+window.rdSetTheme=function(p){try{const o=JSON.parse(localStorage.getItem('mawaeidi.theme')||'{}');localStorage.setItem('mawaeidi.theme',JSON.stringify(Object.assign(o,p)))}catch(e){}apply()};
+apply();addEventListener('storage',e=>{if(e.key==='mawaeidi.theme')apply()});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply)}catch(e){}})();/*/rdvars*/
+/*sfx*/(function(){if(window.__mwSfx)return;window.__mwSfx=1;
+window.MW_SND = window.MW_SND || (() => {
+  let AC = null, OUT = null, VERB = null;
+  function ctx(c) {
+    if (c) { AC = c; OUT = null; }
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (!OUT) {
+      OUT = AC.createGain(); OUT.gain.value = 1;
+      const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .15;
+      // غرفة صغيرة: صدى قصير مفلتر
+      VERB = AC.createGain(); VERB.gain.value = .14;
+      const d1 = AC.createDelay(), d2 = AC.createDelay(), fb = AC.createGain(), lp = AC.createBiquadFilter();
+      d1.delayTime.value = .053; d2.delayTime.value = .089; fb.gain.value = .32; lp.type = 'lowpass'; lp.frequency.value = 3200;
+      VERB.connect(d1); d1.connect(d2); d2.connect(lp); lp.connect(fb); fb.connect(d1); lp.connect(comp);
+      OUT.connect(comp); comp.connect(AC.destination);
+    }
+    return AC;
+  }
+  let NB = null;
+  function noiseBuf(kind) {
+    if (NB && NB[kind]) return NB[kind]; NB = NB || {};
+    const len = AC.sampleRate * 1.5, b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, last = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1;
+      if (kind === 'pink') { b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * .1848) * .18; }
+      else if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.2; }
+      else d[i] = w * .5; }
+    return (NB[kind] = b);
+  }
+  function env(g, t, a, peak, dur, curve) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(0.0001, t + a, (dur - a) / (curve || 4)); }
+  // نفس/سحب: ضوضاء وردي بفلتر بيتحرك
+  function swoosh(t, dur, f0, f1, vol, q) {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf('pink'); const bp = AC.createBiquadFilter(), g = AC.createGain();
+    bp.type = 'bandpass'; bp.Q.value = q || 1.4; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 2.2, t + dur * .45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(bp); bp.connect(g); g.connect(OUT); g.connect(VERB); n.start(t, Math.random() * .5); n.stop(t + dur + .05);
+  }
+  // حبّة ورق: نقرة قصيرة بفلتر عالي
+  function grain(t, dur, freq, vol) {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf('white'); const hp = AC.createBiquadFilter(), bp = AC.createBiquadFilter(), g = AC.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 900; bp.type = 'peaking'; bp.frequency.value = freq; bp.gain.value = 9; bp.Q.value = 2;
+    env(g, t, .002, vol * 1.8, dur, 3); n.connect(hp); hp.connect(bp); bp.connect(g); g.connect(OUT); n.start(t, Math.random()); n.stop(t + dur + .02);
+  }
+  function rustle(t, dur, density, vol) { const n = Math.round(dur * density); for (let i = 0; i < n; i++) { const tt = t + Math.random() * dur; grain(tt, .012 + Math.random() * .025, 2200 + Math.random() * 3500, vol * (.4 + Math.random() * .6)); } }
+  // نوتة كاليمبا ناعمة (نغمة + هارمونيك بيختفي بسرعة + نقرة خفيفة)
+  function pluck(f, t, vol, len) {
+    len = len || .9;
+    [[1, 1, len], [2.01, .18, len * .35], [4.2, .08, .08]].forEach(([m, a, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+      env(g, t, .003, vol * a, d, 5); o.connect(g); g.connect(OUT); g.connect(VERB); o.start(t); o.stop(t + d + .1); });
+    grain(t, .008, f * 3, vol * .25);
+  }
+  function thump(t, f, vol) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .05);
+    env(g, t, .004, vol, .18, 4); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .3); }
+  // مقام الراست على ري: ري، مي نص بيمول، فا#، صول، لا، سي نص بيمول، دو، ري
+  const R = { D4: 293.7, D5: 587.3, Eq5: 640.7, Fs5: 740, G5: 784, A5: 880, Bq5: 960.8, C6: 1046.5, D6: 1174.7, A4: 440, G4: 392 };
+  const S = {
+    // التنقل
+    page:   t => { swoosh(t, .22, 700, 2600, .22, 1.2); rustle(t + .05, .14, 90, .05); },
+    back:   t => { swoosh(t, .2, 2400, 650, .2, 1.2); rustle(t + .02, .12, 80, .045); },
+    sheetUp:   t => swoosh(t, .28, 400, 1600, .2, .9),
+    sheetDown: t => swoosh(t, .24, 1500, 380, .16, .9),
+    tab:    t => { grain(t, .02, 3200, .12); swoosh(t, .09, 1800, 3000, .07, 2); },
+    flip:   t => { swoosh(t, .16, 1200, 3800, .2, 1.6); rustle(t, .18, 140, .07); grain(t + .17, .02, 2600, .14); },
+    // الحضور
+    present: t => { grain(t, .018, 4200, .16); pluck(R.D5, t + .02, .2, .55); pluck(R.A5, t + .085, .18, .8); },
+    absent:  t => { thump(t, 150, .3); pluck(R.A4, t + .01, .12, .6); pluck(R.Fs5 / 2, t + .1, .1, .7); },
+    excused: t => { swoosh(t, .12, 1600, 2600, .1, 2); pluck(R.Eq5, t + .03, .14, .6); },
+    allDone: t => { [R.D5, R.Eq5, R.Fs5, R.A5, R.D6].forEach((f, i) => pluck(f, t + i * .075, .16 + i * .01, i === 4 ? 1.4 : .6)); rustle(t + .36, .2, 50, .04); },
+    // الحفظ والحذف
+    save:    t => { thump(t, 120, .26); grain(t, .03, 1800, .14); pluck(R.A5, t + .03, .1, .5); },
+    remove:  t => { rustle(t, .32, 220, .09); swoosh(t + .05, .25, 2600, 500, .12, 1); },
+    undo:    t => { swoosh(t, .2, 500, 1800, .14, 1.4); pluck(R.Fs5, t + .12, .1, .5); },
+    // التنبيه والتوقيع
+    remind:  t => { [R.A5, R.Fs5, R.A5, R.D6].forEach((f, i) => pluck(f, t + i * .16, .18, i === 3 ? 1.6 : .7)); },
+    signature: t => { [R.D5, R.Eq5, R.Fs5, R.G5, R.A5, R.G5, R.Fs5, R.Eq5, R.D5].forEach((f, i) => pluck(f, t + i * .11, .14, i === 8 ? 1.8 : .5)); }
+  };
+  // أصوات متسجّلة (ElevenLabs) — بتتحمّل مرة وتتخزن
+  let BASE = 'assets/sounds/';
+  const FILES = { present: 'present', absent: 'absent', excused: 'excused', allDone: 'alldone', page: 'page', back: 'back', sheetUp: 'sheetup', sheetDown: 'sheetdown', tab: 'tab', flip: 'flip', remove: 'remove', save: 'save', undo: 'undo', remind: 'remind', signature: 'signature' };
+  const BUF = {};
+  function load(name) { const f = FILES[name]; if (!f) return Promise.resolve(null); if (BUF[name]) return BUF[name];
+    return (BUF[name] = window.MWS(BASE, f).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).catch(() => null)); }
+  function sample(name, t, vol) { return load(name).then(b => { if (!b) return false; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = b; g.gain.value = vol;
+    src.connect(g); g.connect(OUT); src.start(Math.max(t, AC.currentTime)); return true; }); }
+  function play(name, vol, mode) { try { ctx(); if (AC.state === 'suspended') AC.resume(); OUT.gain.value = vol == null ? 1 : vol;
+    if (mode !== 'synth' && FILES[name]) { sample(name, AC.currentTime + .01, 1).then(ok => { if (!ok) S[name](AC.currentTime + .02); }); return; }
+    S[name](AC.currentTime + .03); } catch (e) {} }
+  function preload() { try { ctx(); Object.keys(FILES).forEach(load); } catch (e) {} }
+  return { play, preload, ctx, names: Object.keys(S), S, recorded: Object.keys(FILES), setBase: b => { BASE = b; } };
+})();
+var last=0;function P(n,d){var now=Date.now();if(now-last<220&&!d)return;last=now;var go=function(){try{MW_SND.play(n,1)}catch(e){}};d?setTimeout(go,d):go();if(navigator.vibrate&&(n==='present'||n==='absent'))try{navigator.vibrate(n==='absent'?[30,40,30]:18)}catch(e){}}
+function kind(t){var tx=(t.textContent||'').replace(/\s+/g,' ').trim(),al=t.getAttribute('aria-label')||'',s=al+' '+tx;
+if(/^(حضر|حاضر|الكل حاضر|إعادة الكل حاضر|تمت)/.test(tx))return'present';
+if(/^(غاب|غائب)/.test(tx))return'absent';
+if(/^(بعذر|معتذر|اتلغت من غير دفع)/.test(tx))return'excused';
+if(/^تراجع/.test(tx))return'undo';
+if(/^(حذف|شيل|امسح)/.test(s.trim())||/^(حذف|شيل)/.test(al))return'remove';
+if(/^جرّب إشعار/.test(tx))return'remind';
+if(/^(حفظ|تمام|إرسال)/.test(tx))return'save';
+if(/(اللي فات|الجاي|السابق|التالي|أبكر|أبعد|أبدر|أتأخر)/.test(s)||/^(هذا الأسبوع)$/.test(tx))return'flip';
+if(t.getAttribute('role')==='tab'||t.hasAttribute('aria-pressed')||t.hasAttribute('aria-selected'))return'tab';
+if(/^(رجوع|إغلاق|مش دلوقتي)/.test(al)||/^(→|إلغاء|×)/.test(tx))return'back';
+if(t.tagName==='A'&&t.getAttribute('href')&&t.getAttribute('href')!=='#')return'page';
+return null}
+document.addEventListener('pointerdown',function(){try{MW_SND.ctx();MW_SND.preload()}catch(e){}},{capture:true,once:true});
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,a,[role=tab]');if(!t)return;var k=kind(t);if(k)P(k)},true);
+var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;
+if((n.outerHTML||'').indexOf('all-done.webp')>=0)P('allDone',380);
+else if(n.matches('[role=dialog]')||n.querySelector('[role=dialog]'))P('sheetUp')});
+m.removedNodes.forEach(function(n){if(n.nodeType===1&&(n.matches('[role=dialog]')||n.querySelector('[role=dialog]')))P('sheetDown')})})});
+function obs(){if(document.body)mo.observe(document.body,{childList:true,subtree:true});else setTimeout(obs,50)}obs();
+})();/*/sfx*/
+
+
+
+/*mwa*/window.MW_IN_CANVAS=document.baseURI.indexOf('/appifact/')>=0||location.protocol==='about:';
+window.MWS=window.MWS||function(base,f){if(!window.MW_IN_CANVAS)return fetch(base+f+'.mp3').then(function(r){return r.arrayBuffer();});
+var p=window.__mwSndP||(window.__mwSndP=new Promise(function(ok){if(window.MW_SND_DATA)return ok();var s=document.createElement('script');s.src='/_blob/c9451c4f59521a347a2cb7ed13245188';s.onload=ok;s.onerror=ok;document.head.appendChild(s);}));
+return p.then(function(){var b=(window.MW_SND_DATA||{})[f];if(!b)throw 0;var x=atob(b),u=new Uint8Array(x.length);for(var i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u.buffer;});};
+window.MWF=window.MWF||function(fam,id,d){if(!window.MW_IN_CANVAS)return;var k='__mwf_'+fam+id;if(window[k])return;window[k]=1;try{new FontFace(fam,'url(/_blob/'+id+')',d||{}).load().then(function(x){document.fonts.add(x);}).catch(function(){});}catch(e){}};
+/*/mwa*/
+class Component extends DCLogic {
+/*v2x*/renderVals() { const d = this._rv0(); return window.V2X ? window.V2X(this, d) : d; }
+constructor(props) { super(props); this.state = { show: true, t: 0 }; }
+_rv0() {
+const T = [["أردوازي", "#334155"], ["أزرق محيطي", "#0369A1"], ["تركواز غامق", "#0E7490"], ["توتي", "#9F1239"], ["عسلي", "#A16207"]], st = this.state;
+return { ink: T[st.t][1], themes: T.map(([name, c], i) => ({ name, sel: String(st.t === i), pick: () => this.setState({ t: i }), st: st.t === i ? 'border:0;background:var(--paper);color:var(--text)' : 'border:1px solid color-mix(in srgb,var(--on-ink) 35%,transparent);background:rgba(0,0,0,.15);color:var(--on-ink)' })), show: this.state.show, replay: () => { this.setState({ show: false }); setTimeout(() => this.setState({ show: true }), 60); } };
+}
+}
+</script>
+</body>
+</html>

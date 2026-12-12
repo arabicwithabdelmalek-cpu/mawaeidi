@@ -1,34 +1,156 @@
-// مواعيدي — تشغيل الشكل الجديد (ملفات التصميم كما هي داخل v2/) فوق التطبيق الحالي.
-// يعمل فقط على الجهاز اللي اتفتح فيه الرابط بـ ?v2=1 (ويتقفل بـ ?v2=0). الحفظ كله بيمر على نفس دوال التطبيق.
+// مواعيدي — الشكل الجديد: شاشات التصميم (ملفات v2/D-*.dc.html كما هي) فوق التطبيق الحالي.
+// بيشتغل تلقائي لحساب المدير بس. ?v2=1 يشغّله على الجهاز ده، و ?v2=0 يقفله على الجهاز ده.
+// كل الحفظ بيمر على نفس دوال التطبيق القديمة (lessons + persist)، فالبيانات هي هي.
+// الشاشة اللي لسه ما اتربطتش بالبيانات الحقيقية مش بتظهر بالبيانات التجريبية بتاعة التصميم:
+// التطبيق بيفتح مكانها نفس الشاشة القديمة (LEGACY)، وزرار «الشكل الجديد» بيرجّعك. كده مفيش ميزة بتضيع.
 (function(){
   const FLAG="mawaeidi.v2";
   try{
     const q=new URLSearchParams(location.search).get("v2");
     if(q==="1")localStorage.setItem(FLAG,"1");
-    if(q==="0")localStorage.removeItem(FLAG);
+    if(q==="0")localStorage.setItem(FLAG,"0");
   }catch{}
-  const enabled=()=>{try{return localStorage.getItem(FLAG)==="1"}catch{return false}};
+  const forced=()=>{try{return localStorage.getItem(FLAG)}catch{return null}};
+  let adminFor=null,isAdmin=false;
+  async function checkAdmin(){
+    const id=currentUser?.id||null;
+    if(id===adminFor)return;
+    adminFor=id;isAdmin=false;
+    if(!id||typeof cloud==="undefined"||!cloud)return;
+    try{
+      const {data,error}=await cloud.from("mawaeidi_usage_admins").select("user_id").eq("user_id",id).maybeSingle();
+      isAdmin=!error&&data?.user_id===id&&currentUser?.id===id;
+    }catch{isAdmin=false}
+    sync();
+  }
+  const enabled=()=>{const f=forced();if(f==="1")return true;if(f==="0")return false;return isAdmin};
+
   const listeners=new Set();
   function notify(){listeners.forEach(fn=>{try{fn()}catch(error){console.warn(error)}})}
+
+  // كل شاشة موبايل وقرينتها على الكمبيوتر
+  const PAIRS={splash:"desk-splash",onboarding:"desk-onboarding",login:"desk-login",home:"desktop",empty:"desk-empty",
+    week:"desk-week",month:"desk-month",add:"desk-add","lesson-form":"desk-lesson",status:"desk-status",
+    attendance:"desk-attendance","att-report":"desk-report",students:"desk-students","student-profile":"desk-profile",
+    world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
+    "account-m":"account","admin-m":"admin",states:"desk-states"};
+  const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
+  TO_MOBILE["admin-tools"]="admin-m";
+  const isDesk=()=>window.innerWidth>=1024;
+  function variant(name){
+    name=String(name||"home").replace(/^D-/,"").replace(/\.dc\.html.*$/,"");
+    if(isDesk())return PAIRS[name]||name;
+    return TO_MOBILE[name]||name;
+  }
+
+  // الشاشات اللي بقت بالبيانات الحقيقية
+  const WIRED=new Set(["home","desktop","week","desk-week"]);
+  // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
+  const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
+  const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
+  const LEGACY={
+    add:p=>{setSection("schedule");openAddChooser(openNew,p.d,p.t)},
+    "quick-add":()=>{setSection("schedule");openQuickAddForToday()},
+    "lesson-form":p=>{setSection("schedule");if(p.l&&lessons.some(l=>l.id===p.l))openEdit(p.l);else openNew()},
+    status:p=>{setSection("schedule");if(p.l)openSessionStatus(p.l,p.d,p.t,p.kind||"base",p.recordId||"");else openSchedule("today")},
+    attendance:()=>setSection("attendance"),
+    "att-report":()=>setSection("attendance"),
+    students:()=>setSection("students"),
+    "student-profile":()=>setSection("students"),
+    world:()=>setSection("world"),clocks:()=>setSection("world"),
+    week:()=>openSchedule("week"),month:()=>openSchedule("month"),empty:()=>openSchedule("today"),
+    reminders:()=>{setSection("schedule");openReminderCenter()},
+    trash:()=>{setSection("schedule");openUnifiedTrash()},
+    backup:()=>{setSection("schedule");const m=document.getElementById("dataMenu");if(m)m.open=true},
+    install:()=>installApp(),
+    "account-m":()=>setSection("account"),
+    "admin-m":()=>{location.href="./admin.html"},"admin-tools":()=>{location.href="./admin.html"},
+    sounds:()=>setSection("account"),states:()=>openSchedule("today")
+  };
+  const MOBILE_NAME=name=>TO_MOBILE[name]||name;
+
+  let frame=null,current=null,params={},pill=null,inLegacy=false,autoReturn=false,closedTicks=0;
+  // نافذة قديمة مفتوحة (نموذج الحصة، حالة الحصة، التنبيهات، السلة...)؛ لما تتقفل بنرجع للشكل الجديد لوحدنا
+  function modalOpen(){
+    const byId=id=>document.getElementById(id);
+    return !!(byId("toolBackdrop")?.classList.contains("show")||byId("drawer")?.classList.contains("show")||
+      (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open);
+  }
+  const stack=[];
+  function load(name){
+    current=name;
+    if(frame)frame.src="./v2/D-"+name+".dc.html?v=3";
+  }
+  function showPill(on){
+    if(on&&!pill){
+      pill=document.createElement("button");
+      pill.type="button";pill.id="v2Return";pill.textContent="↩ الشكل الجديد";
+      pill.setAttribute("aria-label","الرجوع للشكل الجديد");
+      pill.style.cssText="position:fixed;left:16px;bottom:16px;z-index:2147482999;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#334155;color:#fff;font:700 14px 'IBM Plex Sans Arabic',system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer";
+      pill.onclick=returnToNew;
+      document.body.appendChild(pill);
+    }
+    if(pill)pill.hidden=!on;
+  }
+  function legacy(name,p){
+    const fn=LEGACY[MOBILE_NAME(name)];
+    inLegacy=true;
+    if(frame)frame.style.display="none";
+    document.documentElement.style.overflow="";
+    showPill(true);
+    try{if(fn)fn(p||{});else setSection("schedule")}catch(error){console.error("[v2] legacy",name,error)}
+    autoReturn=modalOpen();closedTicks=0;
+  }
+  function watchLegacy(){
+    if(!inLegacy||!autoReturn)return;
+    if(modalOpen()){closedTicks=0;return}
+    if(++closedTicks>=2)returnToNew();
+  }
+  function returnToNew(){
+    inLegacy=false;autoReturn=false;showPill(false);
+    try{if(typeof closeToolDialog==="function")closeToolDialog()}catch{}
+    try{if(typeof closeDrawer==="function")closeDrawer()}catch{}
+    try{const m=document.getElementById("dataMenu");if(m)m.open=false}catch{}
+    try{if(typeof setSection==="function"&&currentSection!=="schedule")setSection("schedule")}catch{}
+    if(frame){frame.style.display="";document.documentElement.style.overflow="hidden";load(current&&WIRED.has(current)?current:variant("home"))}
+  }
+  function go(name,p){
+    const next=variant(name);
+    params=p||{};
+    if(!WIRED.has(next)){legacy(next,params);return}
+    if(current&&current!==next){stack.push(current);try{history.pushState({v2:next},"")}catch{}}
+    load(next);
+  }
+  function back(){const prev=stack.pop();if(prev)load(prev);else load(variant("home"))}
+  window.addEventListener("popstate",()=>{if(frame&&!inLegacy&&stack.length)back()});
+  let lastDesk=isDesk();
+  window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current))}});
 
   function userName(){
     const meta=currentUser?.user_metadata||{};
     const name=[meta.full_name,meta.name,meta.display_name].find(v=>typeof v==="string"&&v.trim());
     return name?name.trim():"";
   }
-  async function setStatus(context,status){
+  async function commit(nextLessons){
     if(!scheduleWriteAllowed())return false;
-    const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
     const previous=lessons;
-    try{lessons=lessons.map((item,i)=>i===index?lessonWithSessionStatus(item,context,status,"","",context.note||""):item)}
-    catch(error){console.error(error);return false}
+    lessons=nextLessons;
     if(!await persist()){lessons=previous;notify();return false}
     render();return true;
   }
+  async function setStatus(context,status,note){
+    const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
+    let next;
+    try{next=lessons.map((item,i)=>i===index?lessonWithSessionStatus(item,context,status,"","",note??context.note??""):item)}
+    catch(error){console.error(error);return false}
+    return commit(next);
+  }
 
-  window.MawaeidiV2=Object.freeze({
+  window.MawaeidiV2={
     ready:()=>!!currentUser&&cloudReady,
+    user:()=>currentUser,
     userName,
+    isAdmin:()=>isAdmin,
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
@@ -43,23 +165,34 @@
     dayName:date=>dayNameForDateKey(date),
     fmt:t=>fmt(t),
     setStatus,
-    subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}
-  });
+    commit,
+    go,back,params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
+    logout:()=>logout(),
+    oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
+    legacy,
+    subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
+    notify
+  };
+  window.MawaeidiV2Ext=window.MawaeidiV2Ext||{};
 
   const baseRender=render;
   render=function(...args){const out=baseRender.apply(this,args);notify();return out};
 
-  let frame=null;
   function mount(){
-    if(!enabled()||frame||!currentUser||!cloudReady)return;
+    if(frame||!currentUser||!cloudReady||!enabled())return;
     frame=document.createElement("iframe");
     frame.id="v2Frame";frame.title="مواعيدي";
-    frame.src="./v2/D-home.dc.html";
     frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
     document.body.appendChild(frame);
     document.documentElement.style.overflow="hidden";
+    stack.length=0;inLegacy=false;load(variant("home"));
   }
-  function unmount(){if(frame){frame.remove();frame=null;document.documentElement.style.overflow=""}}
-  listeners.add(()=>{if(currentUser&&cloudReady)mount();else unmount()});
-  setInterval(()=>{if(currentUser&&cloudReady)mount();else unmount()},1000);
+  function unmount(){if(frame){frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow=""}}
+  function sync(){
+    if(currentUser&&cloudReady){checkAdmin();if(enabled())mount();else unmount()}
+    else{unmount();adminFor=null;isAdmin=false}
+  }
+  listeners.add(sync);
+  setInterval(()=>{sync();watchLegacy()},1000);
+  setInterval(watchLegacy,400);
 })();

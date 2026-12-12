@@ -35,6 +35,7 @@ for (const file of rootFiles) {
 }
 
 await cp(join(root, "icons"), join(output, "icons"), { recursive: true });
+await cp(join(root, "v2"), join(output, "v2"), { recursive: true });
 await cp(join(root, "students"), join(output, "students"), {
   recursive: true,
   filter: source => !source.includes(`${join("students", "tests")}`)

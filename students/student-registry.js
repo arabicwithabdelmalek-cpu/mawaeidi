@@ -1742,6 +1742,9 @@ return Object.freeze({
   reset,
   refresh:()=>loadCloudData(),
   openNew,
+  openProfile,
+  openEdit:id=>{const student=students.find(item=>item.id===id);if(student)openStudentEditor(student)},
+  list:()=>students.slice(),
   createBackupSnapshot,
   inspectBackupSnapshot,
   restoreBackupSnapshot

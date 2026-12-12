@@ -198,7 +198,8 @@
       if(remove)remove.onclick=()=>{if(root.confirm("تحذف الموعد وتذكيراته؟"))void mutate(true)};
     }
     return {
-      reset,refresh,renderHome,chooser,card,
+      reset,refresh,renderHome,chooser,card,editor,
+      list:()=>owner===account()?rows.slice():[],
       forDate:date=>owner===account()?byDate.get(date)||[]:[],
       ready:()=>owner===account()&&ready,
       versions(now,until){

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مواعيدي — الشهر</title>
+<script src="./bridge.js?v=6"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:var(--brand)}a:hover{color:#1D2B3E}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.press{transition:transform .12s ease,background-color .2s ease,opacity .2s ease}
+.press:active{transform:scale(.97)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(183,134,47,.55)}80%,100%{box-shadow:0 0 0 8px rgba(183,134,47,0)}}
+@keyframes nowping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ink) 45%,transparent)}80%,100%{box-shadow:0 0 0 7px color-mix(in srgb,var(--ink) 0%,transparent)}}
+@keyframes shine{from{transform:translateX(120%)}to{transform:translateX(-120%)}}
+@keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@keyframes swap{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.rise{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.05s}.d2{animation-delay:.11s}.d3{animation-delay:.17s}.d4{animation-delay:.23s}.d5{animation-delay:.29s}
+.ping{animation:ping 2s ease-out infinite}
+.nowping{animation:nowping 2s ease-out infinite}
+.shine{animation:shine 3.6s ease-in-out infinite}
+.draw{stroke-dasharray:24;animation:draw .45s .1s ease-out both}
+.swap{animation:swap .35s cubic-bezier(.2,.8,.2,1) both}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+@media (prefers-reduced-motion: reduce){.rise,.ping,.nowping,.shine,.draw,.swap{animation:none!important}.press{transition:none}}
+[aria-label="الحصة القادمة"]>*:not(img){position:relative}aside.rise>*{position:relative}/*motion-v2*/
+:root{--ease:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.65,0,.35,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes swap{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.03);opacity:1}100%{transform:none}}
+@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sheet{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.rise{animation:rise .62s var(--ease) both}
+.d1{animation-delay:.07s}.d2{animation-delay:.14s}.d3{animation-delay:.21s}.d4{animation-delay:.28s}.d5{animation-delay:.35s}
+.swap{animation:swap .42s var(--ease) both}
+.pop{animation:pop .38s var(--ease) both}
+.growx{transform-origin:right;animation:growx 1s .35s var(--ease) both}
+button,a,[role=tab],[role=button],[role=switch]{transition:transform .2s var(--ease),background-color .28s ease,color .28s ease,box-shadow .28s ease,border-color .28s ease,opacity .28s ease}
+button:active,[role=button]:active,[role=tab]:active,.press:active{transform:scale(.97)}
+[role=switch] *{transition:transform .32s var(--ease),background-color .28s ease}
+.lift{transition:transform .28s var(--ease),box-shadow .28s ease}
+@media (hover:hover){.lift:hover{transform:translateY(-2px);box-shadow:0 12px 26px color-mix(in srgb,var(--ink) 10%,transparent)}}
+[aria-selected=true],[aria-pressed=true],[aria-checked=true]{animation:pop .32s var(--ease)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@keyframes stg{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.stagger>*{animation:stg .5s var(--ease) both}
+.stagger>*:nth-child(2){animation-delay:.05s}.stagger>*:nth-child(3){animation-delay:.1s}.stagger>*:nth-child(4){animation-delay:.15s}.stagger>*:nth-child(5){animation-delay:.2s}.stagger>*:nth-child(6){animation-delay:.25s}.stagger>*:nth-child(7){animation-delay:.3s}.stagger>*:nth-child(n+8){animation-delay:.34s}
+/*/motion-v2*/
+.scroll>*{flex-shrink:0}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: var(--paper); font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--text)">
+<header class="rise" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 8px">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<span style="font-size: 13px; color: var(--muted)">الجدول · الشهر</span>
+<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">{{monthTitle}}</h1>
+</div>
+<div style="display:flex;gap:6px"><button aria-label="الشهر اللي فات" onClick="{{prevMonth}}" class="press" style="width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;color:var(--brand)">›</button><button aria-label="الشهر الجاي" onClick="{{nextMonth}}" class="press" style="width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;color:var(--brand)">‹</button></div>
+</header>
+<div role="group" aria-label="طريقة العرض" style="margin:6px 20px 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:12px;padding:4px">
+<a href="D-week.dc.html" style="min-height:38px;display:grid;place-items:center;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);text-decoration:none">اليوم</a>
+<a href="D-week.dc.html" style="min-height:38px;display:grid;place-items:center;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);text-decoration:none">الأسبوع</a>
+<span aria-current="page" style="min-height:38px;display:grid;place-items:center;border-radius:9px;font-size:13px;font-weight:700;background:var(--card);color:var(--brand)">الشهر</span></div>
+<div class="rise" style="margin:12px 20px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px"><div style="font-size:20px;font-weight:700;color:var(--brand)">{{mCount}}</div><div style="font-size:12px;color:var(--muted)">حصة الشهر ده</div></div>
+<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px"><div style="font-size:20px;font-weight:700;color:var(--brand)">{{mHours}}</div><div style="font-size:12px;color:var(--muted)">ساعات تدريس</div></div>
+<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px"><div style="font-size:20px;font-weight:700;color:var(--learn)">{{mCancel}}</div><div style="font-size:12px;color:var(--muted)">اتلغت</div></div></div>
+<div style="margin:12px 20px 0;display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)">أقل<i style="width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,var(--card))"></i><i style="width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink) 35%,var(--card))"></i><i style="width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink) 65%,var(--card))"></i>أكتر</span>
+<div role="group" aria-label="شكل الشهر" style="display:flex;background:var(--soft);border-radius:10px;padding:3px"><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button onClick="{{v.pick}}" aria-pressed="{{v.sel}}" style="min-height:34px;padding:0 12px;border:0;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;{{v.st}}">{{v.l}}</button></sc-for></div></div>
+<div style="margin:10px 20px 0;width:auto"><div role="tablist" style="display:grid;grid-template-columns:repeat(2,1fr);background:var(--soft);border-radius:12px;padding:4px"><sc-for list="{{xMf}}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="min-height:38px;border:0;border-radius:9px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;{{t.st}}">{{t.l}}</button></sc-for></div></div>
+<sc-if value="{{xMfCancel}}" hint-placeholder-val="{{ false }}"><section class="swap" aria-label="الحصص الملغاة" style="margin:10px 20px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:'Reem Kufi',sans-serif;font-size:18px;color:var(--brand);font-size:16px">{{cancelTitle}}</h2><sc-for list="{{cancelled}}" as="x" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line2)"><span style="min-width:70px;font-size:12.5px;font-weight:700;color:var(--muted)">{{x.d}}</span><span style="flex:1;font-size:13.5px;font-weight:700">{{x.n}}</span><span style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--learn-bg);color:var(--learn)">{{x.s}}</span></div></sc-for><sc-if value="{{noCancelled}}"><div style="font-size:13px;color:var(--muted)">مفيش حصص اتلغت الشهر ده</div></sc-if></section></sc-if>
+<sc-if value="{{isGrid}}"><div class="rise" style="margin:10px 20px 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px">
+<div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding-bottom:6px"><span>سبت</span><span>أحد</span><span>اثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.sel}}" style="height:46px;border:0;border-radius:10px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;{{c.st}}"><span style="font-size:14px;font-weight:700">{{c.n}}</span><span style="display:flex;gap:2px;height:5px"><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="2"><i style="width:5px;height:5px;border-radius:50%;background:{{d.c}}"></i></sc-for></span></button></sc-for>
+</div></div>
+</sc-if>
+<sc-if value="{{isList}}"><div class="stagger" style="margin:10px 20px 0;display:flex;flex-direction:column;gap:8px;padding-bottom:100px"><sc-for list="{{weeks}}" as="w" hint-placeholder-count="5"><div style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;{{w.st}}">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b style="font-size:14px">{{w.t}}</b><span style="font-size:12px;color:var(--muted)">{{w.sum}}</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:54px"><sc-for list="{{w.days}}" as="d" hint-placeholder-count="7"><button onClick="{{d.pick}}" aria-label="{{d.aria}}" style="border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;cursor:pointer;font-family:inherit"><i style="width:100%;border-radius:6px;{{d.bar}}"></i><span style="font-size:11px;color:var(--muted)">{{d.n}}</span></button></sc-for></div></div></sc-for></div></sc-if>
+<sc-if value="{{isGrid}}"><div class="rise" style="margin:12px 20px 0;padding-bottom:100px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0 0 8px;font-size:16px;color:var(--text)">{{selTitle}}</h2><span style="font-size:13px;color:var(--muted)">{{selSum}}</span></div>
+<div class="stagger" style="display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{agenda}}" as="a" hint-placeholder-count="3"><div onClick="{{a.open}}" role="button" tabindex="0" style="display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;{{a.st}}"><b style="font-size:14px;font-variant-numeric:tabular-nums;color:var(--brand);min-width:62px">{{a.t}}</b><span style="flex:1;font-size:14px;font-weight:700">{{a.n}}</span><span style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;{{a.bst}}">{{a.s}}</span></div></sc-for>
+<sc-if value="{{noLessons}}"><div style="text-align:center;padding:18px;color:var(--muted);font-size:14px;background:var(--card);border-radius:12px;border:1px dashed var(--line)">مفيش حصص في اليوم ده</div></sc-if>
+</div></div></sc-if>
+<nav aria-label="التنقل الرئيسي" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; padding-top: 10px; box-sizing: border-box">
+<a href="D-home.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; color: var(--muted); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>اليوم</a>
+<a href="D-week.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; font-weight: 700; color: var(--brand); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>الجدول</a>
+<div style="display: flex; justify-content: center"><a class="press" href="D-add.dc.html" aria-label="إضافة حصة" style="width: 56px; height: 56px; margin-top: -28px; border-radius: 18px; background: var(--fab); color: var(--on-ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px color-mix(in srgb,var(--ink) 28%,transparent)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
+<a href="D-attendance.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; color: var(--muted); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg>الحضور</a>
+<a href="D-students.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; color: var(--muted); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/></svg>الطلاب</a>
+</nav>
+<sc-if value="{{xToastOn}}" hint-placeholder-val="{{ false }}"><div class="swap" role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:50;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 30%,transparent);white-space:nowrap">{{xToast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>/*rdvars*/(function(){const TH=[{"id":"slate","name":"أردوازي","L":{"ink":"#334155","ink2":"#1d2b3e","on-ink":"#FFFFFF","on-ink-soft":"#9eadc5","brand":"#1d2b3e","paper":"#f5f3f5","card":"#ffffff","line":"#c5c6cd","line2":"#eae7e9","text":"#1b1b1d","muted":"#44474c","soft":"#dee2ee","on-soft":"#5f656e","ok":"#334155","ok-bg":"#dee2ee","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#334155","ink2":"#515f74","on-ink":"#FFFFFF","on-ink-soft":"#9eadc5","brand":"#b9c7e0","paper":"#131315","card":"#1f1f21","line":"#44474c","line2":"#2a2a2b","text":"#e4e2e4","muted":"#c5c6cd","soft":"#424750","on-soft":"#b0b5c0","ok":"#334155","ok-bg":"#424750","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"ocean","name":"أزرق محيطي","L":{"ink":"#0369a1","ink2":"#00507d","on-ink":"#FFFFFF","on-ink-soft":"#cbe4ff","brand":"#00507d","paper":"#f2f3f9","card":"#ffffff","line":"#c0c7d1","line2":"#e6e8ed","text":"#191c20","muted":"#40474f","soft":"#c9e2fe","on-soft":"#4c657c","ok":"#0369a1","ok-bg":"#c9e2fe","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#0369a1","ink2":"#006399","on-ink":"#FFFFFF","on-ink-soft":"#cbe4ff","brand":"#94ccff","paper":"#101417","card":"#1d2024","line":"#40474f","line2":"#272a2e","text":"#e0e2e8","muted":"#c0c7d1","soft":"#334b62","on-soft":"#a2bbd5","ok":"#0369a1","ok-bg":"#334b62","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"night-indigo","name":"نيلي ليلي","L":{"ink":"#3730a3","ink2":"#1f108e","on-ink":"#FFFFFF","on-ink-soft":"#a9a7ff","brand":"#1f108e","paper":"#f6f2fc","card":"#ffffff","line":"#c8c4d5","line2":"#eae6f1","text":"#1b1b22","muted":"#464553","soft":"#cdcafd","on-soft":"#555380","ok":"#3730a3","ok-bg":"#cdcafd","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#3730a3","ink2":"#544fc0","on-ink":"#FFFFFF","on-ink-soft":"#a9a7ff","brand":"#c3c0ff","paper":"#13131a","card":"#1f1f26","line":"#464553","line2":"#2a2931","text":"#e4e1eb","muted":"#c8c4d5","soft":"#43426d","on-soft":"#b3b0e2","ok":"#3730a3","ok-bg":"#43426d","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"deep-sky","name":"أزرق سماوي غامق","L":{"ink":"#075985","ink2":"#004163","on-ink":"#FFFFFF","on-ink-soft":"#96cfff","brand":"#004163","paper":"#f2f3f8","card":"#ffffff","line":"#c0c7d0","line2":"#e7e8ec","text":"#191c1f","muted":"#41474e","soft":"#cfe5fc","on-soft":"#51677a","ok":"#075985","ok-bg":"#cfe5fc","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#075985","ink2":"#1c6390","on-ink":"#FFFFFF","on-ink-soft":"#96cfff","brand":"#90cdff","paper":"#111417","card":"#1d2023","line":"#41474e","line2":"#272a2d","text":"#e1e2e6","muted":"#c0c7d0","soft":"#364b5d","on-soft":"#a5bbd0","ok":"#075985","ok-bg":"#364b5d","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"deep-teal","name":"تركواز غامق","L":{"ink":"#0e7490","ink2":"#005a71","on-ink":"#FFFFFF","on-ink-soft":"#d3f1ff","brand":"#005a71","paper":"#f1f4f6","card":"#ffffff","line":"#bec8cd","line2":"#e6e8eb","text":"#181c1e","muted":"#3f484c","soft":"#c9e7f5","on-soft":"#4c6874","ok":"#0e7490","ok-bg":"#c9e7f5","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#0e7490","ink2":"#006781","on-ink":"#FFFFFF","on-ink-soft":"#d3f1ff","brand":"#81d1f0","paper":"#101416","card":"#1c2022","line":"#3f484c","line2":"#272b2c","text":"#e0e3e5","muted":"#bec8cd","soft":"#314d58","on-soft":"#a0bdca","ok":"#0e7490","ok-bg":"#314d58","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"sea-green","name":"أخضر بحري","L":{"ink":"#134e4a","ink2":"#003633","on-ink":"#FFFFFF","on-ink-soft":"#87beb8","brand":"#003633","paper":"#f3f4f2","card":"#ffffff","line":"#bfc8c6","line2":"#e7e8e7","text":"#191c1c","muted":"#404847","soft":"#d1e7e4","on-soft":"#546866","ok":"#134e4a","ok-bg":"#d1e7e4","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#134e4a","ink2":"#316763","on-ink":"#FFFFFF","on-ink-soft":"#87beb8","brand":"#9ad1cb","paper":"#111413","card":"#1d2020","line":"#404847","line2":"#282a2a","text":"#e1e3e1","muted":"#bfc8c6","soft":"#394d4b","on-soft":"#a7bdba","ok":"#134e4a","ok-bg":"#394d4b","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"honey","name":"عسلي","L":{"ink":"#a16207","ink2":"#804c00","on-ink":"#FFFFFF","on-ink-soft":"#fff4ec","brand":"#804c00","paper":"#fff1e7","card":"#ffffff","line":"#d7c3b1","line2":"#f4e6db","text":"#211a14","muted":"#524437","soft":"#ffd2a6","on-soft":"#795935","ok":"#a16207","ok-bg":"#ffd2a6","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#a16207","ink2":"#895200","on-ink":"#FFFFFF","on-ink-soft":"#fff4ec","brand":"#ffb86a","paper":"#18120c","card":"#251e18","line":"#524437","line2":"#302922","text":"#eee0d6","muted":"#d7c3b1","soft":"#614322","on-soft":"#dbb187","ok":"#a16207","ok-bg":"#614322","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"amber","name":"كهرماني محروق","L":{"ink":"#b45309","ink2":"#903f00","on-ink":"#FFFFFF","on-ink-soft":"#fff1eb","brand":"#903f00","paper":"#fff1eb","card":"#ffffff","line":"#ddc1b3","line2":"#f8e4db","text":"#231914","muted":"#564338","soft":"#fdba96","on-soft":"#79482c","ok":"#b45309","ok-bg":"#fdba96","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#b45309","ink2":"#9b4500","on-ink":"#FFFFFF","on-ink-soft":"#fff1eb","brand":"#ffb68e","paper":"#1b110c","card":"#281d18","line":"#564338","line2":"#332822","text":"#f2dfd6","muted":"#ddc1b3","soft":"#693b20","on-soft":"#e7a784","ok":"#b45309","ok-bg":"#693b20","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"brick","name":"أحمر قرميدي","L":{"ink":"#b91c1c","ink2":"#93000b","on-ink":"#FFFFFF","on-ink-soft":"#ffcdc7","brand":"#93000b","paper":"#fff0ee","card":"#ffffff","line":"#e4beb9","line2":"#ffe2de","text":"#271816","muted":"#5b403d","soft":"#ff897d","on-soft":"#76211c","ok":"#b91c1c","ok-bg":"#ff897d","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#b91c1c","ink2":"#b91c1c","on-ink":"#FFFFFF","on-ink-soft":"#ffcdc7","brand":"#ffb4ab","paper":"#1e100e","card":"#2c1c1a","line":"#5b403d","line2":"#372624","text":"#f9dcd8","muted":"#e4beb9","soft":"#802822","on-soft":"#ff9a8e","ok":"#b91c1c","ok-bg":"#802822","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"berry","name":"توتي","L":{"ink":"#9f1239","ink2":"#780026","on-ink":"#FFFFFF","on-ink-soft":"#ffadb6","brand":"#780026","paper":"#fff0f0","card":"#ffffff","line":"#e0bec1","line2":"#fce2e3","text":"#251819","muted":"#594143","soft":"#ff9da8","on-soft":"#7a313c","ok":"#9f1239","ok-bg":"#ff9da8","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#9f1239","ink2":"#b32446","on-ink":"#FFFFFF","on-ink-soft":"#ffadb6","brand":"#ffb2ba","paper":"#1d1011","card":"#2a1c1d","line":"#594143","line2":"#352627","text":"#f6ddde","muted":"#e0bec1","soft":"#7a313c","on-soft":"#ff9da8","ok":"#9f1239","ok-bg":"#7a313c","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"deep-violet","name":"بنفسجي عميق","L":{"ink":"#7e22ce","ink2":"#6200a9","on-ink":"#FFFFFF","on-ink-soft":"#e4c5ff","brand":"#6200a9","paper":"#fbf0fe","card":"#ffffff","line":"#cfc2d6","line2":"#efe5f3","text":"#1f1a23","muted":"#4c4354","soft":"#d4aafd","on-soft":"#5e3983","ok":"#7e22ce","ok-bg":"#d4aafd","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#7e22ce","ink2":"#832ad3","on-ink":"#FFFFFF","on-ink-soft":"#e4c5ff","brand":"#ddb8ff","paper":"#16111b","card":"#231e27","line":"#4c4354","line2":"#2e2832","text":"#eadfed","muted":"#cfc2d6","soft":"#5c3781","on-soft":"#d1a7fa","ok":"#7e22ce","ok-bg":"#5c3781","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"midnight","name":"سليت ليلي","L":{"ink":"#1e293b","ink2":"#091426","on-ink":"#FFFFFF","on-ink-soft":"#8590a6","brand":"#091426","paper":"#f5f3f4","card":"#ffffff","line":"#c5c6cd","line2":"#eae7e9","text":"#1b1b1d","muted":"#45474c","soft":"#dfe2ed","on-soft":"#61646d","ok":"#1e293b","ok-bg":"#dfe2ed","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#1e293b","ink2":"#545f73","on-ink":"#FFFFFF","on-ink-soft":"#8590a6","brand":"#bcc7de","paper":"#131315","card":"#1f1f21","line":"#45474c","line2":"#2a2a2b","text":"#e4e2e3","muted":"#c5c6cd","soft":"#454952","on-soft":"#b5b8c2","ok":"#1e293b","ok-bg":"#454952","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"calendar-blue","name":"أزرق التقويم","L":{"ink":"#4b5c92","ink2":"#4b5c92","on-ink":"#FFFFFF","on-ink-soft":"#dbe1ff","brand":"#4b5c92","paper":"#f4f3fa","card":"#ffffff","line":"#c5c6d0","line2":"#e8e7ef","text":"#1a1b21","muted":"#45464f","soft":"#dde1f9","on-soft":"#414659","ok":"#4b5c92","ok-bg":"#dde1f9","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#324478","ink2":"#4b5c92","on-ink":"#FFFFFF","on-ink-soft":"#dbe1ff","brand":"#b4c5ff","paper":"#121318","card":"#1e1f25","line":"#45464f","line2":"#292a2f","text":"#e3e2e9","muted":"#c5c6d0","soft":"#414659","on-soft":"#dde1f9","ok":"#324478","ok-bg":"#414659","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"indigo","name":"نيلي تعليمي","L":{"ink":"#5a5892","ink2":"#5a5892","on-ink":"#FFFFFF","on-ink-soft":"#e2dfff","brand":"#5a5892","paper":"#f6f2fa","card":"#ffffff","line":"#c8c5d0","line2":"#eae7ef","text":"#1b1b21","muted":"#47464f","soft":"#e3e0f9","on-soft":"#464559","ok":"#5a5892","ok-bg":"#e3e0f9","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#424178","ink2":"#5a5892","on-ink":"#FFFFFF","on-ink-soft":"#e2dfff","brand":"#c3c0ff","paper":"#131318","card":"#201f25","line":"#47464f","line2":"#2a292f","text":"#e5e1e9","muted":"#c8c5d0","soft":"#464559","on-soft":"#e3e0f9","ok":"#424178","ok-bg":"#464559","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"sky","name":"سماوي","L":{"ink":"#256489","ink2":"#256489","on-ink":"#FFFFFF","on-ink-soft":"#c9e6ff","brand":"#256489","paper":"#f1f4f9","card":"#ffffff","line":"#c1c7ce","line2":"#e5e8ed","text":"#181c20","muted":"#41474d","soft":"#d3e5f5","on-soft":"#384956","ok":"#256489","ok-bg":"#d3e5f5","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#004c6e","ink2":"#256489","on-ink":"#FFFFFF","on-ink-soft":"#c9e6ff","brand":"#94cdf7","paper":"#101417","card":"#1c2024","line":"#41474d","line2":"#262a2e","text":"#dfe3e8","muted":"#c1c7ce","soft":"#384956","on-soft":"#d3e5f5","ok":"#004c6e","ok-bg":"#384956","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"blue-gray","name":"رمادي أزرق","L":{"ink":"#39608f","ink2":"#39608f","on-ink":"#FFFFFF","on-ink-soft":"#d3e4ff","brand":"#39608f","paper":"#f2f3fa","card":"#ffffff","line":"#c3c6cf","line2":"#e7e8ee","text":"#191c20","muted":"#43474e","soft":"#d7e3f8","on-soft":"#3c4758","ok":"#39608f","ok-bg":"#d7e3f8","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#1e4875","ink2":"#39608f","on-ink":"#FFFFFF","on-ink-soft":"#d3e4ff","brand":"#a3c9fe","paper":"#111418","card":"#1d2024","line":"#43474e","line2":"#272a2f","text":"#e1e2e8","muted":"#c3c6cf","soft":"#3c4758","on-soft":"#d7e3f8","ok":"#1e4875","ok-bg":"#3c4758","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"mawaeidi-green","name":"أخضر مواعيدي","L":{"ink":"#006b5e","ink2":"#006b5e","on-ink":"#FFFFFF","on-ink-soft":"#9ff2e1","brand":"#006b5e","paper":"#eff5f2","card":"#ffffff","line":"#bec9c5","line2":"#e3eae7","text":"#171d1b","muted":"#3f4946","soft":"#cde8e1","on-soft":"#334b46","ok":"#006b5e","ok-bg":"#cde8e1","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#005046","ink2":"#006b5e","on-ink":"#FFFFFF","on-ink-soft":"#9ff2e1","brand":"#83d5c5","paper":"#0e1513","card":"#1b211f","line":"#3f4946","line2":"#252b2a","text":"#dee4e1","muted":"#bec9c5","soft":"#334b46","on-soft":"#cde8e1","ok":"#005046","ok-bg":"#334b46","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}},{"id":"mawaeidi-gold","name":"ذهبي مواعيدي","L":{"ink":"#7d570e","ink2":"#7d570e","on-ink":"#FFFFFF","on-ink-soft":"#ffdead","brand":"#7d570e","paper":"#fef2e5","card":"#ffffff","line":"#d2c4b4","line2":"#f2e6da","text":"#201b13","muted":"#4e4539","soft":"#f9dfbb","on-soft":"#55442a","ok":"#7d570e","ok-bg":"#f9dfbb","bad":"#ba1a1a","bad-bg":"#ffdad6","gold":"#B7862F","gold2":"#E7C984","learn":"#7A5715","learn-bg":"#F7EEDB","on-brand":"#FFFFFF"},"D":{"ink":"#604100","ink2":"#7d570e","on-ink":"#FFFFFF","on-ink-soft":"#ffdead","brand":"#f1be6d","paper":"#18130b","card":"#241f17","line":"#4e4539","line2":"#2f2921","text":"#ece1d4","muted":"#d2c4b4","soft":"#55442a","on-soft":"#f9dfbb","ok":"#604100","ok-bg":"#55442a","bad":"#ffb4ab","bad-bg":"#93000a","gold":"#B7862F","gold2":"#E7C984","learn":"#E7C984","learn-bg":"#3A2F1A","on-brand":"#111111"}}];const root=document.documentElement;
+function apply(){let p={};try{p=JSON.parse(localStorage.getItem('mawaeidi.theme')||'{}')}catch(e){}
+const t=TH.find(x=>x.id===p.id||x.name===p.name)||TH[0];const m=p.mode||'light';
+const dark=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const v=dark?t.D:t.L;
+for(const k in v)root.style.setProperty('--'+k,v[k]);root.style.setProperty('--fab',dark?'#B7862F':'#946A22');root.style.colorScheme=dark?'dark':'light'}
+window.rdSetTheme=function(p){try{const o=JSON.parse(localStorage.getItem('mawaeidi.theme')||'{}');localStorage.setItem('mawaeidi.theme',JSON.stringify(Object.assign(o,p)))}catch(e){}apply()};
+apply();addEventListener('storage',e=>{if(e.key==='mawaeidi.theme')apply()});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply)}catch(e){}})();/*/rdvars*/
+/*mwx*/function MWX(c){var s=c.state||{},p=c.props||{},set=function(o){c.setState(o)};
+var segst=function(on){return on?'background:var(--card);color:var(--brand);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)':'background:transparent;color:var(--muted)'};
+var chipst=function(on){return on?'background:var(--ink);color:var(--on-ink);border:1px solid var(--ink)':'background:var(--card);color:var(--text);border:1px solid var(--line)'};
+var toast=function(t){set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(function(){set({x_toast:''})},2400)};
+var mk=function(key,def,arr,st){var cur=s[key]==null?def:s[key];return arr.map(function(a){return{l:a[1],sel:String(cur===a[0]),pick:function(){var o={};o[key]=a[0];set(o)},st:(st||segst)(cur===a[0])}})};
+var dur=s.x_dur==null?60:s.x_dur, msg=s.x_msg||'hi', q=s.x_q||'';
+var MSG={hi:'أهلًا فاطمة 👋 سعيد إنك معانا. حصتنا الجاية السبت 1:00 م بتوقيتك (2:00 م عندك) على Zoom. لو محتاجة أي حاجة قبلها كلميني.',follow:'إزيك يا فاطمة؟ حبيت أطمّن على المراجعة بتاعة الوحدة 7. لو في أي سؤال ابعتيه وأنا أرد عليكي قبل الحصة.',back:'أهلًا فاطمة، وحشتينا! تحبي نرجع للحصص الأسبوع ده؟ عندي مواعيد فاضية السبت والأحد بعد الضهر.'};
+var NAMES=(p.names||'فاطمة،مايكل،أحمد،باكو،النحو،الصرف،يوسف،سارة،ليلى،تركيا،أذربيجان').split('،');
+var empty=!!p.empty, noRes=!empty&&q.length>0&&!NAMES.some(function(n){return n.indexOf(q)>=0||q.indexOf(n)>=0});
+return {
+xToast:s.x_toast||'',xToastOn:!!s.x_toast,
+xQaOpen:!!s.x_qa,xQaToggle:function(){set({x_qa:!s.x_qa})},
+xQaDurs:mk('x_dur',60,[[30,'30 د'],[45,'45 د'],[60,'ساعة'],[90,'ساعة ونص']],chipst),
+xQaSave:function(){set({x_qa:false});toast('✓ اتضافت الحصة في جدول النهارده')},
+xMoveScopes:mk('x_mv','once',[['once','المرة دي بس'],['weekly','كل أسبوع']]),
+xMoveNote:(s.x_mv||'once')==='once'?'هتتنقل الحصة دي بس، والجدول الأسبوعي يفضل زي ما هو.':'الميعاد هيتغيّر في كل الأسابيع الجاية.',
+xRepTabs:mk('x_rep','class',[['class','تقرير المجموعة'],['student','تقرير طالب']]),
+xRepClass:(s.x_rep||'class')==='class',xRepStudent:s.x_rep==='student',
+xRepStuds:mk('x_rs','f',[['f','فاطمة'],['a','أحمد'],['m','مايكل'],['s','سارة']],chipst),
+xViews:mk('x_view','list',[['list','قائمة'],['cards','بطاقات']]),
+xCards:s.x_view==='cards',xList:s.x_view!=='cards',
+xSel:!!s.x_sel,xSelToggle:function(){set({x_sel:!s.x_sel,x_n:0})},xSelLabel:s.x_sel?'إلغاء التحديد':'تحديد',
+xSelChange:function(e){set({x_n:Math.max(0,(s.x_n||0)+(e&&e.target&&e.target.checked?1:-1))})},
+xSelCount:String(s.x_n||0),xSelAll:function(){set({x_n:6});toast('اتحدد كل الطلاب الظاهرين')},
+xBulkStatus:function(){toast('✓ اتغيّرت حالة '+(s.x_n||0)+' طلاب')},xBulkMove:function(){toast('✓ اتنقلوا لمجموعة «مايكل»')},xBulkExport:function(){toast('✓ اتصدّر ملف CSV بالمحددين')},
+xFiltOpen:!!s.x_f,xFiltToggle:function(){set({x_f:!s.x_f})},
+xFStatus:mk('x_fs','all',[['all','الكل'],['on','نشط'],['pause','متوقف']],chipst),
+xFLevel:mk('x_fl','all',[['all','كل المستويات'],['b','مبتدئ'],['m','متوسط'],['a','متقدم']],chipst),
+xFSort:mk('x_fo','new',[['new','الأحدث'],['abc','أبجديًا'],['att','الحضور']],chipst),
+xImport:function(){toast('اختار ملف CSV أو حط رابط Google Sheets')},xExport:function(){toast('✓ اتصدّر ملف CSV')},
+xMsgs:mk('x_msg','hi',[['hi','ترحيب'],['follow','متابعة الدراسة'],['back','استئناف الدروس']]),xMsgText:MSG[msg],
+xMsgCopy:function(){try{navigator.clipboard.writeText(MSG[msg])}catch(e){}toast('✓ اتنسخت الرسالة')},
+xFupOpen:!!s.x_fu,xFupToggle:function(){set({x_fu:!s.x_fu})},xFupSave:function(){set({x_fu:false});toast('✓ اتحفظت المتابعة')},
+xSaveName:function(){toast('✓ اتحفظ الاسم')},xPhoto:function(){toast('اختار صورة من جهازك')},xPhotoDel:function(){toast('✓ اتشالت الصورة')},
+xDelOpen:!!s.x_del,xDelToggle:function(){set({x_del:!s.x_del,x_ack:false})},xAck:!!s.x_ack,xAckS:String(!!s.x_ack),xAckToggle:function(){set({x_ack:!s.x_ack})},
+xDelBtn:s.x_ack?'background:var(--bad);color:#fff;cursor:pointer':'background:var(--soft);color:var(--muted);cursor:not-allowed',
+xDelGo:function(){if(!s.x_ack)return;set({x_del:false,x_ack:false});toast('✓ اتحذف الحساب نهائيًا')},
+xNewOpen:!!s.x_new,xNewToggle:function(){set({x_new:!s.x_new})},xNewSave:function(){set({x_new:false});toast('✓ اتعمل الحساب')},
+xMf:mk('x_mf','all',[['all','كل الحصص'],['cancel','الملغاة']]),xMfCancel:s.x_mf==='cancel',xMfAll:s.x_mf!=='cancel',
+xQ:q,xTypeQ:function(e){set({x_q:e.target.value})},xClearQ:function(){set({x_q:''})},
+xEmpty:empty,xNoRes:noRes,xHasList:!empty&&!noRes,
+xWkNext:function(){set({x_wk:1})},xWkNow:function(){set({x_wk:0})},xWkEmpty:s.x_wk===1,xWkFull:s.x_wk!==1,xWkRange:s.x_wk===1?'14 – 20 ديسمبر 2026 · الأسبوع الجاي':'7 – 13 ديسمبر 2026 · الأسبوع الحالي'
+};}
+/*/mwx*/
+
+/*sfx*/(function(){if(window.__mwSfx)return;window.__mwSfx=1;
+window.MW_SND = window.MW_SND || (() => {
+  let AC = null, OUT = null, VERB = null;
+  function ctx(c) {
+    if (c) { AC = c; OUT = null; }
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (!OUT) {
+      OUT = AC.createGain(); OUT.gain.value = 1;
+      const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .15;
+      // غرفة صغيرة: صدى قصير مفلتر
+      VERB = AC.createGain(); VERB.gain.value = .14;
+      const d1 = AC.createDelay(), d2 = AC.createDelay(), fb = AC.createGain(), lp = AC.createBiquadFilter();
+      d1.delayTime.value = .053; d2.delayTime.value = .089; fb.gain.value = .32; lp.type = 'lowpass'; lp.frequency.value = 3200;
+      VERB.connect(d1); d1.connect(d2); d2.connect(lp); lp.connect(fb); fb.connect(d1); lp.connect(comp);
+      OUT.connect(comp); comp.connect(AC.destination);
+    }
+    return AC;
+  }
+  let NB = null;
+  function noiseBuf(kind) {
+    if (NB && NB[kind]) return NB[kind]; NB = NB || {};
+    const len = AC.sampleRate * 1.5, b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, last = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1;
+      if (kind === 'pink') { b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * .1848) * .18; }
+      else if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.2; }
+      else d[i] = w * .5; }
+    return (NB[kind] = b);
+  }
+  function env(g, t, a, peak, dur, curve) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(0.0001, t + a, (dur - a) / (curve || 4)); }
+  // نفس/سحب: ضوضاء وردي بفلتر بيتحرك
+  function swoosh(t, dur, f0, f1, vol, q) {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf('pink'); const bp = AC.createBiquadFilter(), g = AC.createGain();
+    bp.type = 'bandpass'; bp.Q.value = q || 1.4; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 2.2, t + dur * .45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(bp); bp.connect(g); g.connect(OUT); g.connect(VERB); n.start(t, Math.random() * .5); n.stop(t + dur + .05);
+  }
+  // حبّة ورق: نقرة قصيرة بفلتر عالي
+  function grain(t, dur, freq, vol) {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf('white'); const hp = AC.createBiquadFilter(), bp = AC.createBiquadFilter(), g = AC.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 900; bp.type = 'peaking'; bp.frequency.value = freq; bp.gain.value = 9; bp.Q.value = 2;
+    env(g, t, .002, vol * 1.8, dur, 3); n.connect(hp); hp.connect(bp); bp.connect(g); g.connect(OUT); n.start(t, Math.random()); n.stop(t + dur + .02);
+  }
+  function rustle(t, dur, density, vol) { const n = Math.round(dur * density); for (let i = 0; i < n; i++) { const tt = t + Math.random() * dur; grain(tt, .012 + Math.random() * .025, 2200 + Math.random() * 3500, vol * (.4 + Math.random() * .6)); } }
+  // نوتة كاليمبا ناعمة (نغمة + هارمونيك بيختفي بسرعة + نقرة خفيفة)
+  function pluck(f, t, vol, len) {
+    len = len || .9;
+    [[1, 1, len], [2.01, .18, len * .35], [4.2, .08, .08]].forEach(([m, a, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+      env(g, t, .003, vol * a, d, 5); o.connect(g); g.connect(OUT); g.connect(VERB); o.start(t); o.stop(t + d + .1); });
+    grain(t, .008, f * 3, vol * .25);
+  }
+  function thump(t, f, vol) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .05);
+    env(g, t, .004, vol, .18, 4); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .3); }
+  // مقام الراست على ري: ري، مي نص بيمول، فا#، صول، لا، سي نص بيمول، دو، ري
+  const R = { D4: 293.7, D5: 587.3, Eq5: 640.7, Fs5: 740, G5: 784, A5: 880, Bq5: 960.8, C6: 1046.5, D6: 1174.7, A4: 440, G4: 392 };
+  const S = {
+    // التنقل
+    page:   t => { swoosh(t, .22, 700, 2600, .22, 1.2); rustle(t + .05, .14, 90, .05); },
+    back:   t => { swoosh(t, .2, 2400, 650, .2, 1.2); rustle(t + .02, .12, 80, .045); },
+    sheetUp:   t => swoosh(t, .28, 400, 1600, .2, .9),
+    sheetDown: t => swoosh(t, .24, 1500, 380, .16, .9),
+    tab:    t => { grain(t, .02, 3200, .12); swoosh(t, .09, 1800, 3000, .07, 2); },
+    flip:   t => { swoosh(t, .16, 1200, 3800, .2, 1.6); rustle(t, .18, 140, .07); grain(t + .17, .02, 2600, .14); },
+    // الحضور
+    present: t => { grain(t, .018, 4200, .16); pluck(R.D5, t + .02, .2, .55); pluck(R.A5, t + .085, .18, .8); },
+    absent:  t => { thump(t, 150, .3); pluck(R.A4, t + .01, .12, .6); pluck(R.Fs5 / 2, t + .1, .1, .7); },
+    excused: t => { swoosh(t, .12, 1600, 2600, .1, 2); pluck(R.Eq5, t + .03, .14, .6); },
+    allDone: t => { [R.D5, R.Eq5, R.Fs5, R.A5, R.D6].forEach((f, i) => pluck(f, t + i * .075, .16 + i * .01, i === 4 ? 1.4 : .6)); rustle(t + .36, .2, 50, .04); },
+    // الحفظ والحذف
+    save:    t => { thump(t, 120, .26); grain(t, .03, 1800, .14); pluck(R.A5, t + .03, .1, .5); },
+    remove:  t => { rustle(t, .32, 220, .09); swoosh(t + .05, .25, 2600, 500, .12, 1); },
+    undo:    t => { swoosh(t, .2, 500, 1800, .14, 1.4); pluck(R.Fs5, t + .12, .1, .5); },
+    // التنبيه والتوقيع
+    remind:  t => { [R.A5, R.Fs5, R.A5, R.D6].forEach((f, i) => pluck(f, t + i * .16, .18, i === 3 ? 1.6 : .7)); },
+    signature: t => { [R.D5, R.Eq5, R.Fs5, R.G5, R.A5, R.G5, R.Fs5, R.Eq5, R.D5].forEach((f, i) => pluck(f, t + i * .11, .14, i === 8 ? 1.8 : .5)); }
+  };
+  // أصوات متسجّلة (ElevenLabs) — بتتحمّل مرة وتتخزن
+  let BASE = 'assets/sounds/';
+  const FILES = { present: 'present', absent: 'absent', excused: 'excused', allDone: 'alldone', page: 'page', back: 'back', sheetUp: 'sheetup', sheetDown: 'sheetdown', tab: 'tab', flip: 'flip', remove: 'remove', save: 'save', undo: 'undo', remind: 'remind', signature: 'signature' };
+  const BUF = {};
+  function load(name) { const f = FILES[name]; if (!f) return Promise.resolve(null); if (BUF[name]) return BUF[name];
+    return (BUF[name] = window.MWS(BASE, f).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).catch(() => null)); }
+  function sample(name, t, vol) { return load(name).then(b => { if (!b) return false; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = b; g.gain.value = vol;
+    src.connect(g); g.connect(OUT); src.start(Math.max(t, AC.currentTime)); return true; }); }
+  function play(name, vol, mode) { try { ctx(); if (AC.state === 'suspended') AC.resume(); OUT.gain.value = vol == null ? 1 : vol;
+    if (mode !== 'synth' && FILES[name]) { sample(name, AC.currentTime + .01, 1).then(ok => { if (!ok) S[name](AC.currentTime + .02); }); return; }
+    S[name](AC.currentTime + .03); } catch (e) {} }
+  function preload() { try { ctx(); Object.keys(FILES).forEach(load); } catch (e) {} }
+  return { play, preload, ctx, names: Object.keys(S), S, recorded: Object.keys(FILES), setBase: b => { BASE = b; } };
+})();
+var last=0;function P(n,d){var now=Date.now();if(now-last<220&&!d)return;last=now;var go=function(){try{MW_SND.play(n,1)}catch(e){}};d?setTimeout(go,d):go();if(navigator.vibrate&&(n==='present'||n==='absent'))try{navigator.vibrate(n==='absent'?[30,40,30]:18)}catch(e){}}
+function kind(t){var tx=(t.textContent||'').replace(/\s+/g,' ').trim(),al=t.getAttribute('aria-label')||'',s=al+' '+tx;
+if(/^(حضر|حاضر|الكل حاضر|إعادة الكل حاضر|تمت)/.test(tx))return'present';
+if(/^(غاب|غائب)/.test(tx))return'absent';
+if(/^(بعذر|معتذر|اتلغت من غير دفع)/.test(tx))return'excused';
+if(/^تراجع/.test(tx))return'undo';
+if(/^(حذف|شيل|امسح)/.test(s.trim())||/^(حذف|شيل)/.test(al))return'remove';
+if(/^جرّب إشعار/.test(tx))return'remind';
+if(/^(حفظ|تمام|إرسال)/.test(tx))return'save';
+if(/(اللي فات|الجاي|السابق|التالي|أبكر|أبعد|أبدر|أتأخر)/.test(s)||/^(هذا الأسبوع)$/.test(tx))return'flip';
+if(t.getAttribute('role')==='tab'||t.hasAttribute('aria-pressed')||t.hasAttribute('aria-selected'))return'tab';
+if(/^(رجوع|إغلاق|مش دلوقتي)/.test(al)||/^(→|إلغاء|×)/.test(tx))return'back';
+if(t.tagName==='A'&&t.getAttribute('href')&&t.getAttribute('href')!=='#')return'page';
+return null}
+document.addEventListener('pointerdown',function(){try{MW_SND.ctx();MW_SND.preload()}catch(e){}},{capture:true,once:true});
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,a,[role=tab]');if(!t)return;var k=kind(t);if(k)P(k)},true);
+var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;
+if((n.outerHTML||'').indexOf('all-done.webp')>=0)P('allDone',380);
+else if(n.matches('[role=dialog]')||n.querySelector('[role=dialog]'))P('sheetUp')});
+m.removedNodes.forEach(function(n){if(n.nodeType===1&&(n.matches('[role=dialog]')||n.querySelector('[role=dialog]')))P('sheetDown')})})});
+function obs(){if(document.body)mo.observe(document.body,{childList:true,subtree:true});else setTimeout(obs,50)}obs();
+})();/*/sfx*/
+
+
+
+/*mwa*/window.MW_IN_CANVAS=document.baseURI.indexOf('/appifact/')>=0||location.protocol==='about:';
+window.MWS=window.MWS||function(base,f){if(!window.MW_IN_CANVAS)return fetch(base+f+'.mp3').then(function(r){return r.arrayBuffer();});
+var p=window.__mwSndP||(window.__mwSndP=new Promise(function(ok){if(window.MW_SND_DATA)return ok();var s=document.createElement('script');s.src='/_blob/c9451c4f59521a347a2cb7ed13245188';s.onload=ok;s.onerror=ok;document.head.appendChild(s);}));
+return p.then(function(){var b=(window.MW_SND_DATA||{})[f];if(!b)throw 0;var x=atob(b),u=new Uint8Array(x.length);for(var i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u.buffer;});};
+window.MWF=window.MWF||function(fam,id,d){if(!window.MW_IN_CANVAS)return;var k='__mwf_'+fam+id;if(window[k])return;window[k]=1;try{new FontFace(fam,'url(/_blob/'+id+')',d||{}).load().then(function(x){document.fonts.add(x);}).catch(function(){});}catch(e){}};
+/*/mwa*/
+class Component extends DCLogic {
+/*v2x*/renderVals() { const d = this._rv0(); return window.V2X ? window.V2X(this, d) : d; }
+state = { d: 10, v: 'grid' };
+_rv0() { return Object.assign({}, MWX(this), this._rv()); }
+_rv() { const st = this.state; const TODAY = 10;
+const L = {}; for (let n = 1; n <= 31; n++) { const w = (n + 2) % 7; L[n] = w === 6 ? 0 : [2, 3, 3, 4, 3, 4][w]; }
+const C = { 3:1, 15:1, 22:1 }; L[10] = 4;
+const AG = [['9:00 ص','فاطمة','تمت'],['11:00 ص','أحمد','تمت'],['1:00 م','فاطمة','القادمة'],['7:00 م','مجموعة «مايكل»','قادمة']];
+const cells = []; const lead = 3;
+for (let i = 0; i < 35; i++) { const n = i - lead + 1; if (n < 1 || n > 31) { cells.push({ n: '', dots: [], st: 'background:transparent;cursor:default', pick: () => {}, aria: '', sel: 'false' }); continue; }
+  const cnt = L[n] || 0, sel = st.d === n, past = n < TODAY;
+  const dots = C[n] ? [{ c: sel ? '#FFB4AB' : 'var(--bad)' }] : [];
+  cells.push({ n, dots, sel: String(sel), aria: n + ' ديسمبر، ' + (cnt ? cnt + ' حصص' : 'مفيش حصص'), pick: () => this.setState({ d: n }),
+    st: sel ? 'background:var(--ink);color:var(--on-ink)' : n === TODAY ? 'background:var(--paper);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)' : 'background:' + (cnt ? 'color-mix(in srgb,var(--ink) ' + [0, 10, 22, 35, 50][cnt] + '%,var(--card))' : 'transparent') + ';color:' + (cnt >= 4 ? 'var(--card)' : past ? '#667085' : 'var(--text)') + (past ? ';opacity:.7' : '') }); }
+const cnt = L[st.d] || 0; const ag = AG.slice(0, cnt).map(a => ({ t: a[0], n: a[1], s: st.d < TODAY ? 'تمت' : st.d > TODAY ? 'قادمة' : a[2],
+  st: (st.d === TODAY && a[2] === 'القادمة') ? 'border-color:var(--ink);box-shadow:0 6px 14px color-mix(in srgb,var(--ink) 14%,transparent)' : '',
+  bst: (st.d < TODAY || a[2] === 'تمت' && st.d === TODAY) ? 'background:var(--soft);color:var(--brand)' : 'background:var(--learn-bg);color:var(--learn)' }));
+const wk = []; for (let w = 0; w < 5; w++) { const ds = []; let tot = 0; for (let k = 0; k < 7; k++) { const n = w * 7 + k - lead + 1; const c = n >= 1 && n <= 31 ? (L[n] || 0) : 0; tot += c;
+  ds.push({ n: n >= 1 && n <= 31 ? n : '', aria: n + ' ديسمبر', pick: () => n >= 1 && n <= 31 && this.setState({ d: n, v: 'grid' }), bar: 'height:' + (c ? 8 + c * 9 : 3) + 'px;background:' + (n === TODAY ? 'var(--gold)' : c ? 'var(--ink)' : 'var(--line)') }); }
+  const f = Math.max(1, w * 7 - lead + 1), t = Math.min(31, w * 7 - lead + 7); wk.push({ t: f + '–' + t + ' ديسمبر', sum: tot + ' حصة', days: ds, st: TODAY >= f && TODAY <= t ? 'border-color:var(--ink)' : '' }); }
+return { isGrid: st.v === 'grid', isList: st.v === 'list', weeks: wk, views: [['grid', 'تقويم'], ['list', 'أسابيع']].map(([k, l]) => ({ l, sel: String(st.v === k), pick: () => this.setState({ v: k }), st: st.v === k ? 'background:var(--card);color:var(--brand)' : 'background:transparent;color:var(--muted)' })), cells, agenda: ag, noLessons: !cnt, selTitle: (st.d === TODAY ? 'النهارده، ' : '') + st.d + ' ديسمبر', selSum: cnt ? cnt + ' حصص' : 'راحة' }; }
+}
+</script>
+</body>
+</html>

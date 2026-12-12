@@ -1,5 +1,5 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v128";
+const CACHE_NAME=CACHE_PREFIX+"v129";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -29,7 +29,7 @@ const APP_SHELL=[
   "./app/12-week-view.js?v=35",
   "./app/13-lesson-editor.js?v=35",
   "./app/14-boot.js?v=35",
-  "./events.js?v=1",
+  "./events.js?v=2",
   "./events.css?v=1",
   "./iphone-pwa.js?v=1",
   "./iphone-pwa.css?v=1",

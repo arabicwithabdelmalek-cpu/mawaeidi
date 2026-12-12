@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -57,6 +57,9 @@
     "att-report":()=>setSection("attendance"),
     students:()=>setSection("students"),
     "student-profile":()=>setSection("students"),
+    "event-new":()=>{setSection("schedule");eventsWorkspace&&eventsWorkspace.editor(null)},
+    "event-edit":p=>{setSection("schedule");const ev=eventsWorkspace&&eventsWorkspace.list().find(e=>e.id===p.id);if(ev)eventsWorkspace.editor(ev)},
+    "notif-settings":()=>{setSection("schedule");openNotificationSettings()},
     "student-new":()=>{setSection("students");studentsWorkspace.openNew()},
     "student-edit":p=>{setSection("students");studentsWorkspace.openEdit(p.id)},
     "student-old":p=>{setSection("students");studentsWorkspace.openProfile(p.id)},
@@ -298,7 +301,41 @@
     try{saved=(savedWorldClockZones()||[]).slice()}catch{}
     return {base,saved};
   }
+  // التذكيرات: المواعيد الفردية (mawaeidi_events) + التنبيهات المتوقعة + حالة الجهاز
+  let notifCache=null,notifAt=0,notifLoading=false;
+  function notifState(){
+    if(!notifLoading&&Date.now()-notifAt>30000){
+      notifLoading=true;
+      const native=Boolean(window.MawaeidiNative?.isNative);
+      Promise.resolve().then(()=>native?window.MawaeidiNative.getAlarmState():readNotificationState()).then(st=>{
+        const ready=native?Boolean(st.available&&st.enabled&&st.notificationsAllowed&&st.exactAlarmAllowed):Boolean(st.enabled&&st.permission==="granted"&&!st.error);
+        notifCache={native,ready,enabled:!!st.enabled,permission:st.permission||"",requiresInstall:!!st.requiresInstall,supported:st.supported!==false,leads:normalizeNotificationLeads(st.leads||savedNotificationLeads())};
+      }).catch(()=>{notifCache={native:false,ready:false,enabled:false,error:true,leads:savedNotificationLeads()}})
+        .finally(()=>{notifLoading=false;notifAt=Date.now();notify()});
+    }
+    return notifCache;
+  }
+  function upcomingAlerts(){
+    const now=Date.now();
+    let model={alerts:[],tight:[]};
+    try{model=reminderCenterModel(now,currentDateKey(),date=>datedOccurrencesForDate(date,lessons),normalizeNotificationLeads((notifCache&&notifCache.leads)||savedNotificationLeads()))}catch(error){console.warn("[v2] alerts",error)}
+    let events=[];
+    try{events=(eventsWorkspace&&eventsWorkspace.alarms(now,now+7*86400000)||[]).map(a=>({fire:a.fireAt,at:a.startsAt,name:a.lessonName,lead:a.leadMinutes,event:true}))}catch{}
+    return model.alerts.map(a=>Object.assign({event:false},a)).concat(events).sort((a,b)=>a.fire-b.fire);
+  }
+  function eventsList(){
+    try{if(eventsWorkspace&&!eventsWorkspace.ready())eventsWorkspace.refresh().then(()=>notify())}catch{}
+    try{return eventsWorkspace?eventsWorkspace.list():[]}catch{return []}
+  }
+  async function testNotification(){
+    const native=Boolean(window.MawaeidiNative?.isNative);
+    if(native){openNotificationSettings();return "native"}
+    if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
+    try{await testNotificationNow();return "ok"}catch{return "error"}
+  }
   window.MawaeidiV2={
+    notifState,upcomingAlerts,eventsList,testNotification,scheduleZone:()=>SCHEDULE_TIMEZONE,
+    leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),
     worldInfo,
     instant:(date,time)=>{try{const i=wallTimeToInstant(date,time,SCHEDULE_TIMEZONE);return i?i.getTime():null}catch{return null}},
     zoneEntry:z=>{try{return timeZoneEntry(z)}catch{return null}},

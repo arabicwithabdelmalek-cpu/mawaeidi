@@ -1190,4 +1190,52 @@
   }
   A.world=(c,d,H)=>H.ready()?worldModel(c,H,false):null;
   A["desk-world"]=(c,d,H)=>H.ready()?worldModel(c,H,true):null;
+
+  // ===== التذكيرات والمواعيد (موبايل + كمبيوتر) =====
+  const LEAD_TXT=m=>m===1440?"قبل يوم":m===60?"قبل ساعة":m===0?"وقتها":m===30?"قبل نص ساعة":"قبل "+m+" د";
+  const LEAD_CHIP=m=>m===60?"ساعة":m===30?"نص ساعة":m===15?"ربع ساعة":m+" دقايق";
+  const BEFORE=m=>m===60?"ساعة":m===1440?"يوم":m===30?"نص ساعة":m===0?"وقتها":m+" د";
+  function remindersModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
+    const zone=H.scheduleZone();
+    const keyOf=ts=>new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ts));
+    const minOf=ts=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(ts));const g=t=>Number((p.find(x=>x.type===t)||{}).value||0);return g("hour")%24*60+g("minute")};
+    const today=H.today(),tomorrow=H.addDays(today,1);
+    const dayWord=k=>k===today?"النهارده":k===tomorrow?"بكرة":fmtDay(k,{weekday:"long"});
+    const now=Date.now();
+    const events=H.eventsList().filter(e=>Date.parse(e.starts_at)>=now-3600000).slice(0,40).map(e=>{
+      const url=/^https?:\/\//i.test(e.meeting_url||"")?e.meeting_url:"";
+      return {d:String(Number(String(e.date).slice(8,10))),m:fmtDay(e.date,{weekday:"long"}),t:e.title||"موعد",
+        w:[h12(toMin(e.time)),e.location||(url?"رابط":"")].filter(Boolean).join(" · "),
+        leads:(e.reminder_leads||[]).slice().sort((a,b)=>b-a).map(x=>({x:LEAD_TXT(x)})),link:!!url,url:url||"#",
+        open:act(()=>H.legacy("event-edit",{id:e.id})),stop:ev=>{if(ev&&ev.stopPropagation)ev.stopPropagation()}};
+    });
+    const all=H.upcomingAlerts();
+    const alerts=all.slice(0,12).map(a=>({when:dayWord(keyOf(a.fire))+" "+h12(minOf(a.fire)),name:a.event?a.name:(/^مجموع/.test(a.name||"")?a.name:"حصة "+a.name),lead:"قبلها "+BEFORE(a.lead)}));
+    const ns=H.notifState();
+    const leads=ns&&ns.leads||[];
+    const nextLesson=all.find(a=>!a.event);
+    return {
+      events,newEvent:act(()=>H.legacy("event-new",{})),
+      alerts,noAlerts:!alerts.length,alertCount:all.length?all.length+" تنبيه":"مفيش",
+      notifText:!ns?"بنتأكد من حالة الإشعارات على الجهاز ده…":ns.ready?"الإشعارات شغالة على الجهاز ده":ns.requiresInstall?"ثبّت التطبيق على الشاشة الرئيسية عشان الإشعارات توصلك":ns.enabled?"الإشعارات مفعّلة بس محتاجة مراجعة":"الإشعارات مش مفعّلة على الجهاز ده",
+      notifDot:ns&&ns.ready?"#2E7D5B":"var(--bad)",
+      toggles:[{l:"إشعارات الحصص",d:leads.length?"تنبيه قبل كل حصة بـ"+leads.map(LEAD_CHIP).join(" و"):"تنبيه قبل كل حصة",
+        on:String(!!(ns&&ns.enabled)),flip:act(()=>H.legacy("notif-settings",{})),
+        track:ns&&ns.enabled?"background:var(--ink);justify-content:flex-start":"background:var(--line);justify-content:flex-end",knob:""}],
+      leads:H.leadOptions().map(m=>{const on=leads.includes(m);return {x:LEAD_CHIP(m),sel:String(on),pick:act(()=>H.legacy("notif-settings",{})),
+        st:on?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--card);color:var(--text)"}}),
+      tryTitle:nextLesson?("حصة "+nextLesson.name+" بعد "+BEFORE(nextLesson.lead)):"اختبار تنبيهات مواعيدي",
+      trySub:nextLesson?h12(toMin(nextLesson.time))+" بتوقيتك":"لو وصلك الإشعار يبقى الجهاز جاهز",
+      tryOn:!!st.v2try,
+      tryIt:()=>H.testNotification().then(r=>{
+        if(r==="ok"){set({v2try:true});toast("✓ اتبعت إشعار تجربة على الجهاز ده")}
+        else if(r==="native"){}
+        else{toast("فعّل الإشعارات الأول من الإعدادات");setTimeout(()=>H.legacy("notif-settings",{}),900)}
+      })
+    };
+  }
+  A.reminders=(c,d,H)=>H.ready()?remindersModel(c,H):null;
+  A["desk-reminders"]=A.reminders;
 })();

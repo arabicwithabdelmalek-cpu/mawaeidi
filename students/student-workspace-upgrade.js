@@ -259,15 +259,18 @@ function create({root,cloud,getStudents,getUser,getActiveStudentId,getTrashMode,
     if(error){show("تعذّر تعديل المتابعة.",true);return}
     await loadFollowups(student.id);void onCloudLoaded();
   }
-  async function bulkChange(field,value){
-    const uid=getUser()?.id,activeIds=new Set(allStudents().map(s=>s.id)),ids=[...selected].filter(id=>activeIds.has(id));
+  async function bulkChange(field,value,selection=selected){
+    if(!["study_group","status"].includes(field))return false;
+    if(field==="status"&&!STATUS.includes(value))return false;
+    if(field==="study_group")value=clean(value).slice(0,160);
+    const uid=getUser()?.id,activeIds=new Set(allStudents().map(s=>s.id)),ids=[...new Set(selection)].filter(id=>activeIds.has(id));
     if(!uid||!ids.length){show("حدّد طالبًا واحدًا على الأقل.",true);return}
     if(!value){show("اختر قيمة أولًا.",true);return}
     if(!confirm("تطبيق "+(field==="status"?"الحالة":"المجموعة")+" على "+ids.length+" طالب؟"))return;
     const {data,error}=await cloud.from("mawaeidi_students").update({[field]:value}).eq("user_id",uid).is("deleted_at",null).in("id",ids).select("id");
     if(error){show("تعذّر تطبيق التغييرات.",true);return}
     if((data||[]).length!==ids.length){show("لم يتم تحديث كل الملفات. حدّث البيانات وراجع النتائج.",true);await refresh();return}
-    selected.clear();selectionMode=false;await refresh();show("تم تحديث "+ids.length+" ملف طالب.");
+    selected.clear();selectionMode=false;await refresh();show("تم تحديث "+ids.length+" ملف طالب.");return true;
   }
   function exportSelected(){
     const rows=allStudents().filter(s=>selected.has(s.id));
@@ -319,7 +322,7 @@ function create({root,cloud,getStudents,getUser,getActiveStudentId,getTrashMode,
   root.addEventListener("change",handleChange);
   root.addEventListener("submit",e=>{if(e.target.id==="swFollowupForm")void addFollowup(e)});
   makeControls();
-  return Object.freeze({filterStudent,afterRowsRendered,onCloudLoaded,reset,clearFilters,prepareEditor,renderProfile});
+  return Object.freeze({bulkChange,filterStudent,afterRowsRendered,onCloudLoaded,reset,clearFilters,prepareEditor,renderProfile});
 }
 window.MawaeidiStudentWorkspace=Object.freeze({create});
 })();

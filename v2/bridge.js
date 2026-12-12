@@ -34,12 +34,15 @@ window.__resources=Object.assign(window.__resources||{},{"https://cdn.jsdelivr.n
   const A=window.V2A=window.V2A||{};
   window.V2X=function(c,d){
     if(!host)return d;
-    if(!c.__v2sub){c.__v2sub=true;host.subscribe(()=>{try{c.setState({__v2:Date.now()})}catch{}})}
+    if(!c.__v2sub){
+      c.__v2sub=host.subscribe(()=>{try{c.setState({__v2:Date.now()})}catch{}});
+      window.addEventListener("pagehide",()=>{c.__v2sub?.();c.__v2sub=null},{once:true});
+    }
     const fn=A[screen];
     // أول رسم ممكن يحصل قبل ما screens.js يخلص؛ نستنى المحول ونرسم تاني بدل ما الشاشة تفضل ببيانات التصميم
     if(!fn){if(!c.__v2wait){c.__v2wait=true;let n=0;const t=setInterval(()=>{if(A[screen]||++n>100){clearInterval(t);c.__v2wait=false;try{c.setState({__v2:Date.now()})}catch{}}},50)}return d}
     try{const o=fn(c,d,host);if(!o)return d;const chrome=window.V2C?window.V2C(host):{};return Object.assign({},d,chrome,o)}
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<script src="./screens.js?v=5"><\/script>');
+  document.write('<script src="./screens.js?v=8"><\/script>');
 })();

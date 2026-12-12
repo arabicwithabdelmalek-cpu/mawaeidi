@@ -1,6 +1,5 @@
 // بيانات تجريبية للمعاينة بس (tests/v2-preview). مش بتتحمّل في الموقع الحقيقي.
 (function(){
-  try{localStorage.setItem("mawaeidi.v2","1")}catch{}
   if(navigator.serviceWorker)try{navigator.serviceWorker.register=()=>Promise.resolve({})}catch{}
   const today=currentDateKey();
   const pad=n=>String(n).padStart(2,"0");

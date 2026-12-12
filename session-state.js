@@ -48,14 +48,14 @@ function datedOccurrencesForDate(date,list=[]){
   });
   return occurrences.sort((a,b)=>a.time.localeCompare(b.time)||a.lesson.name.localeCompare(b.lesson.name,"ar"));
 }
-function lessonWithSessionStatus(lesson,context,status,newDate="",newTime="",note=""){
+function lessonWithSessionStatus(lesson,context,status,newDate="",newTime="",note="",attendanceKind=""){
   let records=(lesson.sessionRecords||[]).map(item=>({...item})),now=new Date().toISOString();
   const cleanNote=textValue(note).trim().slice(0,MAX_SESSION_NOTE_LENGTH);
   if(context.kind==="replacement"){
     const index=records.findIndex(item=>item.kind==="replacement"&&item.id===context.recordId);
     if(index<0)throw new Error("Replacement session not found");
     if(status==="rescheduled")records[index]={...records[index],date:newDate,time:newTime,status:"default",note:cleanNote,updatedAt:now};
-    else records[index]={...records[index],status:status==="automatic"?"default":status,note:cleanNote,updatedAt:now};
+    else records[index]={...records[index],status:status==="automatic"?"default":status,attendanceKind,note:cleanNote,updatedAt:now};
     return normalizeLesson({...lesson,sessionRecords:records});
   }
   const oldBase=records.find(item=>item.kind==="base"&&item.date===context.date&&item.time===context.time)||null;
@@ -69,7 +69,7 @@ function lessonWithSessionStatus(lesson,context,status,newDate="",newTime="",not
     const replacementId=oldReplacement?.id||makeId();
     records.push({id:`base-${context.date}-${context.time.replace(":","")}`,kind:"base",date:context.date,time:context.time,status:"rescheduled",replacementId,note:cleanNote,updatedAt:now});
     records.push({id:replacementId,kind:"replacement",date:newDate,time:newTime,status:"default",sourceDate:context.date,sourceTime:context.time,note:textValue(oldReplacement?.note),updatedAt:now});
-  }else records.push({id:`base-${context.date}-${context.time.replace(":","")}`,kind:"base",date:context.date,time:context.time,status,note:cleanNote,updatedAt:now});
+  }else records.push({id:`base-${context.date}-${context.time.replace(":","")}`,kind:"base",date:context.date,time:context.time,status,attendanceKind,note:cleanNote,updatedAt:now});
   return normalizeLesson({...lesson,sessionRecords:records});
 }
 root.MawaeidiSessionState=Object.freeze({baseSessionRecord,replacementSessionRecord,occurrenceRawStatus,occurrenceStatus,sessionStatusInfo,occurrenceIsInactive,datedOccurrencesForDate,lessonWithSessionStatus});

@@ -11,7 +11,7 @@
   let html=await (await fetch(base+"index.html",{cache:"no-store"})).text();
   html=html.replace(/<head>/i,'<head><base href="'+base+'">');
   html=html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^>]*><\/script>/,"");
-  html=html.replace(/<\/body>/i,'<script src="tests/v2-preview/fixture.js?v=1" defer><\/script></body>');
+  html=html.replace(/<\/body>/i,'<script src="tests/v2-preview/fixture.js?v=2" defer><\/script></body>');
   document.open();document.write(html);document.close();
 })();
 </script>

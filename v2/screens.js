@@ -1342,4 +1342,47 @@
   }
   A.install=(c,d,H)=>H.ready()?installModel(c,H):null;
   A["desk-install"]=A.install;
+
+  // ===== الحساب والأدوات (موبايل + كمبيوتر) =====
+  function accountModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),3000)};
+    const today=H.today(),month=today.slice(0,7);
+    let n=0,mins=0;
+    const dim=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate();
+    for(let d=1;d<=dim;d++){const key=month+"-"+pad(d);
+      H.occurrences(key).forEach(o=>{if(o.lesson.type!=="teach"||H.inactive(o))return;const s=H.status(o);if(s==="cancelled_unpaid"||s==="rescheduled")return;n++;mins+=o.lesson.duration||60});}
+    const studs=H.students();
+    const active=H.studentsReady()?studs.filter(x=>!PAUSED.has(x.status)).length:new Set(H.lessons().filter(L=>L.type==="teach").map(L=>nrm(L.name))).size;
+    const si=H.syncInfo(),ns=H.notifState();
+    const {base}=H.worldInfo();
+    const be=H.zoneEntry(base),off=H.zoneOffset(base);
+    const last=H.lastBackup();
+    let next=null;for(let k=0;k<2&&!next;k++){next=H.occurrences(H.addDays(today,k)).find(o=>!H.inactive(o)&&!H.started(o))||null}
+    const apk=H.apkInfo();
+    const go=name=>act(()=>H.go(name));
+    return {
+      xToast:st.x_toast||"",xToastOn:!!st.x_toast,
+      nameDraft:st.v2name!=null?st.v2name:H.userName(),nameType:e=>set({v2name:e.target.value}),
+      xSaveName:()=>{const v=String(st.v2name!=null?st.v2name:H.userName()).trim();if(v.length<2||v.length>65){toast("اكتب اسم من حرفين لـ 65 حرف");return}
+        H.saveName(v).then(r=>{toast(r.ok?"✓ اتحفظ الاسم":(r.text||"مقدرناش نحفظ الاسم"));if(r.ok)set({v2name:null})})},
+      xPhoto:()=>{H.pickAvatar();toast("اختار صورة من جهازك")},
+      xPhotoDel:()=>{Promise.resolve(H.removeAvatar()).then(()=>{const m=H.accountMessage();if(m.text)toast(m.text)})},
+      roleLine:(H.isAdmin()?"مدير":"معلّم")+" · "+(si.state==="error"?"محتاج مراجعة المزامنة":si.state==="saving"?"بيتحفظ دلوقتي":"متزامن"),
+      mLessons:String(n),mHours:String(Math.round(mins/60)),mStudents:String(active),
+      pvNext:next?lessonTitle(next.lesson)+" · "+h12(toMin(next.time)):"مفيش حصة جاية",
+      notifSub:!ns?"بنتأكد…":(ns.leads&&ns.leads.length?"قبل الحصة بـ "+ns.leads.map(LEAD_CHIP).join(" و")+" · ":"")+(ns.ready?"مفعّلة":"مش مفعّلة على الجهاز ده"),
+      baseZoneText:((be&&(CITY_AR[base]||be.city||be.country))||base)+" (UTC"+(off>=0?"+":"−")+Math.floor(Math.abs(off)/60)+(Math.abs(off)%60?":"+pad(Math.abs(off)%60):"")+")",
+      lastBackupText:last?"آخر نسخة: "+fmtDay(new Date(last).toISOString().slice(0,10),{weekday:"long",day:"numeric",month:"long"}):"لسه ما نزّلتش نسخة من الجهاز ده",
+      appVersion:apk.native?"التطبيق متثبت":(apk.version?"الإصدار "+apk.version.split(" · ")[0]:"آخر إصدار"),
+      rd:"true",rdTrack:"background:var(--ink);justify-content:flex-start",
+      toggleRd:act(()=>{if(st.v2rd){H.oldUI()}else{set({v2rd:true});toast("دوس تاني عشان ترجع للشكل القديم على الجهاز ده");clearTimeout(c.__rdT);c.__rdT=setTimeout(()=>set({v2rd:false}),4000)}}),
+      goReminders:go("reminders"),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.legacy("backup-restore",{})),
+      goTrash:go("trash"),goInstall:go("install"),changePw:act(()=>H.legacy("account-old",{})),goAdmin:go("admin-m"),
+      logoutLabel:st.v2out?"دوس تاني عشان تخرج":"تسجيل الخروج",
+      logout:act(()=>{if(st.v2out){H.logout()}else{set({v2out:true});clearTimeout(c.__outT);c.__outT=setTimeout(()=>set({v2out:false}),4000)}})
+    };
+  }
+  A["account-m"]=(c,d,H)=>H.ready()?accountModel(c,H):null;
+  A.account=A["account-m"];
 })();

@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -72,7 +72,7 @@
     trash:()=>{setSection("schedule");openUnifiedTrash()},
     backup:()=>{setSection("schedule");const m=document.getElementById("dataMenu");if(m)m.open=true},
     install:()=>installApp(),
-    "account-m":()=>setSection("account"),
+    "account-m":()=>setSection("account"),"account-old":()=>setSection("account"),
     "admin-m":()=>{location.href="./admin.html"},"admin-tools":()=>{location.href="./admin.html"},
     sounds:()=>setSection("account"),states:()=>openSchedule("today")
   };
@@ -387,9 +387,22 @@
   function apkInfo(){
     const link=document.getElementById("mawaeidiDownloadLink"),ver=document.getElementById("mawaeidiDownloadVersion");
     return {href:link&&/^https:\/\/github\.com\/arabicwithabdelmalek-cpu\/mawaeidi\/releases\//.test(link.href)?link.href:"https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases/latest",
-      version:ver?ver.textContent.trim():"",native:Boolean(window.MawaeidiNative?.isNative||window.Capacitor?.isNativePlatform?.()),standalone:typeof isStandalone==="function"&&isStandalone()};
+      version:ver&&/^\d/.test(ver.textContent.trim())?ver.textContent.trim():"",native:Boolean(window.MawaeidiNative?.isNative||window.Capacitor?.isNativePlatform?.()),standalone:typeof isStandalone==="function"&&isStandalone()};
+  }
+  // الحساب: نفس دوال صفحة الحساب القديمة (Supabase Auth + صورة في Storage)
+  async function saveName(name){
+    const input=document.getElementById("accountNameInput");if(!input)return {ok:false,text:"صفحة الحساب مش جاهزة"};
+    input.value=String(name||"");
+    await accountSaveName();
+    const msg=document.getElementById("accountMessage");
+    return {ok:!(msg&&/error/.test(msg.className)),text:msg?msg.textContent.trim():""};
   }
   window.MawaeidiV2={
+    saveName,
+    pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},
+    removeAvatar:()=>accountRemoveAvatar(),
+    avatarUrl:()=>{try{return accountImageUrl||""}catch{return ""}},
+    accountMessage:()=>{const m=document.getElementById("accountMessage");return m?{text:m.textContent.trim(),error:/error/.test(m.className)}:{text:"",error:false}},
     syncInfo,encryptedBackup,apkInfo,refreshCloud:()=>refreshFromCloud(false),
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
     trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,

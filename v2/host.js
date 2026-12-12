@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -256,7 +256,17 @@
     return true;
   }
 
+  // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
+  function buildLesson(raw){return normalizeLesson(Object.assign({repeat:"أسبوعيًا",sessionRecords:[],notes:""},raw,{id:makeId()}))}
+  function lessonConflicts(candidate){try{return conflicts(candidate)}catch(error){console.warn("[v2] conflicts",error);return []}}
+  async function addLesson(raw){
+    const lesson=buildLesson(raw);
+    if(!lesson.schedules.length||!lesson.name)return null;
+    return await commit([...lessons,lesson])?lesson:null;
+  }
+
   window.MawaeidiV2={
+    buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
     followups,followupAdd,

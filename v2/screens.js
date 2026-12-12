@@ -511,7 +511,7 @@
 // ===== كشف حضور المجموعة (موبايل: attendance، كمبيوتر: desk-attendance) =====
 (function(){
   const A=window.V2A,U=window.V2U;
-  const {toMin,h12,fmtDay,lessonTitle,openStatus,countAr}=U;
+  const {pad,toMin,h12,fmtDay,lessonTitle,openStatus,countAr,stop}=U;
   const K2S={p:"present",a:"absent",e:"excused"},S2K={present:"p",absent:"a",excused:"e"};
   const isGroup=o=>o.lesson.type==="teach"&&o.lesson.studentType==="group";
   // الحصة اللي يفتح عليها الكشف لو مفيش حصة محددة: آخر حصة مجموعة بدأت (آخر 7 أيام)، وإلا أقرب حصة جاية
@@ -895,4 +895,92 @@
   }
   A["student-profile"]=(c,d,H)=>H.ready()?profileModel(c,H):null;
   A["desk-profile"]=A["student-profile"];
+
+  // ===== إضافة حصة (موبايل + كمبيوتر) =====
+  const FULL_DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  const SHORT_DAYS=["أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"];
+  const ON="background:var(--ink);color:var(--on-ink);border:1px solid var(--ink)",OFF="background:var(--card);color:var(--text);border:1px solid var(--line)";
+  const durWord=d=>d===60?"ساعة":d===90?"ساعة ونصف":d===30?"نص ساعة":d+" دقيقة";
+  const hhmm=m=>pad(Math.floor(m/60)%24)+":"+pad(m%60);
+  const isUrl=v=>/^https?:\/\//i.test(String(v||"").trim());
+  function nextDateFor(H,dayName){const t=H.today();for(let k=0;k<7;k++){const d=H.addDays(t,k);if(H.dayName(d)===dayName)return d}return t}
+  function addModel(c,H){
+    const st=c.state||{},p=H.params()||{};
+    const set=o=>c.setState(o);
+    const type=st.a_type||"teach";
+    const seen=new Set(),people=[];
+    H.lessons().slice().reverse().forEach(L=>{if(L.type!==type||people.length>=3)return;const k=nrm(L.name);if(!k||seen.has(k))return;seen.add(k);people.push(L)});
+    const whoKey=st.a_who||(people[0]?people[0].id:"new");
+    const T=whoKey==="new"?null:people.find(L=>L.id===whoKey)||null;
+    const name=T?T.name:String(st.a_name||"");
+    const defDay=p.d?FULL_DAYS.indexOf(H.dayName(p.d)):FULL_DAYS.indexOf(H.dayName(H.today()));
+    const daysSel=st.a_days||{[defDay<0?0:defDay]:true};
+    const chosen=Object.keys(daysSel).filter(k=>daysSel[k]).map(Number).sort((a,b)=>a-b);
+    const time=st.a_time!=null?st.a_time:(p.t&&/^\d\d:\d\d$/.test(p.t)?toMin(p.t):13*60);
+    const dur=st.a_dur!=null?st.a_dur:(T?T.duration||60:60);
+    const tPlace=T&&T.platform&&!isUrl(T.platform)?T.platform:"";
+    const place=st.a_place!=null?st.a_place:(tPlace||(T&&T.lessonSource==="center"?"حضوري":"Zoom"));
+    const link=st.a_link!=null?st.a_link:(T&&isUrl(T.platform)?T.platform:"");
+    const alert=st.a_alert!=null?st.a_alert:(T&&T.reminderMode==="off"?0:T&&T.reminderMode==="custom"&&[5,10,30].includes(T.reminderLeads[0])?T.reminderLeads[0]:null);
+    const placeList=["Zoom","Meet","حضوري"];if(tPlace&&!placeList.includes(tPlace))placeList.push(tPlace);
+    const end=time+dur;
+    const schedules=chosen.map(i=>({day:FULL_DAYS[i],time:hhmm(time)}));
+    const raw=Object.assign(T?{studentType:T.studentType,lessonSource:T.lessonSource,groupStudents:T.groupStudents,studentTimeZone:T.studentTimeZone,
+        centerName:T.centerName,subject:T.subject}:{studentType:"individual",lessonSource:"private"},
+      {type,name:name.trim(),duration:dur,platform:String(link||"").trim()||place,schedules,
+       reminderMode:alert==null?"default":alert===0?"off":"custom",reminderLeads:alert?[alert]:undefined});
+    if(raw.reminderLeads===undefined)delete raw.reminderLeads;
+    const clashes=chosen.length?H.lessonConflicts(H.buildLesson(Object.assign({},raw,{name:raw.name||"x"}))):[];
+    const shownName=T?lessonTitle(T):(name.trim()||(type==="learn"?"درس جديد":"طالب جديد"));
+    const zone=T&&T.studentTimeZone;
+    let their=null;
+    if(zone&&chosen.length){const info=H.studentTime({lesson:{studentTimeZone:zone},date:nextDateFor(H,FULL_DAYS[chosen[0]]),time:hhmm(time)});if(info&&info.time!==H.fmt(hhmm(time)))their=info}
+    const ready=chosen.length>0&&!!name.trim()&&!st.a_busy;
+    const dayWords=chosen.map(i=>FULL_DAYS[i]).join(" و");
+    const last=T&&T.schedules&&T.schedules[0]?"آخر حصة: "+durWord(T.duration||60)+(tPlace?" على "+tPlace:"")+"، يوم "+T.schedules[0].day+" "+h12(toMin(T.schedules[0].time)):"";
+    return {
+      types:[["teach","أُدرِّس"],["learn","أدرس"]].map(([k,label])=>({label,on:String(type===k),
+        style:type===k?"background:var(--card);color:"+(k==="learn"?"#7A5715":"var(--ink)")+";box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)":"background:transparent;color:var(--muted)",
+        pick:()=>set({a_type:k,a_who:null,a_dur:null,a_place:null,a_link:null,a_alert:null,a_err:false})})),
+      people:people.map(L=>({label:lessonTitle(L),on:String(whoKey===L.id),style:whoKey===L.id?ON:OFF,pick:()=>set({a_who:L.id,a_dur:null,a_place:null,a_link:null,a_alert:null,a_filled:true,a_err:false})}))
+        .concat([{label:type==="learn"?"+ درس جديد":"+ طالب جديد",on:String(whoKey==="new"),style:whoKey==="new"?ON:"background:transparent;color:var(--brand);border:1px dashed var(--gold)",
+          pick:()=>set({a_who:"new",a_filled:false})}]),
+      isNew:whoKey==="new",
+      whoText:T?lessonTitle(T):String(st.a_name||""),whoHint:st.a_err?"اكتب الاسم الأول":(type==="learn"?"اسم الدرس":"اسم الطالب"),
+      whoType:e=>set({a_who:"new",a_name:e.target.value,a_err:false}),
+      whoColor:st.a_err?"var(--bad)":"var(--text)",whoWeight:"700",whoBorder:st.a_err?"var(--bad)":"var(--ink)",
+      filled:!!T&&st.a_filled!==false&&!!last,filledText:"ملأنا المدة والمكان من آخر حصة. "+last,
+      days:SHORT_DAYS.map((label,i)=>({label,on:String(!!daysSel[i]),style:daysSel[i]?ON:OFF,pick:()=>set({a_days:Object.assign({},daysSel,{[i]:!daysSel[i]})})})),
+      daysHint:chosen.length?(chosen.length===1?"كل أسبوع":chosen.length+" أيام في الأسبوع"):"اختر يومًا على الأقل",
+      times:[600,780,960,1140,1200].map(m=>({label:h12(m),on:String(time===m),style:time===m?ON:OFF,pick:()=>set({a_time:m})})),
+      timeText:h12(time),endText:"تنتهي "+h12(end),
+      earlier:()=>set({a_time:Math.min(time+15,23*60+45)}),later:()=>set({a_time:Math.max(time-15,0)}),
+      durs:[30,45,60,90].map(d=>({label:d===60?"ساعة":d===90?"ساعة ونصف":d+" د",on:String(dur===d),style:dur===d?ON:OFF,pick:()=>set({a_dur:d})})),
+      places:placeList.map(l=>({label:l,on:String(place===l),style:place===l?ON:OFF,pick:()=>set({a_place:l})})),
+      link,linkType:e=>set({a_link:e.target.value}),
+      alerts:[[0,"بدون"],[5,"5 د"],[10,"10 د"],[30,"30 د"]].map(([v,label])=>({label,on:String(alert===v),style:alert===v?ON:OFF,pick:()=>set({a_alert:v})})),
+      showTheirTime:!!their,theirTime:their?"عند "+shownName+" الساعة "+their.time+" ("+their.label+")"+(their.shift||""):"",
+      hasConflict:clashes.length>0||!!st.a_fail,
+      conflictText:st.a_fail?"مقدرناش نحفظ الحصة. اتأكد من النت وجرّب تاني.":clashes.length?"تتعارض مع "+clashes.slice(0,3).map(x=>x.name+" يوم "+x.day+" "+h12(toMin(x.exTime))).join("، ")+". غيّر الساعة أو اليوم.":"",
+      summaryMain:chosen.length?(chosen.length===1?"كل "+FULL_DAYS[chosen[0]]:dayWords)+" · "+h12(time):"اختر الأيام",
+      summarySub:shownName+" · "+durWord(dur)+" · "+place,
+      saveDisabled:String(!ready),
+      saveLabel:st.a_busy?"جارٍ الحفظ…":clashes.length?"حفظ رغم التعارض":"حفظ الحصة",
+      saveStyle:ready?(clashes.length?"background:var(--gold2);color:var(--brand)":"background:var(--ink);color:var(--on-ink);box-shadow:0 8px 18px color-mix(in srgb,var(--ink) 25%,transparent)"):"background:var(--line);color:var(--muted)",
+      save:()=>{
+        if(st.a_busy||!chosen.length)return;
+        if(!name.trim()){set({a_err:true});return}
+        set({a_busy:true});
+        H.addLesson(raw).then(lesson=>{
+          if(!lesson){set({a_busy:false,a_fail:true});return}
+          set({a_busy:false,a_fail:false,a_done:true,a_doneText:(type==="learn"?"درس ":"حصة ")+shownName+" "+(chosen.length===1?"كل "+FULL_DAYS[chosen[0]]:"أيام "+dayWords)+" الساعة "+h12(time)+". "+
+            (alert==null?"التنبيه زي إعداداتك.":alert?"هنفكّرك قبلها "+alert+" دقائق.":"من غير تنبيه.")});
+        }).catch(()=>set({a_busy:false,a_fail:true}));
+      },
+      done:!!st.a_done,doneText:st.a_doneText||"",
+      again:()=>set({a_done:false,a_days:{},a_filled:false,a_who:null,a_name:"",a_time:null})
+    };
+  }
+  A.add=(c,d,H)=>H.ready()?addModel(c,H):null;
+  A["desk-add"]=A.add;
 })();

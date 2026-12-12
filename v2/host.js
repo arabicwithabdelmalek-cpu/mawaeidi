@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -57,13 +57,22 @@
     "att-report":()=>setSection("attendance"),
     students:()=>setSection("students"),
     "student-profile":()=>setSection("students"),
+    "event-new":()=>{setSection("schedule");eventsWorkspace&&eventsWorkspace.editor(null)},
+    "event-edit":p=>{setSection("schedule");const ev=eventsWorkspace&&eventsWorkspace.list().find(e=>e.id===p.id);if(ev)eventsWorkspace.editor(ev)},
+    "notif-settings":()=>{setSection("schedule");openNotificationSettings()},
+    "backup-restore":()=>{setSection("schedule");chooseBackupFile()},
+    conflict:()=>{setSection("schedule");try{showScheduleConflict()}catch{}},
+    "install-help":()=>{setSection("schedule");installApp()},
+    "student-new":()=>{setSection("students");studentsWorkspace.openNew()},
+    "student-edit":p=>{setSection("students");studentsWorkspace.openEdit(p.id)},
+    "student-old":p=>{setSection("students");studentsWorkspace.openProfile(p.id)},
     world:()=>setSection("world"),clocks:()=>setSection("world"),
     week:()=>openSchedule("week"),month:()=>openSchedule("month"),empty:()=>openSchedule("today"),
     reminders:()=>{setSection("schedule");openReminderCenter()},
     trash:()=>{setSection("schedule");openUnifiedTrash()},
     backup:()=>{setSection("schedule");const m=document.getElementById("dataMenu");if(m)m.open=true},
     install:()=>installApp(),
-    "account-m":()=>setSection("account"),
+    "account-m":()=>setSection("account"),"account-old":()=>setSection("account"),
     "admin-m":()=>{location.href="./admin.html"},"admin-tools":()=>{location.href="./admin.html"},
     sounds:()=>setSection("account"),states:()=>openSchedule("today")
   };
@@ -74,7 +83,7 @@
   function modalOpen(){
     const byId=id=>document.getElementById(id);
     return !!(byId("toolBackdrop")?.classList.contains("show")||byId("drawer")?.classList.contains("show")||
-      (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open);
+      (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open||!!document.querySelector("dialog[open]"));
   }
   const stack=[];
   function load(name){
@@ -146,7 +155,289 @@
     return commit(next);
   }
 
+  // حالة الحصة ونقلها: نفس قواعد نافذة «حالة الحصة» و«نقل الموعد» في التطبيق
+  function findOccurrence(p){
+    if(!p||!p.l)return null;
+    try{return findSessionOccurrence(p.l,p.d,p.t,p.kind||"base",p.recordId||"")}catch{return null}
+  }
+  function moveProblem(o,date,time,scope){
+    if(!o)return "الحصة مش موجودة.";
+    if(!validDateKey(date)||!TIME_RE.test(time))return "اختار يوم ووقت صحيحين.";
+    const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
+    if(scope==="weekly"){
+      if(o.kind==="replacement")return "الموعد البديل ينفع يتنقل للمرة دي بس.";
+      const day=dayNameForDateKey(date);
+      if(day===context.day&&time===context.time)return "ده نفس الميعاد الأسبوعي الحالي.";
+      const candidate=weeklyMoveCandidate(context,day,time);if(!candidate)return "مش لاقي الميعاد الأسبوعي الأصلي.";
+      const weekly=conflicts(candidate)[0];if(weekly)return "هيتداخل كل أسبوع مع "+(weekly.name||"حصة تانية")+" "+fmt(weekly.exTime);
+      return null;
+    }
+    if(date===o.date&&time===o.time)return "ده نفس الميعاد الحالي.";
+    const c=rescheduleConflict(context,date,time);
+    return c?"عندك حصة مع "+(c.lesson.name||"حد تاني")+" "+fmt(c.time)+"، المواعيد هتتداخل":null;
+  }
+  async function saveOccurrence(o,status,{date="",time="",note="",scope="once"}={}){
+    if(!o)return false;
+    const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
+    const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
+    let updated;
+    try{
+      if(status==="rescheduled"&&scope==="weekly"){
+        updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time);if(!updated)return false;
+      }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note);
+    }catch(error){console.error(error);return false}
+    return commit(lessons.map((item,i)=>i===index?updated:item));
+  }
+
+  // كشف حضور المجموعات: نفس جداول ونموذج شاشة «الحضور والغياب» في التطبيق
+  const ATT_GROUPS="mawaeidi_attendance_groups",ATT_SESSIONS="mawaeidi_attendance_sessions";
+  async function attendanceLoad(lessonId,date,time){
+    const userId=cloudReady?currentUser?.id:null;
+    const model=window.MawaeidiAttendanceModel;
+    if(!userId||typeof cloud==="undefined"||!cloud||!model)return {state:"error"};
+    const lesson=lessons.find(item=>item.id===lessonId);
+    if(!lesson)return {state:"missing"};
+    try{
+      const {data:group,error}=await cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).eq("lesson_id",lessonId).maybeSingle();
+      if(error)throw error;
+      if(!group?.active_since)return {state:"disabled",lesson};
+      const {start,end}=monthBounds(date.slice(0,7));
+      const {data:records,error:e2}=await cloud.from(ATT_SESSIONS)
+        .select("source_date,source_time,session_date,session_time,topic,students,revision")
+        .eq("user_id",userId).eq("lesson_id",lessonId)
+        .or(`and(source_date.gte.${start},source_date.lte.${end}),and(session_date.gte.${start},session_date.lte.${end})`)
+        .order("source_date").order("source_time").range(0,399);
+      if(e2)throw e2;
+      const sessions=model.monthlySessions({group,lesson,records:records||[],start,end});
+      const session=sessions.find(item=>item.date===date&&item.time===time)||sessions.find(item=>item.sourceDate===date&&item.sourceTime===time)||null;
+      const {data:prev}=await cloud.from(ATT_SESSIONS).select("topic,source_date").eq("user_id",userId).eq("lesson_id",lessonId)
+        .lt("source_date",date).neq("topic","").order("source_date",{ascending:false}).limit(1);
+      return {state:session?"ok":"nosession",lesson,group,session,sessions,prevTopic:(prev&&prev[0]&&prev[0].topic)||"",userId};
+    }catch(error){console.error("[v2] attendance load",error);return {state:"error"}}
+  }
+  async function attendanceSave(ctx,students,topic){
+    const userId=cloudReady?currentUser?.id:null;
+    if(!ctx||!ctx.session||userId!==ctx.userId)return {ok:false,reason:"account"};
+    const session=ctx.session;
+    const values={session_date:session.date,session_time:session.time,topic:String(topic||"").slice(0,2000),students,revision:session.revision+1};
+    try{
+      const table=cloud.from(ATT_SESSIONS);
+      const query=session.revision
+        ?table.update(values).eq("user_id",userId).eq("lesson_id",ctx.lesson.id).eq("source_date",session.sourceDate).eq("source_time",session.sourceTime).eq("revision",session.revision)
+        :table.insert({...values,user_id:userId,lesson_id:ctx.lesson.id,source_date:session.sourceDate,source_time:session.sourceTime});
+      const {data,error}=await query.select("revision").maybeSingle();
+      if(error?.code==="23505"||(!error&&!data))return {ok:false,reason:"changed"};
+      if(error)throw error;
+      session.revision=data.revision;session.students=students;session.topic=values.topic;
+      try{attendanceWorkspace?.reset()}catch{}
+      return {ok:true};
+    }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
+  }
+
+  // الطلاب: نفس سجل الطلاب بتاع التطبيق القديم (جدول mawaeidi_students)
+  let studentsLoading=null,studentsLoadedFor=null;
+  function studentsList(){
+    if(!currentUser||!cloudReady||typeof studentsWorkspace==="undefined")return [];
+    if(studentsLoadedFor!==currentUser.id&&!studentsLoading){
+      const uid=currentUser.id;
+      studentsLoading=Promise.resolve().then(()=>studentsWorkspace.activate(currentUser))
+        .catch(error=>console.error("[v2] students",error))
+        .finally(()=>{studentsLoading=null;studentsLoadedFor=uid;notify()});
+    }
+    try{return studentsWorkspace.list().filter(s=>s&&!s.deleted_at)}catch{return []}
+  }
+  const FOLLOWUPS="mawaeidi_student_followups";
+  async function followups(studentId){
+    const {data,error}=await cloud.from(FOLLOWUPS).select("id,student_id,kind,body,due_on,done_at,created_at")
+      .eq("user_id",currentUser.id).eq("student_id",studentId).order("created_at",{ascending:false}).limit(120);
+    if(error)throw error;
+    return data||[];
+  }
+  async function followupAdd(studentId,kind,body,due){
+    const text=String(body||"").trim().slice(0,2000);
+    if(!text||!currentUser)return false;
+    const {error}=await cloud.from(FOLLOWUPS).insert({user_id:currentUser.id,student_id:studentId,
+      kind:["note","contact","reminder"].includes(kind)?kind:"note",body:text,due_on:/^\d{4}-\d{2}-\d{2}$/.test(due||"")?due:null});
+    if(error)throw error;
+    return true;
+  }
+
+  // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
+  function buildLesson(raw){return normalizeLesson(Object.assign({repeat:"أسبوعيًا",sessionRecords:[],notes:""},raw,{id:makeId()}))}
+  function lessonConflicts(candidate){try{return conflicts(candidate)}catch(error){console.warn("[v2] conflicts",error);return []}}
+  async function addLesson(raw){
+    const lesson=buildLesson(raw);
+    if(!lesson.schedules.length||!lesson.name)return null;
+    return await commit([...lessons,lesson])?lesson:null;
+  }
+
+  // تعديل حصة: نفس مسار الحفظ بتاع المحرر القديم (ومعاه إعداد الحضور للمجموعات)
+  async function attendanceConfig(lessonId){
+    try{return currentUser&&attendanceWorkspace?!!await attendanceWorkspace.configuration(currentUser.id,lessonId):false}
+    catch(error){console.warn("[v2] attendance config",error);return null}
+  }
+  async function saveLesson(lesson,attendanceChange){
+    if(!scheduleWriteAllowed())return false;
+    const previous=lessons,exists=lessons.some(l=>l.id===lesson.id);
+    lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
+    try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
+    catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
+    render();return true;
+  }
+  async function trashLesson(id){
+    if(!scheduleWriteAllowed()||!lessons.some(l=>l.id===id))return false;
+    const previous=lessons;lessons=lessons.filter(l=>l.id!==id);
+    try{if(!await persist()){lessons=previous;notify();return false}}
+    catch(error){lessons=previous;console.error("[v2] delete lesson",error);notify();return false}
+    render();return true;
+  }
+  let zoneCache=null;
+  function zones(){
+    if(!zoneCache){try{zoneCache=timeZoneCatalog().map(e=>({v:e.zone,l:e.label}))}catch{zoneCache=[]}}
+    return zoneCache;
+  }
+
+  // الساعة العالمية: نفس إعدادات الساعة المحفوظة في الحساب
+  function worldInfo(){
+    let base="Africa/Cairo",saved=[];
+    try{base=savedWorldClockBase()||base}catch{}
+    try{saved=(savedWorldClockZones()||[]).slice()}catch{}
+    return {base,saved};
+  }
+  // التذكيرات: المواعيد الفردية (mawaeidi_events) + التنبيهات المتوقعة + حالة الجهاز
+  let notifCache=null,notifAt=0,notifLoading=false;
+  function notifState(){
+    if(!notifLoading&&Date.now()-notifAt>30000){
+      notifLoading=true;
+      const native=Boolean(window.MawaeidiNative?.isNative);
+      Promise.resolve().then(()=>native?window.MawaeidiNative.getAlarmState():readNotificationState()).then(st=>{
+        const ready=native?Boolean(st.available&&st.enabled&&st.notificationsAllowed&&st.exactAlarmAllowed):Boolean(st.enabled&&st.permission==="granted"&&!st.error);
+        notifCache={native,ready,enabled:!!st.enabled,permission:st.permission||"",requiresInstall:!!st.requiresInstall,supported:st.supported!==false,leads:normalizeNotificationLeads(st.leads||savedNotificationLeads())};
+      }).catch(()=>{notifCache={native:false,ready:false,enabled:false,error:true,leads:savedNotificationLeads()}})
+        .finally(()=>{notifLoading=false;notifAt=Date.now();notify()});
+    }
+    return notifCache;
+  }
+  function upcomingAlerts(){
+    const now=Date.now();
+    let model={alerts:[],tight:[]};
+    try{model=reminderCenterModel(now,currentDateKey(),date=>datedOccurrencesForDate(date,lessons),normalizeNotificationLeads((notifCache&&notifCache.leads)||savedNotificationLeads()))}catch(error){console.warn("[v2] alerts",error)}
+    let events=[];
+    try{events=(eventsWorkspace&&eventsWorkspace.alarms(now,now+7*86400000)||[]).map(a=>({fire:a.fireAt,at:a.startsAt,name:a.lessonName,lead:a.leadMinutes,event:true}))}catch{}
+    return model.alerts.map(a=>Object.assign({event:false},a)).concat(events).sort((a,b)=>a.fire-b.fire);
+  }
+  function eventsList(){
+    try{if(eventsWorkspace&&!eventsWorkspace.ready())eventsWorkspace.refresh().then(()=>notify())}catch{}
+    try{return eventsWorkspace?eventsWorkspace.list():[]}catch{return []}
+  }
+  async function testNotification(){
+    const native=Boolean(window.MawaeidiNative?.isNative);
+    if(native){openNotificationSettings();return "native"}
+    if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
+    try{await testNotificationNow();return "ok"}catch{return "error"}
+  }
+  // السجل والمحذوفات: نفس السلة الموحدة وسجل التعديلات بتوع التطبيق القديم
+  async function trashLoad(){await loadUnifiedTrash();return unifiedTrashItems.slice()}
+  async function trashRestore(token){
+    const before=unifiedTrashItems.length;
+    await restoreUnifiedTrash(token,null);
+    return unifiedTrashItems.length<before||!unifiedTrashItems.some(i=>i.token===token);
+  }
+  async function trashPurge(token){
+    const before=unifiedTrashItems.length;
+    await permanentlyDeleteUnifiedTrash(token,null);
+    return unifiedTrashItems.length<before||!unifiedTrashItems.some(i=>i.token===token);
+  }
+  async function historyLoad(){
+    const {data,error}=await cloud.from(HISTORY_TABLE).select("id,before_lessons,after_lessons,created_at")
+      .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+    if(error)throw error;
+    historySnapshots=new Map((data||[]).map(row=>[String(row.id),row]));
+    return (data||[]).map(row=>Object.assign({id:String(row.id),at:row.created_at},historyChangeSummary(row)));
+  }
+  async function historyRestore(id){
+    if(!scheduleWriteAllowed())return false;
+    const snap=historySnapshots.get(String(id));
+    if(!snap||!Array.isArray(snap.before_lessons))return false;
+    const previous=lessons;lessons=normalizeLessons(snap.before_lessons);
+    try{if(!await persist()){lessons=previous;notify();return false}}catch(error){lessons=previous;notify();return false}
+    render();return true;
+  }
+  // النسخ والمزامنة
+  function syncInfo(){
+    const box=document.getElementById("syncStatus"),text=document.getElementById("syncStatusText");
+    const cls=box?box.className:"";
+    return {state:/error/.test(cls)?"error":/saving/.test(cls)?"saving":"saved",text:text?text.textContent.trim():"",
+      conflict:typeof pendingScheduleConflict!=="undefined"&&!!pendingScheduleConflict};
+  }
+  async function encryptedBackup(password){
+    if(!cloudReady||!currentUser||backupInFlight)return {ok:false,reason:"busy"};
+    backupInFlight=true;
+    try{
+      setSync("saving","جارٍ تجهيز النسخة الكاملة");
+      const result=await createAndDownloadFullBackup("mawaeidi-full-backup",password);
+      setSync("saved",result.warnings.length?"تم تنزيل النسخة مع تنبيه صور":"تم تنزيل النسخة الكاملة");
+      try{localStorage.setItem("mawaeidi.v2.lastBackup."+currentUser.id,new Date().toISOString())}catch{}
+      return {ok:true,warnings:result.warnings.length};
+    }catch(error){
+      console.error("[v2] backup",error);setSync("error","تعذّر إنشاء النسخة");
+      return {ok:false,reason:error?.code==="crypto_unavailable"?"crypto":"network"};
+    }finally{backupInFlight=false}
+  }
+  function apkInfo(){
+    const link=document.getElementById("mawaeidiDownloadLink"),ver=document.getElementById("mawaeidiDownloadVersion");
+    return {href:link&&/^https:\/\/github\.com\/arabicwithabdelmalek-cpu\/mawaeidi\/releases\//.test(link.href)?link.href:"https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases/latest",
+      version:ver&&/^\d/.test(ver.textContent.trim())?ver.textContent.trim():"",native:Boolean(window.MawaeidiNative?.isNative||window.Capacitor?.isNativePlatform?.()),standalone:typeof isStandalone==="function"&&isStandalone()};
+  }
+  // الحساب: نفس دوال صفحة الحساب القديمة (Supabase Auth + صورة في Storage)
+  async function saveName(name){
+    const input=document.getElementById("accountNameInput");if(!input)return {ok:false,text:"صفحة الحساب مش جاهزة"};
+    input.value=String(name||"");
+    await accountSaveName();
+    const msg=document.getElementById("accountMessage");
+    return {ok:!(msg&&/error/.test(msg.className)),text:msg?msg.textContent.trim():""};
+  }
+  // تقرير الحضور: كشوف المجموعات المفعّلة في الشهر
+  async function attendanceMonth(ym){
+    const userId=cloudReady?currentUser?.id:null;
+    if(!userId||!/^\d{4}-\d{2}$/.test(ym))return [];
+    const {start,end}=monthBounds(ym);
+    const {data:groups,error}=await cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId);
+    if(error)throw error;
+    const active=(groups||[]).filter(g=>g.active_since);
+    if(!active.length)return [];
+    const {data:records,error:e2}=await cloud.from(ATT_SESSIONS).select("lesson_id,session_date,session_time,topic,students")
+      .eq("user_id",userId).gte("session_date",start).lte("session_date",end).order("session_date").range(0,999);
+    if(e2)throw e2;
+    return active.map(g=>({lessonId:g.lesson_id,name:g.name,records:(records||[]).filter(r=>r.lesson_id===g.lesson_id)}));
+  }
+  function downloadFile(text,name,type){
+    try{window.MawaeidiBackup.download(new Blob([text],{type}),name);return true}catch(error){console.error("[v2] download",error);return false}
+  }
   window.MawaeidiV2={
+    attendanceMonth,downloadFile,
+    saveName,
+    pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},
+    removeAvatar:()=>accountRemoveAvatar(),
+    avatarUrl:()=>{try{return accountImageUrl||""}catch{return ""}},
+    accountMessage:()=>{const m=document.getElementById("accountMessage");return m?{text:m.textContent.trim(),error:/error/.test(m.className)}:{text:"",error:false}},
+    syncInfo,encryptedBackup,apkInfo,refreshCloud:()=>refreshFromCloud(false),
+    lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
+    trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
+    notifState,upcomingAlerts,eventsList,testNotification,scheduleZone:()=>SCHEDULE_TIMEZONE,
+    leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),
+    worldInfo,
+    instant:(date,time)=>{try{const i=wallTimeToInstant(date,time,SCHEDULE_TIMEZONE);return i?i.getTime():null}catch{return null}},
+    zoneEntry:z=>{try{return timeZoneEntry(z)}catch{return null}},
+    zoneOffset:(z,d)=>{try{return zoneOffsetMinutes(d||new Date(),z)}catch{return 0}},
+    attendanceConfig,saveLesson,trashLesson,zones,normalizeLesson:l=>normalizeLesson(l),
+    buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
+    students:studentsList,
+    studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
+    followups,followupAdd,
+    attendanceLoad,attendanceSave,
+    findOccurrence,moveProblem,saveOccurrence,
+    dateLabel:d=>formatSessionDate(d),
     ready:()=>!!currentUser&&cloudReady,
     user:()=>currentUser,
     userName,

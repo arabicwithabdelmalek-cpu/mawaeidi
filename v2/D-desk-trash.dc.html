@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — سلة المحذوفات</title>
-<script src="./bridge.js?v=3"></script>
+<script src="./bridge.js?v=4"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -142,8 +142,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><div style="display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px">
 <span style="width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;{{r.ist}}"><i style="width:34px;height:34px;background:currentColor;-webkit-mask:url(assets/{{r.i}}.webp) center/contain no-repeat;mask:url(assets/{{r.i}}.webp) center/contain no-repeat"></i></span>
 <div style="flex:1;min-width:0"><b style="font-size:14px">{{r.t}}</b><div style="font-size:12px;color:var(--muted)">{{r.w}}</div></div>
-<div style="display:flex;flex-direction:column;gap:4px"><button style="min-height:34px;padding:0 12px;border-radius:9px;border:0;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">{{r.a}}</button><sc-if value="{{r.del}}"><button style="min-height:30px;border:0;background:none;color:var(--bad);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">حذف نهائي</button></sc-if></div></div></sc-for>
-<sc-if value="{{none}}"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 0;color:var(--brand)"><i style="width:110px;height:110px;background:currentColor;opacity:.85;-webkit-mask:url(assets/trash-empty.webp) center/contain no-repeat;mask:url(assets/trash-empty.webp) center/contain no-repeat"></i><b style="font-size:15px">مفيش حاجة محذوفة هنا</b></div></sc-if>
+<div style="display:flex;flex-direction:column;gap:4px"><button onClick="{{r.act}}" aria-disabled="{{r.busy}}" style="min-height:34px;padding:0 12px;border-radius:9px;border:0;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">{{r.a}}</button><sc-if value="{{r.del}}"><button onClick="{{r.purge}}" style="min-height:30px;border:0;background:none;color:var(--bad);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">{{r.purgeLabel}}</button></sc-if></div></div></sc-for>
+<sc-if value="{{none}}"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 0;color:var(--brand)"><i style="width:110px;height:110px;background:currentColor;opacity:.85;-webkit-mask:url(assets/trash-empty.webp) center/contain no-repeat;mask:url(assets/trash-empty.webp) center/contain no-repeat"></i><b style="font-size:15px">{{noneText}}</b></div></sc-if>
 <p style="margin:4px 0 0;font-size:12px;color:var(--muted);text-align:center">{{foot}}</p></div>
 
 </div></main>

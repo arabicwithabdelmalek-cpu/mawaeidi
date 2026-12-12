@@ -446,3 +446,64 @@
     return cache.val;
   };
 })();
+
+// ===== حالة الحصة (موبايل: status، كمبيوتر: desk-status) =====
+(function(){
+  const A=window.V2A,U=window.V2U;
+  const {toMin,h12,fmtDay,lessonTitle}=U;
+  // اختيارات التصميم ← حالات التطبيق. «غاب الطالب» و«اتلغت مدفوعة» الاتنين بيتحسبوا (cancelled_counted).
+  const OPTS=[["done","تمت","اتحسبت في الحضور","completed"],["absent","غاب الطالب","تتسجل غياب","cancelled_counted"],
+    ["paid","اتلغت مدفوعة","الطالب اعتذر متأخر","cancelled_counted"],["unpaid","اتلغت من غير دفع","اعتذار مقبول","cancelled_unpaid"],
+    ["free","مجانية","حصة تجربة أو هدية","free"],["move","اتأجلت","اختار ميعاد جديد","rescheduled"]];
+  const RAW_TO_KEY={completed:"done",cancelled_counted:"absent",cancelled_unpaid:"unpaid",free:"free",rescheduled:"move"};
+  const NAMES={completed:"تمت",cancelled_counted:"غاب / اتلغت مدفوعة",cancelled_unpaid:"اتلغت من غير دفع",free:"مجانية",rescheduled:"اتأجلت",default:""};
+  function statusModel(c,H){
+    const p=H.params()||{};
+    const o=H.findOccurrence(p);
+    const st=c.state||{};
+    if(!o)return {title:"الحصة مش موجودة",sub:"يمكن اتمسحت أو اتغيّر ميعادها.",opts:[],isMove:false,hasConflict:false,hasCurrent:false,
+      note:"",setNote:()=>{},cancel:()=>H.back(),backdrop:()=>H.back(),save:()=>H.back(),saveLabel:"رجوع",saveStyle:"",saveOff:"false",bgTitle:"",bgMeta:"",bgRows:[],hasError:false};
+    const L=o.lesson,start=toMin(o.time),end=start+(L.duration||60),raw=H.rawStatus(o);
+    const zone=H.studentTime(o);
+    let sel=st.v2s;
+    if(!sel)sel=RAW_TO_KEY[raw]||(H.ended(o)?"done":"");
+    const showAuto=raw!=="default";
+    const list=(showAuto?[["auto","تلقائي حسب الموعد","تتشال الحالة اللي اتحطت","automatic"]]:[]).concat(OPTS);
+    const opts=list.map(([k,l,d])=>({l,d,sel:String(sel===k),pick:()=>c.setState({v2s:k,v2err:""}),
+      st:sel===k?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--card);color:var(--text)"}));
+    const isMove=sel==="move";
+    // الميعاد البديل لو الحصة متأجلة قبل كده
+    const tomorrow=H.addDays(o.date,1);
+    const newDate=st.v2date||(o.record&&o.record.replacementId?"":"")||tomorrow;
+    const newTime=st.v2time||o.time;
+    const scope=st.v2scope||"once";
+    const problem=isMove?H.moveProblem(o,newDate,newTime,scope):null;
+    const note=st.v2note!=null?st.v2note:(o.record&&o.record.note)||"";
+    const chosen=list.find(x=>x[0]===sel);
+    const canSave=!!chosen&&!problem&&!st.v2busy;
+    const save=async()=>{
+      if(!chosen||problem||st.v2busy)return;
+      c.setState({v2busy:true,v2err:""});
+      const ok=await H.saveOccurrence(o,chosen[3],{date:newDate,time:newTime,note,scope});
+      if(ok)H.back();else c.setState({v2busy:false,v2err:"ما اتحفظش. اتأكد من الاتصال وجرّب تاني."});
+    };
+    const scopes=[["once","المرة دي بس"],["weekly","كل أسبوع"]].map(([k,l])=>({l,sel:String(scope===k),pick:()=>c.setState({v2scope:k}),
+      st:scope===k?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)":"background:transparent;color:var(--muted)"}));
+    const dayRows=H.occurrences(o.date).slice(0,3).map(x=>({t:lessonTitle(x.lesson)+" · "+h12(toMin(x.time)),m:(x.lesson.studentType==="group"?"مجموعة":"فردي")+" · "+(x.lesson.duration||60)+" دقيقة"}));
+    return {
+      title:(L.studentType==="group"?"حصة ":"حصة ")+lessonTitle(L),
+      sub:fmtDay(o.date,{weekday:"long"})+" "+Number(o.date.slice(8))+" "+fmtDay(o.date,{month:"long"})+" · "+h12(start,false)+"–"+h12(end)+(zone?" · عنده "+zone.time:""),
+      hasCurrent:raw!=="default",current:raw!=="default"?"الحالة دلوقتي: "+NAMES[raw]:"",
+      opts,isMove,newDate,newTime,setDate:e=>c.setState({v2date:e.target.value}),setTime:e=>c.setState({v2time:e.target.value}),
+      xMoveScopes:scopes,xMoveNote:scope==="once"?"هتتنقل الحصة دي بس، والجدول الأسبوعي يفضل زي ما هو.":"الميعاد هيتغيّر في كل الأسابيع الجاية.",
+      hasConflict:!!problem,conflictText:problem||"",
+      note,setNote:e=>c.setState({v2note:e.target.value}),
+      cancel:()=>H.back(),backdrop:e=>{if(e&&e.target===e.currentTarget)H.back()},
+      save,saveLabel:st.v2busy?"بيتحفظ…":"حفظ الحالة",saveOff:String(!canSave),saveStyle:canSave?"":"opacity:.5;cursor:not-allowed",
+      hasError:!!st.v2err,errorText:st.v2err||"",
+      bgTitle:lessonTitle(L)+" · "+h12(start),bgMeta:(L.studentType==="group"?"مجموعة":"فردي")+" · "+(L.duration||60)+" دقيقة",bgRows:dayRows
+    };
+  }
+  A.status=(c,d,H)=>H.ready()?statusModel(c,H):null;
+  A["desk-status"]=A.status;
+})();

@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -146,7 +146,43 @@
     return commit(next);
   }
 
+  // حالة الحصة ونقلها: نفس قواعد نافذة «حالة الحصة» و«نقل الموعد» في التطبيق
+  function findOccurrence(p){
+    if(!p||!p.l)return null;
+    try{return findSessionOccurrence(p.l,p.d,p.t,p.kind||"base",p.recordId||"")}catch{return null}
+  }
+  function moveProblem(o,date,time,scope){
+    if(!o)return "الحصة مش موجودة.";
+    if(!validDateKey(date)||!TIME_RE.test(time))return "اختار يوم ووقت صحيحين.";
+    const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
+    if(scope==="weekly"){
+      if(o.kind==="replacement")return "الموعد البديل ينفع يتنقل للمرة دي بس.";
+      const day=dayNameForDateKey(date);
+      if(day===context.day&&time===context.time)return "ده نفس الميعاد الأسبوعي الحالي.";
+      const candidate=weeklyMoveCandidate(context,day,time);if(!candidate)return "مش لاقي الميعاد الأسبوعي الأصلي.";
+      const weekly=conflicts(candidate)[0];if(weekly)return "هيتداخل كل أسبوع مع "+(weekly.name||"حصة تانية")+" "+fmt(weekly.exTime);
+      return null;
+    }
+    if(date===o.date&&time===o.time)return "ده نفس الميعاد الحالي.";
+    const c=rescheduleConflict(context,date,time);
+    return c?"عندك حصة مع "+(c.lesson.name||"حد تاني")+" "+fmt(c.time)+"، المواعيد هتتداخل":null;
+  }
+  async function saveOccurrence(o,status,{date="",time="",note="",scope="once"}={}){
+    if(!o)return false;
+    const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
+    const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
+    let updated;
+    try{
+      if(status==="rescheduled"&&scope==="weekly"){
+        updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time);if(!updated)return false;
+      }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note);
+    }catch(error){console.error(error);return false}
+    return commit(lessons.map((item,i)=>i===index?updated:item));
+  }
+
   window.MawaeidiV2={
+    findOccurrence,moveProblem,saveOccurrence,
+    dateLabel:d=>formatSessionDate(d),
     ready:()=>!!currentUser&&cloudReady,
     user:()=>currentUser,
     userName,

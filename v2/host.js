@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -57,6 +57,9 @@
     "att-report":()=>setSection("attendance"),
     students:()=>setSection("students"),
     "student-profile":()=>setSection("students"),
+    "student-new":()=>{setSection("students");studentsWorkspace.openNew()},
+    "student-edit":p=>{setSection("students");studentsWorkspace.openEdit(p.id)},
+    "student-old":p=>{setSection("students");studentsWorkspace.openProfile(p.id)},
     world:()=>setSection("world"),clocks:()=>setSection("world"),
     week:()=>openSchedule("week"),month:()=>openSchedule("month"),empty:()=>openSchedule("today"),
     reminders:()=>{setSection("schedule");openReminderCenter()},
@@ -74,7 +77,7 @@
   function modalOpen(){
     const byId=id=>document.getElementById(id);
     return !!(byId("toolBackdrop")?.classList.contains("show")||byId("drawer")?.classList.contains("show")||
-      (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open);
+      (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open||!!document.querySelector("dialog[open]"));
   }
   const stack=[];
   function load(name){
@@ -225,7 +228,38 @@
     }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
   }
 
+  // الطلاب: نفس سجل الطلاب بتاع التطبيق القديم (جدول mawaeidi_students)
+  let studentsLoading=null,studentsLoadedFor=null;
+  function studentsList(){
+    if(!currentUser||!cloudReady||typeof studentsWorkspace==="undefined")return [];
+    if(studentsLoadedFor!==currentUser.id&&!studentsLoading){
+      const uid=currentUser.id;
+      studentsLoading=Promise.resolve().then(()=>studentsWorkspace.activate(currentUser))
+        .catch(error=>console.error("[v2] students",error))
+        .finally(()=>{studentsLoading=null;studentsLoadedFor=uid;notify()});
+    }
+    try{return studentsWorkspace.list().filter(s=>s&&!s.deleted_at)}catch{return []}
+  }
+  const FOLLOWUPS="mawaeidi_student_followups";
+  async function followups(studentId){
+    const {data,error}=await cloud.from(FOLLOWUPS).select("id,student_id,kind,body,due_on,done_at,created_at")
+      .eq("user_id",currentUser.id).eq("student_id",studentId).order("created_at",{ascending:false}).limit(120);
+    if(error)throw error;
+    return data||[];
+  }
+  async function followupAdd(studentId,kind,body,due){
+    const text=String(body||"").trim().slice(0,2000);
+    if(!text||!currentUser)return false;
+    const {error}=await cloud.from(FOLLOWUPS).insert({user_id:currentUser.id,student_id:studentId,
+      kind:["note","contact","reminder"].includes(kind)?kind:"note",body:text,due_on:/^\d{4}-\d{2}-\d{2}$/.test(due||"")?due:null});
+    if(error)throw error;
+    return true;
+  }
+
   window.MawaeidiV2={
+    students:studentsList,
+    studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
+    followups,followupAdd,
     attendanceLoad,attendanceSave,
     findOccurrence,moveProblem,saveOccurrence,
     dateLabel:d=>formatSessionDate(d),

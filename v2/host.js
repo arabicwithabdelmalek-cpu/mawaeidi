@@ -88,7 +88,7 @@
   const stack=[];
   function load(name){
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=4";
+    if(frame)frame.src="./v2/D-"+name+".dc.html?v=5";
   }
   function showPill(on){
     if(on&&!pill){
@@ -475,7 +475,7 @@
     commit,
     go,back,params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
-    oldUI:()=>{try{localStorage.setItem(FLAG,"0");localStorage.removeItem(DEVICE)}catch{};unmount()},
+    oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
     login:async(email,password)=>{
       const e=document.getElementById("authEmail"),p=document.getElementById("authPassword");
       if(!e||!p)return {ok:false,text:"صفحة الدخول مش جاهزة، حدّث الصفحة"};
@@ -486,7 +486,7 @@
       const m=document.getElementById("authMessage");
       return {ok:!!currentUser,text:m?m.textContent.trim():"",error:!!(m&&m.classList.contains("error"))};
     },
-    forgot:()=>{unmountLogin();startPasswordRecovery()},
+    forgot:()=>{startPasswordRecovery()},
     legacy,
     subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
     notify
@@ -504,30 +504,13 @@
     document.body.appendChild(frame);
     document.documentElement.style.overflow="hidden";
     stack.length=0;inLegacy=false;load(variant("home"));
-    try{localStorage.setItem(DEVICE,"1")}catch{}
   }
-  // شاشة الدخول بالتصميم الجديد: بتظهر بس على الجهاز اللي اتفتح عليه الشكل الجديد قبل كده
-  const DEVICE="mawaeidi.v2.device";
-  let loginFrame=null;
-  function loginWanted(){
-    let mark=null;try{mark=localStorage.getItem(DEVICE)}catch{}
-    const gate=document.getElementById("authGate");
-    return mark==="1"&&forced()!=="0"&&!!gate&&!gate.classList.contains("hidden")&&(typeof authMode==="undefined"||authMode==="signin");
-  }
-  function mountLogin(){
-    if(loginFrame)return;
-    loginFrame=document.createElement("iframe");
-    loginFrame.id="v2Login";loginFrame.title="تسجيل الدخول";
-    loginFrame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
-    document.body.appendChild(loginFrame);
-    loginFrame.src="./v2/D-"+variant("login")+".dc.html?v=4";
-  }
-  function unmountLogin(){if(loginFrame){loginFrame.remove();loginFrame=null}}
+  // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
+  try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
   function unmount(){if(frame){frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow=""}}
   function sync(){
-    if(currentUser){unmountLogin()}
     if(currentUser&&cloudReady){checkAdmin();if(enabled())mount();else unmount()}
-    else{unmount();adminFor=null;isAdmin=false;if(!currentUser){if(loginWanted())mountLogin();else unmountLogin()}}
+    else{unmount();adminFor=null;isAdmin=false}
   }
   listeners.add(sync);
   setInterval(()=>{sync();watchLegacy()},1000);

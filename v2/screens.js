@@ -158,11 +158,10 @@
 
     // الملخص
     const n=active.length;
-    const teachMin=active.filter(o=>o.lesson.type==="teach").reduce((a,o)=>a+(o.lesson.duration||60),0);
     const allMin=active.reduce((a,o)=>a+(o.lesson.duration||60),0);
     const doneCount=active.filter(o=>H.rawStatus(o)==="completed").length;
-    const summary=countAr(n)+(teachMin?" · تدريس "+hm(teachMin):"");
-    const summaryDesk=countAr(n)+(allMin?" · "+hmLong(allMin):"")+(doneCount?" · تمت "+doneCount:"");
+    const summary=countAr(n)+(allMin?" · إجمالي "+hmLong(allMin):"");
+    const summaryDesk=summary+(doneCount?" · تمت "+doneCount:"");
     const listTitle=isToday?"جدول اليوم":"جدول "+fmtDay(sel,{weekday:"long"});
 
     // فراغ مقترح
@@ -225,7 +224,7 @@
       days,clock,dateLabel,greeting,initial,userName:name||"حسابي",tod,...nextVals,
       askOpen:!!ask&&!mark,askDone:!!mark,
       allDone:isToday&&!ask&&!mark&&!pendingList.length&&active.some(o=>H.ended(o)&&o.lesson.type==="teach"),
-      askText:ask?"هل حضر "+ask.lesson.name+" حصة "+h12(toMin(ask.time),false)+"؟":"",
+      askText:ask?"تسجيل حضور "+ask.lesson.name+" · "+h12(toMin(ask.time)):"",
       doneText:mark?mark.text:"",
       markPresent:doMark(ask,"completed"),markAbsent:doMark(ask,"cancelled_counted"),markExcused:doMark(ask,"cancelled_unpaid"),undo,
       rows,noRows:!occ.length,summary,summaryDesk,listTitle,

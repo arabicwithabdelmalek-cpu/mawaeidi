@@ -737,7 +737,7 @@
       avatar:e.group?"background:var(--ink);color:var(--on-ink)":e.k==="ctr"?"background:var(--learn-bg);color:var(--learn)":"background:var(--soft);color:var(--brand)",
       pct:pct==null?"—":pct+"%",bar:(pct||0)+"%",pctColor:pctColor(pct),opacity:e.paused?"0.7":"1"};
   }
-  function openEntry(H,e){return act(()=>{if(e.group)H.legacy("lesson-form",{l:e.lesson.id});else H.go("student-profile",{id:e.id})})}
+  function openEntry(H,e){return act(()=>{if(e.group)H.go("lesson-form",{l:e.lesson.id});else H.go("student-profile",{id:e.id})})}
   function listModel(c,H,qKey){
     const st=c.state||{};
     const {entries,students,groups}=studentEntries(H);
@@ -799,7 +799,7 @@
       selVals=Object.assign(look,{dots,book:e.group?(e.lesson.subject||"—"):(known(s.course_book)||"—"),
         last:held?fmtDay(held.date,{weekday:"long",day:"numeric",month:"long"}):"—",
         note:note?"متابعة: "+note.slice(0,140):"",hasNote:!!note,
-        open:openEntry(H,e),edit:act(()=>{if(e.group)H.legacy("lesson-form",{l:e.lesson.id});else H.legacy("student-edit",{id:e.id})})});
+        open:openEntry(H,e),edit:act(()=>{if(e.group)H.go("lesson-form",{l:e.lesson.id});else H.legacy("student-edit",{id:e.id})})});
     }
     const notFound=!m.none&&m.ready&&!m.shown.length;
     return {headCount:m.head.concat(m.paused?[m.paused+" متوقف"]:[]).join(" · ")||"الطلاب",filters:m.filters,rows,sel:selVals,
@@ -983,4 +983,99 @@
   }
   A.add=(c,d,H)=>H.ready()?addModel(c,H):null;
   A["desk-add"]=A.add;
+
+  // ===== تعديل حصة / حصة جديدة بالتفاصيل (موبايل + كمبيوتر) =====
+  const REM=[["default",null,"زي الإعدادات"],["custom",60,"قبلها بساعة"],["custom",10,"قبلها بـ10 د"],["off",null,"من غير"]];
+  const DUR_OPTS=[30,45,60,75,90,120].map(v=>({v:String(v),l:v+" د"}));
+  function formFromLesson(L,copy){
+    const ty=L.type==="learn"?3:L.studentType==="group"?1:L.lessonSource==="center"?2:0;
+    let rem=REM.findIndex(([m,lead])=>m===L.reminderMode&&(m!=="custom"||(L.reminderLeads.length===1&&L.reminderLeads[0]===lead)));
+    return {ty,name:copy?L.name:L.name,members:(L.groupStudents||[]).slice(),center:L.centerName||"",link:L.platform||"",
+      rows:(L.schedules||[]).map(x=>({day:x.day,time:x.time})),dur:L.duration||60,zone:L.studentTimeZone||"",rem,notes:L.notes||"",
+      subject:L.subject||"",source:L.lessonSource||"private",leads:(L.reminderLeads||[]).slice()};
+  }
+  function lessonFormModel(c,H){
+    const p=H.params()||{},st=c.state||{},set=o=>c.setState(o);
+    const all=H.lessons();
+    const orig=p.l?all.find(L=>L.id===p.l):null;
+    const src=orig||(p.copy?all.find(L=>L.id===p.copy):null);
+    const f=st.lf||(src?formFromLesson(src,!orig):{ty:0,name:"",members:[],center:"",link:"",rows:[{day:H.dayName(p.d||H.today()),time:p.t||"13:00"}],dur:60,zone:"",rem:0,notes:"",subject:"",source:"private",leads:[]});
+    const upd=o=>set({lf:Object.assign({},f,o),lfErr:""});
+    const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
+    // إعداد الحضور للمجموعة
+    if(orig&&orig.studentType==="group"&&orig.type==="teach"&&c.__attFor!==orig.id){
+      c.__attFor=orig.id;H.attendanceConfig(orig.id).then(v=>set({lfAtt0:v,lfAtt:st.lfAtt!=null?st.lfAtt:v}));
+    }
+    const attOn=st.lfAtt!=null?!!st.lfAtt:false;
+    const isLearn=f.ty===3,isGroup=f.ty===1;
+    const rem=f.rem;
+    const raw={id:orig?orig.id:"new",type:isLearn?"learn":"teach",studentType:isGroup?"group":"individual",
+      lessonSource:f.ty===2?"center":f.ty===0?"private":f.source,name:f.name.trim(),groupStudents:isGroup?f.members:[],
+      studentTimeZone:f.zone,centerName:f.ty===2||(isGroup&&f.source==="center")?f.center.trim():"",subject:f.subject,duration:Number(f.dur)||60,
+      platform:f.link.trim(),repeat:"أسبوعيًا",
+      reminderMode:rem>=0?REM[rem][0]:"custom",reminderLeads:rem>=0?(REM[rem][1]?[REM[rem][1]]:(orig?orig.reminderLeads:[15])):f.leads,
+      sessionRecords:orig?orig.sessionRecords:[],schedules:f.rows.filter(r=>r.day&&/^\d\d:\d\d$/.test(r.time)).map(r=>({day:r.day,time:r.time})),notes:f.notes.trim()};
+    if(isGroup&&!raw.name&&f.members.length)raw.name="مجموعة "+f.members.slice(0,2).join(" و");
+    const candidate=H.normalizeLesson(Object.assign({},raw,{id:orig?orig.id:"v2-new-preview",name:raw.name||"x"}));
+    const clashes=candidate.schedules.length?H.lessonConflicts(candidate):[];
+    const first=f.rows[0];
+    const info=f.zone&&first&&/^\d\d:\d\d$/.test(first.time)?H.studentTime({lesson:{studentTimeZone:f.zone},date:nextDateFor(H,first.day),time:first.time}):null;
+    const weekMin=f.rows.length*(Number(f.dur)||60);
+    const tyBtn=i=>({sel:String(f.ty===i),pick:()=>upd({ty:i}),
+      st:f.ty===i?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--paper);color:var(--brand)"});
+    const v={
+      title:orig?"تعديل الحصة":src?"نسخ الحصة":"حصة جديدة",goBack:e=>{if(e&&e.preventDefault)e.preventDefault();H.back()},
+      t0:tyBtn(0),t1:tyBtn(1),t2:tyBtn(2),t3:tyBtn(3),
+      isGroup,isSingle:!isGroup,isCenter:f.ty===2,
+      whoTitle:["الطالب","طلاب المجموعة","الطالب والجهة","اسم الدرس"][f.ty],
+      who:f.name,whoType:e=>upd({name:e.target.value}),whoHint:isLearn?"اسم الدرس":"اسم الطالب",
+      members:f.members.map((n,i)=>({n,a:0,del:()=>upd({members:f.members.filter((_,k)=>k!==i)})})),
+      memberAdding:!!st.lfAdd,memberOpen:()=>set({lfAdd:true}),memberName:st.lfMem||"",memberType:e=>set({lfMem:e.target.value}),
+      memberSave:()=>{const n=String(st.lfMem||"").trim();if(!n)return;if(!f.members.includes(n))upd({members:f.members.concat([n])});set({lfMem:"",lfAdd:false})},
+      attOn,attToggle:e=>set({lfAtt:!!(e&&e.target?e.target.checked:!attOn)}),
+      center:f.center,centerType:e=>upd({center:e.target.value}),
+      link:f.link,linkType:e=>upd({link:e.target.value}),
+      dayOpts:FULL_DAYS.map(d=>({v:d,l:d})),durOpts:DUR_OPTS.some(o=>o.v===String(f.dur))?DUR_OPTS:DUR_OPTS.concat([{v:String(f.dur),l:f.dur+" د"}]),
+      rows:f.rows.map((r,i)=>({d:r.day,t:r.time,m:String(f.dur),
+        setDay:e=>upd({rows:f.rows.map((x,k)=>k===i?{day:e.target.value,time:x.time}:x)}),
+        setTime:e=>upd({rows:f.rows.map((x,k)=>k===i?{day:x.day,time:e.target.value}:x)}),
+        setDur:e=>upd({dur:Number(e.target.value)||60}),
+        del:()=>upd({rows:f.rows.filter((_,k)=>k!==i)})})),
+      rowsSum:f.rows.length+(f.rows.length===1?" ميعاد":f.rows.length===2?" ميعادين":" مواعيد")+" · "+hmLongL(weekMin)+" في الأسبوع",
+      addRow:()=>{const last=f.rows[f.rows.length-1];upd({rows:f.rows.concat([{day:last?last.day:H.dayName(H.today()),time:last?last.time:"13:00"}])})},
+      clash:clashes.length>0,clashText:clashes.length?"⚠ "+clashes.slice(0,2).map(x=>x.day+" "+h12(toMin(x.time))+" متداخل مع "+x.name).join("، "):"",
+      zones:H.zones(),zone:f.zone,zoneSet:e=>upd({zone:e.target.value}),
+      local:info?info.time+" ("+info.label+")"+(info.shift||""):"—",
+      rem:REM.map(([m,lead,l],i)=>({l,sel:String(rem===i),pick:()=>upd({rem:i}),st:rem===i?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--card);color:var(--text)"})),
+      notes:f.notes,notesType:e=>upd({notes:e.target.value}),
+      canCopy:!!orig,
+      copy:()=>H.go("lesson-form",{copy:orig.id}),
+      removeLabel:st.lfDel?"دوس تاني وتتنقل للمحذوفات":"حذف",
+      remove:()=>{
+        if(!orig||st.lfBusy)return;
+        if(!st.lfDel){set({lfDel:true});clearTimeout(c.__delT);c.__delT=setTimeout(()=>set({lfDel:false}),4000);return}
+        set({lfBusy:true});
+        H.trashLesson(orig.id).then(ok=>{set({lfBusy:false,lfDel:false});if(ok)H.back();else toast("مقدرناش نحذف الحصة، جرّب تاني")});
+      },
+      saveOff:String(!!st.lfBusy),saveLabel:st.lfBusy?"جارٍ الحفظ…":clashes.length?"حفظ رغم التعارض":"حفظ الحصة",
+      save:()=>{
+        if(st.lfBusy)return;
+        const err=!raw.schedules.length||raw.schedules.length!==f.rows.length?"اختار يوم وساعة صحيحين لكل ميعاد."
+          :isGroup&&!f.members.length?"ضيف اسم طالب واحد على الأقل في المجموعة."
+          :!raw.name?(isLearn?"اكتب اسم الدرس.":"اكتب اسم الطالب.")
+          :f.ty===2&&!raw.centerName?"اكتب اسم الجهة.":"";
+        if(err){toast(err);return}
+        const lesson=H.normalizeLesson(Object.assign({},raw,{id:orig?orig.id:H.buildLesson({name:"x",schedules:raw.schedules}).id}));
+        const canTrack=lesson.studentType==="group"&&lesson.type==="teach";
+        const was=!!st.lfAtt0,enabled=canTrack&&attOn;
+        const change=enabled!==was||(enabled&&orig&&lesson.name!==orig.name)?{lessonId:lesson.id,name:lesson.name,enabled,existing:!!orig}:null;
+        set({lfBusy:true});
+        H.saveLesson(lesson,change).then(ok=>{set({lfBusy:false});if(ok){toast("✓ اتحفظت الحصة");setTimeout(()=>H.back(),600)}else toast("مقدرناش نحفظ الحصة. اتأكد من النت وجرّب تاني.")});
+      }
+    };
+    return v;
+  }
+  const hmLongL=min=>{const h=Math.floor(min/60),m=min%60;return ((h?h+" س":"")+(h&&m?" ":"")+(m?m+" د":""))||"0 د"};
+  A["lesson-form"]=(c,d,H)=>H.ready()?lessonFormModel(c,H):null;
+  A["desk-lesson"]=A["lesson-form"];
 })();

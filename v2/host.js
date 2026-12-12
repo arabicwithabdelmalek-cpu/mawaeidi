@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -265,7 +265,34 @@
     return await commit([...lessons,lesson])?lesson:null;
   }
 
+  // تعديل حصة: نفس مسار الحفظ بتاع المحرر القديم (ومعاه إعداد الحضور للمجموعات)
+  async function attendanceConfig(lessonId){
+    try{return currentUser&&attendanceWorkspace?!!await attendanceWorkspace.configuration(currentUser.id,lessonId):false}
+    catch(error){console.warn("[v2] attendance config",error);return null}
+  }
+  async function saveLesson(lesson,attendanceChange){
+    if(!scheduleWriteAllowed())return false;
+    const previous=lessons,exists=lessons.some(l=>l.id===lesson.id);
+    lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
+    try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
+    catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
+    render();return true;
+  }
+  async function trashLesson(id){
+    if(!scheduleWriteAllowed()||!lessons.some(l=>l.id===id))return false;
+    const previous=lessons;lessons=lessons.filter(l=>l.id!==id);
+    try{if(!await persist()){lessons=previous;notify();return false}}
+    catch(error){lessons=previous;console.error("[v2] delete lesson",error);notify();return false}
+    render();return true;
+  }
+  let zoneCache=null;
+  function zones(){
+    if(!zoneCache){try{zoneCache=timeZoneCatalog().map(e=>({v:e.zone,l:e.label}))}catch{zoneCache=[]}}
+    return zoneCache;
+  }
+
   window.MawaeidiV2={
+    attendanceConfig,saveLesson,trashLesson,zones,normalizeLesson:l=>normalizeLesson(l),
     buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,

@@ -44,7 +44,7 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -397,7 +397,25 @@
     const msg=document.getElementById("accountMessage");
     return {ok:!(msg&&/error/.test(msg.className)),text:msg?msg.textContent.trim():""};
   }
+  // تقرير الحضور: كشوف المجموعات المفعّلة في الشهر
+  async function attendanceMonth(ym){
+    const userId=cloudReady?currentUser?.id:null;
+    if(!userId||!/^\d{4}-\d{2}$/.test(ym))return [];
+    const {start,end}=monthBounds(ym);
+    const {data:groups,error}=await cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId);
+    if(error)throw error;
+    const active=(groups||[]).filter(g=>g.active_since);
+    if(!active.length)return [];
+    const {data:records,error:e2}=await cloud.from(ATT_SESSIONS).select("lesson_id,session_date,session_time,topic,students")
+      .eq("user_id",userId).gte("session_date",start).lte("session_date",end).order("session_date").range(0,999);
+    if(e2)throw e2;
+    return active.map(g=>({lessonId:g.lesson_id,name:g.name,records:(records||[]).filter(r=>r.lesson_id===g.lesson_id)}));
+  }
+  function downloadFile(text,name,type){
+    try{window.MawaeidiBackup.download(new Blob([text],{type}),name);return true}catch(error){console.error("[v2] download",error);return false}
+  }
   window.MawaeidiV2={
+    attendanceMonth,downloadFile,
     saveName,
     pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},
     removeAvatar:()=>accountRemoveAvatar(),

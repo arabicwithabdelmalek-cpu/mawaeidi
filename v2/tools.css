@@ -1,4 +1,5 @@
 /* The V2 iframe stays mounted under application dialogs, including after cancel. */
+body.v2-active #scheduleConflictLayer{z-index:2147483005}
 body.v2-active #toolBackdrop,body.v2-active #studentsView #toast{z-index:2147483002}
 body.v2-active #toolBackdrop{background:rgb(18 29 49 / .44);padding:12px}
 body.v2-active :is(#toolDialog,#studentsView dialog){

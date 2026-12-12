@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/pocketbase/pocketbase"
@@ -25,6 +27,9 @@ func main() {
 		}
 		if err := ensureAppMetaFromEnv(e.App); err != nil {
 			log.Printf("warning: app settings update failed: %v", err)
+		}
+		if err := ensureMailerFromEnv(e.App); err != nil {
+			log.Printf("warning: mail settings update failed: %v", err)
 		}
 
 		// Configure CORS to allow mawaeidi.online and local testing origins.
@@ -87,6 +92,44 @@ func ensureAppMetaFromEnv(app core.App) error {
 	if !changed {
 		return nil
 	}
+	return app.Save(settings)
+}
+
+// ensureMailerFromEnv keeps SMTP configuration in Coolify instead of the
+// dashboard, so a fresh container volume is still able to send password resets.
+func ensureMailerFromEnv(app core.App) error {
+	host := strings.TrimSpace(os.Getenv("MAWAEIDI_SMTP_HOST"))
+	if host == "" {
+		return nil
+	}
+	port := 587
+	if raw := strings.TrimSpace(os.Getenv("MAWAEIDI_SMTP_PORT")); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed <= 0 || parsed > 65535 {
+			return fmt.Errorf("invalid MAWAEIDI_SMTP_PORT %q", raw)
+		}
+		port = parsed
+	}
+	senderAddress := strings.TrimSpace(os.Getenv("MAWAEIDI_MAIL_FROM"))
+	if senderAddress == "" {
+		senderAddress = "admin@mawaeidi.online"
+	}
+	senderName := strings.TrimSpace(os.Getenv("MAWAEIDI_MAIL_FROM_NAME"))
+	if senderName == "" {
+		senderName = "مواعيدي"
+	}
+	tls := strings.EqualFold(strings.TrimSpace(os.Getenv("MAWAEIDI_SMTP_TLS")), "true")
+
+	settings := app.Settings()
+	settings.SMTP.Enabled = true
+	settings.SMTP.Host = host
+	settings.SMTP.Port = port
+	settings.SMTP.Username = strings.TrimSpace(os.Getenv("MAWAEIDI_SMTP_USERNAME"))
+	settings.SMTP.Password = os.Getenv("MAWAEIDI_SMTP_PASSWORD")
+	settings.SMTP.TLS = tls
+	settings.SMTP.AuthMethod = "PLAIN"
+	settings.Meta.SenderAddress = senderAddress
+	settings.Meta.SenderName = senderName
 	return app.Save(settings)
 }
 

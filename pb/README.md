@@ -30,6 +30,8 @@ On first start the server creates every collection, index and access rule
 | `MAWAEIDI_ALLOWED_ORIGINS` | Comma separated CORS origins (defaults cover the production domains and localhost). |
 | `MAWAEIDI_VAULT_KEY` | Base64 (or 32+ char) key for AES-256-GCM encryption of admin-managed credentials. Generated into `<data dir>/mawaeidi_vault.key` when missing — keep the volume to keep it. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web-push credentials for reminder notifications. |
+| `MAWAEIDI_SMTP_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` / `_TLS` | SMTP relay used for password-reset emails. Setting the host enables mail; port defaults to 587. |
+| `MAWAEIDI_MAIL_FROM` / `MAWAEIDI_MAIL_FROM_NAME` | Sender address and display name (defaults `admin@mawaeidi.online` / `مواعيدي`). |
 
 SMTP is configured from the PocketBase admin UI (Settings → Mail settings) so
 password-reset mails are delivered; the reset template is Arabic and links to

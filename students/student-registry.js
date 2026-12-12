@@ -1317,8 +1317,8 @@ function downloadBlob(blob,filename){
   link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-function exportFilteredCsv(){
-  const list=filteredStudents.length?filteredStudents:[];
+function exportFilteredCsv(){exportStudentList(filteredStudents)}
+function exportStudentList(list){
   if(!list.length){showToast("لا توجد نتائج لتصديرها.",true);return}
   const blob=new Blob([buildStudentsCsv(list)],{type:"text/csv;charset=utf-8"});
   downloadBlob(blob,`mawaeidi-students-${todayKey()}.csv`);
@@ -1762,6 +1762,11 @@ return Object.freeze({
   reset,
   refresh:()=>loadCloudData(),
   openNew,
+  exportByIds(ids){
+    const selected=new Set(ids);
+    exportStudentList(students.filter(s=>!s.deleted_at&&selected.has(s.id)));
+  },
+  bulkChange:(ids,field,value)=>upgrade?.bulkChange(field,value,ids),
   openProfile,
   openEdit:id=>{const student=students.find(item=>item.id===id);if(student)openStudentEditor(student)},
   list:()=>students.slice(),

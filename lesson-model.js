@@ -51,6 +51,9 @@ function normalizeSessionRecords(value){
     if(kind==="base")baseKeys.add(baseKey);
     const record={id,kind,date,time,status,updatedAt:textValue(item.updatedAt)||new Date().toISOString()};
     if(note)record.note=note;
+    // Keep the scheduling/billing status compatible with older clients.
+    if((status==="cancelled_counted"&&item.attendanceKind==="paid")||
+       (status==="cancelled_unpaid"&&item.attendanceKind==="excused"))record.attendanceKind=item.attendanceKind;
     if(kind==="base"&&status==="rescheduled"&&/^[A-Za-z0-9_-]{1,120}$/.test(textValue(item.replacementId)))record.replacementId=textValue(item.replacementId);
     if(kind==="replacement"){record.sourceDate=sourceDate;record.sourceTime=sourceTime}
     records.push(record);

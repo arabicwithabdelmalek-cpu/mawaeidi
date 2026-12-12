@@ -1,5 +1,5 @@
 // مواعيدي — الشكل الجديد: شاشات التصميم (ملفات v2/D-*.dc.html كما هي) فوق التطبيق الحالي.
-// بيشتغل تلقائي لحساب المدير بس. ?v2=1 يشغّله على الجهاز ده، و ?v2=0 يقفله على الجهاز ده.
+// التفعيل لحساب المدير فقط. اختيار الجهاز لا يمنح التفعيل لحساب آخر.
 // كل الحفظ بيمر على نفس دوال التطبيق القديمة (lessons + persist)، فالبيانات هي هي.
 // الشاشة اللي لسه ما اتربطتش بالبيانات الحقيقية مش بتظهر بالبيانات التجريبية بتاعة التصميم:
 // التطبيق بيفتح مكانها نفس الشاشة القديمة (LEGACY)، وزرار «الشكل الجديد» بيرجّعك. كده مفيش ميزة بتضيع.
@@ -19,11 +19,15 @@
     if(!id||typeof cloud==="undefined"||!cloud)return;
     try{
       const {data,error}=await cloud.from("mawaeidi_usage_admins").select("user_id").eq("user_id",id).maybeSingle();
-      isAdmin=!error&&data?.user_id===id&&currentUser?.id===id;
-    }catch{isAdmin=false}
+      if(adminFor!==id||currentUser?.id!==id)return;
+      isAdmin=!error&&data?.user_id===id;
+    }catch{if(adminFor!==id)return;isAdmin=false}
     sync();
   }
-  const enabled=()=>{const f=forced();if(f==="1")return true;if(f==="0")return false;return isAdmin};
+  const enabled=()=>{
+    const fixture=!cloud&&currentUser?.id==="preview-only"&&/\/tests\/v2-preview\/(index\.html)?$/.test(location.pathname);
+    return fixture||(isAdmin&&adminFor===currentUser?.id&&forced()!=="0");
+  };
 
   const listeners=new Set();
   function notify(){listeners.forEach(fn=>{try{fn()}catch(error){console.warn(error)}})}
@@ -50,7 +54,6 @@
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
   const LEGACY={
     add:p=>{setSection("schedule");openAddChooser(openNew,p.d,p.t)},
-    "quick-add":()=>{setSection("schedule");openQuickAddForToday()},
     "lesson-form":p=>{setSection("schedule");if(p.l&&lessons.some(l=>l.id===p.l))openEdit(p.l);else openNew()},
     status:p=>{setSection("schedule");if(p.l)openSessionStatus(p.l,p.d,p.t,p.kind||"base",p.recordId||"");else openSchedule("today")},
     attendance:()=>setSection("attendance"),
@@ -88,7 +91,7 @@
   const stack=[];
   function load(name){
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=5";
+    if(frame)frame.src="./v2/D-"+name+".dc.html?v=8";
   }
   function showPill(on){
     if(on&&!pill){
@@ -125,12 +128,16 @@
   }
   function go(name,p){
     const next=variant(name);
-    params=p||{};
-    if(!WIRED.has(next)){legacy(next,params);return}
-    if(current&&current!==next){stack.push(current);try{history.pushState({v2:next},"")}catch{}}
-    load(next);
+    if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
+    if(!WIRED.has(next)){legacy(next,p||{});return}
+    if(current&&current!==next&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params});try{history.pushState({v2:next},"")}catch{}}
+    params=p||{};load(next);
   }
-  function back(){const prev=stack.pop();if(prev)load(prev);else load(variant("home"))}
+  function back(){
+    const prev=stack.pop();
+    params=prev?.params||{};
+    load(variant(prev?.name||"home"));
+  }
   window.addEventListener("popstate",()=>{if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
   window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current))}});
@@ -150,7 +157,7 @@
   async function setStatus(context,status,note){
     const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
     let next;
-    try{next=lessons.map((item,i)=>i===index?lessonWithSessionStatus(item,context,status,"","",note??context.note??""):item)}
+    try{next=lessons.map((item,i)=>i===index?lessonWithSessionStatus(item,context,status,"","",note??context.note??"",status==="cancelled_unpaid"?"excused":""):item)}
     catch(error){console.error(error);return false}
     return commit(next);
   }
@@ -176,7 +183,7 @@
     const c=rescheduleConflict(context,date,time);
     return c?"عندك حصة مع "+(c.lesson.name||"حد تاني")+" "+fmt(c.time)+"، المواعيد هتتداخل":null;
   }
-  async function saveOccurrence(o,status,{date="",time="",note="",scope="once"}={}){
+  async function saveOccurrence(o,status,{date="",time="",note="",scope="once",attendanceKind=""}={}){
     if(!o)return false;
     const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
     const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
@@ -184,7 +191,7 @@
     try{
       if(status==="rescheduled"&&scope==="weekly"){
         updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time);if(!updated)return false;
-      }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note);
+      }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note,attendanceKind);
     }catch(error){console.error(error);return false}
     return commit(lessons.map((item,i)=>i===index?updated:item));
   }
@@ -473,7 +480,7 @@
     fmt:t=>fmt(t),
     setStatus,
     commit,
-    go,back,params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
+    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
     oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
     login:async(email,password)=>{
@@ -501,13 +508,20 @@
     frame=document.createElement("iframe");
     frame.id="v2Frame";frame.title="مواعيدي";
     frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
+    document.body.classList.add("v2-active");
     document.body.appendChild(frame);
     document.documentElement.style.overflow="hidden";
-    stack.length=0;inLegacy=false;load(variant("home"));
+    stack.length=0;params={};inLegacy=false;load(variant("home"));
   }
   // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
-  function unmount(){if(frame){frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow=""}}
+  function unmount(){
+    if(!frame)return;
+    document.body.classList.remove("v2-active");
+    if(frame.inert)closeToolDialog();
+    studentsLoadedFor=null;params={};stack.length=0;
+    frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow="";
+  }
   function sync(){
     if(currentUser&&cloudReady){checkAdmin();if(enabled())mount();else unmount()}
     else{unmount();adminFor=null;isAdmin=false}

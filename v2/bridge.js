@@ -36,5 +36,5 @@
     try{const o=fn(c,d,host);return o?Object.assign({},d,o):d}
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<script src="./screens.js?v=1"><\/script>');
+  document.write('<script src="./screens.js?v=2"><\/script>');
 })();

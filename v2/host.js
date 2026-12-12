@@ -1,6 +1,8 @@
 // مواعيدي — الشكل الجديد: شاشات التصميم (ملفات v2/D-*.dc.html كما هي) فوق التطبيق الحالي.
 // بيشتغل تلقائي لحساب المدير بس. ?v2=1 يشغّله على الجهاز ده، و ?v2=0 يقفله على الجهاز ده.
 // كل الحفظ بيمر على نفس دوال التطبيق القديمة (lessons + persist)، فالبيانات هي هي.
+// الشاشة اللي لسه ما اتربطتش بالبيانات الحقيقية مش بتظهر بالبيانات التجريبية بتاعة التصميم:
+// التطبيق بيفتح مكانها نفس الشاشة القديمة (LEGACY)، وزرار «الشكل الجديد» بيرجّعك. كده مفيش ميزة بتضيع.
 (function(){
   const FLAG="mawaeidi.v2";
   try{
@@ -41,20 +43,86 @@
     return TO_MOBILE[name]||name;
   }
 
-  let frame=null,current=null,params={};
+  // الشاشات اللي بقت بالبيانات الحقيقية
+  const WIRED=new Set(["home","desktop"]);
+  // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
+  const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
+  const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
+  const LEGACY={
+    add:p=>{setSection("schedule");openAddChooser(openNew,p.d,p.t)},
+    "quick-add":()=>{setSection("schedule");openQuickAddForToday()},
+    "lesson-form":p=>{setSection("schedule");if(p.l&&lessons.some(l=>l.id===p.l))openEdit(p.l);else openNew()},
+    status:p=>{setSection("schedule");if(p.l)openSessionStatus(p.l,p.d,p.t,p.kind||"base",p.recordId||"");else openSchedule("today")},
+    attendance:()=>setSection("attendance"),
+    "att-report":()=>setSection("attendance"),
+    students:()=>setSection("students"),
+    "student-profile":()=>setSection("students"),
+    world:()=>setSection("world"),clocks:()=>setSection("world"),
+    week:()=>openSchedule("week"),month:()=>openSchedule("month"),empty:()=>openSchedule("today"),
+    reminders:()=>{setSection("schedule");openReminderCenter()},
+    trash:()=>{setSection("schedule");openUnifiedTrash()},
+    backup:()=>{setSection("schedule");const m=document.getElementById("dataMenu");if(m)m.open=true},
+    install:()=>installApp(),
+    "account-m":()=>setSection("account"),
+    "admin-m":()=>{location.href="./admin.html"},"admin-tools":()=>{location.href="./admin.html"},
+    sounds:()=>setSection("account"),states:()=>openSchedule("today")
+  };
+  const MOBILE_NAME=name=>TO_MOBILE[name]||name;
+
+  let frame=null,current=null,params={},pill=null,inLegacy=false,autoReturn=false,closedTicks=0;
+  // نافذة قديمة مفتوحة (نموذج الحصة، حالة الحصة، التنبيهات، السلة...)؛ لما تتقفل بنرجع للشكل الجديد لوحدنا
+  function modalOpen(){
+    const byId=id=>document.getElementById(id);
+    return !!(byId("toolBackdrop")?.classList.contains("show")||byId("drawer")?.classList.contains("show")||
+      (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open);
+  }
   const stack=[];
   function load(name){
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=2";
+    if(frame)frame.src="./v2/D-"+name+".dc.html?v=3";
+  }
+  function showPill(on){
+    if(on&&!pill){
+      pill=document.createElement("button");
+      pill.type="button";pill.id="v2Return";pill.textContent="↩ الشكل الجديد";
+      pill.setAttribute("aria-label","الرجوع للشكل الجديد");
+      pill.style.cssText="position:fixed;left:16px;bottom:16px;z-index:2147482999;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#334155;color:#fff;font:700 14px 'IBM Plex Sans Arabic',system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer";
+      pill.onclick=returnToNew;
+      document.body.appendChild(pill);
+    }
+    if(pill)pill.hidden=!on;
+  }
+  function legacy(name,p){
+    const fn=LEGACY[MOBILE_NAME(name)];
+    inLegacy=true;
+    if(frame)frame.style.display="none";
+    document.documentElement.style.overflow="";
+    showPill(true);
+    try{if(fn)fn(p||{});else setSection("schedule")}catch(error){console.error("[v2] legacy",name,error)}
+    autoReturn=modalOpen();closedTicks=0;
+  }
+  function watchLegacy(){
+    if(!inLegacy||!autoReturn)return;
+    if(modalOpen()){closedTicks=0;return}
+    if(++closedTicks>=2)returnToNew();
+  }
+  function returnToNew(){
+    inLegacy=false;autoReturn=false;showPill(false);
+    try{if(typeof closeToolDialog==="function")closeToolDialog()}catch{}
+    try{if(typeof closeDrawer==="function")closeDrawer()}catch{}
+    try{const m=document.getElementById("dataMenu");if(m)m.open=false}catch{}
+    try{if(typeof setSection==="function"&&currentSection!=="schedule")setSection("schedule")}catch{}
+    if(frame){frame.style.display="";document.documentElement.style.overflow="hidden";load(current&&WIRED.has(current)?current:variant("home"))}
   }
   function go(name,p){
     const next=variant(name);
     params=p||{};
+    if(!WIRED.has(next)){legacy(next,params);return}
     if(current&&current!==next){stack.push(current);try{history.pushState({v2:next},"")}catch{}}
     load(next);
   }
   function back(){const prev=stack.pop();if(prev)load(prev);else load(variant("home"))}
-  window.addEventListener("popstate",()=>{if(frame&&stack.length)back()});
+  window.addEventListener("popstate",()=>{if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
   window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current))}});
 
@@ -98,9 +166,10 @@
     fmt:t=>fmt(t),
     setStatus,
     commit,
-    go,back,params:()=>params,screen:()=>current,isDesk,
+    go,back,params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
     oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
+    legacy,
     subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
     notify
   };
@@ -116,13 +185,14 @@
     frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
     document.body.appendChild(frame);
     document.documentElement.style.overflow="hidden";
-    stack.length=0;load(variant("home"));
+    stack.length=0;inLegacy=false;load(variant("home"));
   }
-  function unmount(){if(frame){frame.remove();frame=null;current=null;document.documentElement.style.overflow=""}}
+  function unmount(){if(frame){frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow=""}}
   function sync(){
     if(currentUser&&cloudReady){checkAdmin();if(enabled())mount();else unmount()}
     else{unmount();adminFor=null;isAdmin=false}
   }
   listeners.add(sync);
-  setInterval(sync,1000);
+  setInterval(()=>{sync();watchLegacy()},1000);
+  setInterval(watchLegacy,400);
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — اليوم</title>
-<script src="./bridge.js?v=2"></script>
+<script src="./bridge.js?v=3"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -64,10 +64,10 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 
 <header class="rise" style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 6px">
 <div style="display: flex; flex-direction: column; gap: 1px">
-<span style="font-size: 13px; color: var(--muted)">الخميس 10 ديسمبر · <span style="font-weight: 700; color: var(--brand)">{{clock}}</span></span>
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">صباح الخير، عبد الملك</h1>
+<span style="font-size: 13px; color: var(--muted)">{{dateLabel}} · <span style="font-weight: 700; color: var(--brand)">{{clock}}</span></span>
+<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">{{greeting}}</h1>
 </div>
-<a class="press" href="D-account-m.dc.html" aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CBD1DA; background: var(--card); font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--brand); display: flex; align-items: center; justify-content: center; text-decoration: none">ع</a>
+<a class="press" href="D-account-m.dc.html" aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CBD1DA; background: var(--card); font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--brand); display: flex; align-items: center; justify-content: center; text-decoration: none">{{initial}}</a>
 </header>
 
 <div class="stagger rise d1" role="tablist" aria-label="أيام الأسبوع" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 8px 16px 0">
@@ -76,17 +76,18 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </sc-for>
 </div>
 
+<sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}">
 <section class="rise d2" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; margin: 12px 20px 0; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 16px 18px; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 12px 26px color-mix(in srgb,var(--ink) 22%,transparent)">
-<img src="assets/time-{{tod}}-m.webp" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: overlay; opacity: .75; pointer-events: none">
+<img src="{{heroImg}}" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: overlay; opacity: .75; pointer-events: none">
 <div style="display: flex; justify-content: space-between; align-items: center">
-<span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb,var(--on-ink) 14%,transparent); padding: 5px 10px; border-radius: 999px"><span class="ping" style="width: 7px; height: 7px; border-radius: 50%; background: var(--gold2)"></span>الحصة القادمة · أدرِّس</span>
-<span style="font-size: 12.5px; color: #C8D1DE">تبدأ بعد</span>
+<span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb,var(--on-ink) 14%,transparent); padding: 5px 10px; border-radius: 999px"><span class="ping" style="width: 7px; height: 7px; border-radius: 50%; background: var(--gold2)"></span>{{nextLabel}}</span>
+<span style="font-size: 12.5px; color: #C8D1DE">{{nextWhen}}</span>
 </div>
 <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 3px">
-<span style="font-family: 'Reem Kufi', sans-serif; font-size: 29px; font-weight: 700; line-height: 1.15">فاطمة</span>
-<span style="font-size: 13px; color: #C8D1DE">1:00 – 2:00 م · Zoom</span>
-<span style="font-size: 12.5px; color: #C8D1DE">عندها 2:00 م في تركيا</span>
+<span style="font-family: 'Reem Kufi', sans-serif; font-size: 29px; font-weight: 700; line-height: 1.15">{{nextName}}</span>
+<span style="font-size: 13px; color: #C8D1DE">{{nextMeta}}</span>
+<sc-if value="{{hasNextZone}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12.5px; color: #C8D1DE">{{nextZone}}</span></sc-if>
 </div>
 <span dir="ltr" aria-label="{{countAria}}" style="font-size: 31px; font-weight: 700; line-height: 1; color: var(--gold2); font-variant-numeric: tabular-nums; letter-spacing: .5px">{{countdown}}</span>
 </div>
@@ -94,17 +95,18 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div style="position: absolute; top: 0; bottom: 0; right: 0; width: {{waitPct}}; border-radius: 5px; background: var(--gold2); transition: width 1s linear"></div>
 </div>
 <div style="display: flex; gap: 8px">
-<button class="press" style="position: relative; overflow: hidden; flex: 1; height: 48px; border: 0; border-radius: 12px; background: var(--gold2); color: #1E242C; font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px"><span class="shine" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/></svg>دخول الحصة</button>
-<button class="press" style="height: 48px; padding: 0 18px; border: 1px solid color-mix(in srgb,var(--on-ink) 35%,transparent); border-radius: 12px; background: transparent; color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 600">التفاصيل</button>
+<button class="press" onClick="{{enter}}" style="position: relative; overflow: hidden; flex: 1; height: 48px; border: 0; border-radius: 12px; background: var(--gold2); color: #1E242C; font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px"><span class="shine" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/></svg>دخول الحصة</button>
+<button class="press" onClick="{{details}}" style="height: 48px; padding: 0 18px; border: 1px solid color-mix(in srgb,var(--on-ink) 35%,transparent); border-radius: 12px; background: transparent; color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 600">التفاصيل</button>
 </div>
 </section>
+</sc-if>
 
 <sc-if value="{{askOpen}}" hint-placeholder-val="{{ true }}">
 <section class="rise d3" aria-label="حضور لم يُسجَّل" style="margin: 12px 20px 0; padding: 14px; border-radius: 18px; background: var(--card); border: 1.5px solid #E2C98F; display: flex; flex-direction: column; gap: 11px">
 <div style="display: flex; align-items: center; gap: 10px">
 <span style="width: 36px; height: 36px; flex: none; border-radius: 11px; background: var(--learn-bg); color: var(--learn); display: flex; align-items: center; justify-content: center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg></span>
 <div style="flex: 1; display: flex; flex-direction: column; line-height: 1.4">
-<span style="font-size: 14.5px; font-weight: 700">هل حضر أحمد حصة 10:00؟</span>
+<span style="font-size: 14.5px; font-weight: 700">{{askText}}</span>
 <span style="font-size: 12.5px; color: var(--muted)">انتهت الحصة ولم يُسجَّل الحضور بعد</span>
 </div>
 </div>
@@ -122,6 +124,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <span style="flex: 1; font-size: 13.5px; font-weight: 700; color: var(--brand)">{{doneText}}</span>
 <button class="press" onClick="{{undo}}" style="height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: underline">تراجع</button>
 </div>
+</sc-if>
+<sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
 <section class="swap" aria-label="الحضور اتسجّل كله" style="margin: 12px 20px 0; padding: 18px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
 <div aria-hidden="true" class="pop" style="width: 150px; height: 150px; flex: none; background: var(--brand); -webkit-mask: url(assets/all-done.webp) center/contain no-repeat; mask: url(assets/all-done.webp) center/contain no-repeat"></div>
 <b style="font-size: 16px; color: var(--text)">كل حاجة متسجّلة</b>
@@ -132,8 +136,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 
 <section class="rise d4" aria-label="جدول اليوم" style="margin: 18px 20px 0; display: flex; flex-direction: column; gap: 9px">
 <div style="display: flex; justify-content: space-between; align-items: baseline">
-<h2 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 19px; color: var(--brand)">جدول اليوم</h2>
-<span style="display:flex;align-items:center;gap:8px"><span style="font-size: 12.5px; color: var(--muted)">4 حصص · تدريس 3:45 س</span><button class="press" onClick="{{xQaToggle}}" style="min-height:34px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--brand);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">+ إضافة سريعة</button></span>
+<h2 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 19px; color: var(--brand)">{{listTitle}}</h2>
+<span style="display:flex;align-items:center;gap:8px"><span style="font-size: 12.5px; color: var(--muted)">{{summary}}</span><button class="press" onClick="{{xQaToggle}}" style="min-height:34px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--brand);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">+ إضافة سريعة</button></span>
 </div>
 <sc-if value="{{xQaOpen}}" hint-placeholder-val="{{ false }}"><div class="swap" role="region" aria-label="إضافة سريعة" style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 24px color-mix(in srgb,var(--ink) 10%,transparent)">
 <b style="font-size:15px;color:var(--brand)">حصة سريعة النهارده</b>
@@ -142,53 +146,45 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div style="display:flex;gap:8px"><button class="press" onClick="{{xQaSave}}" style="min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1">حفظ سريع</button><a class="press" href="D-add.dc.html" style="min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">تفاصيل أكتر</a></div>
 </div></sc-if>
 <div style="display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
-
-<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--soft); color: var(--muted)">
-<span style="width: 62px; flex: none; white-space: nowrap; font-size: 14px; font-weight: 600">10:00 ص</span>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">أحمد من باكو</span><span style="font-size: 12px">45 د · مركز الضاد</span></div>
-<span style="font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; {{firstChip}}">{{firstStatus}}</span>
-</div>
-
-<div aria-label="الوقت الآن {{clock}}" style="position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--paper); border-bottom: 1px solid var(--soft)">
+<sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; text-align: center; color: var(--muted)"><img src="assets/empty-rest-day.webp" alt="" aria-hidden="true" style="width: 120px; height: 120px; object-fit: contain"><b style="font-size: 15px; color: var(--text)">مفيش حصص في اليوم ده</b><span style="font-size: 13px">يوم راحة، أو تقدر تضيف حصة من زرار +</span></div></sc-if>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<sc-if value="{{r.isNow}}" hint-placeholder-val="{{ false }}">
+<div aria-label="الوقت الآن {{clock}}" style="position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--paper); {{r.border}}">
 <span class="nowping" style="width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--ink)"></span>
 <span style="font-size: 12px; font-weight: 700; color: var(--brand); white-space: nowrap">الآن {{clock}}</span>
 <span style="flex: 1; height: 1.5px; background: var(--ink); opacity: .35"></span>
-<span style="font-size: 12px; color: var(--muted); white-space: nowrap">فراغ 1:30 س</span>
+<span style="font-size: 12px; color: var(--muted); white-space: nowrap">{{r.gap}}</span>
 </div>
-
-<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--soft); background: var(--line2); box-shadow: inset -3px 0 0 var(--ink)">
-<span style="width: 62px; flex: none; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--brand)">1:00 م</span>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">فاطمة</span><span style="font-size: 12px; color: var(--muted)">ساعة · فردي · Zoom</span></div>
-<span style="font-size: 12px; font-weight: 700; color: var(--brand); white-space: nowrap">القادمة</span>
+</sc-if>
+<sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}">
+<div onClick="{{r.open}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; {{r.box}}">
+<span style="width: 62px; flex: none; white-space: nowrap; font-size: 14px; {{r.timeStyle}}">{{r.time}}</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; {{r.nameStyle}}">{{r.name}}</span><span style="font-size: 12px; {{r.metaStyle}}">{{r.meta}}</span></div>
+<sc-if value="{{r.showChip}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; {{r.chip}}">{{r.chipText}}</span></sc-if>
+<sc-if value="{{r.showNext}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: var(--brand); white-space: nowrap">القادمة</span></sc-if>
+<sc-if value="{{r.showAtt}}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{r.att}}" style="display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg>الحضور</button></sc-if>
+<sc-if value="{{r.showLearn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: var(--learn); background: #EBD9AE; padding: 4px 9px; border-radius: 999px">أدرس</span></sc-if>
 </div>
-
-<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--soft)">
-<span style="width: 62px; flex: none; white-space: nowrap; font-size: 14px; font-weight: 600">4:00 م</span>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">مجموعة «مايكل»</span><span style="font-size: 12px; color: var(--muted)">ساعة · 4 طلاب</span></div>
-<a class="press" href="D-attendance.dc.html" style="display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg>الحضور</a>
-</div>
-
-<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--learn-bg)">
-<span style="width: 62px; flex: none; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--learn)">8:00 م</span>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">شرح الأصبهانية</span><span style="font-size: 12px; color: var(--learn)">ساعة ونصف · YouTube</span></div>
-<span style="font-size: 12px; font-weight: 700; color: var(--learn); background: #EBD9AE; padding: 4px 9px; border-radius: 999px">أدرس</span>
-</div>
+</sc-if>
+</sc-for>
 </div>
 </section>
-<div style="margin: 12px 20px 0"><div role="note" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--learn-bg);color:var(--learn);font-size:13px;line-height:1.6"><span aria-hidden="true" style="font-size:16px">⚠</span><span style="flex:1"><b>حصص ورا بعض يوم السبت:</b> أحمد من باكو 10:00 – 10:45 ص، وبعدها فاطمة 10:50 ص. 5 دقايق بس بينهم.</span><a href="D-week.dc.html" style="font-weight:700;color:var(--learn);white-space:nowrap">عرض الأسبوع</a></div></div>
+<sc-if value="{{hasTight}}" hint-placeholder-val="{{ false }}"><div style="margin: 12px 20px 0"><div role="note" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--learn-bg);color:var(--learn);font-size:13px;line-height:1.6"><span aria-hidden="true" style="font-size:16px">⚠</span><span style="flex:1"><b>{{tightTitle}}</b> {{tightText}}</span><a href="D-week.dc.html" style="font-weight:700;color:var(--learn);white-space:nowrap">عرض الأسبوع</a></div></div></sc-if>
 
+<sc-if value="{{hasGap}}" hint-placeholder-val="{{ true }}">
 <section class="rise d5" style="margin: 12px 20px 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed #B9C0CB; display: flex; align-items: center; gap: 10px; color: var(--muted)">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2M5.6 5.6 7 7M3 12h2M17 7l1.4-1.4M19 12h2"/><path d="M8 16a4 4 0 1 1 8 0v2H8z"/></svg>
-<span style="flex: 1; font-size: 13px; line-height: 1.5">عندك فراغ من <b style="color: var(--text)">2:00</b> لـ <b style="color: var(--text)">4:00 م</b>. تحب تضيف حصة فيه؟</span>
-<button class="press" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD1DA; background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700">إضافة</button>
+<span style="flex: 1; font-size: 13px; line-height: 1.5">عندك فراغ من <b style="color: var(--text)">{{gapFrom}}</b> لـ <b style="color: var(--text)">{{gapTo}}</b>. تحب تضيف حصة فيه؟</span>
+<button class="press" onClick="{{addInGap}}" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD1DA; background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700">إضافة</button>
 </section>
+</sc-if>
 </div>
 
 <nav aria-label="التنقل الرئيسي" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; padding-top: 10px; box-sizing: border-box">
 <a href="D-home.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; font-weight: 700; color: var(--brand); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>اليوم</a>
 <a href="D-week.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; color: var(--muted); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>الجدول</a>
 <div style="display: flex; justify-content: center"><a class="press" href="D-add.dc.html" aria-label="إضافة حصة" style="width: 56px; height: 56px; margin-top: -28px; border-radius: 18px; border: 0; background: var(--fab); color: var(--on-ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px color-mix(in srgb,var(--ink) 28%,transparent)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
-<a href="D-attendance.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; color: var(--muted); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg>الحضور<sc-if value="{{askOpen}}" hint-placeholder-val="{{ true }}"><span aria-label="حضور واحد لم يُسجَّل" style="position: absolute; top: -3px; left: calc(50% - 16px); min-width: 17px; height: 17px; border-radius: 9px; background: var(--fab); color: var(--on-ink); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span></sc-if></a>
+<a href="D-attendance.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; color: var(--muted); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg>الحضور<sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span aria-label="{{pendingAria}}" style="position: absolute; top: -3px; left: calc(50% - 16px); min-width: 17px; height: 17px; border-radius: 9px; background: var(--fab); color: var(--on-ink); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{pendingCount}}</span></sc-if></a>
 <a href="D-students.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; font-size: 12px; color: var(--muted); text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/></svg>الطلاب</a>
 </nav>
 <sc-if value="{{xToastOn}}" hint-placeholder-val="{{ false }}"><div class="swap" role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:50;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 30%,transparent);white-space:nowrap">{{xToast}}</div></sc-if>

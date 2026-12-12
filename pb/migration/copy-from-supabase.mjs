@@ -24,7 +24,12 @@
 
 import { randomBytes } from "node:crypto";
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const SUPABASE_HEADERS = { apikey: SUPABASE_KEY };
+if (!SUPABASE_KEY.startsWith("sb_secret_")) {
+  SUPABASE_HEADERS.Authorization = "Bearer " + SUPABASE_KEY;
+}
 const PB_URL = (process.env.PB_URL || "").replace(/\/+$/, "");
 const PB_EMAIL = process.env.PB_SUPERUSER_EMAIL || "";
 const PB_PASSWORD = process.env.PB_SUPERUSER_PASSWORD || "";
@@ -58,7 +63,7 @@ function assertEnv() {
 
 async function supabase(path) {
   const response = await fetch(SUPABASE_URL + path, {
-    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
+    headers: SUPABASE_HEADERS
   });
   if (!response.ok) {
     throw new Error(`Supabase ${path} -> ${response.status} ${(await response.text()).slice(0, 200)}`);
@@ -313,8 +318,7 @@ async function listObjects(bucket, prefix) {
   const response = await fetch(SUPABASE_URL + `/storage/v1/object/list/${encodeURIComponent(bucket)}`, {
     method: "POST",
     headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: "Bearer " + SUPABASE_KEY,
+      ...SUPABASE_HEADERS,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ prefix, limit: 1000, offset: 0, sortBy: { column: "name", order: "asc" } })

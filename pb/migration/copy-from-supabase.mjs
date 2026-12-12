@@ -14,8 +14,10 @@
  *
  * Notes
  * - User ids are preserved, so every user-scoped row keeps its owner.
- * - Supabase password hashes are not readable through the API, so migrated
- *   accounts get a random password and must use "forgot password" once.
+ * - Supabase hashes are bcrypt, like PocketBase. Run
+ *   `select id, email, encrypted_password from auth.users;` in the Supabase SQL
+ *   editor, save the result as CSV and point SUPABASE_USERS_CSV at it to keep
+ *   the existing passwords. Without it, accounts need a reset.
  * - The script is idempotent: existing PocketBase records are patched instead
  *   of duplicated.
  */
@@ -231,6 +233,79 @@ async function migrateTables() {
   }
 }
 
+// Supabase hashes are bcrypt as well, so the exported hashes can be copied
+// straight in and every account keeps its password.
+async function importPasswordHashes(csvPath) {
+  const fs = await import("node:fs/promises");
+  let text;
+  try {
+    text = await fs.readFile(csvPath, "utf8");
+  } catch (error) {
+    console.warn(`  ! passwords: cannot read ${csvPath}: ${error.message}`);
+    return;
+  }
+  const rows = parseCsv(text);
+  if (!rows.length) {
+    console.log("  passwords: empty csv");
+    return;
+  }
+  const header = rows[0].map(value => value.trim().toLowerCase());
+  const idIndex = header.indexOf("id");
+  const emailIndex = header.indexOf("email");
+  const hashIndex = header.findIndex(value => value === "encrypted_password" || value === "password_hash" || value === "hash");
+  if (idIndex < 0 || hashIndex < 0) {
+    console.warn("  ! passwords: csv needs id and encrypted_password columns");
+    return;
+  }
+  const users = [];
+  for (const row of rows.slice(1)) {
+    const id = (row[idIndex] || "").trim();
+    const hash = (row[hashIndex] || "").trim();
+    if (!id || !hash) continue;
+    users.push({ id, email: emailIndex >= 0 ? (row[emailIndex] || "").trim() : "", hash });
+  }
+  let updated = 0;
+  let missing = 0;
+  let invalid = 0;
+  for (let index = 0; index < users.length; index += 200) {
+    const chunk = users.slice(index, index + 200);
+    if (dryRun) {
+      updated += chunk.length;
+      continue;
+    }
+    const reply = await pb("/api/mawaeidi/import/passwords", { method: "POST", body: { users: chunk } });
+    updated += reply.updated || 0;
+    missing += (reply.missing || []).length;
+    invalid += (reply.invalid || []).length;
+  }
+  console.log(`  passwords: ${updated}/${users.length} hashes applied, ${missing} without a matching user, ${invalid} malformed`);
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (quoted) {
+      if (char === '"') {
+        if (text[i + 1] === '"') { field += '"'; i += 1; } else { quoted = false; }
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (char === '"') { quoted = true; continue; }
+    if (char === ",") { row.push(field); field = ""; continue; }
+    if (char === "\n") { row.push(field); rows.push(row); row = []; field = ""; continue; }
+    if (char === "\r") continue;
+    field += char;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(entry => entry.some(value => value !== ""));
+}
+
 async function listObjects(bucket, prefix) {
   const response = await fetch(SUPABASE_URL + `/storage/v1/object/list/${encodeURIComponent(bucket)}`, {
     method: "POST",
@@ -306,7 +381,9 @@ async function main() {
   if (only.has("users")) await migrateUsers();
   if (only.has("tables")) await migrateTables();
   if (only.has("storage")) await migrateStorage();
-  console.log("\nDone. Every migrated user needs a password reset before signing in.");
+  const csvPath = process.env.SUPABASE_USERS_CSV || "";
+  if (csvPath && only.has("users")) await importPasswordHashes(csvPath);
+  console.log("\nDone.");
 }
 
 main().catch(error => {

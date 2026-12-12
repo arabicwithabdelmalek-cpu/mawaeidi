@@ -33,9 +33,30 @@ On first start the server creates every collection, index and access rule
 | `MAWAEIDI_SMTP_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` / `_TLS` | SMTP relay used for password-reset emails. Setting the host enables mail; port defaults to 587. |
 | `MAWAEIDI_MAIL_FROM` / `MAWAEIDI_MAIL_FROM_NAME` | Sender address and display name (defaults `admin@mawaeidi.online` / `مواعيدي`). |
 
-SMTP is configured from the PocketBase admin UI (Settings → Mail settings) so
-password-reset mails are delivered; the reset template is Arabic and links to
-`{APP_URL}/?type=recovery&token={TOKEN}`.
+SMTP can be configured either from the PocketBase admin UI (Settings → Mail
+settings) or through the `MAWAEIDI_SMTP_*` variables above; the reset template is
+Arabic and links to `{APP_URL}/?type=recovery&token={TOKEN}`.
+
+## Migrating the Supabase Cloud data
+
+`pb/migration/copy-from-supabase.mjs` copies users, every `mawaeidi_*` table and
+both storage buckets. Users keep their Supabase ids, so all owner-scoped rows
+stay attached.
+
+```bash
+SUPABASE_URL=https://<project>.supabase.co \
+SUPABASE_SERVICE_ROLE_KEY=<service role key> \
+PB_URL=https://api.mawaeidi.online \
+PB_SUPERUSER_EMAIL=... PB_SUPERUSER_PASSWORD=... \
+node pb/migration/copy-from-supabase.mjs --dry-run
+```
+
+Passwords survive too: run `select id, email, encrypted_password from auth.users;`
+in the Supabase SQL editor, export the result as CSV and set
+`SUPABASE_USERS_CSV=/path/to/users.csv`. Supabase and PocketBase both store
+bcrypt, so `POST /api/mawaeidi/import/passwords` (superuser only) copies the
+hashes and accounts sign in with their existing passwords. Without the CSV each
+migrated account gets a random password and has to use "forgot password".
 
 ## HTTP surface
 

@@ -32,6 +32,9 @@ func registerRoutes(e *core.ServeEvent) {
 	e.Router.POST("/functions/v1/mawaeidi-push-test", handlePushTest)
 	e.Router.POST("/functions/v1/mawaeidi-admin-accounts", handleAdminAccounts)
 	e.Router.POST("/api/mawaeidi/functions/mawaeidi-admin-accounts", handleAdminAccounts)
+
+	// One-off data migration helper (superuser only).
+	e.Router.POST("/api/mawaeidi/import/passwords", handleImportPasswords)
 }
 
 // ---------------------------------------------------------------------------

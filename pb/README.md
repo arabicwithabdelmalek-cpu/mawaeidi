@@ -91,4 +91,5 @@ is relaxed to `^[a-zA-Z0-9_-]+$`.
 - Health check: `GET /api/health`.
 
 Deployments are triggered by the GitHub webhook on this repository; pushing to
-`main` rebuilds the image.
+`main` rebuilds the image. The API app deploys from `feat/pocketbase-backend`
+until the PocketBase cutover is merged.

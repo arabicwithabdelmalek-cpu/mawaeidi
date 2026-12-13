@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الشهر</title>
-<script src="./bridge.js?v=9"></script>
+<script src="./bridge.js?v=12"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -91,6 +91,9 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:54px"><sc-for list="{{w.days}}" as="d" hint-placeholder-count="7"><button onClick="{{d.pick}}" aria-label="{{d.aria}}" style="border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;cursor:pointer;font-family:inherit"><i style="width:100%;border-radius:6px;{{d.bar}}"></i><span style="font-size:11px;color:var(--muted)">{{d.n}}</span></button></sc-for></div></div></sc-for></div></sc-if>
 <sc-if value="{{isGrid}}"><div class="rise" style="margin:12px 20px 0;padding-bottom:100px">
 <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0 0 8px;font-size:16px;color:var(--text)">{{selTitle}}</h2><span style="font-size:13px;color:var(--muted)">{{selSum}}</span></div>
+<sc-if value="{{hasAppointments}}" hint-placeholder-val="{{ false }}"><section aria-label="مواعيد شخصية" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0">
+<sc-for list="{{appointments}}" as="eventItem" hint-placeholder-count="1"><button class="press" onClick="{{eventItem.open}}" style="flex:1 1 260px;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;text-align:start;font:inherit;border:1px solid var(--line);border-inline-start:4px solid #AC782F;border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer">
+<span style="font-size:13px;color:var(--muted)">موعد · {{eventItem.when}}</span><b style="overflow-wrap:anywhere">{{eventItem.title}}</b><span style="margin-inline-start:auto">←</span></button></sc-for></section></sc-if>
 <div class="stagger" style="display:flex;flex-direction:column;gap:6px">
 <sc-for list="{{agenda}}" as="a" hint-placeholder-count="3"><div onClick="{{a.open}}" role="button" tabindex="0" style="display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;{{a.st}}"><b style="font-size:14px;font-variant-numeric:tabular-nums;color:var(--brand);min-width:62px">{{a.t}}</b><span style="flex:1;font-size:14px;font-weight:700">{{a.n}}</span><span style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;{{a.bst}}">{{a.s}}</span></div></sc-for>
 <sc-if value="{{noLessons}}"><div style="text-align:center;padding:18px;color:var(--muted);font-size:14px;background:var(--card);border-radius:12px;border:1px dashed var(--line)">مفيش حصص في اليوم ده</div></sc-if>

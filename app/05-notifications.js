@@ -269,7 +269,7 @@ async function saveNotificationLeads(changedInput){
   }finally{notificationBusy=false}
 }
 async function testNotificationNow(){
-  if(notificationBusy)return;
+  if(notificationBusy)return false;
   notificationBusy=true;
   const button=document.getElementById("notificationTest");if(button)button.disabled=true;
   const status=document.querySelector(".tool-status");
@@ -292,9 +292,11 @@ async function testNotificationNow(){
       data:{url:"./"}
     });
     if(status){status.className="tool-status on";status.textContent="تم إرسال الاختبار. إن ظهر بلا صوت، ارفع صوت الإشعارات وأوقف «عدم الإزعاج» ثم اختبر مرة أخرى."}
+    return true;
   }catch(error){
     console.error("تعذّر اختبار التنبيه.",error);
     if(status){status.className="tool-status error";status.textContent=notificationFailureMessage(error,error?.message==="service_worker_unavailable"?"worker":"permission")}
+    return false;
   }finally{
     notificationBusy=false;
     if(button)button.disabled=false;

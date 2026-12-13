@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — حصة جديدة</title>
-<script src="./bridge.js?v=9"></script>
+<script src="./bridge.js?v=12"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -84,7 +84,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <section style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:15px;color:var(--text)">ملاحظات</h2><textarea rows="2" value="{{notes}}" onInput="{{notesType}}" placeholder="اختياري" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-family:inherit;font-size:14px;resize:vertical"></textarea></section>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><sc-if value="{{canCopy}}"><button onClick="{{copy}}" style="min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-family:inherit;font-size:14px;font-weight:700;color:var(--brand)">نسخ الحصة</button><button onClick="{{remove}}" style="min-height:44px;border-radius:12px;border:1px solid #FFDAD6;background:var(--card);font-family:inherit;font-size:14px;font-weight:700;color:var(--bad)">{{removeLabel}}</button></sc-if></div>
 </div>
-<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 22px;background:linear-gradient(transparent,var(--paper) 30%)"><button class="press" onClick="{{save}}" aria-disabled="{{saveOff}}" style="min-height:48px;border:0;border-radius:14px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;width:100%">{{saveLabel}}</button></div>
+<div class="lesson-save" style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 22px;background:linear-gradient(transparent,var(--paper) 30%)"><button class="press" onClick="{{save}}" aria-disabled="{{saveOff}}" style="min-height:48px;border:0;border-radius:14px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;width:100%">{{saveLabel}}</button></div>
 
 </div>
 <sc-if value="{{xToastOn}}" hint-placeholder-val="{{ false }}"><div class="swap" role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:50;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 30%,transparent);max-width:90vw;text-align:center">{{xToast}}</div></sc-if>

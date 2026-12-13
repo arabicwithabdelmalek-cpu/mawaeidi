@@ -1,4 +1,28 @@
+/* Start on a neutral surface until the current account's view is known.
+   The shared sign-in and recovery screens are never behind this cover. */
+body:is(.auth-pending:not(.classic-start),.checking-view) #startupGate{
+  display:grid;background:#f5f3f5
+}
+body:is(.auth-pending:not(.classic-start),.checking-view) .startup-mark{display:none}
+body:is(.auth-pending:not(.classic-start),.checking-view) #startupGate::after{
+  content:"";height:3px;width:72px;border-radius:3px;background:#c2c8d0;
+  animation:checking-pulse 1s ease-in-out infinite alternate
+}
+@keyframes checking-pulse{from{opacity:.4;transform:scaleX(.55)}to{opacity:1;transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){body #startupGate::after{animation:none!important}}
+body.checking-view .app{visibility:hidden}
+body.checking-view:has(#authGate:not(.hidden)) #startupGate{display:none}
+body.v2-active #startupGate{display:none}
+#startupGate:has(.view-retry)::after{display:none}
+body.v2-active #v2Retry,#startupGate .view-retry{
+  position:fixed;inset:auto 0 8vh;margin:auto;width:fit-content;padding:10px 20px;
+  font:600 15px system-ui;background:white;color:#1d2b3e;border:1px solid #ccd0d7;
+  border-radius:12px;z-index:2147483004;cursor:pointer
+}
+#startupGate .view-retry{position:static;margin:0}
+
 /* The V2 iframe stays mounted under application dialogs, including after cancel. */
+body.v2-active #scheduleConflictLayer{z-index:2147483005}
 body.v2-active #toolBackdrop,body.v2-active #studentsView #toast{z-index:2147483002}
 body.v2-active #toolBackdrop{background:rgb(18 29 49 / .44);padding:12px}
 body.v2-active :is(#toolDialog,#studentsView dialog){

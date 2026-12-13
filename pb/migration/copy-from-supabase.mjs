@@ -22,7 +22,7 @@
  *   of duplicated.
  */
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -43,7 +43,26 @@ const only = new Set(onlyArg ? onlyArg.slice("--only=".length).split(",").map(v 
 // Push subscriptions are skipped on purpose: the self-hosted VAPID key is new,
 // so old endpoints would be rejected by the push services. Clients re-register
 // when the user enables notifications again.
-const SKIP_TABLES = new Set(["mawaeidi_storage_files", "mawaeidi_push_subscriptions"]);
+const SOURCE_KEYS = {
+  mawaeidi_admin_support_audit: ["id"],
+  mawaeidi_admin_vault_config: ["owner_user_id"],
+  mawaeidi_admin_vault_entries: ["owner_user_id", "target_user_id"],
+  mawaeidi_attendance_groups: ["user_id", "lesson_id"],
+  mawaeidi_attendance_sessions: ["user_id", "lesson_id", "source_date", "source_time"],
+  mawaeidi_data: ["user_id"],
+  mawaeidi_events: ["id"],
+  mawaeidi_history: ["id"],
+  mawaeidi_notification_log: ["id"],
+  mawaeidi_password_change_events: ["user_id"],
+  mawaeidi_student_history: ["id"],
+  mawaeidi_student_photo_cleanup: ["id"],
+  mawaeidi_students: ["id"],
+  mawaeidi_trash: ["id"],
+  mawaeidi_usage_admins: ["user_id"],
+  mawaeidi_usage_sessions: ["user_id", "session_key"],
+  mawaeidi_world_clock_settings: ["user_id"]
+};
+const sourceUsers = new Set();
 
 const BUCKETS = ["mawaeidi-avatars", "mawaeidi-student-photos"];
 
@@ -71,8 +90,8 @@ async function supabase(path) {
   return response;
 }
 
-async function supabaseRows(table, offset, limit) {
-  const path = `/rest/v1/${table}?select=*&limit=${limit}&offset=${offset}`;
+async function supabaseRows(table, keys, offset, limit) {
+  const path = `/rest/v1/${table}?select=*&order=${keys.join(",")}&limit=${limit}&offset=${offset}`;
   const response = await supabase(path);
   return response.json();
 }
@@ -163,7 +182,8 @@ async function migrateUsers() {
     const users = data.users || [];
     if (!users.length) break;
     for (const user of users) {
-      if (!user.email) continue;
+      if (!user.id || !user.email) throw new Error("Source account is missing an ID or email");
+      sourceUsers.add(user.id);
       const meta = user.user_metadata || {};
       const payload = {
         id: user.id,
@@ -187,7 +207,7 @@ async function migrateUsers() {
           created += 1;
         }
       } catch (error) {
-        console.warn(`  ! user ${user.email}: ${error.message}`);
+        throw new Error(`Account import failed (HTTP ${error.status ?? "unknown"})`);
       }
     }
     if (users.length < 1000) break;
@@ -198,40 +218,34 @@ async function migrateUsers() {
 
 async function migrateTables() {
   console.log("\n== tables ==");
-  const list = await pb("/api/collections?perPage=200");
-  const names = (list.items || []).map(item => item.name).filter(name => name.startsWith("mawaeidi_"));
-  const tables = names.filter(name => !SKIP_TABLES.has(name) && !name.startsWith("mawaeidi_admin_vault"));
-  for (const table of tables) {
+  for (const [table, keys] of Object.entries(SOURCE_KEYS)) {
     const schema = await collectionSchema(table);
     let offset = 0;
     let total = 0;
     let written = 0;
     for (;;) {
-      let rows;
-      try {
-        rows = await supabaseRows(table, offset, 1000);
-      } catch (error) {
-        // Table may not exist in the Supabase project (added later in PB only).
-        console.log(`  - ${table}: skipped (${error.message})`);
-        rows = [];
-        break;
-      }
+      const rows = await supabaseRows(table, keys, offset, 1000);
       if (!rows.length) break;
       total += rows.length;
       for (const row of rows) {
-        if (!row.id) continue;
+        const values = keys.map(key => row[key]);
+        if (values.some(value => value === undefined || value === null || value === "")) {
+          throw new Error(`${table}: a source row is missing its primary key`);
+        }
+        const id = keys.length === 1 ? String(values[0]) :
+          createHash("sha256").update(JSON.stringify(values)).digest("hex").slice(0, 32);
         try {
           if (dryRun) { written += 1; continue; }
-          const body = shapeRow(schema, row);
-          const exists = await recordExists(table, row.id);
+          const body = { ...shapeRow(schema, row), id };
+          const exists = await recordExists(table, id);
           if (exists) {
-            await pb(`/api/collections/${encodeURIComponent(table)}/records/${encodeURIComponent(row.id)}`, { method: "PATCH", body });
+            await pb(`/api/collections/${encodeURIComponent(table)}/records/${encodeURIComponent(id)}`, { method: "PATCH", body });
           } else {
             await pb(`/api/collections/${encodeURIComponent(table)}/records`, { method: "POST", body });
           }
           written += 1;
         } catch (error) {
-          console.warn(`  ! ${table} ${row.id}: ${error.message}`);
+          throw new Error(`${table}: import failed for row ${written + 1} (HTTP ${error.status ?? "unknown"})`);
         }
       }
       offset += rows.length;
@@ -342,39 +356,31 @@ async function listObjects(bucket, prefix) {
 async function migrateStorage() {
   console.log("\n== storage ==");
   for (const bucket of BUCKETS) {
-    let files;
-    try {
-      files = await listObjects(bucket, "");
-    } catch (error) {
-      console.log(`  - ${bucket}: skipped (${error.message})`);
-      continue;
-    }
+    const files = await listObjects(bucket, "");
     let uploaded = 0;
     for (const path of files) {
       const owner = path.split("/")[0];
       try {
-        const exists = await recordExists("users", owner);
+        const exists = sourceUsers.has(owner) || await recordExists("users", owner);
         if (!exists) {
-          console.warn(`  ! ${bucket}/${path}: owner ${owner} is not a migrated user`);
-          continue;
+          throw new Error("file owner is missing");
         }
+        const response = await supabase(`/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${path.split("/").map(encodeURIComponent).join("/")}`);
+        const file = await response.blob();
         if (dryRun) { uploaded += 1; continue; }
-        const response = await supabase(`/storage/v1/object/${encodeURIComponent(bucket)}/${path.split("/").map(encodeURIComponent).join("/")}`);
-        const buffer = Buffer.from(await response.arrayBuffer());
+        const id = createHash("sha256").update(JSON.stringify([bucket, path])).digest("hex").slice(0, 32);
         const form = new FormData();
+        form.append("id", id);
+        form.append("user_id", owner);
+        form.append("bucket", bucket);
         form.append("path", path);
-        form.append("upsert", "true");
-        form.append("file", new Blob([buffer]), path.split("/").pop());
-        await fetch(PB_URL + `/api/mawaeidi/storage/${encodeURIComponent(bucket)}`, {
-          method: "POST",
-          headers: { Authorization: pbToken },
-          body: form
-        }).then(async reply => {
-          if (!reply.ok) throw new Error(await reply.text());
-        });
+        form.append("file", file, path.split("/").pop());
+        const endpoint = "/api/collections/mawaeidi_storage_files/records";
+        const fileExists = await recordExists("mawaeidi_storage_files", id);
+        await pb(fileExists ? `${endpoint}/${id}` : endpoint, { method: fileExists ? "PATCH" : "POST", body: form });
         uploaded += 1;
       } catch (error) {
-        console.warn(`  ! ${bucket}/${path}: ${error.message}`);
+        throw new Error(`${bucket}: file ${uploaded + 1} of ${files.length} failed (${error.status ? "HTTP " + error.status : error.message})`);
       }
     }
     console.log(`  ${bucket}: ${uploaded}/${files.length} files`);

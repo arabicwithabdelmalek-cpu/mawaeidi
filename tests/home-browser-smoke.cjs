@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs/promises"),path=require("node:path");
 const {chromium}=require("playwright");
 const root=path.resolve(__dirname,"..");
-const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json"};
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json"};
 // Serve actual production HTML, CSS and JS, with only the entry point replaced in this
 // ephemeral local HTTP server. No test hooks are shipped in the application itself.
 const server=http.createServer(async(req,res)=>{
@@ -69,6 +69,84 @@ async function nextActionHover(page,selector){
   assert.notEqual(hovered.background,normal.background,"Hover must use the darker primary color");
   assert.equal(hovered.text,normal.text,"Hover must keep the label visible");
 }
+async function ownerRefresh(browser,origin){
+  const context=await browser.newContext({viewport:{width:1536,height:696},serviceWorkers:"block"});
+  const page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  let resume;
+  const slowHome=new Promise(resolve=>{resume=resolve});
+  await context.route("**/*",async route=>{
+    const url=route.request().url();
+    if(!url.startsWith(origin+"/"))return route.abort();
+    if(url.includes("/D-desktop.dc.html"))await slowHome;
+    return route.continue();
+  });
+  await page.addInitScript(()=>{
+    if(window!==window.top)return;
+    localStorage.setItem("mawaeidi.v2.onboarded.fixture-only","1");
+    sessionStorage.setItem("mawaeidi.v2.splash","1"); // Already visited this tab.
+    window.supabase={createClient:()=>({
+      auth:{onAuthStateChange(){},async getSession(){return {data:{}}}},
+      from:()=>({select(){return this},eq(){return this},maybeSingle(){
+        return new Promise(resolve=>{
+          window.failCheck=()=>resolve({error:new Error("temporary outage")});
+          window.allowOwner=()=>resolve({data:{user_id:"fixture-only"}});
+        });
+      }})
+    })};
+  });
+  await page.goto(origin+"/");
+  assert.equal(await page.locator(".startup-mark").isVisible(),false);
+  await page.evaluate(()=>window.__homeFixture([]));
+  assert.equal(await page.locator(".app").isVisible(),false,"no old view during role lookup");
+  await page.evaluate(()=>window.failCheck());
+  await page.locator("#startupGate .view-retry").click();
+  assert.equal(await page.locator("#v2Frame").count(),0,"retry still requires role verification");
+  assert.equal(await page.locator(".app").isVisible(),false);
+  await page.evaluate(()=>window.allowOwner());
+  const frame=page.frameLocator("#v2Frame");
+  await frame.locator("html:not(.preparing) .grow").waitFor({state:"attached"});
+  await page.waitForSelector("#v2Splash");
+  const finished=await page.frameLocator("#v2Splash").locator(".grow").evaluate(el=>
+    el.getAnimations().some(a=>a.animationName==="grow"&&a.playState==="finished"));
+  assert.ok(finished,"the full progress animation finishes before the homepage request");
+  resume();
+  await page.waitForSelector("#v2Splash",{state:"detached"});
+  const sidebar=frame.locator("aside.sidebar");
+  assert.equal(await sidebar.locator(".sidebar-tool").count(),2);
+  assert.equal(await frame.locator(".day-metrics > span").count(),4);
+  assert.equal(await frame.locator(".agenda-day").count(),7);
+  for(const width of [1077,1078,1536]){
+    await page.setViewportSize({width,height:696});
+    const layout=await frame.locator(".today-header").evaluate(el=>{
+      const box=selector=>document.querySelector(selector).getBoundingClientRect();
+      const aligned=(a,b)=>Math.abs(a.left-b.left)<1&&Math.abs(a.right-b.right)<1;
+      return {week:aligned(box(".day-strip"),box(".day-pending")),
+        scene:aligned(box(".nile-scene"),box(".today-welcome")),
+        date:getComputedStyle(el.querySelector("h1")).fontFamily.includes("IBM Plex Sans Arabic")};
+    });
+    assert.deepEqual(layout,{week:true,scene:true,date:true},"Today alignment at "+width);
+  }
+  await frame.locator(".day-clock").waitFor();
+  await frame.locator(".agenda-day").last().click();
+  assert.equal(await frame.locator(".day-clock").count(),0);
+  assert.ok(await page.evaluate(()=>MawaeidiV2.params().selectedDay===MawaeidiV2.addDays(MawaeidiV2.today(),7)));
+  await frame.locator(".day-date button").click();
+  assert.ok(await page.evaluate(()=>MawaeidiV2.params().selectedDay===MawaeidiV2.today()));
+  for(const height of [696,600,540]){
+    await page.setViewportSize({width:1536,height});
+    const bounds=await sidebar.evaluate(el=>["admin","account"].map(name=>
+      el.querySelector('a[href="D-'+name+'.dc.html"]').getBoundingClientRect().bottom));
+    assert.ok(bounds.every(y=>y>0&&y<=height),"account and admin fit at "+height);
+  }
+  await frame.locator('[role=tab][aria-selected=false]').first().click();
+  assert.ok(await page.evaluate(()=>MawaeidiV2.params().selectedDay));
+  await sidebar.locator(".sidebar-brand").click();
+  assert.equal(await page.evaluate(()=>MawaeidiV2.params().selectedDay),undefined);
+  assert.deepEqual(errors,[]);
+  await context.close();
+  console.log("Owner startup, completed animation, slow home, responsive sidebar and Today link passed.");
+}
 (async()=>{
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const origin="http://127.0.0.1:"+server.address().port;
@@ -125,5 +203,6 @@ async function nextActionHover(page,selector){
       console.log("Home browser smoke passed at "+width+"px (actual layout, fixture metrics, edit action, empty state, weekly navigation).");
       await context.close();
     }
+    await ownerRefresh(browser,origin);
   }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

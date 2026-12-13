@@ -291,7 +291,7 @@ func runReminderTick(app core.App) {
 			continue
 		}
 
-		// 2. Recurring lessons
+		// 2. Recurring, one-off and rescheduled lessons
 		var listLeads []int
 		_ = subRec.UnmarshalJSONField("lead_minutes_list", &listLeads)
 		defaultLeads := normalizeLeads(listLeads, []int{subRec.GetInt("lead_minutes")})
@@ -487,11 +487,15 @@ func matchingLessonsForReminder(lessons []map[string]any, day, hhmm, date string
 		records, _ := lesson["sessionRecords"].([]any)
 
 		scheduled := false
-		for _, s := range schedules {
-			sm, ok := s.(map[string]any)
-			if ok && sm["day"] == day && sm["time"] == hhmm {
-				scheduled = true
-				break
+		if single, ok := lesson["singleSession"].(map[string]any); ok {
+			scheduled = date != "" && single["date"] == date && single["time"] == hhmm
+		} else {
+			for _, s := range schedules {
+				sm, ok := s.(map[string]any)
+				if ok && sm["day"] == day && sm["time"] == hhmm {
+					scheduled = true
+					break
+				}
 			}
 		}
 

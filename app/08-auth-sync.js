@@ -230,6 +230,7 @@ function requestAutoRefresh(){
 function finishAuthBootstrap(){document.body.classList.remove("auth-pending")}
 function showAuth(){
   document.getElementById("authGate").classList.remove("hidden");
+  document.body.classList.remove("checking-view");
   finishAuthBootstrap();
   const target=authMode==="update"?document.getElementById("authPassword"):document.getElementById("authEmail");
   target.focus();
@@ -330,6 +331,7 @@ async function activateSession(user){
   resetWorldClockSync();
   currentUser=user;
   cloudReady=false;
+  window.MawaeidiV2?.prepareSession();
   setAuthMessage("جارٍ تحميل جدولك…");
   setSync("saving","جارٍ التحميل");
   try{

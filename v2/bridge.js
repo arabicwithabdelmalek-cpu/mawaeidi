@@ -104,14 +104,44 @@ html.preparing body *{animation-play-state:paused!important}
   document.head.appendChild(css);
   // Keyboard order follows the RTL week, including across Sunday/Monday.
   if(screen==="desktop"||screen==="home"){
+    // Let the browser manage focus containment and make the backdrop inert.
+    let trigger=null;
+    if(typeof MutationObserver!=="undefined"){
+      new MutationObserver(()=>{
+        const dialog=document.querySelector("dialog.quick-dialog");
+        if(dialog&&!dialog.matches(":modal")){
+          // The template runtime may set open before the dialog joins the top layer.
+          dialog.removeAttribute("open");
+          trigger=document.activeElement;
+          const close=()=>dialog.querySelector(".quick-close")?.click();
+          dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
+          dialog.addEventListener("click",e=>{
+            if(e.target!==dialog)return;
+            const r=dialog.getBoundingClientRect();
+            if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
+          });
+          dialog.showModal();
+          if(!window.matchMedia("(pointer:coarse)").matches)dialog.querySelector(".quick-name")?.focus();
+        }else if(!dialog&&trigger){
+          trigger.focus?.({preventScroll:true});trigger=null;
+        }
+      }).observe(document.documentElement,{subtree:true,childList:true});
+    }
     document.addEventListener("keydown",e=>{
+      if(e.key==="Enter"&&e.target.closest?.("dialog.quick-dialog input")&&!e.isComposing){
+        e.preventDefault();document.querySelector(".quick-submit")?.click();return;
+      }
       const tab=e.target.closest?.(".day-strip [role=tab]");
       if(!tab||e.altKey||e.ctrlKey||e.metaKey)return;
       const buttons=[...tab.parentElement.querySelectorAll("[role=tab]")];
       const index=buttons.indexOf(tab),n=buttons.length;
-      const next={ArrowLeft:(index+1)%n,ArrowRight:(index+n-1)%n,Home:0,End:n-1}[e.key];
+      const next={ArrowLeft:index+1,ArrowRight:index-1,Home:0,End:n-1}[e.key];
       if(next===undefined)return;
-      e.preventDefault();buttons[next].focus();buttons[next].click();
+      e.preventDefault();
+      const select=i=>{buttons[i].focus();buttons[i].click()};
+      if(next>=0&&next<n){select(next);return}
+      document.querySelector(next<0?".week-prev":".week-next")?.click();
+      requestAnimationFrame(()=>select(next<0?n-1:0));
     });
   }
   const paint=()=>new Promise(done=>requestAnimationFrame(done));
@@ -182,5 +212,5 @@ html.preparing body *{animation-play-state:paused!important}
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<script src="./screens.js?v=13"><\/script>');
+  document.write('<script src="./screens.js?v=14"><\/script>');
 })();

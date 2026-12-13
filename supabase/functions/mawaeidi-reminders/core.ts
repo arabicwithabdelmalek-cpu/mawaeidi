@@ -10,6 +10,7 @@ export type Lesson = {
   name?: unknown;
   platform?: unknown;
   schedules?: unknown;
+  singleSession?: { date?: string; time?: string };
   reminderMode?: unknown;
   reminderLeads?: unknown;
   sessionRecords?: unknown;
@@ -66,7 +67,9 @@ export function matchingLessons(lessons: Lesson[], day: string, time: string, da
   return lessons.filter(lesson => {
     const schedules = Array.isArray(lesson.schedules) ? lesson.schedules as Schedule[] : [];
     const records = Array.isArray(lesson.sessionRecords) ? lesson.sessionRecords as SessionRecord[] : [];
-    const scheduled = schedules.some(schedule => schedule?.day === day && schedule?.time === time);
+    const scheduled = lesson.singleSession
+      ? Boolean(date) && lesson.singleSession.date === date && lesson.singleSession.time === time
+      : schedules.some(schedule => schedule?.day === day && schedule?.time === time);
     const baseRecord = date
       ? records.find(record => record?.kind !== "replacement" && record?.date === date && record?.time === time)
       : undefined;

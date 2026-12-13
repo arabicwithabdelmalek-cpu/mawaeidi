@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — اليوم</title>
-<script src="./bridge.js?v=10"></script>
+<script src="./bridge.js?v=11"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -77,8 +77,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div>
 
 <sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}">
-<section class="rise d2" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; margin: 12px 20px 0; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 12px 26px color-mix(in srgb,var(--ink) 22%,transparent)">
-<img src="{{heroImg}}" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: overlay; opacity: .75; pointer-events: none">
+<section class="rise d2" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; margin: 12px 20px 0; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 3px 9px -3px color-mix(in srgb,var(--ink) 16%,transparent)">
+<span aria-hidden="true" style="position: absolute; inset: 0; background-image: {{heroImg}}; background-size: cover; background-position: center; mix-blend-mode: overlay; opacity: .75; pointer-events: none"></span>
 <div style="display: flex; justify-content: space-between; align-items: center">
 <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb,var(--on-ink) 14%,transparent); padding: 2px 8px; border-radius: 999px"><span class="ping" style="width: 7px; height: 7px; border-radius: 50%; background: var(--gold2)"></span>{{nextLabel}}</span>
 <span style="font-size: 12.5px; color: #C8D1DE">{{nextWhen}}</span>

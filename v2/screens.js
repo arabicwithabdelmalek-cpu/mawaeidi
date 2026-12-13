@@ -116,7 +116,7 @@
       let link="";
       try{const u=new URL(L.platform);if(["https:","http:"].includes(u.protocol))link=u.href}catch{}
       Object.assign(nextVals,{
-        heroImg:"assets/time-"+tod+"-m.webp",heroImgDesk:"assets/time-"+tod+".webp",
+        heroImg:"url(assets/time-"+tod+"-m.webp)",heroImgDesk:"url(assets/time-"+tod+".webp)",
         nextLabel:(nextOngoing?"الحصة الحالية · ":"الحصة القادمة · ")+(L.type==="learn"?"أدرس":"أدرِّس"),
         nextWhen:nextOngoing?"تنتهي بعد":"تبدأ بعد",
         nextName:lessonTitle(L),
@@ -379,10 +379,7 @@
   A.desktop=A.home;
 
   // ===== شاشة البداية والترحيب (موبايل + كمبيوتر) =====
-  A.splash=(c,d,H)=>{
-    if(!c.__spT)c.__spT=setTimeout(()=>H.afterSplash(),1800);
-    return {ink:"var(--ink)",themes:[],show:true,replay:()=>{}};
-  };
+  A.splash=()=>({ink:"var(--ink)",themes:[],show:true,replay:()=>{}});
   A["desk-splash"]=A.splash;
   A.onboarding=(c,d,H)=>{
     if(!c.__obMark){c.__obMark=true;H.markOnboarded()}

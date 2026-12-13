@@ -11,18 +11,52 @@
     if(q==="0")localStorage.setItem(FLAG,"0");
   }catch{}
   const forced=()=>{try{return localStorage.getItem(FLAG)}catch{return null}};
-  let adminFor=null,isAdmin=false;
+  let adminFor=null,isAdmin=false,checking=false,checkVersion=0,roleRetry=null;
+  // Start the role check alongside the schedule request. A device preference
+  // never identifies the current account, even on a warm refresh.
+  function prepareSession(){
+    if(adminFor!==currentUser?.id)unmount();
+    if(roleRetry)adminFor=null;
+    checkAdmin();
+  }
   async function checkAdmin(){
     const id=currentUser?.id||null;
     if(id===adminFor)return;
-    adminFor=id;isAdmin=false;
+    const version=++checkVersion;
+    roleRetry?.remove();roleRetry=null;
+    adminFor=id;isAdmin=false;checking=false;
+    document.body.classList.remove("classic-start");
     if(!id||typeof cloud==="undefined"||!cloud)return;
+    checking=true;
+    if(forced()!=="0")document.body.classList.add("checking-view");
+    const controller=typeof AbortController==="function"?new AbortController():null;
+    const timer=controller&&window.setTimeout(()=>controller.abort(),12000);
     try{
-      const {data,error}=await cloud.from("mawaeidi_usage_admins").select("user_id").eq("user_id",id).maybeSingle();
-      if(adminFor!==id||currentUser?.id!==id)return;
-      isAdmin=!error&&data?.user_id===id;
-    }catch{if(adminFor!==id)return;isAdmin=false}
-    sync();
+      const query=cloud.from("mawaeidi_usage_admins").select("user_id").eq("user_id",id);
+      if(controller&&query.abortSignal)query.abortSignal(controller.signal);
+      const {data,error}=await query.maybeSingle();
+      if(version!==checkVersion||currentUser?.id!==id)return;
+      if(error)throw error;
+      isAdmin=data?.user_id===id;
+    }catch{
+      if(version!==checkVersion||currentUser?.id!==id)return;
+      // A lost connection isn't a negative role result. For a returning V2
+      // account, offer a retry without using the onboarding key as access.
+      const gate=document.getElementById?.("startupGate");
+      if(gate&&forced()!=="0"&&onboarded()){
+        roleRetry=document.createElement("button");
+        roleRetry.type="button";roleRetry.className="view-retry";
+        roleRetry.textContent="تعذّر التحقق من الحساب. أعد المحاولة";
+        roleRetry.onclick=()=>{if(version===checkVersion)prepareSession()};
+        gate.appendChild(roleRetry);
+        return;
+      }
+    }
+    finally{if(timer)clearTimeout(timer)}
+    checking=false;
+    if(!enabled())document.body.classList.add("classic-start");
+    if(cloudReady)sync();
+    else document.body.classList.remove("checking-view");
   }
   const enabled=()=>{
     const fixture=!cloud&&currentUser?.id==="preview-only"&&/\/tests\/v2-preview\/(index\.html)?$/.test(location.pathname);
@@ -81,6 +115,7 @@
   const MOBILE_NAME=name=>TO_MOBILE[name]||name;
 
   let frame=null,current=null,params={},pill=null,inLegacy=false,autoReturn=false,closedTicks=0;
+  let cover=null,retry=null,retryTimer=null;
   // نافذة قديمة مفتوحة (نموذج الحصة، حالة الحصة، التنبيهات، السلة...)؛ لما تتقفل بنرجع للشكل الجديد لوحدنا
   function modalOpen(){
     const byId=id=>document.getElementById(id);
@@ -100,7 +135,27 @@
   function load(name,state=null){
     restoring=state;
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=10";
+    if(!frame)return;
+    clearRetry();
+    frame.src="./v2/D-"+name+".dc.html?v=11";
+    if(cover||/splash$/.test(name)){
+      retryTimer=window.setTimeout?.(()=>{
+        retry=document.createElement("button");
+        retry.id="v2Retry";retry.type="button";
+        retry.textContent="تعذّر فتح الصفحة، حاول مرة أخرى";
+        retry.onclick=()=>load(current);
+        document.body.appendChild(retry);
+      },15000);
+    }
+  }
+  function clearRetry(){
+    if(retryTimer)clearTimeout(retryTimer);
+    retryTimer=null;retry?.remove();retry=null;
+  }
+  function screenReady(source,name){
+    if(!frame||source!==frame.contentWindow||name!==current)return;
+    clearRetry();
+    cover?.remove();cover=null;
   }
   function showPill(on){
     if(on&&!pill){
@@ -150,7 +205,13 @@
   const ONBOARD="mawaeidi.v2.onboarded.";
   const onboarded=()=>{try{return !!currentUser&&localStorage.getItem(ONBOARD+currentUser.id)==="1"}catch{return true}};
   function markOnboarded(){try{if(currentUser)localStorage.setItem(ONBOARD+currentUser.id,"1")}catch{}}
-  function afterSplash(){if(frame&&TRANSIENT.has(current)&&/splash$/.test(current)){params={};load(variant(onboarded()?"home":"onboarding"))}}
+  function afterSplash(source){
+    if(!frame||source!==frame.contentWindow||!/splash$/.test(current)||!enabled())return;
+    // Keep the final frame of the animation on top while the next page renders.
+    cover=frame;cover.id="v2Splash";cover.inert=true;cover.style.zIndex="2147483001";
+    frame=createFrame();params={};
+    load(variant(onboarded()?"home":"onboarding"));
+  }
   function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
   function back(){
     const prev=stack.pop();
@@ -510,7 +571,7 @@
     user:()=>currentUser,
     userName,
     isAdmin:()=>isAdmin,
-    afterSplash,finishOnboarding,markOnboarded,
+    prepareSession,screenReady,afterSplash,finishOnboarding,markOnboarded,
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
@@ -554,31 +615,45 @@
   const baseRender=render;
   render=function(...args){const out=baseRender.apply(this,args);notify();return out};
 
+  function createFrame(){
+    const el=document.createElement("iframe");
+    el.id="v2Frame";el.title="مواعيدي";
+    el.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
+    document.body.appendChild(el);
+    return el;
+  }
   function mount(){
     if(frame||!currentUser||!cloudReady||!enabled())return;
-    frame=document.createElement("iframe");
-    frame.id="v2Frame";frame.title="مواعيدي";
-    frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
     document.body.classList.add("v2-active");
-    document.body.appendChild(frame);
+    frame=createFrame();
     document.documentElement.style.overflow="hidden";
     stack.length=0;params={};inLegacy=false;
-    // شاشة البداية مرة في كل فتحة للتطبيق، والترحيب أول مرة على الجهاز
-    let splashShown=false;try{splashShown=sessionStorage.getItem("mawaeidi.v2.splash")==="1";sessionStorage.setItem("mawaeidi.v2.splash","1")}catch{}
-    load(variant(!splashShown?"splash":onboarded()?"home":"onboarding"));
+    // الحركة في كل فتحة وتحديث، وخطوات التعريف مرة واحدة لكل حساب على الجهاز.
+    load(variant("splash"));
   }
   // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
   function unmount(){
     if(!frame)return;
+    clearRetry();cover?.remove();cover=null;
     document.body.classList.remove("v2-active");
     if(frame.inert)closeToolDialog();
     studentsLoadedFor=null;params={};restoring=null;stack.length=0;
     frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow="";
   }
   function sync(){
-    if(currentUser&&cloudReady){checkAdmin();if(enabled())mount();else unmount()}
-    else{unmount();adminFor=null;isAdmin=false}
+    if(currentUser&&cloudReady){
+      checkAdmin();
+      if(enabled())mount();else unmount();
+      if(!checking)document.body.classList.remove("checking-view");
+    }else{
+      unmount();
+      if(!currentUser){
+        roleRetry?.remove();roleRetry=null;
+        ++checkVersion;adminFor=null;isAdmin=false;checking=false;
+        document.body.classList.remove("checking-view","classic-start");
+      }
+    }
   }
   listeners.add(sync);
   setInterval(()=>{sync();watchLegacy()},1000);

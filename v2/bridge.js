@@ -46,18 +46,29 @@ html.preparing body *{animation-play-state:paused!important}
   border:1px solid color-mix(in srgb,var(--gold) 42%,var(--card))
 }
 .sidebar-add svg{color:var(--learn)}
+.sidebar .sidebar-tool{
+  display:flex;align-items:center;gap:10px;padding:0 12px;min-height:44px;
+  border-radius:12px;font-size:14.5px;text-decoration:none;color:var(--text)
+}
+.sidebar .sidebar-tool[aria-current]{background:var(--ink);color:var(--on-ink);font-weight:600}
+.sidebar nav a:not([aria-current]),.sidebar a[href="D-admin.dc.html"]:not([aria-current]){color:var(--text)!important}
 .sidebar a.sidebar-add:hover{background:color-mix(in srgb,var(--gold2) 36%,var(--card))}
 .sidebar a[href="D-account.dc.html"] span{min-width:0;overflow-wrap:anywhere}
 .sidebar a[href="D-account.dc.html"]>span:first-child{flex-shrink:0}
 @media(max-height:720px){
   .sidebar{padding-block:16px;gap:14px}
 }
-@media(max-height:600px){
+@media(max-height:680px){
   .sidebar{padding-block:10px;gap:8px}
   .sidebar nav a,.sidebar a[href="D-admin.dc.html"]{min-height:38px!important}
   .sidebar>div:last-child{padding-top:6px!important}
   .sidebar a.sidebar-brand{font-size:24px;padding-block:0}
   .sidebar a.sidebar-add{height:40px}
+}
+@media(max-height:565px){
+  .sidebar{gap:6px;padding-block:8px}
+  .sidebar nav{gap:1px!important}
+  .sidebar nav a,.sidebar a[href="D-admin.dc.html"]{min-height:35px!important}
 }
 @media(max-width:1279px){.week-slot{padding:8px 4px!important;align-items:stretch}.week-slot>div{flex-direction:column;align-items:start!important;gap:3px!important}.week-slot>div:first-child span:last-child{font-size:11px!important;direction:ltr;line-height:1.4}.week-slot>span{display:none}.week-slot>b{font-size:13px!important;white-space:normal!important}}
 
@@ -91,6 +102,18 @@ html.preparing body *{animation-play-state:paused!important}
 `;
   }
   document.head.appendChild(css);
+  // Keyboard order follows the RTL week, including across Sunday/Monday.
+  if(screen==="desktop"||screen==="home"){
+    document.addEventListener("keydown",e=>{
+      const tab=e.target.closest?.(".day-strip [role=tab]");
+      if(!tab||e.altKey||e.ctrlKey||e.metaKey)return;
+      const buttons=[...tab.parentElement.querySelectorAll("[role=tab]")];
+      const index=buttons.indexOf(tab),n=buttons.length;
+      const next={ArrowLeft:(index+1)%n,ArrowRight:(index+n-1)%n,Home:0,End:n-1}[e.key];
+      if(next===undefined)return;
+      e.preventDefault();buttons[next].focus();buttons[next].click();
+    });
+  }
   const paint=()=>new Promise(done=>requestAnimationFrame(done));
   const wait=ms=>new Promise(done=>setTimeout(done,ms));
   async function reveal(){
@@ -159,5 +182,5 @@ html.preparing body *{animation-play-state:paused!important}
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<script src="./screens.js?v=11"><\/script>');
+  document.write('<script src="./screens.js?v=13"><\/script>');
 })();

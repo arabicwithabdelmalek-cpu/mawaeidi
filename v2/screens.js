@@ -68,31 +68,41 @@
     const hour=Math.floor(nowMin/60);
     const name=H.userName();
     const dateLabel=fmtDay(sel,{weekday:"long"})+" "+Number(sel.slice(8))+" "+fmtDay(sel,{month:"long"});
-    const shortName=name?name.split(/\s+/).slice(0,/^عبد$/.test(name.split(/\s+/)[0])?2:1).join(" "):"";
-    const greeting=(isToday&&new Date(today+"T12:00:00").getDay()===5?"جمعة مباركة":hour<12?"صباح الخير":"مساء الخير")+(shortName?"، "+shortName:"");
+    const parts=(name||"").trim().split(/\s+/);
+    const shortName=parts.slice(0,parts[0]==="عبد"?2:1).join(" ");
+    const greeting=(isToday&&new Date(today+"T12:00:00").getDay()===5?"جمعة مباركة":hour<12?"صباح الخير":"مساء الخير")+(shortName?"،":"");
     const initial=name?name.trim().replace(/^عبد\s*/,"ع").charAt(0):"م";
 
     // شريط الأسبوع (اثنين ← أحد)
     const names=["اثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت","أحد"];
     const selDate=new Date(sel+"T12:00:00");
     const monday=H.addDays(sel,-((selDate.getDay()+6)%7));
+    // All date controls share draft preservation, including dates across weeks.
+    function pickDay(key,fromAgenda=false){
+      if(c.__savingQuick||c.__marking)return;
+      if(key!==sel){
+        const quickDays={...st.quickDays};
+        if(st.quick)quickDays[sel]=st.quick;else delete quickDays[sel];
+        const quick=quickDays[key]||null;
+        delete quickDays[key];
+        H.rememberDay(key);
+        c.setState({v2day:key,v2mark:null,quick,quickDays,quickError:"",markError:""});
+      }
+      if(fromAgenda&&typeof document!=="undefined"){
+        const scroller=document.querySelector(".scroll")||document.scrollingElement;
+        scroller?.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+        requestAnimationFrame(()=>document.querySelector('.day-strip [aria-selected="true"]')?.focus({preventScroll:true}));
+      }
+    }
     const days=names.map((label,i)=>{
       const key=H.addDays(monday,i);
       const busy=H.occurrences(key).some(o=>!H.inactive(o))||events.some(e=>e.date===key);
       const picked=key===sel,isT=key===today,past=key<today;
       return {name:label,num:String(Number(key.slice(8))),selected:String(picked),
-        labelStyle:isT?"color:var(--brand);font-weight:700":"color:var(--muted)",
-        style:picked?"background:var(--ink);color:var(--on-ink)":(!busy||past?"color:var(--muted)":"color:var(--text)")+(isT&&!picked?";box-shadow:inset 0 0 0 1.5px var(--ink)":""),
-        dot:busy?(past?"#C3C9D3":"var(--gold)"):"transparent",
-        pick:()=>{
-          if(c.__savingQuick||c.__marking||key===sel)return;
-          const quickDays={...st.quickDays};
-          if(st.quick)quickDays[sel]=st.quick;else delete quickDays[sel];
-          const quick=quickDays[key]||null;
-          delete quickDays[key];
-          H.rememberDay(key);
-          c.setState({v2day:key,v2mark:null,quick,quickDays,quickError:"",markError:""});
-        }};
+        aria:fmtDay(key,{weekday:"long",day:"numeric",month:"long"})+(isT?"، اليوم":"")+(busy?"، فيه مواعيد":""),
+        current:isT?"date":"false",tabIndex:picked?0:-1,
+        dot:busy?(picked?"var(--gold2)":past?"var(--line)":"var(--gold)"):"transparent",
+        pick:()=>pickDay(key)};
     });
 
     const occ=H.occurrences(sel);
@@ -137,25 +147,20 @@
         noNextText:isToday?(active.length?"كل حصص اليوم انتهت. شغل جميل.":occ.length?"مفيش حصص متبقية النهارده.":""):(occ.length?countAr(occ.length)+" في اليوم ده.":"مفيش حصص في اليوم ده.")});
     }
 
-    // Empty date: use the selected week, including Sunday, and skip cancelled slots.
+    // An empty date still has a rolling seven-day outlook.
     const empty={};
     if(!occ.length){
-      const until=H.addDays(monday,6);
-      let closest=null,remaining=0,minutes=0;
+      let closest=null;
       const start=sel<today?today:sel;
-      for(let i=0;i<=35;i++){
+      for(let i=0;i<=35&&!closest;i++){
         const key=H.addDays(start,i);
-        if(key>until&&closest)break;
-        const future=H.occurrences(key).filter(o=>!H.inactive(o)&&!H.started(o));
-        if(!closest&&future.length)closest=future[0];
-        if(key<=until){remaining+=future.length;minutes+=future.reduce((sum,o)=>sum+(o.lesson.duration||60),0)}
+        closest=H.occurrences(key).find(o=>!H.inactive(o)&&!H.started(o));
       }
       Object.assign(empty,{
         emptyAdvice:appts.hasAppointments?"مواعيدك الشخصية ظاهرة فوق، ومش محسوبة ضمن ساعات التدريس.":"يوم راحة. استمتع به، أو أضف حصة إن احتجت.",
         emptyTitle:isToday?"لا حصص اليوم":"مفيش حصص "+fmtDay(sel,{weekday:"long",day:"numeric",month:"long"}),
         addEmptyLabel:isToday?"إضافة حصة اليوم":"إضافة حصة يوم "+H.dayName(sel),
         addEmpty:()=>H.go("add",{d:sel}),
-        weekLeft:remaining?countAr(remaining)+" · "+hmLong(minutes):"مفيش حصص متبقية",
         hasClosest:!!closest,closestName:closest?lessonTitle(closest.lesson):"",
         closestMeta:closest?[fmtDay(closest.date,{weekday:"long",day:"numeric",month:"long"}),h12(toMin(closest.time)),placeOf(closest.lesson)].filter(Boolean).join(" · "):"",
         showClosest:closest?openStatus(H,closest):()=>{}
@@ -258,9 +263,12 @@
 
     // الملخص
     const allMin=active.reduce((a,o)=>a+(o.lesson.duration||60),0);
-    const doneCount=active.filter(o=>H.rawStatus(o)==="completed").length;
     const summary=countAr(occ.length)+(allMin?" · إجمالي "+hmLong(allMin):"");
-    const summaryDesk=summary+(doneCount?" · تمت "+doneCount:"");
+    const teaching=active.reduce((sum,o)=>sum+(o.lesson.type==="teach"?(o.lesson.duration||60):0),0);
+    // Ended slots count toward daily progress, never toward marked attendance.
+    const doneCount=active.filter(o=>H.rawStatus(o)==="completed"||H.ended(o)).length;
+    const metrics={slotCount:active.length,teachingTime:hmLong(teaching),doneCount,
+      leftCount:active.length-doneCount,hasStudy:allMin>teaching,totalTime:hmLong(allMin)};
     const listTitle=isToday?"جدول اليوم":"جدول "+fmtDay(sel,{weekday:"long"});
 
     // فراغ مقترح
@@ -284,33 +292,46 @@
       if(between>=0&&between<10){tight={a,b,endA,between};break}
     }
 
-    // حضور مستني التسجيل في آخر 7 أيام (لوحة الكمبيوتر وشارة التنقل) — الحصص الفردية بس؛ حضور المجموعات في شاشة الحضور
-    const pendingList=[];
-    for(let back=0;back<7&&pendingList.length<4;back++){
+    // Group by linked student or recurring lesson. Names alone are not unique.
+    const byStudent=new Map(),unmarked=[];
+    for(let back=0;back<7;back++){
       const key=H.addDays(today,-back);
-      H.occurrences(key).filter(needs).reverse().forEach(o=>{
-        if(pendingList.length>=4)return;
-        pendingList.push({name:lessonTitle(o.lesson),
-          when:(back===0?"اليوم ":back===1?"امبارح ":fmtDay(key,{weekday:"long",day:"numeric",month:"long"})+" · ")+h12(toMin(o.time)),
-          bg:back===0?"background: var(--learn-bg)":"background: var(--paper)",subStyle:back===0?"color: var(--learn)":"color: var(--muted)",
-          action:"سجّل الحضور",go:openStatus(H,o)});
-      });
+      const items=H.occurrences(key).filter(needs).reverse();
+      if(!items.length)continue;
+      const date=back===0?"اليوم":back===1?"أمس":fmtDay(key,{weekday:"long",day:"numeric",month:"long"});
+      items.forEach(o=>unmarked.push({o,when:date+" · "+h12(toMin(o.time))}));
     }
+    const pendingCount=unmarked.length;
+    const resolve=window.V2U.pendingStudentResolver(H,unmarked);
+    for(const {o,when} of unmarked){
+      const L=o.lesson,studentId=L.student_id||resolve?.(L)?.id;
+      const id=studentId?"student:"+studentId:"lesson:"+L.id;
+      if(!byStudent.has(id))byStudent.set(id,{name:lessonTitle(L),sessions:[]});
+      const group=byStudent.get(id);
+      group.sessions.push({when,aria:"تسجيل حضور "+group.name+"، "+when,go:openStatus(H,o)});
+    }
+    const pendingList=Array.from(byStudent.values(),g=>({
+      ...g,...g.sessions[0],single:g.sessions.length===1,multiple:g.sessions.length>1,
+      count:countAr(g.sessions.length)
+    }));
 
-    // بقية الأسبوع (من بكرة لحد الأحد)
+    // Tomorrow through seven days from today, including across month boundaries.
     const restWeek=[];
-    const dow=(new Date(today+"T12:00:00").getDay()+6)%7;
-    for(let i=1;i<=6-dow;i++){
+    let weekCount=0,weekMinutes=0;
+    for(let i=1;i<=7;i++){
       const key=H.addDays(today,i);
       const list=H.occurrences(key).filter(o=>!H.inactive(o));
+      weekCount+=list.length;
+      weekMinutes+=list.reduce((sum,o)=>sum+(o.lesson.duration||60),0);
       const first=list[0];
       const personal=appointments(H,[key],events).appointments;
       const busy=first||personal.length;
-      restWeek.push({day:fmtDay(key,{weekday:"long"}),num:String(Number(key.slice(8))),
-        numStyle:busy?"color: var(--brand)":"color: var(--muted)",
-        titleStyle:busy?"color: var(--text)":"color: var(--muted)",
-        title:first?lessonTitle(first.lesson)+" · "+h12(toMin(first.time)):personal.length?personal[0].title+" · "+personal[0].when:"يوم راحة",
-        sub:list.length>2?"و"+countAr(list.length-1)+" بعدها":list.length===2?"و"+lessonTitle(list[1].lesson)+" "+h12(toMin(list[1].time)):personal.length>(first?0:1)?"ومواعيد شخصية":""});
+      const more=list.length+personal.length-1;
+      const day=fmtDay(key,{weekday:"long"}),date=fmtDay(key,{day:"numeric",month:"long"});
+      const title=first?lessonTitle(first.lesson)+" · "+h12(toMin(first.time)):personal.length?personal[0].title+" · "+personal[0].when:"يوم راحة";
+      restWeek.push({key,day,num:Number(key.slice(8)),title,idle:String(!busy),selected:String(key===sel),
+        hasMore:more>0,more:"+"+more,aria:day+" "+date+"، "+title+(more>0?"، ومواعيد أخرى "+more:""),
+        pick:()=>pickDay(key,true)});
     }
 
     // نسبة الحضور هذا الشهر (الحصص الفردية اللي اتسجّل حضورها)
@@ -359,20 +380,23 @@
     const groupEnded=active.some(o=>H.ended(o)&&o.lesson.type==="teach"&&o.lesson.studentType==="group");
     const allDone=isToday&&!ask&&!mark&&!pendingList.length&&!groupEnded&&active.some(o=>H.ended(o)&&o.lesson.type==="teach");
     return {
-      addDate:sel,...appts,...empty,...quickForm,days,clock,dateLabel,greeting,initial,userName:name||"حسابي",tod,...nextVals,
+      addDate:sel,...appts,...empty,...quickForm,days,clock,dateLabel,greeting,shortName,initial,userName:name||"حسابي",tod,...nextVals,
+      riverSky:hour>=6&&hour<18?"day":"night",clockDigits:h12(nowMin,false),clockPeriod:hour<12?"صباحًا":"مساءً",
+      isToday,otherDay:!isToday,returnToday:()=>pickDay(today),...metrics,
       askOpen:!!ask,askDone:!!mark,markError:st.markError||"",hasMarkError:!!st.markError,
       allDone,
       askText:ask?"تسجيل حضور "+ask.lesson.name+" · "+h12(toMin(ask.time)):"",
       doneText:mark?mark.text:"",
       markPresent:doMark(ask,"completed"),markAbsent:doMark(ask,"cancelled_counted"),markExcused:doMark(ask,"cancelled_unpaid"),undo,
-      rows,noRows:!occ.length,summary,summaryDesk,listTitle,
+      rows,noRows:!occ.length,listTitle,summary,
+      weekLeft:weekCount?countAr(weekCount)+" · "+hmLong(weekMinutes):"مفيش حصص",
       hasGap:!!gap,gapFrom:gap?h12(gap[0],(gap[0]<720)!==(gap[1]<720)):"",gapTo:gap?h12(gap[1]):"",
       addInGap:()=>H.go("add",gap?{d:today,t:pad(Math.floor(gap[0]/60))+":"+pad(gap[0]%60)}:{d:sel}),
       hasTight:!!tight,
       tightTitle:tight?"حصص ورا بعض "+(isToday?"النهارده":"يوم "+fmtDay(sel,{weekday:"long"}))+":":"",
       tightText:tight?lessonTitle(tight.a.lesson)+" "+h12(toMin(tight.a.time),false)+" – "+h12(tight.endA)+"، وبعدها "+lessonTitle(tight.b.lesson)+" "+h12(toMin(tight.b.time))+". "+(tight.between?tight.between+" دقايق بس بينهم.":"مفيش وقت بينهم."):"",
       pendingList,pendingEmpty:!pendingList.length&&!allDone,hasRate:total>0,rateText:total?"حضور الحصص الفردية هذا الشهر · "+Math.round(present/total*100)+"%":"",
-      restWeek,noRestWeek:!restWeek.length
+      restWeek,pendingCount,hasPending:pendingCount>0,pendingAria:pendingCount+" حضور لم يُسجَّل"
     };
   }
   A.home=(c,d,H)=>H.ready()?todayModel(c,H):null;
@@ -897,6 +921,18 @@
       return scoped.length===1?scoped[0]:null;
     };
   }
+  // A recurring lesson needs no roster request. Consult the existing resolver
+  // only when distinct lessons might refer to the same student.
+  window.V2U.pendingStudentResolver=(H,items)=>{
+    if(!H.students)return null;
+    const ids=new Map();
+    for(const {o:{lesson}} of items){
+      const key=nrm(lesson.name);
+      if(ids.has(key)&&ids.get(key)!==lesson.id)return studentResolver(H.students());
+      ids.set(key,lesson.id);
+    }
+    return null;
+  };
   function studentEntries(H,c){
     const month=groupMonth(c,H,H.today().slice(0,7));
     const students=H.students(),stats=lessonStats(H),resolve=studentResolver(students),links=linkLessons(H,students,resolve);

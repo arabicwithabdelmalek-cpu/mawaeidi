@@ -79,7 +79,7 @@ func registerHooks(app *pocketbase.PocketBase) {
 	})
 
 	// Validate & timestamp mawaeidi_data.
-	app.OnRecordCreate("mawaeidi_data").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordCreate("mawaeidi_data").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		_, canon, err := parseJSONArray(e.Record.Get("lessons"))
 		if err != nil {
 			return err
@@ -92,9 +92,9 @@ func registerHooks(app *pocketbase.PocketBase) {
 			e.Record.Set("updated_at", nowISO())
 		}
 		return e.Next()
-	})
+	}))
 
-	app.OnRecordUpdate("mawaeidi_data").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordUpdate("mawaeidi_data").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		_, canon, err := parseJSONArray(e.Record.Get("lessons"))
 		if err != nil {
 			return err
@@ -104,19 +104,19 @@ func registerHooks(app *pocketbase.PocketBase) {
 			e.Record.Set("updated_at", nowISO())
 		}
 		return e.Next()
-	})
+	}))
 
 	// Log initial lessons to mawaeidi_history.
-	app.OnRecordAfterCreateSuccess("mawaeidi_data").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordAfterCreateSuccess("mawaeidi_data").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		arr, canon, err := parseJSONArray(e.Record.Get("lessons"))
 		if err == nil && len(arr) > 0 {
 			recordLessonsHistory(e.App, e.Record.GetString("user_id"), "[]", canon)
 		}
 		return e.Next()
-	})
+	}))
 
 	// Log lesson changes and archive deleted lessons to mawaeidi_trash.
-	app.OnRecordAfterUpdateSuccess("mawaeidi_data").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordAfterUpdateSuccess("mawaeidi_data").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		orig := e.Record.Original()
 		oldArr, oldCanon, err1 := parseJSONArray(orig.Get("lessons"))
 		newArr, newCanon, err2 := parseJSONArray(e.Record.Get("lessons"))
@@ -126,7 +126,7 @@ func registerHooks(app *pocketbase.PocketBase) {
 			archiveDeletedLessons(e.App, userID, oldArr, newArr)
 		}
 		return e.Next()
-	})
+	}))
 
 	// mawaeidi_trash timestamp default.
 	app.OnRecordCreate("mawaeidi_trash").BindFunc(func(e *core.RecordEvent) error {
@@ -137,7 +137,7 @@ func registerHooks(app *pocketbase.PocketBase) {
 	})
 
 	// mawaeidi_students defaults & 30-day trash guard.
-	app.OnRecordCreate("mawaeidi_students").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordCreate("mawaeidi_students").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		now := nowISO()
 		if strings.TrimSpace(e.Record.GetString("created_at")) == "" {
 			e.Record.Set("created_at", now)
@@ -155,9 +155,9 @@ func registerHooks(app *pocketbase.PocketBase) {
 			e.Record.Set("study_type", "غير محدد")
 		}
 		return e.Next()
-	})
+	}))
 
-	app.OnRecordUpdate("mawaeidi_students").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordUpdate("mawaeidi_students").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		orig := e.Record.Original()
 		oldDel := strings.TrimSpace(orig.GetString("deleted_at"))
 		newDel := strings.TrimSpace(e.Record.GetString("deleted_at"))
@@ -182,18 +182,18 @@ func registerHooks(app *pocketbase.PocketBase) {
 		}
 		e.Record.Set("updated_at", nowISO())
 		return e.Next()
-	})
+	}))
 
-	app.OnRecordAfterCreateSuccess("mawaeidi_students").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordAfterCreateSuccess("mawaeidi_students").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		action := "created"
 		if strings.TrimSpace(e.Record.GetString("deleted_at")) != "" {
 			action = "trashed"
 		}
 		writeStudentHistory(e.App, e.Record, action, map[string]any{})
 		return e.Next()
-	})
+	}))
 
-	app.OnRecordAfterUpdateSuccess("mawaeidi_students").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordAfterUpdateSuccess("mawaeidi_students").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		orig := e.Record.Original()
 		diffs := diffStudentFields(orig, e.Record)
 		if len(diffs) == 0 {
@@ -209,7 +209,7 @@ func registerHooks(app *pocketbase.PocketBase) {
 		}
 		writeStudentHistory(e.App, e.Record, action, diffs)
 		return e.Next()
-	})
+	}))
 
 	app.OnRecordAfterDeleteSuccess("mawaeidi_students").BindFunc(func(e *core.RecordEvent) error {
 		userID := e.Record.GetString("user_id")
@@ -253,7 +253,7 @@ func registerHooks(app *pocketbase.PocketBase) {
 	})
 
 	// mawaeidi_events revision bump
-	app.OnRecordCreate("mawaeidi_events").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordCreate("mawaeidi_events").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		if e.Record.GetInt("revision") <= 0 {
 			e.Record.Set("revision", 1)
 		}
@@ -261,17 +261,17 @@ func registerHooks(app *pocketbase.PocketBase) {
 			e.Record.Set("updated_at", nowISO())
 		}
 		return e.Next()
-	})
+	}))
 
-	app.OnRecordUpdate("mawaeidi_events").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordUpdate("mawaeidi_events").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		orig := e.Record.Original()
 		e.Record.Set("revision", orig.GetInt("revision")+1)
 		e.Record.Set("updated_at", nowISO())
 		return e.Next()
-	})
+	}))
 
 	// mawaeidi_usage_sessions server-stamped duration
-	app.OnRecordCreate("mawaeidi_usage_sessions").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordCreate("mawaeidi_usage_sessions").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		now := nowISO()
 		e.Record.Set("started_at", now)
 		e.Record.Set("last_seen_at", now)
@@ -281,9 +281,9 @@ func registerHooks(app *pocketbase.PocketBase) {
 			e.Record.Set("client_type", "web")
 		}
 		return e.Next()
-	})
+	}))
 
-	app.OnRecordUpdate("mawaeidi_usage_sessions").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordUpdate("mawaeidi_usage_sessions").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		orig := e.Record.Original()
 		e.Record.Set("user_id", orig.GetString("user_id"))
 		e.Record.Set("session_key", orig.GetString("session_key"))
@@ -299,17 +299,17 @@ func registerHooks(app *pocketbase.PocketBase) {
 		e.Record.Set("active_seconds", active)
 		e.Record.Set("last_seen_at", nowISO())
 		return e.Next()
-	})
+	}))
 
 	// mawaeidi_password_change_events
-	app.OnRecordCreate("mawaeidi_password_change_events").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordCreate("mawaeidi_password_change_events").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		e.Record.Set("changed_at", nowISO())
 		return e.Next()
-	})
-	app.OnRecordUpdate("mawaeidi_password_change_events").BindFunc(func(e *core.RecordEvent) error {
+	}))
+	app.OnRecordUpdate("mawaeidi_password_change_events").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		e.Record.Set("changed_at", nowISO())
 		return e.Next()
-	})
+	}))
 
 	// mawaeidi_push_subscriptions
 	app.OnRecordCreate("mawaeidi_push_subscriptions").BindFunc(func(e *core.RecordEvent) error {
@@ -332,14 +332,14 @@ func registerHooks(app *pocketbase.PocketBase) {
 		}
 		return e.Next()
 	})
-	app.OnRecordCreate("mawaeidi_admin_vault_entries").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordCreate("mawaeidi_admin_vault_entries").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		e.Record.Set("updated_at", nowISO())
 		return e.Next()
-	})
-	app.OnRecordUpdate("mawaeidi_admin_vault_entries").BindFunc(func(e *core.RecordEvent) error {
+	}))
+	app.OnRecordUpdate("mawaeidi_admin_vault_entries").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		e.Record.Set("updated_at", nowISO())
 		return e.Next()
-	})
+	}))
 }
 
 func recordLessonsHistory(app core.App, userID, beforeJSON, afterJSON string) {
@@ -412,7 +412,7 @@ func archiveDeletedLessons(app core.App, userID string, oldArr, newArr []map[str
 
 var studentAuditFields = []string{
 	"username", "first_name", "last_name", "country", "status",
-	"institute", "study_group", "distinguishing_mark", "email", "whatsapp",
+	"institute", "study_group", "distinguishing_mark", "email", "whatsapp", "telegram",
 	"current_level", "study_type", "course_book", "communication_language",
 	"joined_on", "educational_notes", "student_account_url", "photo_path",
 }

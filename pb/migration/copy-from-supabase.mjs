@@ -63,6 +63,14 @@ const SOURCE_KEYS = {
   mawaeidi_world_clock_settings: ["user_id"]
 };
 const sourceUsers = new Set();
+const PRESERVE_SOURCE_STATE = new Set([
+  "mawaeidi_data",
+  "mawaeidi_students",
+  "mawaeidi_events",
+  "mawaeidi_usage_sessions",
+  "mawaeidi_password_change_events",
+  "mawaeidi_admin_vault_entries"
+]);
 
 const BUCKETS = ["mawaeidi-avatars", "mawaeidi-student-photos"];
 
@@ -189,13 +197,15 @@ async function migrateUsers() {
         id: user.id,
         email: user.email,
         verified: Boolean(user.email_confirmed_at || user.confirmed_at),
-        name: typeof meta.full_name === "string" ? meta.full_name.slice(0, 200) : ""
+        name: typeof meta.full_name === "string" ? meta.full_name.slice(0, 200) : "",
+        created_at: user.created_at || "",
+        last_sign_in_at: user.last_sign_in_at || ""
       };
       try {
         if (dryRun) { created += 1; continue; }
         const exists = await recordExists("users", user.id);
         if (exists) {
-          const patch = { email: payload.email, name: payload.name, verified: payload.verified };
+          const { id, ...patch } = payload;
           await pb(`/api/collections/users/records/${encodeURIComponent(user.id)}`, { method: "PATCH", body: patch });
           updated += 1;
         } else {
@@ -220,6 +230,7 @@ async function migrateTables() {
   console.log("\n== tables ==");
   for (const [table, keys] of Object.entries(SOURCE_KEYS)) {
     const schema = await collectionSchema(table);
+    const destinationFields = new Set(schema.fields.map(field => field.name));
     let offset = 0;
     let total = 0;
     let written = 0;
@@ -228,6 +239,8 @@ async function migrateTables() {
       if (!rows.length) break;
       total += rows.length;
       for (const row of rows) {
+        const unmapped = Object.keys(row).filter(field => !destinationFields.has(field));
+        if (unmapped.length) throw new Error(`${table}: missing destination fields ${unmapped.join(", ")}`);
         const values = keys.map(key => row[key]);
         if (values.some(value => value === undefined || value === null || value === "")) {
           throw new Error(`${table}: a source row is missing its primary key`);
@@ -237,11 +250,13 @@ async function migrateTables() {
         try {
           if (dryRun) { written += 1; continue; }
           const body = { ...shapeRow(schema, row), id };
-          const exists = await recordExists(table, id);
-          if (exists) {
-            await pb(`/api/collections/${encodeURIComponent(table)}/records/${encodeURIComponent(id)}`, { method: "PATCH", body });
+          if (PRESERVE_SOURCE_STATE.has(table)) {
+            await pb(`/api/mawaeidi/import/records/${encodeURIComponent(table)}`, { method: "POST", body });
           } else {
-            await pb(`/api/collections/${encodeURIComponent(table)}/records`, { method: "POST", body });
+            const endpoint = `/api/collections/${encodeURIComponent(table)}/records`;
+            const exists = await recordExists(table, id);
+            await pb(exists ? `${endpoint}/${encodeURIComponent(id)}` : endpoint,
+              { method: exists ? "PATCH" : "POST", body });
           }
           written += 1;
         } catch (error) {

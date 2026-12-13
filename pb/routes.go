@@ -35,6 +35,7 @@ func registerRoutes(e *core.ServeEvent) {
 
 	// One-off data migration helper (superuser only).
 	e.Router.POST("/api/mawaeidi/import/passwords", handleImportPasswords)
+	e.Router.POST("/api/mawaeidi/import/records/{collection}", handleImportRecords)
 }
 
 // ---------------------------------------------------------------------------

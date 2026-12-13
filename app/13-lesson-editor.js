@@ -11,8 +11,12 @@ function scheduleRowHTML(day="الاثنين",time="18:00",sequence=0){
     <button type="button" class="small-btn remove" onclick="removeScheduleRow(this)">حذف</button>
   </div>`;
 }
-function setScheduleRows(schedules){
+function setScheduleRows(schedules,single=null){
   const box=document.getElementById("scheduleRows");box.innerHTML="";
+  const add=box.parentElement?.querySelector(".add-time"),hint=box.nextElementSibling;
+  if(add)add.hidden=!!single;
+  if(hint)hint.hidden=!!single;
+  if(single){box.textContent="مرة واحدة · "+single.date+" · "+single.time+" — لتغيير الموعد افتح حالة الحصة.";return}
   (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach((s,index)=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time,index)));
 }
 function nextScheduleDay(day){
@@ -272,7 +276,7 @@ function updateWeekMoveConflict(){
 function openWeekMoveDialog(context,presetDay,presetTime){
   if(!context)return;activeWeekMoveContext={...context};
   const targetDay=days.includes(presetDay)?presetDay:context.day,targetTime=TIME_RE.test(String(presetTime))?String(presetTime):context.time,lesson=lessons.find(item=>item.id===context.lessonId);if(!lesson)return;
-  const weeklyDisabled=context.kind==="replacement";
+  const weeklyDisabled=context.kind==="replacement"||!!lesson.singleSession;
   const content=`<div class="week-move-form">
     <div class="week-move-grid"><div class="field"><label for="weekMoveDay">اليوم الجديد</label><select id="weekMoveDay" onchange="updateWeekMoveConflict()">${days.map(item=>`<option value="${item}" ${item===targetDay?"selected":""}>${item}</option>`).join("")}</select></div><div class="field"><label for="weekMoveTime">الوقت الجديد</label><input id="weekMoveTime" type="time" value="${targetTime}" oninput="updateWeekMoveConflict()"></div></div>
     <div class="move-scope"><label><input type="radio" name="weekMoveScope" value="single" checked onchange="updateWeekMoveConflict()"><span><strong>هذه الحصة فقط</strong><br>ينقل موعد هذا الأسبوع دون تغيير الجدول الأساسي.</span></label><label><input type="radio" name="weekMoveScope" value="weekly" ${weeklyDisabled?"disabled":""} onchange="updateWeekMoveConflict()"><span><strong>الموعد الأسبوعي</strong><br>يغيّر هذا الموعد في الأسابيع القادمة كلها.</span></label></div>
@@ -317,7 +321,7 @@ function openEdit(id){
   document.getElementById("platform").value=l.platform||"";
   document.getElementById("notes").value=l.notes||"";
   document.getElementById("conflictBox").style.display="none";
-  setScheduleRows(l.schedules||[]);
+  setScheduleRows(l.schedules||[],l.singleSession);
   setLessonReminderFields(l.reminderMode,l.reminderLeads);
   toggleFields();openDrawer();
 }
@@ -332,10 +336,30 @@ function conflicts(candidate){
       if(a1<b2&&a2>b1)out.push({day:own[i].day,time:own[i].time,name:"موعد آخر في الحصة نفسها",exTime:own[j].time});
     }
   }
-  for(const s of candidate.schedules||[]){
+  // Check an individual date against active occurrences, including moves.
+  const checkDate=(date,time,list)=>{
+    const a=mins(time);
+    for(const o of datedOccurrencesForDate(date,list)){
+      if(o.lesson.id===candidate.id||occurrenceIsInactive(o))continue;
+      const b=mins(o.time);
+      if(a<b+Number(o.lesson.duration||60)&&a+dur>b)out.push({day:o.day,time,name:o.lesson.name,exTime:o.time});
+    }
+  };
+  if(candidate.singleSession){
+    checkDate(candidate.singleSession.date,candidate.singleSession.time,lessons);
+    return out;
+  }
+  for(const s of own){
     const a1=mins(s.time),a2=a1+dur;
     for(const ex of lessons){
       if(ex.id===candidate.id)continue;
+      if(ex.singleSession){
+        const dates=[ex.singleSession.date,...(ex.sessionRecords||[]).filter(r=>r.kind==="replacement").map(r=>r.date)];
+        for(const date of new Set(dates)){
+          if(date>=currentDateKey()&&dayNameForDateKey(date)===s.day)checkDate(date,s.time,[ex]);
+        }
+        continue;
+      }
       const ed=Number(ex.duration||60);
       for(const es of ex.schedules||[]){
         if(es.day!==s.day)continue;
@@ -369,18 +393,18 @@ async function saveLesson(){
     subject:document.getElementById("subject").value.trim(),
     duration,
     platform:document.getElementById("platform").value.trim(),
-    repeat:"أسبوعيًا",
+    repeat:existingLesson?.singleSession?"مرة واحدة":"أسبوعيًا",
     reminderMode,
     reminderLeads:normalizeNotificationLeads(reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     sessionRecords:existingLesson?.sessionRecords||[],
-    schedules:readSchedules(),
+    ...(existingLesson?.singleSession?{schedules:[],singleSession:existingLesson.singleSession}:{schedules:readSchedules()}),
     notes:document.getElementById("notes").value.trim()
   };
   if(document.getElementById("studentTimeZoneInput").value.trim()&&!lesson.studentTimeZone){alert("اختر بلد/منطقة الطالب من الاقتراحات. وإذا كانت الدولة فيها أكثر من توقيت، اختر المدينة أو المنطقة.");return}
   if(!Number.isFinite(duration)||duration<15||duration>720){alert("اكتب مدة صحيحة بين 15 و720 دقيقة.");return}
   if(reminderMode==="custom"&&!reminderLeads.length){alert("اختر موعد تنبيه واحدًا على الأقل لهذه الحصة.");return}
   if(reminderMode==="custom"&&reminderLeads.length>MAX_NOTIFICATION_LEADS){alert("يمكن اختيار ثلاثة تنبيهات بحد أقصى للحصة.");return}
-  if(!lesson.schedules.length||lesson.schedules.some(s=>!days.includes(s.day)||!TIME_RE.test(s.time))){alert("اختر يومًا ووقتًا صحيحين لكل موعد.");return}
+  if((!lesson.schedules.length&&!lesson.singleSession)||lesson.schedules.some(s=>!days.includes(s.day)||!TIME_RE.test(s.time))){alert("اختر يومًا ووقتًا صحيحين لكل موعد.");return}
   if(st==="individual"&&!lesson.name){alert("اكتب اسم الطالب أو عنوان الدرس.");return}
   if(st==="group"&&!groupStudents.length){alert("أضف اسم طالب واحد على الأقل في المجموعة.");return}
   if(st==="group"&&!lesson.name)lesson.name="مجموعة "+groupStudents.slice(0,2).join(" و");

@@ -19,7 +19,7 @@ function fixture(list,events=[]){
   const H={
     ready:()=>true,params:()=>({}),today:()=>today,nowTime:()=>"11:30",userName:()=>"علي",
     occurrences:key=>key===today?list:[],lessons:()=>list.map(o=>o.lesson),studentTime:()=>null,
-    rawStatus:state.occurrenceRawStatus,status:o=>H.started(o)&&!H.ended(o)?"ongoing":o.record.status,
+    rawStatus:state.occurrenceRawStatus,status:o=>H.started(o)&&!H.ended(o)?"ongoing":state.occurrenceRawStatus(o),
     started:o=>o.time<="11:30",ended:o=>window.V2U.toMin(o.time)+o.lesson.duration<=690,
     inactive:state.occurrenceIsInactive,eventsList:()=>events,addDays,dayName,rememberDay(){},
     go:(...args)=>{H.destination=args}
@@ -131,6 +131,58 @@ async function test(){
       assert.ok(row.showAtt&&row.attLabel&&!row.showChip);
       row.att();assert.equal(groups.destination[0],"attendance");
     }
+    const dates=fixture([]),draft=component(),modelForDay=()=>A[screen](draft,{},dates);
+    let saved;
+    const modelApi=global.MawaeidiLessonModel;
+    dates.addLesson=async raw=>{
+      saved=modelApi.normalizeLesson({...raw,id:"once-2026-12-10-0800-sample"});return saved;
+    };
+    dates.occurrences=key=>saved?state.datedOccurrencesForDate(key,[saved]):[];
+    dates.lessons=()=>saved?[saved]:[];
+    dates.setStatus=async (context,status)=>{
+      saved=state.lessonWithSessionStatus(saved,context,status);return true;
+    };
+    modelForDay().xQaToggle();
+    assert.equal(modelForDay().weeklySelected,"true");
+    modelForDay().pickOnce();
+    modelForDay().quickNameSet({target:{value:"حصة منفردة"}});
+    modelForDay().quickTimeSet({target:{value:"08:00"}});
+    await modelForDay().xQaSave();
+    assert.deepEqual(saved.singleSession,{date:today,time:"08:00"});
+    assert.equal(saved.schedules.length,0);
+    assert.equal(modelForDay().rows.find(r=>r.isRow).phase,"ended");
+    const [restored]=modelApi.parseScheduleBackupObject(JSON.parse(JSON.stringify([saved])));
+    assert.deepEqual(restored.singleSession,saved.singleSession);
+    const legacy={...saved};delete legacy.singleSession;
+    assert.deepEqual(modelApi.normalizeLesson(legacy).singleSession,saved.singleSession);
+    assert.throws(()=>modelApi.parseScheduleBackupObject([{id:"invalid",schedules:[],singleSession:{date:"2026-02-30",time:"12:00"}}]),/invalid_schedule/);
+    modelForDay().nextWeek();
+    assert.equal(modelForDay().addDate,addDays(today,7));
+    assert.equal(modelForDay().noRows,true,"no weekly recurrence");
+    await modelForDay().pendingList[0].present();
+    assert.equal(modelForDay().pendingCount,0);
+    assert.ok(modelForDay().allDone&&modelForDay().showUndo);
+    await modelForDay().undo();
+    assert.equal(saved.sessionRecords.length,0);
+    modelForDay().prevWeek();
+    assert.equal(modelForDay().pendingCount,1);
+    const sendToFriday=state.lessonWithSessionStatus(saved,{date:today,time:"08:00",kind:"base"},"rescheduled",friday,"10:30");
+    assert.equal(state.datedOccurrencesForDate(friday,[sendToFriday])[0].time,"10:30");
+    assert.ok(state.occurrenceIsInactive(state.datedOccurrencesForDate(today,[sendToFriday])[0]));
+    assert.equal(state.datedOccurrencesForDate(addDays(friday,7),[sendToFriday]).length,0);
+    const mix=fixture([]),teaching=occurrence("12:00",45),studying=occurrence("18:00",60);
+    studying.lesson.type="learn";
+    mix.occurrences=d=>d===friday?[teaching,studying]:[];
+    const summary=A[screen](component(),{},mix);
+    assert.equal(summary.restWeek[0].day,"بكرة");
+    assert.equal(summary.days[4].load,"2");
+    assert.match(summary.days[4].hint,/45 د تدريس/);
+    assert.equal(summary.weekHours,"45 د");
+    assert.equal(summary.weekLessons,"حصتين");
+    const freeTime=A[screen](component(),{},fixture([occurrence("18:03")]));
+    assert.equal(freeTime.rows[0].gap,"عندك 6 ساعات و33 دقيقة قبل الحصة القادمة");
+    const booked=A[screen](component(),{},fixture([occurrence("18:03")],[{time:"15:00",date:today,title:"موعد"}]));
+    assert.equal(booked.rows[0].gap,"");
     const lessons=[occurrence("12:00",180),occurrence("12:30",30),occurrence("15:30")];
     const gap=(events=[])=>A[screen](component(),{},fixture(lessons,events));
     assert.equal(gap().hasGap,false);
@@ -141,7 +193,7 @@ async function test(){
     assert.match(personal.restWeek[0].title,/مكالمة/);
     assert.notEqual(personal.days[4].dot,"transparent");
   }
-  console.log("Home day selection, drafts, attendance, undo, group actions and free time passed.");
+  console.log("Home navigation, drafts, attendance, one-off lessons, group actions and free time passed.");
 }
 test().catch(e=>{console.error(e);process.exitCode=1});
 

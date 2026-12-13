@@ -1,4 +1,10 @@
 /* Shared Today layout. The lesson hero keeps its existing design tokens. */
+/* Only the clock's ten digits and colon, with equal-width numerals. */
+@font-face{
+  font-family:"Manrope Clock";
+  src:url("./assets/fonts/manrope-clock.woff2?v=1") format("woff2");
+  font-weight:640;font-display:swap;unicode-range:U+0030-003A
+}
 .today-header,.day-table,.day-table-head,.today-panel{
   --edge:color-mix(in srgb,var(--line) 60%,var(--card));
   --wash:color-mix(in srgb,var(--ink) 4%,var(--card));
@@ -23,7 +29,10 @@
 .day-intro h1{font:700 22px/1.45 "IBM Plex Sans Arabic",sans-serif;color:var(--brand);margin:1px 0 0}
 .day-date{grid-area:time;justify-self:center;padding-block-end:30px}
 .day-clock{font-size:16px;font-weight:600;color:var(--text);white-space:nowrap;text-shadow:0 0 6px var(--paper)}
-.day-clock bdi{font-size:28px;font-weight:700;line-height:1.25;margin-inline-end:2px}
+.day-clock bdi{
+  font-family:"Manrope Clock","IBM Plex Sans Arabic",sans-serif;font-weight:640;font-size:26px;
+  font-variant-numeric:tabular-nums;letter-spacing:-.018em;line-height:1.25;margin-inline-end:2px
+}
 .day-date button{display:inline-flex;align-items:center;gap:5px;min-height:36px;border:1px solid var(--edge);
   border-radius:11px;background:var(--card);padding:2px 12px;color:var(--brand);font-weight:600}
 

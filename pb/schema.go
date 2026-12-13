@@ -120,6 +120,8 @@ func ensureSchema(app core.App) error {
 		&core.TextField{Name: "user_id", Required: true, Max: 64},
 		&core.JSONField{Name: "before_lessons", MaxSize: 6 * 1024 * 1024},
 		&core.JSONField{Name: "after_lessons", MaxSize: 6 * 1024 * 1024},
+		&core.JSONField{Name: "before_finance", MaxSize: 2 * 1024 * 1024},
+		&core.JSONField{Name: "after_finance", MaxSize: 2 * 1024 * 1024},
 		&core.TextField{Name: "created_at", Max: 64},
 	}, []string{
 		"CREATE INDEX idx_mawaeidi_history_user_created ON mawaeidi_history (user_id, created_at)",

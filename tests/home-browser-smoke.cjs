@@ -116,7 +116,20 @@ async function ownerRefresh(browser,origin){
   assert.equal(await sidebar.locator(".sidebar-tool").count(),2);
   assert.equal(await frame.locator(".day-metrics > span").count(),4);
   assert.equal(await frame.locator(".agenda-day").count(),7);
+  for(const width of [1077,1078,1536]){
+    await page.setViewportSize({width,height:696});
+    const layout=await frame.locator(".today-header").evaluate(el=>{
+      const box=selector=>document.querySelector(selector).getBoundingClientRect();
+      const aligned=(a,b)=>Math.abs(a.left-b.left)<1&&Math.abs(a.right-b.right)<1;
+      return {week:aligned(box(".day-strip"),box(".day-pending")),
+        scene:aligned(box(".nile-scene"),box(".today-welcome")),
+        date:getComputedStyle(el.querySelector("h1")).fontFamily.includes("IBM Plex Sans Arabic")};
+    });
+    assert.deepEqual(layout,{week:true,scene:true,date:true},"Today alignment at "+width);
+  }
+  await frame.locator(".day-clock").waitFor();
   await frame.locator(".agenda-day").last().click();
+  assert.equal(await frame.locator(".day-clock").count(),0);
   assert.ok(await page.evaluate(()=>MawaeidiV2.params().selectedDay===MawaeidiV2.addDays(MawaeidiV2.today(),7)));
   await frame.locator(".day-date button").click();
   assert.ok(await page.evaluate(()=>MawaeidiV2.params().selectedDay===MawaeidiV2.today()));

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — اليوم</title>
-<link rel="stylesheet" href="./today.css?v=1">
-<script src="./bridge.js?v=12"></script>
+<link rel="stylesheet" href="./today.css?v=2">
+<script src="./bridge.js?v=13"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -63,9 +63,23 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 
 <div class="scroll" style="position: absolute; top: 0; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding-bottom: 20px">
 
-<header class="today-header"><div class="mobile-head"><div class="day-intro">
-<div class="day-date"><span>{{dateLabel}}</span><i aria-hidden="true"></i><b>{{clock}}</b><sc-if value="{{otherDay}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{returnToday}}">اليوم</button></sc-if></div>
-<h1>{{greeting}} <bdi dir="auto">{{shortName}}</bdi></h1>
+<header class="today-header"><div class="mobile-head">
+<div class="nile-scene" data-sky="{{riverSky}}" aria-hidden="true">
+<svg class="nile-banks" viewBox="0 0 780 110" preserveAspectRatio="none"><use href="./assets/nile.svg?v=1#banks"/></svg>
+<svg class="nile-view" viewBox="0 0 320 110">
+<use class="nile-sun" href="./assets/nile.svg?v=1#sun"/>
+<use class="nile-moon" href="./assets/nile.svg?v=1#moon"/>
+<use href="./assets/nile.svg?v=1#palms"/>
+<use class="nile-boat" href="./assets/nile.svg?v=1#boat"/>
+</svg>
+</div>
+<div class="day-intro">
+<div class="day-greeting">{{greeting}} <bdi dir="auto">{{shortName}}</bdi></div>
+<h1>{{dateLabel}}</h1>
+</div>
+<div class="day-date">
+<sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}"><span class="day-clock" aria-label="الساعة الآن {{clock}}"><bdi dir="ltr">{{clockDigits}}</bdi> {{clockPeriod}}</span></sc-if>
+<sc-if value="{{otherDay}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{returnToday}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M15 4l5 5-5 5m4-5H9a5 5 0 0 0 0 10h3"/></svg>اليوم</button></sc-if>
 </div>
 <a class="press" href="D-account-m.dc.html" aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CBD1DA; background: var(--card); font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--brand); display: flex; align-items: center; justify-content: center; text-decoration: none">{{initial}}</a></div>
 <div class="day-metrics" role="group" aria-label="ملخص {{dateLabel}}">

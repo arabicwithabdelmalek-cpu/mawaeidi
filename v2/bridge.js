@@ -182,5 +182,5 @@ html.preparing body *{animation-play-state:paused!important}
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<script src="./screens.js?v=12"><\/script>');
+  document.write('<script src="./screens.js?v=13"><\/script>');
 })();

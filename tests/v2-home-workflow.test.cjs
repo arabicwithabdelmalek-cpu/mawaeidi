@@ -28,6 +28,19 @@ function fixture(list,events=[]){
 }
 async function test(){
   for(const screen of ["home","desktop"]){
+    const zone=fixture([]);
+    for(const [time,sky,digits,period] of [
+      ["00:02","night","12:02","صباحًا"],["05:59","night","5:59","صباحًا"],
+      ["06:00","day","6:00","صباحًا"],["12:00","day","12:00","مساءً"],
+      ["17:59","day","5:59","مساءً"],["18:00","night","6:00","مساءً"]
+    ]){
+      zone.nowTime=()=>time;
+      const view=A[screen](component(),{},zone);
+      assert.equal(view.riverSky,sky);
+      assert.equal(view.clockDigits,digits);
+      assert.equal(view.clockPeriod,period);
+      assert.equal(view.isToday,true);
+    }
     const individual=occurrence("08:00",45),study=occurrence("09:00",90);
     const ongoing=occurrence("11:00"),future=occurrence("15:00",30,true);
     const cancelled=occurrence("16:00"),moved=occurrence("17:00");
@@ -69,6 +82,7 @@ async function test(){
     dashboard().quickNameSet({target:{value:"مسودة الأحد"}});
     dashboard().restWeek[6].pick();
     assert.equal(dashboard().addDate,"2027-01-03");
+    assert.equal(dashboard().isToday,false);
     assert.equal(dashboard().slotCount,0);
     dashboard().returnToday();
     assert.equal(dashboard().quickName,"مسودة الأحد");

@@ -381,7 +381,8 @@
     const allDone=isToday&&!ask&&!mark&&!pendingList.length&&!groupEnded&&active.some(o=>H.ended(o)&&o.lesson.type==="teach");
     return {
       addDate:sel,...appts,...empty,...quickForm,days,clock,dateLabel,greeting,shortName,initial,userName:name||"حسابي",tod,...nextVals,
-      otherDay:!isToday,returnToday:()=>pickDay(today),...metrics,
+      riverSky:hour>=6&&hour<18?"day":"night",clockDigits:h12(nowMin,false),clockPeriod:hour<12?"صباحًا":"مساءً",
+      isToday,otherDay:!isToday,returnToday:()=>pickDay(today),...metrics,
       askOpen:!!ask,askDone:!!mark,markError:st.markError||"",hasMarkError:!!st.markError,
       allDone,
       askText:ask?"تسجيل حضور "+ask.lesson.name+" · "+h12(toMin(ask.time)):"",

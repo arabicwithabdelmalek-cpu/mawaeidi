@@ -9,22 +9,63 @@
 .today-header button,.day-table-head button,.today-panel button,.today-slot button.slot-open{
   padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:start
 }
-.today-header{display:flex;gap:18px;align-items:center;justify-content:space-between}
-.today-welcome,.day-intro{min-width:0}
-.day-date{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;color:var(--dim);font-size:14px;line-height:1.55}
-.day-date i{width:4px;height:4px;border-radius:50%;background:var(--gold)}
-.day-date b{color:var(--brand);font-weight:600}
-.day-date button{border:1px solid var(--edge);border-radius:8px;background:var(--card);padding:0 9px;color:var(--brand);font-weight:600}
-.day-intro h1{font:700 30px/1.4 "Reem Kufi",sans-serif;color:var(--brand);overflow-wrap:anywhere;margin:4px 0 0}
-.day-intro h1 bdi:dir(ltr){margin-right:.1em;font:650 .96em/1.25 "IBM Plex Sans Arabic",sans-serif;letter-spacing:-.025em}
-.day-metrics{display:flex;align-items:center;gap:0;flex-wrap:wrap;font-size:14px;line-height:1.55;color:var(--dim);margin-top:10px}
+/* Match the 480/280 flex bases and gap in the two columns below. */
+.today-header{display:flex;align-items:stretch;gap:22px;flex-wrap:wrap}
+.today-welcome,.mobile-head{
+  position:relative;isolation:isolate;display:grid;align-items:center;align-content:center;
+  grid-template-columns:minmax(0,1fr) min(42%,338px);grid-template-areas:"intro time" "stats time";
+  box-sizing:border-box;min-width:0;min-height:102px;padding:7px 16px 7px 0;flex:2 1 480px;
+  container-type:inline-size
+}
+.day-intro{grid-area:intro;min-width:0;overflow-wrap:anywhere}
+.day-greeting{color:var(--dim);font-size:16px;line-height:1.45;font-weight:500}
+.day-greeting bdi{font-weight:600}
+.day-intro h1{font:700 22px/1.45 "IBM Plex Sans Arabic",sans-serif;color:var(--brand);margin:1px 0 0}
+.day-date{grid-area:time;justify-self:center;padding-block-end:30px}
+.day-clock{font-size:16px;font-weight:600;color:var(--text);white-space:nowrap;text-shadow:0 0 6px var(--paper)}
+.day-clock bdi{font-size:28px;font-weight:700;line-height:1.25;margin-inline-end:2px}
+.day-date button{display:inline-flex;align-items:center;gap:5px;min-height:36px;border:1px solid var(--edge);
+  border-radius:11px;background:var(--card);padding:2px 12px;color:var(--brand);font-weight:600}
+
+/* The shore fills the entire header. The foreground keeps its aspect ratio,
+   and meets the water line at 81/110 even when the title wraps. */
+.nile-scene{
+  --sky:color-mix(in srgb,var(--soft) 75%,#b4e9ee);
+  --haze:color-mix(in srgb,var(--paper) 74%,#ffcb62);
+  --hills:color-mix(in srgb,var(--ink) 25%,#ffda9d);
+  --bank:color-mix(in srgb,var(--ink) 42%,#c2e6df);
+  --water:color-mix(in srgb,var(--soft) 64%,#66c0c4);
+  --view-width:min(44cqi,306px);
+  color:color-mix(in srgb,var(--ink) 64%,#578f8e);
+  position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:18px;overflow:hidden;
+  background:linear-gradient(var(--sky),var(--haze) 67%,var(--haze) 73.64%,var(--water) 73.64%,var(--sky));
+  mask-image:linear-gradient(to right,#000 20%,rgba(0,0,0,.86) 32%,rgba(0,0,0,.36) 53%,rgba(0,0,0,.14) 76%,rgba(0,0,0,.08))
+}
+/* Soften the waterline behind the text without obscuring the boat or the clock. */
+.nile-scene::after{
+  content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--paper) 23%,transparent);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  mask-image:linear-gradient(to right,transparent 31%,#000 55%)
+}
+.nile-scene[data-sky=night]{
+  --sky:color-mix(in srgb,var(--soft) 65%,#7d98c8);
+  --haze:color-mix(in srgb,var(--paper) 77%,#f5d6a9);
+  --hills:color-mix(in srgb,var(--ink) 50%,#c4c9de);
+  --bank:color-mix(in srgb,var(--ink) 69%,#99afd6);
+  --water:color-mix(in srgb,var(--soft) 56%,#688fc4);
+  color:color-mix(in srgb,var(--ink) 75%,#7084a2)
+}
+.nile-scene[data-sky=night] .nile-sun,.nile-scene:not([data-sky=night]) .nile-moon{display:none}
+.nile-banks{position:absolute;inset:0;width:100%;height:100%}
+.nile-view{position:absolute;left:0;top:73.64%;transform:translateY(-73.64%);width:var(--view-width);height:auto}
+.day-metrics{grid-area:stats;display:flex;align-items:center;gap:0;flex-wrap:wrap;font-size:14px;line-height:1.55;color:var(--dim);margin-top:5px}
 .day-metrics>span{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
 .day-metrics>span+span{margin-inline-start:13px;padding-inline-start:13px;border-inline-start:1px solid var(--edge)}
 .day-metrics b{color:var(--brand);font-size:16px;font-weight:700}
-.day-metrics svg{color:var(--ink);margin-inline-end:2px}
+.day-metrics svg{color:var(--brand);margin-inline-end:2px}
 .day-metrics>span:nth-child(even) svg{color:var(--learn)}
-.day-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;flex:none;
-  width:clamp(365px,30vw,448px);background:var(--card);padding:5px;box-sizing:border-box;
+.day-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;flex:1 1 280px;min-width:0;
+  background:var(--card);padding:5px;box-sizing:border-box;
   border:1px solid var(--edge);border-radius:18px}
 .day-strip button[role=tab]{
   display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;
@@ -100,18 +141,47 @@
   .day-table-head button:hover,.pending-groups button:hover,.pending-many summary:hover{background:var(--tint)}
   .today-slot:hover .slot-copy bdi{text-decoration:underline;text-underline-offset:4px}
 }
-@media(min-width:1024px) and (max-width:1260px){
+@media(min-width:1024px) and (max-width:1510px){
   .day-metrics>span+span{padding-inline-start:8px;margin-inline-start:8px}
+}
+@media(min-width:1024px) and (max-width:1410px){
   .day-metrics svg{display:none}
-  .day-strip{width:340px}
+}
+@media(min-width:1024px) and (max-width:1259px){
+  .day-strip{gap:1px;padding-inline:4px}
+  .day-strip button[role=tab]{font-size:11.5px}
+}
+@media(min-width:1024px) and (max-width:1077px){
+  .today-header{row-gap:12px}
+  .day-strip button[role=tab]{min-height:56px;font-size:14px}
+}
+@container (max-width:630px){
+  .day-clock{font-size:14px}
+  .day-clock bdi{font-size:23px}
+  .day-metrics{font-size:13px}
+  .day-metrics b{font-size:14px}
+  .day-metrics>span+span{padding-inline-start:6px;margin-inline-start:6px}
+}
+@container (max-width:560px){
+  .day-clock{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+  .day-date{padding-block-end:32px}
 }
 @media(max-width:1023px){
   .today-header{display:block;margin:14px 20px 0}
-  .mobile-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .mobile-head>a{flex:none}
-  .day-intro h1{font-size:25px;margin-top:2px}
-  .day-date{font-size:13px;gap:2px 6px}
-  .day-date button{min-height:30px}
+  .mobile-head{
+    min-height:84px;padding:6px 12px;grid-template-columns:minmax(0,1fr) 244px auto;
+    grid-template-areas:"intro time account"
+  }
+  .mobile-head>a{grid-area:account;border-color:var(--edge)!important}
+  .day-intro h1{font-size:20px}
+  .day-greeting{font-size:15px}
+  .nile-scene{--view-width:245px;border-radius:15px}
+  .nile-view{left:56px}
+  .nile-scene::after{mask-image:linear-gradient(to right,transparent 40%,#000 70%)}
+  .day-date{justify-self:center;padding-bottom:22px}
+  .day-clock{display:inline;font-size:14px}
+  .day-clock bdi{font-size:22px}
+  .day-date button{min-height:30px;font-size:13px;padding-inline:9px}
   .day-strip{margin-top:12px;width:100%;padding:4px;gap:1px;border-radius:15px}
   .day-strip button[role=tab]{min-height:58px;gap:2px;font-size:12px;border-radius:11px}
   .day-strip b{font-size:16px}
@@ -127,6 +197,26 @@
   .day-table-head button{padding:0 12px}
   .mobile-extra{display:grid;gap:14px;margin:16px 20px 14px;grid-template-columns:minmax(0,1fr)}
   .day-table .today-slot{border-top:0}
+}
+@media(max-width:540px){
+  .mobile-head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"intro account" "time account";min-height:88px}
+  .nile-scene{
+    --view-width:min(65cqi,244px);
+    mask-image:linear-gradient(to right,#000 20%,rgba(0,0,0,.85) 33%,rgba(0,0,0,.18) 61%,rgba(0,0,0,.07))
+  }
+  .nile-view{left:0}
+  .nile-sun,.nile-moon{transform:translateX(57px)}
+  .nile-boat{transform:translateX(51px)}
+  .day-date{justify-self:start;padding:0}
+  .day-clock bdi{font-size:18px}
+  .day-clock{font-size:13px}
+  .day-intro h1{font-size:18px}
+  .day-greeting{font-size:clamp(13px,3.9vw,15px)}
+}
+@media(max-width:375px){
+  .mobile-head{padding-inline:8px}
+  .mobile-head>a{width:36px!important;height:36px!important}
+  .day-intro h1{font-size:17px}
 }
 @container table (max-width:540px){
   .today-slot{padding:12px;gap:6px 9px}

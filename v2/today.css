@@ -1,0 +1,155 @@
+/* Shared Today layout. The lesson hero keeps its existing design tokens. */
+.today-header,.day-table,.day-table-head,.today-panel{
+  --edge:color-mix(in srgb,var(--line) 60%,var(--card));
+  --wash:color-mix(in srgb,var(--ink) 4%,var(--card));
+  --tint:color-mix(in srgb,var(--gold2) 19%,var(--card));
+  --dim:color-mix(in srgb,var(--muted) 82%,var(--text));
+  font-variant-numeric:tabular-nums
+}
+.today-header button,.day-table-head button,.today-panel button,.today-slot button.slot-open{
+  padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:start
+}
+.today-header{display:flex;gap:18px;align-items:center;justify-content:space-between}
+.today-welcome,.day-intro{min-width:0}
+.day-date{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;color:var(--dim);font-size:14px;line-height:1.55}
+.day-date i{width:4px;height:4px;border-radius:50%;background:var(--gold)}
+.day-date b{color:var(--brand);font-weight:600}
+.day-date button{border:1px solid var(--edge);border-radius:8px;background:var(--card);padding:0 9px;color:var(--brand);font-weight:600}
+.day-intro h1{font:700 30px/1.4 "Reem Kufi",sans-serif;color:var(--brand);overflow-wrap:anywhere;margin:4px 0 0}
+.day-intro h1 bdi:dir(ltr){margin-right:.1em;font:650 .96em/1.25 "IBM Plex Sans Arabic",sans-serif;letter-spacing:-.025em}
+.day-metrics{display:flex;align-items:center;gap:0;flex-wrap:wrap;font-size:14px;line-height:1.55;color:var(--dim);margin-top:10px}
+.day-metrics>span{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.day-metrics>span+span{margin-inline-start:13px;padding-inline-start:13px;border-inline-start:1px solid var(--edge)}
+.day-metrics b{color:var(--brand);font-size:16px;font-weight:700}
+.day-metrics svg{color:var(--ink);margin-inline-end:2px}
+.day-metrics>span:nth-child(even) svg{color:var(--learn)}
+.day-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;flex:none;
+  width:clamp(365px,30vw,448px);background:var(--card);padding:5px;box-sizing:border-box;
+  border:1px solid var(--edge);border-radius:18px}
+.day-strip button[role=tab]{
+  display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;position:relative;min-height:70px;border-radius:13px;color:var(--dim);
+  font-size:13px;font-weight:500;line-height:1.32;text-align:center;
+  transition:background-color .2s,color .2s,box-shadow .2s;animation:none
+}
+.day-strip b{font-size:18px;line-height:1.25;color:var(--brand)}
+.day-strip i{height:5px;width:5px;border-radius:50%}
+.day-strip button[aria-current=date]{box-shadow:inset 0 0 0 1px var(--gold)}
+.day-strip button[aria-selected=true]{background:var(--ink);color:var(--on-ink);box-shadow:none}
+.day-strip [aria-selected=true] b{color:inherit;animation:day-in .22s ease-out}
+@keyframes day-in{from{transform:translateY(3px);opacity:.55}to{transform:none;opacity:1}}
+.day-table,.today-panel{background:var(--card);border:1px solid var(--edge);border-radius:18px;overflow:hidden}
+.day-table-head,.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.day-table-head{padding:14px 20px}
+.day-table-head>div{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;color:var(--dim);font-size:14px}
+.day-table-head h2,.panel-heading h2{margin:0;font:700 19px/1.55 "Reem Kufi",sans-serif;color:var(--brand)}
+.day-table-head button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--edge);
+  border-radius:11px;font-size:14px;color:var(--brand);font-weight:600;background:var(--card)}
+.day-table{container-name:table;container-type:inline-size}
+.day-table .day-now{background:var(--wash)!important;padding:8px 20px!important}
+.day-now span{font-size:13.5px!important}
+.today-slot{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:13px 20px;cursor:pointer;
+  border-top:1px solid var(--soft);transition:background-color .18s}
+.today-slot button.slot-open{display:flex;align-items:center;flex:1 1 205px;min-width:0;min-height:46px;gap:16px}
+.slot-time{font-size:16px;min-width:72px;text-align:center;white-space:nowrap;line-height:1.6}
+.slot-copy{min-width:0;display:flex;flex-direction:column;gap:2px;border-inline-start:1px solid var(--edge);
+  padding-inline-start:16px;overflow-wrap:anywhere;line-height:1.55}
+.slot-copy bdi{font-size:17px;text-align:right}
+.slot-copy small{font-size:14px}
+.slot-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;margin-inline-start:auto}
+.slot-actions:empty{display:none}
+.slot-actions>div{flex-wrap:wrap}
+.slot-actions button{min-height:40px!important;font-size:14px!important}
+.slot-actions>span,.slot-actions>div>span{font-size:13.5px!important}
+.today-panel{padding:16px 18px;box-sizing:border-box}
+.panel-heading{min-height:32px;flex-wrap:wrap;margin-bottom:10px}
+.panel-heading h2{font-size:18px}
+.panel-heading a,.attendance-done{font-weight:600;font-size:14px;color:var(--brand);text-underline-offset:4px}
+.day-pending p{font-size:14px;line-height:1.65;color:var(--dim);margin:8px 0 0}
+.pending-number,.agenda-more{padding:1px 9px;color:var(--learn);background:var(--tint);font-size:14px;line-height:1.6;font-weight:700;border-radius:8px}
+.pending-groups{display:grid;gap:8px;max-height:345px;overflow-y:auto;padding:2px;scrollbar-width:thin}
+.pending-groups button.pending-one,.pending-many{background:var(--wash);border-radius:12px}
+.pending-groups button,.pending-many summary{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px 12px;min-height:44px;width:100%;cursor:pointer;box-sizing:border-box}
+.pending-groups strong{font-size:13.5px;font-weight:600;color:var(--brand);white-space:nowrap}
+.pending-groups button strong{text-decoration:underline;text-underline-offset:4px}
+.pending-groups :is(button,summary)>span{min-width:0;flex:1;display:flex;flex-direction:column;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
+.pending-groups bdi{font-weight:600;color:var(--text);font-size:16px;text-align:right}
+.pending-groups small{color:var(--dim);font-size:13.5px}
+.pending-many summary{list-style:none}
+.pending-many summary::-webkit-details-marker{display:none}
+.pending-many svg{color:var(--brand);flex:none;transition:transform .22s}
+.pending-many[open] svg{transform:rotate(180deg)}
+.pending-many[open] summary strong{display:none}
+.pending-many button.pending-session{border-top:1px solid var(--edge);animation:day-in .2s ease-out}
+.day-agenda .panel-heading{margin-bottom:6px}
+.day-agenda button.agenda-day{display:flex;align-items:center;gap:10px;width:100%;padding:6px 2px;
+  min-height:42px;border-top:1px solid var(--soft);line-height:1.45;color:var(--text)}
+.agenda-date{display:flex;align-items:baseline;gap:6px;flex:none;min-width:78px}
+.agenda-date b{font-size:14px;color:var(--brand);font-weight:600}
+.agenda-date small{font-size:14px;color:var(--dim)}
+.agenda-name{flex:1;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.agenda-day[data-idle=true] .agenda-name{color:var(--dim)}
+.agenda-day svg{flex:none;color:var(--muted)}
+.agenda-day .agenda-more{font-size:13px;padding:0 6px}
+.day-agenda button[data-picked=true]{background:var(--tint)}
+.today-panel :is(button,summary):focus-visible,.today-slot .slot-open:focus-visible{
+  outline:2px solid var(--gold);outline-offset:-2px;border-radius:8px}
+@media (hover:hover){
+  .day-strip button[aria-selected=false]:hover,.day-date button:hover,.day-agenda button:hover,
+  .day-table-head button:hover,.pending-groups button:hover,.pending-many summary:hover{background:var(--tint)}
+  .today-slot:hover .slot-copy bdi{text-decoration:underline;text-underline-offset:4px}
+}
+@media(min-width:1024px) and (max-width:1260px){
+  .day-metrics>span+span{padding-inline-start:8px;margin-inline-start:8px}
+  .day-metrics svg{display:none}
+  .day-strip{width:340px}
+}
+@media(max-width:1023px){
+  .today-header{display:block;margin:14px 20px 0}
+  .mobile-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mobile-head>a{flex:none}
+  .day-intro h1{font-size:25px;margin-top:2px}
+  .day-date{font-size:13px;gap:2px 6px}
+  .day-date button{min-height:30px}
+  .day-strip{margin-top:12px;width:100%;padding:4px;gap:1px;border-radius:15px}
+  .day-strip button[role=tab]{min-height:58px;gap:2px;font-size:12px;border-radius:11px}
+  .day-strip b{font-size:16px}
+  .day-strip i{height:4px;width:4px}
+  .day-metrics{font-size:13px;justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+  .day-metrics svg{display:none}
+  .day-metrics b{font-size:14px}
+  .day-metrics>span{gap:3px}
+  .day-metrics>span+span{padding-inline-start:0;margin-inline-start:0;border:0}
+  .day-mobile{margin:14px 20px 0;display:flex;flex-direction:column;gap:10px}
+  .day-mobile .day-table-head{padding:0}
+  .day-table-head>div{flex-direction:column;font-size:12.5px}
+  .day-table-head button{padding:0 12px}
+  .mobile-extra{display:grid;gap:14px;margin:16px 20px 14px;grid-template-columns:minmax(0,1fr)}
+  .day-table .today-slot{border-top:0}
+}
+@container table (max-width:540px){
+  .today-slot{padding:12px;gap:6px 9px}
+  .today-slot button.slot-open{gap:10px;flex-basis:155px}
+  .slot-time{min-width:58px;font-size:14px}
+  .slot-copy{padding-inline-start:10px}
+  .slot-copy bdi{font-size:15.5px}
+  .slot-copy small{font-size:13px}
+  .slot-actions button{font-size:13px!important;padding-inline:10px!important}
+  .day-table .day-now{padding:8px 13px!important}
+  .day-now span{font-size:12.5px!important}
+}
+@media(max-width:410px){
+  .day-metrics{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr}
+  .day-metrics>span{flex-direction:column-reverse;gap:0;line-height:1.35}
+  .day-metrics>span+span{border-inline-start:1px solid var(--edge)}
+  .day-metrics b{font-size:15px}
+}
+@media(max-width:359px){
+  .day-strip button[role=tab]{font-size:11px}
+  .today-panel{padding:13px 12px}
+  .panel-heading h2{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .day-strip button,.day-strip [aria-selected=true] b,.pending-many button.pending-session,.pending-many svg{transition:none;animation:none}
+}

@@ -113,6 +113,13 @@ async function ownerRefresh(browser,origin){
   resume();
   await page.waitForSelector("#v2Splash",{state:"detached"});
   const sidebar=frame.locator("aside.sidebar");
+  assert.equal(await sidebar.locator(".sidebar-tool").count(),2);
+  assert.equal(await frame.locator(".day-metrics > span").count(),4);
+  assert.equal(await frame.locator(".agenda-day").count(),7);
+  await frame.locator(".agenda-day").last().click();
+  assert.ok(await page.evaluate(()=>MawaeidiV2.params().selectedDay===MawaeidiV2.addDays(MawaeidiV2.today(),7)));
+  await frame.locator(".day-date button").click();
+  assert.ok(await page.evaluate(()=>MawaeidiV2.params().selectedDay===MawaeidiV2.today()));
   for(const height of [696,600,540]){
     await page.setViewportSize({width:1536,height});
     const bounds=await sidebar.evaluate(el=>["admin","account"].map(name=>

@@ -28,6 +28,51 @@ function fixture(list,events=[]){
 }
 async function test(){
   for(const screen of ["home","desktop"]){
+    const individual=occurrence("08:00",45),study=occurrence("09:00",90);
+    const ongoing=occurrence("11:00"),future=occurrence("15:00",30,true);
+    const cancelled=occurrence("16:00"),moved=occurrence("17:00");
+    study.lesson.type="learn";
+    cancelled.record.status="cancelled_unpaid";
+    moved.record.status="rescheduled";
+    const metrics=A[screen](component(),{},fixture([individual,study,ongoing,future,cancelled,moved],
+      [{time:"14:00",date:today,title:"زيارة"}]));
+    assert.equal(metrics.slotCount,4);
+    assert.equal(metrics.teachingTime,"2 س 15 د");
+    assert.equal(metrics.totalTime,"3 س 45 د");
+    assert.equal(metrics.doneCount,2);
+    assert.equal(metrics.leftCount,2);
+    assert.equal(metrics.pendingCount,1,"elapsed time does not mark attendance");
+    const sunday="2026-12-27",student=occurrence("09:00"),sibling=occurrence("08:00");
+    student.lesson.name=sibling.lesson.name="سارة";
+    const agenda=fixture([]),day=component(),dashboard=()=>A[screen](day,{},agenda);
+    agenda.today=()=>sunday;
+    agenda.userName=()=>"Abdelmalek Adel";
+    agenda.occurrences=key=>{
+      if(key>sunday||key<addDays(sunday,-6))return [];
+      return (key===sunday?[sibling,student]:[student]).map(o=>({...o,date:key}));
+    };
+    agenda.students=()=>[{id:"a",first_name:"سارة"},{id:"b",first_name:"سارة"}];
+    assert.equal(dashboard().pendingList.length,2,"ambiguous names stay separate");
+    agenda.students=()=>[{id:"a",first_name:"سارة"}];
+    const model=dashboard();
+    assert.equal(model.shortName,"Abdelmalek");
+    assert.equal(model.pendingCount,8);
+    assert.equal(model.pendingList.length,1);
+    assert.equal(model.pendingList[0].sessions.length,8,"no four-slot truncation");
+    model.pendingList[0].sessions.at(-1).go();
+    assert.equal(agenda.destination[1].d,"2026-12-21");
+    assert.equal(agenda.destination[1].l,student.lesson.id);
+    assert.equal(model.restWeek.length,7);
+    assert.equal(model.restWeek[0].key,"2026-12-28");
+    assert.equal(model.restWeek[6].key,"2027-01-03");
+    model.xQaToggle();
+    dashboard().quickNameSet({target:{value:"مسودة الأحد"}});
+    dashboard().restWeek[6].pick();
+    assert.equal(dashboard().addDate,"2027-01-03");
+    assert.equal(dashboard().slotCount,0);
+    dashboard().returnToday();
+    assert.equal(dashboard().quickName,"مسودة الأحد");
+
     const list=[occurrence("09:00"),occurrence("10:00")];
     const H=fixture(list),c=component(),view=()=>A[screen](c,{},H);
     view().xQaToggle();view().quickNameSet({target:{value:"مسودة الخميس"}});

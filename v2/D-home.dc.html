@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — اليوم</title>
-<script src="./bridge.js?v=11"></script>
+<link rel="stylesheet" href="./today.css?v=1">
+<script src="./bridge.js?v=12"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -62,19 +63,24 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 
 <div class="scroll" style="position: absolute; top: 0; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding-bottom: 20px">
 
-<header class="rise" style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 6px">
-<div style="display: flex; flex-direction: column; gap: 1px">
-<span style="font-size: 13px; color: var(--muted)">{{dateLabel}} · <span style="font-weight: 700; color: var(--brand)">{{clock}}</span></span>
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">{{greeting}}</h1>
+<header class="today-header"><div class="mobile-head"><div class="day-intro">
+<div class="day-date"><span>{{dateLabel}}</span><i aria-hidden="true"></i><b>{{clock}}</b><sc-if value="{{otherDay}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{returnToday}}">اليوم</button></sc-if></div>
+<h1>{{greeting}} <bdi dir="auto">{{shortName}}</bdi></h1>
 </div>
-<a class="press" href="D-account-m.dc.html" aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CBD1DA; background: var(--card); font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--brand); display: flex; align-items: center; justify-content: center; text-decoration: none">{{initial}}</a>
-</header>
-
-<div class="stagger rise d1" role="tablist" aria-label="أيام الأسبوع" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 8px 16px 0">
+<a class="press" href="D-account-m.dc.html" aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CBD1DA; background: var(--card); font-family: 'Reem Kufi', sans-serif; font-size: 17px; color: var(--brand); display: flex; align-items: center; justify-content: center; text-decoration: none">{{initial}}</a></div>
+<div class="day-metrics" role="group" aria-label="ملخص {{dateLabel}}">
+<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>الحصص <b>{{slotCount}}</b></span>
+<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>التدريس <b>{{teachingTime}}</b></span>
+<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>انتهت <b>{{doneCount}}</b></span>
+<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3v3c0 4 10 8 10 12v3M17 3v3c0 4-10 8-10 12v3"/></svg>المتبقي <b>{{leftCount}}</b></span>
+</div>
+<div class="day-strip" role="tablist" aria-label="أيام الأسبوع">
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
-<button class="press" role="tab" aria-selected="{{d.selected}}" onClick="{{d.pick}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border: 0; background: transparent; font-family: inherit; cursor: pointer"><span style="font-size: 12px; {{d.labelStyle}}">{{d.name}}</span><span style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; transition: background .2s, color .2s; {{d.style}}">{{d.num}}</span><span style="width: 4px; height: 4px; border-radius: 50%; background: {{d.dot}}"></span></button>
+<button type="button" role="tab" aria-selected="{{d.selected}}" aria-label="{{d.aria}}" aria-current="{{d.current}}" tabindex="{{d.tabIndex}}" onClick="{{d.pick}}">
+<span>{{d.name}}</span><b>{{d.num}}</b><i aria-hidden="true" style="background: {{d.dot}}"></i>
+</button>
 </sc-for>
-</div>
+</div></header>
 
 <sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}">
 <section class="rise d2" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; margin: 12px 20px 0; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 3px 9px -3px color-mix(in srgb,var(--ink) 16%,transparent)">
@@ -135,10 +141,10 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </section>
 </sc-if>
 
-<section class="rise d4" aria-label="جدول اليوم" style="margin: 18px 20px 0; display: flex; flex-direction: column; gap: 9px">
-<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px">
-<h2 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 19px; color: var(--brand)">{{listTitle}}</h2>
-<span style="display:flex;align-items:center;gap:8px"><span style="font-size: 12.5px; color: var(--muted)">{{summary}}</span><button class="press" onClick="{{xQaToggle}}" style="min-height:34px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--brand);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">+ إضافة سريعة</button></span>
+<section class="day-mobile" aria-label="{{listTitle}}، {{summary}}">
+<div class="day-table-head">
+<div><h2>{{listTitle}}</h2><sc-if value="{{hasStudy}}" hint-placeholder-val="{{ false }}"><span>إجمالي الوقت {{totalTime}}</span></sc-if></div>
+<button class="press" onClick="{{xQaToggle}}">+ إضافة سريعة</button>
 </div>
 <sc-if value="{{xQaOpen}}" hint-placeholder-val="{{ false }}"><div class="swap" role="region" aria-label="إضافة سريعة" style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 24px color-mix(in srgb,var(--ink) 10%,transparent)">
 <b style="font-size:15px;color:var(--brand)">{{quickTitle}}</b>
@@ -148,7 +154,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div role="alert" style="color:var(--bad);font-size:14px">{{quickError}}</div>
 <div style="display:flex;gap:8px"><button class="press" onClick="{{xQaSave}}" style="min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1">{{quickSubmit}}</button><button class="press" onClick="{{quickDetails}}" style="min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">تفاصيل أكتر</button></div>
 </div></sc-if>
-<div style="display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
+<div class="day-table">
 <sc-if value="{{hasAppointments}}" hint-placeholder-val="{{ false }}"><section aria-label="مواعيد شخصية" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0">
 <sc-for list="{{appointments}}" as="eventItem" hint-placeholder-count="1"><button class="press" onClick="{{eventItem.open}}" style="flex:1 1 260px;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;text-align:start;font:inherit;border:1px solid var(--line);border-inline-start:4px solid #AC782F;border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer">
 <span style="font-size:13px;color:var(--muted)">موعد · {{eventItem.when}}</span><b style="overflow-wrap:anywhere">{{eventItem.title}}</b><span style="margin-inline-start:auto">←</span></button></sc-for></section></sc-if>
@@ -164,11 +170,11 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <h2 style="margin:0;font:700 18px 'Reem Kufi',sans-serif;color:var(--brand)">أقرب حصة</h2>
 <button class="press" onClick="{{showClosest}}" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 16px;border:0;border-inline-start:4px solid var(--gold);border-radius:12px;background:var(--line2);color:var(--brand);font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer"><b>{{closestName}}</b><span style="font-size:14px;color:var(--muted)">{{closestMeta}}</span></button>
 </sc-if>
-<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:14px;padding:6px 0"><span style="color:var(--muted)">باقي هذا الأسبوع</span><b>{{weekLeft}}</b></div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:14px;padding:6px 0"><span style="color:var(--muted)">الأيام السبعة القادمة</span><b>{{weekLeft}}</b></div>
 </div></sc-if>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
 <sc-if value="{{r.isNow}}" hint-placeholder-val="{{ false }}">
-<div aria-label="الوقت الآن {{clock}}" style="position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--paper); {{r.border}}">
+<div class="day-now" aria-label="الوقت الآن {{clock}}" style="position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--paper); {{r.border}}">
 <span class="nowping" style="width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--ink)"></span>
 <span style="font-size: 12px; font-weight: 700; color: var(--brand); white-space: nowrap">الآن {{clock}}</span>
 <span style="flex: 1; height: 1.5px; background: var(--ink); opacity: .35"></span>
@@ -176,14 +182,17 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div>
 </sc-if>
 <sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}">
-<div class="today-slot" onClick="{{r.open}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; {{r.box}}">
-<span style="width: 62px; flex: none; white-space: nowrap; font-size: 14px; {{r.timeStyle}}">{{r.time}}</span>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; {{r.nameStyle}}">{{r.name}}</span><span style="font-size: 12px; {{r.metaStyle}}">{{r.meta}}</span></div>
+<div class="today-slot" onClick="{{r.open}}" style="{{r.box}}">
+<button class="slot-open" type="button">
+<span class="slot-time" style="{{r.timeStyle}}">{{r.time}}</span>
+<span class="slot-copy"><bdi style="{{r.nameStyle}}">{{r.name}}</bdi><small style="{{r.metaStyle}}">{{r.meta}}</small></span>
+</button>
+<div class="slot-actions">
 <sc-if value="{{r.showChip}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; {{r.chip}}">{{r.chipText}}</span></sc-if>
 <sc-if value="{{r.showNext}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: var(--brand); white-space: nowrap">{{r.nextText}}</span></sc-if>
 <sc-if value="{{r.showAtt}}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{r.att}}" style="display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg>{{r.attLabel}}</button></sc-if>
 <sc-if value="{{r.showLearn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: var(--learn); background: #EBD9AE; padding: 4px 9px; border-radius: 999px">أدرس</span></sc-if>
-</div>
+</div></div>
 </sc-if>
 </sc-for>
 </div>
@@ -197,6 +206,41 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <button class="press" onClick="{{addInGap}}" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD1DA; background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700">إضافة</button>
 </section>
 </sc-if>
+<div class="mobile-extra">
+<sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><section class="today-panel day-pending" aria-label="حضور ينتظر التسجيل">
+<div class="panel-heading"><h2>حضور ينتظر التسجيل</h2><sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span class="pending-number" aria-label="{{pendingAria}}">{{pendingCount}}</span></sc-if></div>
+<sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
+<div class="pending-groups">
+<sc-for list="{{pendingList}}" as="p" hint-placeholder-count="2">
+<sc-if value="{{p.single}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="pending-one" aria-label="{{p.aria}}" onClick="{{p.go}}"><span><bdi>{{p.name}}</bdi><small>{{p.when}}</small></span><strong>سجّل الحضور</strong></button>
+</sc-if>
+<sc-if value="{{p.multiple}}" hint-placeholder-val="{{ false }}">
+<details class="pending-many">
+<summary><span><bdi>{{p.name}}</bdi><small>{{p.count}} بانتظار التسجيل</small></span><strong>عرض الحصص</strong><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+<sc-for list="{{p.sessions}}" as="session" hint-placeholder-count="2">
+<button type="button" class="pending-session" aria-label="{{session.aria}}" onClick="{{session.go}}"><span>{{session.when}}</span><strong>تسجيل</strong></button>
+</sc-for>
+</details>
+</sc-if>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{pendingEmpty}}" hint-placeholder-val="{{ false }}"><p>مفيش حضور فردي مستني التسجيل.</p></sc-if>
+<sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}"><a class="attendance-done" href="D-att-report.dc.html">كل الحضور الفردي اتسجّل · عرض التقرير</a></sc-if>
+<sc-if value="{{hasRate}}" hint-placeholder-val="{{ true }}"><p>{{rateText}}</p></sc-if>
+</section></sc-if>
+<section class="today-panel day-agenda" aria-label="الأيام السبعة القادمة">
+<div class="panel-heading"><h2>الأيام السبعة القادمة</h2><a href="D-week.dc.html">الجدول كامل</a></div>
+<sc-for list="{{restWeek}}" as="w" hint-placeholder-count="7">
+<button type="button" class="agenda-day" aria-label="{{w.aria}}" data-idle="{{w.idle}}" data-picked="{{w.selected}}" onClick="{{w.pick}}">
+<span class="agenda-date"><b>{{w.day}}</b><small>{{w.num}}</small></span>
+<span class="agenda-name">{{w.title}}</span>
+<sc-if value="{{w.hasMore}}" hint-placeholder-val="{{ false }}"><small dir="ltr" class="agenda-more">{{w.more}}</small></sc-if><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+</button>
+</sc-for>
+</section>
+</div>
 </div>
 
 <nav aria-label="التنقل الرئيسي" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; padding-top: 10px; box-sizing: border-box">

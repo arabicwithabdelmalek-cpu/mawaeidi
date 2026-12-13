@@ -6,7 +6,7 @@ const APP_SHELL=[
   "./v2/host.js?v=13",
   "./v2/tools.js?v=1",
   "./v2/tools.css?v=3",
-  "./v2/today.css?v=3",
+  "./v2/today.css?v=4",
   "./v2/assets/nile.svg?v=1",
   "./v2/assets/fonts/manrope-clock.woff2?v=1",
   "./students/index.html",

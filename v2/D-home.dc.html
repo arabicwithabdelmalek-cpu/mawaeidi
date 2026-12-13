@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — اليوم</title>
-<link rel="stylesheet" href="./today.css?v=3">
+<link rel="stylesheet" href="./today.css?v=4">
 <script src="./bridge.js?v=13"></script>
 <script src="./support.js"></script>
 </head>
@@ -271,7 +271,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 function apply(){let p={};try{p=JSON.parse(localStorage.getItem('mawaeidi.theme')||'{}')}catch(e){}
 const t=TH.find(x=>x.id===p.id||x.name===p.name)||TH[0];const m=p.mode||'light';
 const dark=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const v=dark?t.D:t.L;
-for(const k in v)root.style.setProperty('--'+k,v[k]);root.style.setProperty('--fab',dark?'#B7862F':'#946A22');root.style.colorScheme=dark?'dark':'light'}
+for(const k in v)root.style.setProperty('--'+k,v[k]);root.style.setProperty('--fab',dark?'#B7862F':'#946A22');root.style.colorScheme=dark?'dark':'light';root.dataset.colorScheme=root.style.colorScheme}
 window.rdSetTheme=function(p){try{const o=JSON.parse(localStorage.getItem('mawaeidi.theme')||'{}');localStorage.setItem('mawaeidi.theme',JSON.stringify(Object.assign(o,p)))}catch(e){}apply()};
 apply();addEventListener('storage',e=>{if(e.key==='mawaeidi.theme')apply()});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply)}catch(e){}})();/*/rdvars*/
 /*mwx*/function MWX(c){var s=c.state||{},p=c.props||{},set=function(o){c.setState(o)};

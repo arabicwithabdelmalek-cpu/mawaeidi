@@ -137,7 +137,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=13";
+    frame.src="./v2/D-"+name+".dc.html?v=14";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -243,7 +243,7 @@
     const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
     const current=findSessionOccurrence(context.lessonId,context.date,context.time,context.kind,context.recordId);
     if(!current||current.date!==context.date||current.time!==context.time)return false;
-    if(context.kind==="base"&&!current.lesson.schedules.some(x=>x.day===current.day&&x.time===context.time))return false;
+    if(context.kind==="base"&&!current.lesson.singleSession&&!current.lesson.schedules.some(x=>x.day===current.day&&x.time===context.time))return false;
     if(context.expectedStatus&&((current.record?.status||"default")!==context.expectedStatus||
        (current.record?.attendanceKind||"")!==(context.expectedKind||"")))return false;
     let next;
@@ -262,6 +262,7 @@
     if(!validDateKey(date)||!TIME_RE.test(time))return "اختار يوم ووقت صحيحين.";
     const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
     if(scope==="weekly"){
+      if(o.lesson.singleSession)return "الحصة دي لمرة واحدة.";
       if(o.kind==="replacement")return "الموعد البديل ينفع يتنقل للمرة دي بس.";
       const day=dayNameForDateKey(date);
       if(day===context.day&&time===context.time)return "ده نفس الميعاد الأسبوعي الحالي.";
@@ -281,6 +282,7 @@
     let updated;
     try{
       if(status==="rescheduled"&&scope==="weekly"){
+        if(lessons[index].singleSession)return false;
         updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time);if(!updated||duplicateTime(updated))return false;
       }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note,attendanceKind);
     }catch(error){console.error(error);return false}
@@ -361,7 +363,12 @@
   }
 
   // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
-  function buildLesson(raw){return normalizeLesson(Object.assign({repeat:"أسبوعيًا",sessionRecords:[],notes:""},raw,{id:makeId()}))}
+  function buildLesson(raw){
+    const lesson=normalizeLesson({...raw,id:makeId()});
+    const single=lesson.singleSession;
+    if(single)lesson.id="once-"+single.date+"-"+single.time.replace(":","")+"-"+lesson.id;
+    return lesson;
+  }
   function lessonConflicts(candidate){try{return conflicts(candidate)}catch(error){console.warn("[v2] conflicts",error);return []}}
   function duplicateTime(lesson){
     const times=lesson.schedules.map(s=>s.day+"|"+s.time);
@@ -369,7 +376,7 @@
   }
   async function addLesson(raw){
     const lesson=buildLesson(raw);
-    if(!lesson.schedules.length||!lesson.name||duplicateTime(lesson))return null;
+    if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
     return await commit([...lessons,lesson])?lesson:null;
   }
 

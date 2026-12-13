@@ -38,7 +38,9 @@ function datedOccurrencesForDate(date,list=[]){
   if(!validDateKey(date))return [];
   const day=dayNameForDateKey(date),occurrences=[];
   (Array.isArray(list)?list:[]).forEach(lesson=>{
-    (lesson.schedules||[]).filter(schedule=>schedule.day===day).forEach(schedule=>{
+    const single=lesson.singleSession;
+    const slots=single?(single.date===date?[single]:[]):(lesson.schedules||[]).filter(schedule=>schedule.day===day);
+    slots.forEach(schedule=>{
       const record=baseSessionRecord(lesson,date,schedule.time);
       occurrences.push({lesson,date,day,time:schedule.time,kind:"base",record,recordId:record?.id||""});
     });

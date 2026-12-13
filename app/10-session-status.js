@@ -25,6 +25,8 @@ function findSessionOccurrence(lessonId,date,time,kind="base",recordId=""){
     const record=replacementSessionRecord(lesson,recordId);
     return record?{lesson,date:record.date,day:dayNameForDateKey(record.date),time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime}:null;
   }
+  const single=lesson.singleSession;
+  if(single&&(single.date!==date||single.time!==time))return null;
   const record=baseSessionRecord(lesson,date,time);
   return {lesson,date,day:dayNameForDateKey(date),time,kind:"base",record,recordId:record?.id||""};
 }

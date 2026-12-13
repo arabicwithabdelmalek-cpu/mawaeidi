@@ -165,6 +165,22 @@ async function storePushSubscription(subscription,leads){
   if(error)throw error;
   return true;
 }
+// A subscription created with an older VAPID key is useless: the push service
+// rejects sends whose key does not match, so renew it instead of reusing it.
+function subscriptionUsesCurrentKey(subscription){
+  try{
+    const raw=subscription&&subscription.options&&subscription.options.applicationServerKey;
+    if(!raw)return true;
+    const current=urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    const existing=new Uint8Array(raw);
+    if(existing.length!==current.length)return false;
+    for(let i=0;i<current.length;i+=1)if(existing[i]!==current[i])return false;
+    return true;
+  }catch(error){
+    return true;
+  }
+}
+
 async function enableNotifications(){
   if(notificationBusy||!currentUser||!cloudReady)return;
   if(!notificationSupport()||!vapidKeyIsConfigured()){await openNotificationSettings();return}
@@ -182,6 +198,10 @@ async function enableNotifications(){
     if(!registration)throw new Error("service_worker_unavailable");
     stage="subscribe";
     let subscription=await registration.pushManager.getSubscription();
+    if(subscription&&!subscriptionUsesCurrentKey(subscription)){
+      try{await subscription.unsubscribe();}catch(error){}
+      subscription=null;
+    }
     if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
     stage="cloud";
     await storePushSubscription(subscription,leads);

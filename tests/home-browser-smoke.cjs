@@ -78,6 +78,7 @@ async function ownerRefresh(browser,origin){
   await context.route("**/*",async route=>{
     const url=route.request().url();
     if(!url.startsWith(origin+"/"))return route.abort();
+    if(new URL(url).pathname==="/pb-compat.js")return route.fulfill({contentType:"application/javascript",body:""});
     if(url.includes("/D-desktop.dc.html"))await slowHome;
     return route.continue();
   });
@@ -99,6 +100,7 @@ async function ownerRefresh(browser,origin){
   assert.equal(await page.locator(".startup-mark").isVisible(),false);
   await page.evaluate(()=>window.__homeFixture([]));
   assert.equal(await page.locator(".app").isVisible(),false,"no old view during role lookup");
+  await page.waitForFunction(()=>typeof window.failCheck==="function");
   await page.evaluate(()=>window.failCheck());
   await page.locator("#startupGate .view-retry").click();
   assert.equal(await page.locator("#v2Frame").count(),0,"retry still requires role verification");

@@ -108,12 +108,12 @@ html.preparing body *{animation-play-state:paused!important}
     let trigger=null;
     if(typeof MutationObserver!=="undefined"){
       new MutationObserver(()=>{
-        const dialog=document.querySelector("dialog.quick-dialog");
+        const dialog=document.querySelector("dialog.quick-dialog,dialog.river-dialog:not(.finder)");
         if(dialog&&!dialog.matches(":modal")){
           // The template runtime may set open before the dialog joins the top layer.
           dialog.removeAttribute("open");
           trigger=document.activeElement;
-          const close=()=>dialog.querySelector(".quick-close")?.click();
+          const close=()=>dialog.querySelector(".quick-close,.river-close")?.click();
           dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
           dialog.addEventListener("click",e=>{
             if(e.target!==dialog)return;
@@ -212,5 +212,5 @@ html.preparing body *{animation-play-state:paused!important}
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<script src="./screens.js?v=14"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=1"><\/script><script src="./screens.js?v=15"><\/script>');
 })();

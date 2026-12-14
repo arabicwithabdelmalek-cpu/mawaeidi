@@ -1,0 +1,78 @@
+/* Shared navigation, student identity and dialogs. */
+:root{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 30%,var(--paper)) transparent}
+.sidebar,.river-dialog,.river-page *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 28%,var(--paper)) transparent}
+.sidebar .brand-row,.mobile-tools,.river-account,.sidebar .open-finder,.river-dialog header{display:flex;align-items:center;gap:8px}
+.sidebar .brand-row{justify-content:space-between}
+.sidebar a.sidebar-brand{flex:1;gap:7px;font-size:24px}
+.sidebar .brand-row .sidebar-brand svg{width:36px}
+.sidebar{transition:flex-basis .24s,padding .24s}
+.sidebar button,.mobile-tools button,.river-dialog button,.river-close{cursor:pointer;border:0;background:none;padding:0;color:inherit;font:inherit}
+.sidebar button,.mobile-tools button,.river-close{display:grid;place-items:center;min-height:34px;min-width:32px;border-radius:10px}
+.sidebar .open-finder,.mobile-tools button,.user-portrait{background:color-mix(in srgb,var(--ink) 5%,var(--card));color:var(--brand)}
+.sidebar .open-finder{font-size:14px;min-height:40px;padding:0 11px;border:1px solid var(--soft)}
+.open-finder kbd{margin-inline-start:auto;border:1px solid var(--line);background:var(--card);font:11px/18px system-ui;padding-inline:4px;border-radius:5px}
+.sidebar .river-account{padding:9px 7px;gap:6px;min-height:42px;background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--soft);border-radius:16px;text-decoration:none;color:var(--brand);line-height:1.5}
+.river-account>svg,.sidebar .open-finder svg,.rail-toggle svg{flex:none;color:var(--learn)}
+.river-account .account-lines{display:grid;flex:1}
+.account-lines bdi{font-size:13.5px;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.account-lines small{font-size:12px;color:color-mix(in srgb,var(--muted) 80%,var(--text))}
+.user-portrait,.river-face{--size:38px;display:inline-grid;position:relative;place-items:center;box-sizing:border-box;flex:none;width:var(--size);height:var(--size);border-radius:50%;overflow:hidden;font:700 17px/1.2 "IBM Plex Sans Arabic",sans-serif;text-decoration:none;background:color-mix(in srgb,var(--accent,var(--ink)) 16%,var(--card));color:var(--brand)}
+.user-portrait img,.river-face img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}
+.river-face[data-color="1"]{--accent:#349c92}
+.river-face[data-color="2"]{--accent:#e39d43}
+.river-face[data-color="3"]{--accent:#9c74cf}
+.river-face[data-color="4"]{--accent:#d47482}
+.river-face[data-color="5"]{--accent:#508dd4}
+.river-face[data-group=true]{--accent:var(--gold);color:var(--learn)}
+.mobile-tools{grid-area:account;align-self:center}
+.mobile-tools button{background:var(--card);width:36px;border-radius:50%}
+.rail-small .sidebar{flex-basis:78px;padding-inline:11px}
+.rail-small .sidebar .brand-row{flex-direction:column;gap:0}
+.rail-small .sidebar .rail-toggle svg{transform:scaleX(-1)}
+.rail-small .sidebar :is(a,button):not(.sidebar-brand){justify-content:center!important;padding-inline:0!important;gap:0!important;font-size:0!important}
+.rail-small .sidebar :is(a,button)>:is(span,kbd):not(.user-portrait),.rail-small .river-account svg{display:none!important}
+.rail-small .sidebar .river-account{padding-block:4px}
+.sidebar :is(a,button),.river-dialog button,.day-strip button{cursor:pointer;transition:background-color .17s,box-shadow .17s}
+.sidebar :is(button,.river-account):hover,.river-dialog button:not(.batch-save):hover{background-color:color-mix(in srgb,var(--gold2) 16%,var(--card))}
+@media(max-height:815px){.sidebar{gap:10px;padding-block:12px}.sidebar nav a{min-height:39px!important}}
+@media(max-height:695px){.sidebar{gap:6px;padding-block:7px}.sidebar nav{gap:2px!important}.sidebar nav a{min-height:35px!important}.sidebar .river-account{padding-block:5px}.sidebar .open-finder{min-height:34px}}
+@media(max-height:585px){.sidebar .brand-row .sidebar-brand small{display:none}.sidebar .brand-row .sidebar-brand svg{height:29px}.sidebar nav a,.sidebar a[href="D-admin.dc.html"]{min-height:32px!important}.sidebar .sidebar-add{height:36px!important}.sidebar .river-account{padding-block:2px}.sidebar{gap:4px}}
+.river-dialog{box-sizing:border-box;background:var(--card);color:var(--text);border:1px solid var(--soft);border-radius:22px;padding:20px;width:min(440px,94vw);max-height:88dvh;overscroll-behavior:contain;box-shadow:0 15px 60px #05193032;font:15px/1.55 "IBM Plex Sans Arabic",sans-serif;text-align:right}
+.river-dialog::backdrop{background:rgb(9 20 37/.42);backdrop-filter:blur(3px)}
+.river-dialog header{justify-content:space-between}
+.river-dialog h2{font:700 19px/1.5 "IBM Plex Sans Arabic",sans-serif;margin:0;color:var(--brand);overflow-wrap:anywhere}
+.river-dialog :is(p,small){color:color-mix(in srgb,var(--muted) 78%,var(--text));margin:5px 0;font-size:14px}
+.river-dialog button:not(.river-close){display:flex;align-items:center;gap:10px;border-radius:11px;text-align:start;padding:10px;min-height:44px;width:100%;font-weight:600}
+.river-dialog button small{margin-inline-start:auto;font-size:13px;font-weight:400}
+.river-dialog .batch-save{background:var(--ink);color:var(--on-ink);justify-content:center;margin-top:12px}
+.river-dialog .batch-save[aria-disabled=true]{opacity:.6;cursor:default}
+.river-dialog .batch-select{color:var(--learn)}
+.river-dialog [role=alert],.river-dialog .stop-lesson{color:var(--bad)}
+.river-dialog.lesson-menu{width:min(330px,92vw)}
+.lesson-menu>small{display:block;border-bottom:1px solid var(--soft);padding-bottom:11px}
+.batch-list,.finder-results{max-height:45dvh;overflow:auto;overflow-wrap:anywhere}
+.batch-list i{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--line);border-radius:6px;color:transparent;flex:none}
+.batch-list [aria-checked=true] i{background:var(--ink);color:var(--on-ink)}
+.river-dialog input{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:inherit;font:inherit;padding:10px 12px;margin:12px 0}
+.river-dialog :focus-visible,.sidebar :focus-visible,.mobile-tools :focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.river-dialog button.river-close{font-size:23px}
+.river-tip{position:fixed;z-index:1000;max-width:min(230px,80vw);pointer-events:none;font:13px/1.6 "IBM Plex Sans Arabic",sans-serif;color:var(--on-ink);background:var(--ink);padding:4px 10px;border-radius:8px}
+@media(prefers-reduced-motion:no-preference){
+ .river-page :is(.today-panel,.day-table,.day-strip,.sidebar) :is(button,a):active,.river-dialog button:active{scale:.98}
+ .river-dialog[open],.day-notice,.attendance-done{animation:river-enter .27s ease-out}
+ .attendance-done .river-art{animation:river-enter .5s ease-out}
+ @keyframes river-enter{from{opacity:0;translate:0 6px}}
+}
+@media(prefers-reduced-motion:reduce){.sidebar,.river-page *{transition:none!important;animation:none!important}}
+
+.sidebar button:focus-visible,.river-dialog button:focus-visible{outline-offset:-2px}
+:root[data-color-scheme=dark] .sidebar-brand svg{color:var(--brand)}
+:root[data-color-scheme=dark] .river-face{background:color-mix(in srgb,var(--accent) 22%,var(--card));color:var(--text)}
+:root[data-color-scheme=dark] .river-face[data-group=true]{color:var(--gold2)}
+@media(prefers-reduced-motion:no-preference){
+ body:has(.sidebar) main,.v2fixed>.scroll{animation:page-in .2s ease-out}
+ @keyframes page-in{from{opacity:.68}}
+}
+.river-face[data-mark=a]{box-shadow:0 0 0 2px var(--bad)}
+.river-face[data-mark=e]{box-shadow:0 0 0 2px var(--gold)}
+.river-face[data-color="0"]{--accent:#5582a6}

@@ -28,6 +28,106 @@ function fixture(list,events=[]){
 }
 async function test(){
   for(const screen of ["home","desktop"]){
+    {
+      const early=occurrence("08:00"),pending=occurrence("09:00"),first=occurrence("12:00"),second=occurrence("13:20");
+      early.record.status="completed";
+      second.lesson.type="learn";
+      const host=fixture([early,pending,first,second]),c=component();
+      const view=()=>A[screen](c,{},host);
+      assert.equal(view().progress,50);
+      assert.equal(view().previousCount,1);
+      assert.equal(view().visibleRows.filter(x=>x.isRow).length,3);
+      assert.equal(view().visibleRows[0].showAsk,true);
+      view().togglePast();
+      assert.equal(view().visibleRows.length,5);
+      for(const [key,n] of Object.entries({All:4,Teach:3,Done:2,Left:2})){
+        view()["filter"+key]();
+        assert.equal(view().visibleRows.length,n);
+        assert.ok(view().visibleRows.every(x=>x.isRow&&!x.free));
+      }
+      view().clearFilter();
+      view().visibleRows.find(x=>x.isNow).add();
+      assert.deepEqual([c.state.quick.time,c.state.quick.duration,c.state.quick.once],["11:30",30,true]);
+      view().xQaToggle();
+      const slot=view().visibleRows.find(x=>x.free);
+      slot.add();
+      assert.deepEqual([c.state.quick.time,c.state.quick.duration],["13:00",20]);
+      view().quickNameSet({target:{value:"طالب"}});
+      view().quickTimeSet({target:{value:"13:05"}});
+      await view().xQaSave();
+      assert.match(c.state.quickError,/الفراغ/);
+      view().xQaToggle();
+      slot.actions();
+      assert.equal(view().showLessonMenu,true);
+      view().menuCancel();
+      assert.equal(host.destination[1].initialAction,"unpaid");
+      assert.equal(host.destination[1].l,first.lesson.id);
+      assert.equal(first.record.status,"default","cancel requires confirmation");
+      slot.actions();view().menuMove();
+      assert.equal(host.destination[1].initialAction,"move");
+      slot.actions();view().menuEdit();
+      assert.equal(host.destination[0],"lesson-form");
+      view().filterTeach();view().nextWeek();
+      assert.equal(view().filtered,false);
+      assert.match(view().weekRange,/2026/);
+      c.state.v2day="2026-12-31";
+      assert.match(view().weekRange,/2026.*2027/);
+      assert.equal(A[screen](component(),{},fixture([early])).dayFinished,true);
+      const absent=occurrence("10:00");
+      absent.record.status="cancelled_counted";
+      const group=occurrence("07:00",60,true);
+      const marked=fixture([group,early,absent]);
+      marked.attendanceMonth=async()=>[{lessonId:group.lesson.id,records:[{session_date:today,session_time:"07:00:00",
+        students:[{status:"present"},{status:"absent"},{status:"excused"}]}]}];
+      const end=component();
+      A[screen](end,{},marked);
+      await new Promise(done=>setImmediate(done));
+      const recap=A[screen](end,{},marked);
+      assert.match(recap.recapRoll,/حضور 2 · غياب 2 · بعذر 1/);
+      assert.equal(recap.previousCount,3);
+      assert.equal(recap.dayFinished,true);
+      assert.match(recap.recapTomorrow,/راحة/);
+    }
+    {
+      const items=["07:00","08:00","09:00"].map(t=>occurrence(t));
+      items.forEach(x=>{x.lesson.name="سارة";x.lesson.student_id="s1"});
+      const host=fixture(items),c=component();
+      host.students=()=>[{id:"s1",first_name:"سارة",photo_url:"https://example.invalid/avatar.png"}];
+      const view=()=>A[screen](c,{},host);
+      let fail=true,writes=0;
+      host.setStatuses=async (contexts,status)=>{
+        writes++;
+        if(fail)return false;
+        assert.equal(contexts.length,2);
+        for(const cx of contexts){
+          const item=items.find(x=>x.time===cx.time);
+          assert.equal(cx.expectedStatus,item.record.status);
+          item.record.status=status==="automatic"?"default":status;
+        }
+        return true;
+      };
+      const group=view().pendingList[0];
+      assert.equal(group.face.photo,host.students()[0].photo_url);
+      assert.equal(group.face.color,view().rows[0].face.color);
+      group.beginBatch();
+      assert.equal(view().bulkDisabled,"true");
+      view().toggleAll();view().bulkRows[1].toggle();
+      await view().saveBulk();
+      assert.equal(view().showBulk,true);
+      assert.ok(view().bulkError);
+      fail=false;
+      await view().saveBulk();
+      assert.equal(view().showBulk,false);
+      assert.equal(view().pendingCount,1);
+      assert.equal(view().previousCount,2);
+      assert.equal(view().showUndo,true);
+      items[0].record.status="cancelled_counted";
+      assert.equal(view().showUndo,false,"stale undo never replaces a later mark");
+      items[0].record.status="completed";
+      await view().undo();
+      assert.equal(view().pendingCount,3);
+      assert.equal(writes,3);
+    }
     const zone=fixture([]);
     for(const [time,sky,digits,period] of [
       ["00:02","night","12:02","صباحًا"],["05:59","night","5:59","صباحًا"],

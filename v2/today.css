@@ -296,7 +296,7 @@
   .timeline{--inset:12px;--rail:15px}
   .today-slot,.day-now{padding-inline-start:29px;gap:7px}
   .today-slot button.slot-open{gap:8px;flex-basis:145px}
-  .slot-time{min-width:55px;font-size:14px}
+  .slot-time{flex:none;min-width:62px;font-size:14px}
   .slot-copy bdi{font-size:15.5px}
   .slot-copy small,.day-now{font-size:12.5px}
   .slot-actions>button,.slot-actions>span{font-size:13px;padding-inline:10px}
@@ -420,3 +420,124 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
     .today-welcome .day-metrics>span{gap:0;flex-direction:column-reverse;line-height:1.3}
   }
 }
+
+/* A very light wash at the edges, away from the Nile and lesson artwork. */
+.river-page{
+ background-image:radial-gradient(ellipse at 3% 8%,color-mix(in srgb,var(--gold2) 10%,transparent),transparent 43%),
+ linear-gradient(154deg,transparent 28%,color-mix(in srgb,var(--ink) 3%,transparent))!important;
+ isolation:isolate
+}
+.river-page::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--brand);opacity:.025;mask:url(assets/sidebar-ornament.webp) left bottom/420px auto no-repeat,url(assets/sidebar-ornament.webp) right top/520px auto no-repeat}
+.day-strip,.today-panel,.day-table{border-color:color-mix(in srgb,var(--line) 44%,var(--card));border-radius:18px;box-shadow:0 4px 15px color-mix(in srgb,var(--text) 3%,transparent)}
+.day-table-head h2,.panel-heading h2,.day-finale h2,.day-rest h3{font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:700;line-height:1.5}
+.day-table :is(.slot-time,.slot-copy small,.day-now),.day-metrics b,.day-strip b,.agenda-date small,.agenda-name,.week-range,.pending-name small,.day-finale p,.week-total,.free-break{font-family:"Manrope Clock","IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums}
+.day-strip{touch-action:pan-y pinch-zoom}
+.week-rail{grid-template-columns:40px minmax(0,1fr) 40px;grid-template-rows:30px 1fr;gap:1px}
+.week-rail .week-range{display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--brand)}
+.day-tabs{grid-area:2/1/3/-1}
+.week-rail .day-tabs button{min-height:54px;gap:2px;border-radius:12px}
+.day-tabs [aria-current=date]:not([aria-selected=true]){background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.day-metrics{position:relative;width:fit-content;max-width:100%;padding-bottom:4px}
+.day-metrics>span>button{font:inherit;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:7px;cursor:pointer;min-height:26px;width:100%;color:inherit}
+.day-metrics button[aria-pressed=true]{background:var(--tint);box-shadow:0 0 0 3px var(--tint);color:var(--brand)}
+.progress-line{position:absolute;inset:auto 0 -3px;height:3px;border-radius:5px;background:var(--edge);overflow:hidden}
+.progress-line i{height:100%;display:block;background:var(--gold);border-radius:5px;transition:width .35s ease-out}
+.day-table-head button{gap:5px}
+.day-table button:is(.lesson-more,.previous-toggle,.free-break),.day-now button,.day-table .filter-row button,.day-pending button.batch-open,.day-finale button.tomorrow-link,.back-now{
+ font-size:14px;cursor:pointer;border:0;color:var(--brand);background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;border-radius:10px;line-height:1.55;min-height:36px;padding:3px 9px
+}
+.day-table .lesson-more{margin-inline-end:-6px}
+.day-table .previous-toggle,.day-table .free-break{width:100%;border-radius:0!important;min-height:42px!important;border-top:1px solid var(--soft)!important}
+.previous-toggle b{background:var(--wash);border-radius:7px;padding:0 8px}
+.previous-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.timeline .free-break{position:relative;color:var(--dim)!important;font-size:13px!important}
+.timeline .free-break:after{display:none}
+.day-now button{font-size:13px;min-height:30px;background:var(--card)}
+.day-now button svg,.free-break svg,.tomorrow-link svg,.batch-open svg{color:var(--learn);flex:none}
+.day-table .filter-row{display:flex;justify-content:space-between;align-items:center;padding:5px 14px;background:var(--wash);color:var(--brand);font-size:14px}
+.day-table .filter-empty{display:grid;justify-items:center;gap:8px;padding:15px;font-size:15px;color:var(--dim)}
+.day-table .filter-empty .river-art{width:125px}
+.day-pending button.batch-open{margin:2px auto 10px;width:calc(100% - 20px);background:var(--card);border:1px solid var(--soft);min-height:40px}
+.day-table .slot-open{gap:11px}
+.today-slot{gap:7px}
+.slot-copy{line-height:1.6}
+.pending-name bdi,.slot-copy bdi{font-weight:700;color:var(--brand)}
+.day-agenda button.agenda-day{padding:7px 6px;border-color:var(--wash);border-radius:11px}
+.agenda-day[data-tomorrow=true]:not([data-picked=true]){background:var(--tint)}
+.agenda-date{align-items:center;gap:7px;min-width:79px}
+.agenda-date small{order:-1;display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:var(--wash);color:var(--brand);font-weight:600}
+.agenda-day[data-tomorrow=true] .agenda-date small{background:var(--card)}
+.agenda-day .agenda-name svg{vertical-align:middle;margin-inline-end:6px;color:var(--learn)}
+.agenda-day .agenda-name{line-height:1.6}
+.river-art{width:172px;max-width:100%;height:auto;display:block}
+.day-rest .rest-picture{width:192px;height:auto;mask:none;background:none}
+.rest-picture .river-art{width:100%}
+.attendance-done .river-art{width:74px}
+.day-finale{display:flex;gap:12px 22px;align-items:center;justify-content:center}
+.day-finale h2,.day-finale p{margin:0 0 4px}
+.day-finale p{color:var(--dim);font-size:15px}
+.day-finale button.tomorrow-link{background:var(--tint);margin-top:10px}
+.day-notice>svg{flex:none;color:var(--gold2)}
+button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);border-radius:30px;min-height:42px;box-shadow:0 4px 18px #0002;font-family:inherit;padding:4px 17px;z-index:12;white-space:nowrap}
+.back-now[hidden],.river-page:has(.day-notice) .back-now{display:none}
+@media(hover:hover){
+ .day-table button:is(.previous-toggle,.free-break,.lesson-more):hover,.day-now button:hover,.day-agenda button.agenda-day:hover,.day-strip button[role=tab]:not([aria-selected=true]):hover,.day-metrics button:hover,.day-pending button.batch-open:hover{background:var(--tint);color:var(--brand)}
+ .slot-open:hover .slot-copy bdi{color:var(--learn)}
+}
+@media(min-width:1024px){
+ .river-columns>div{min-width:0}
+}
+@container(max-width:545px){.today-welcome .day-metrics>span>button{flex-direction:column-reverse;gap:0}.today-welcome .day-metrics{width:100%}}
+@media(max-width:1023px){
+ .day-metrics{width:100%}
+ .day-metrics>span>button{min-height:34px}
+ .day-finale{margin:16px 20px 0}
+ button.back-now{bottom:calc(118px + env(safe-area-inset-bottom))}
+}
+@container table (max-width:600px){
+ .today-slot{padding-inline-end:14px}
+ .today-slot button.slot-open{padding-inline-end:33px;box-sizing:border-box;gap:8px}
+ .today-slot .river-face{--size:32px;font-size:15px}
+ .today-slot button.lesson-more{position:absolute;left:9px;top:14px;min-width:38px;margin:0}
+ .today-slot .slot-actions{width:100%}
+ .today-slot .mark-actions{display:flex;width:100%}
+ .slot-time{flex:none;min-width:62px;font-size:14px}
+ .slot-copy bdi{font-size:16px}
+ .slot-copy small{font-size:13px}
+ .day-now button{min-height:36px}
+}
+@media(max-width:680px),(min-width:1078px) and (max-width:1250px){
+ .day-finale{flex-wrap:wrap;text-align:center}
+ .day-finale .river-art{width:132px}
+ .day-finale button.tomorrow-link{margin-inline:auto}
+}
+@media(max-width:430px){
+ .day-metrics>span>button{flex-direction:column-reverse;gap:0}
+ .mobile-tools{flex-direction:column-reverse;gap:4px}
+ .mobile-tools .user-portrait{--size:34px}
+ .day-table .day-now button{padding-inline:5px;font-size:12.5px}
+ .agenda-date{min-width:73px}
+}
+@media(max-width:365px){
+ .today-slot .river-face{--size:28px}
+ .mark-actions button{padding-inline:6px}
+ .week-rail .week-range{font-size:12px}
+}
+@media(min-width:1024px) and (min-height:960px){
+ .river-columns>div:last-child{position:sticky;top:14px}
+}
+@media(min-width:1024px){
+ .day-now button{padding-inline:12px}
+ .day-now button::after{content:"إضافة حصة";font-weight:500;color:var(--learn)}
+}
+:root[data-color-scheme=dark] :is(.day-table,.today-panel){
+ --success:color-mix(in srgb,#68c997 54%,var(--text));
+ --edge:color-mix(in srgb,var(--muted) 28%,var(--card))
+}
+:root[data-color-scheme=dark] .day-now{--dot:var(--gold2)}
+:root[data-color-scheme=dark] .day-tabs [aria-current=date]:not([aria-selected=true]){box-shadow:inset 0 0 0 1.5px var(--gold2)}
+:root[data-color-scheme=dark] .quick-dialog :is(input,select){border-color:color-mix(in srgb,var(--muted) 54%,var(--card))}
+.day-table-head h2 svg,.panel-heading h2 svg{color:var(--brand)}
+.day-table-head h2 svg :last-child,.panel-heading h2 svg :last-child{stroke:var(--learn)}
+.day-table :is(.previous-toggle,.free-break,.lesson-more):focus-visible,.day-now button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+.agenda-day[data-picked=true] .agenda-date small{background:var(--ink);color:var(--on-ink)}

@@ -137,7 +137,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=14";
+    frame.src="./v2/D-"+name+".dc.html?v=15";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -239,18 +239,27 @@
     }
     render();return true;
   }
-  async function setStatus(context,status,note){
-    const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
-    const current=findSessionOccurrence(context.lessonId,context.date,context.time,context.kind,context.recordId);
-    if(!current||current.date!==context.date||current.time!==context.time)return false;
-    if(context.kind==="base"&&!current.lesson.singleSession&&!current.lesson.schedules.some(x=>x.day===current.day&&x.time===context.time))return false;
-    if(context.expectedStatus&&((current.record?.status||"default")!==context.expectedStatus||
-       (current.record?.attendanceKind||"")!==(context.expectedKind||"")))return false;
-    let next;
-    try{next=lessons.map((item,i)=>i===index?lessonWithSessionStatus(item,context,status,"","",note??current.record?.note??"",status==="cancelled_unpaid"?"excused":""):item)}
-    catch(error){console.error(error);return false}
+  // Validate every slot against the current calendar before saving a single snapshot.
+  async function setStatuses(contexts,status,note){
+    if(!Array.isArray(contexts)||!contexts.length)return false;
+    const seen=new Set(),next=lessons.slice();
+    for(const context of contexts){
+      const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
+      const current=findSessionOccurrence(context.lessonId,context.date,context.time,context.kind,context.recordId);
+      if(!current||current.date!==context.date||current.time!==context.time)return false;
+      const key=JSON.stringify([context.lessonId,context.date,context.time,context.kind,context.recordId]);
+      if(seen.has(key))return false;
+      seen.add(key);
+      if(contexts.length>1&&(current.lesson.type!=="teach"||current.lesson.studentType==="group"||!occurrenceHasEnded(current)))return false;
+      if(context.kind==="base"&&!current.lesson.singleSession&&!current.lesson.schedules.some(x=>x.day===current.day&&x.time===context.time))return false;
+      if(context.expectedStatus&&((current.record?.status||"default")!==context.expectedStatus||
+         (current.record?.attendanceKind||"")!==(context.expectedKind||"")))return false;
+      try{next[index]=lessonWithSessionStatus(next[index],context,status,"","",note??current.record?.note??"",status==="cancelled_unpaid"?"excused":"")}
+      catch(error){console.error(error);return false}
+    }
     return commit(next);
   }
+  function setStatus(context,status,note){return setStatuses([context],status,note)}
 
   // حالة الحصة ونقلها: نفس قواعد نافذة «حالة الحصة» و«نقل الموعد» في التطبيق
   function findOccurrence(p){
@@ -593,7 +602,7 @@
     addDays:(date,n)=>addDaysToDateKey(date,n),
     dayName:date=>dayNameForDateKey(date),
     fmt:t=>fmt(t),
-    setStatus,
+    setStatus,setStatuses,
     commit,
     takeViewState(name){
       if(name!==current)return null;

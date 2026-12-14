@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الحضور</title>
-<script src="./bridge.js?v=12"></script>
+<script src="./bridge.js?v=15"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -95,7 +95,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <section class="stagger rise d2" aria-label="الطلاب" style="display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden">
 <sc-for list="{{students}}" as="s" hint-placeholder-count="4">
 <div class="roll-row" style="display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--soft); transition: background .25s; background: {{s.rowBg}}">
-<span class="{{s.anim}}" style="width: 38px; height: 38px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Reem Kufi', sans-serif; font-size: 16px; transition: background .25s, color .25s; {{s.avatar}}">{{s.initial}}</span>
+<span class="river-face {{s.anim}}" data-mark="{{s.rollMark}}" aria-hidden="true" data-color="{{s.face.color}}" data-group="{{s.face.group}}"><sc-if value="{{s.face.isGroup}}" hint-placeholder-val="{{ false }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-3a4 4 0 0 1 0 7m2 4q3 1 3 5"/></svg></sc-if><sc-if value="{{s.face.letter}}" hint-placeholder-val="{{ false }}"><span>{{s.face.letter}}</span></sc-if><sc-if value="{{s.face.photo}}" hint-placeholder-val="{{ false }}"><img loading="lazy" referrerpolicy="no-referrer" data-portrait="{{s.face.photo}}" alt=""></sc-if></span>
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35">
 <span style="font-size: 15px; font-weight: 700">{{s.name}}</span>
 <span style="font-size: 12px; color: {{s.noteColor}}">{{s.note}}</span>

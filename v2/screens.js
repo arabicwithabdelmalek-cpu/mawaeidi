@@ -95,6 +95,8 @@
     const selDate=new Date(sel+"T12:00:00");
     const monday=H.addDays(sel,-((selDate.getDay()+6)%7));
     // All date controls share draft preservation, including dates across weeks.
+    const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches||
+      document.querySelector(".river-page")?.dataset.motion==="false";
     function pickDay(key,fromAgenda=false){
       if(c.__savingQuick||c.__marking)return;
       if(key!==sel){
@@ -103,7 +105,7 @@
         const quick=quickDays[key]||null;
         delete quickDays[key];
         H.rememberDay(key);
-        if(typeof document!=="undefined"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        if(typeof document!=="undefined"&&!reduced()){
           requestAnimationFrame(()=>document.querySelector(".day-table")?.animate?.(
             [{opacity:.65,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"}));
         }
@@ -111,7 +113,7 @@
       }
       if(fromAgenda&&typeof document!=="undefined"){
         const scroller=document.querySelector(".scroll")||document.scrollingElement;
-        scroller?.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+        scroller?.scrollTo({top:0,behavior:reduced()?"instant":"smooth"});
         requestAnimationFrame(()=>document.querySelector('.day-strip [aria-selected="true"]')?.focus({preventScroll:true}));
       }
     }
@@ -122,7 +124,7 @@
       const busy=classes.length+other;
       const hint=[countAr(classes.length),classes.length?hmLong(teachingMinutes(classes))+" تدريس":"",other?"مواعيد شخصية "+other:""].filter(Boolean).join(" · ");
       const picked=key===sel,isT=key===today,past=key<today;
-      return {name:label,num:String(Number(key.slice(8))),selected:String(picked),
+      return {key,count:classes.length||"–",weight:classes.length>=5?"busy":classes.length>0?"light":"rest",name:label,num:String(Number(key.slice(8))),selected:String(picked),
         aria:fmtDay(key,{weekday:"long",day:"numeric",month:"long"})+(isT?"، اليوم":"")+"، "+hint,
         load:String(Math.min(busy,3)),hint,
         current:isT?"date":"false",tabIndex:picked?0:-1,
@@ -277,7 +279,7 @@
         const available=gapMin>0&&!hasEvent(nowMin,nowMin+gapMin)&&busyUntil<=nowMin;
         const canAdd=available&&gapMin>=15;
         rows.push({isNow:true,isRow:false,border:"border-bottom: 1px solid var(--soft)",canAdd,short:!canAdd,
-          add:quickInGap(nowMin,nowMin+gapMin),addLabel:"متاح "+hmLong(gapMin),gap:available?"عندك "+intervalText(gapMin)+" قبل الحصة القادمة":""});
+          dropTime:hhmm(nowMin),add:quickInGap(nowMin,nowMin+gapMin),addLabel:"متاح "+hmLong(gapMin),gap:available?"عندك "+intervalText(gapMin)+" قبل الحصة القادمة":""});
         nowInserted=true;
       }
       const ended=H.rawStatus(o)==="completed"||(isToday?H.ended(o):sel<today);
@@ -326,7 +328,7 @@
         const following=occ.slice(i+1).find(x=>!H.inactive(x));
         const until=following?toMin(following.time):0;
         if((!isToday||busyUntil>nowMin)&&until-busyUntil>=15&&!hasEvent(busyUntil,until)){
-          row.free=true;
+          row.free=true;row.dropTime=hhmm(busyUntil);
           row.window=intervalText(until-busyUntil)+" فراغ · "+h12(busyUntil)+" – "+h12(until);
           row.add=quickInGap(busyUntil,until);
         }
@@ -575,6 +577,7 @@
       tightText:tight?lessonTitle(tight.a.lesson)+" "+h12(toMin(tight.a.time),false)+" – "+h12(tight.endA)+"، وبعدها "+lessonTitle(tight.b.lesson)+" "+h12(toMin(tight.b.time))+". "+(tight.between?tight.between+" دقايق بس بينهم.":"مفيش وقت بينهم."):"",
       pendingHeading:pendingCount?"حضور ينتظر التسجيل":"الحضور الفردي",
       pendingList,pendingEmpty:!pendingList.length&&!allDone,hasRate:total>0,rateText:total?"حضور الحصص الفردية هذا الشهر · "+Math.round(present/total*100)+"%":"",
+      ...window.V2Day?.model({c,H,today,sel,nowMin,isToday,events,active,occ,uid,view,metrics,studentFor,days,monday,pickDay,dayFinished}),
       restWeek,pendingCount,hasPending:pendingCount>0,pendingAria:pendingCount+" حضور لم يُسجَّل"
     };
   }

@@ -108,7 +108,7 @@ html.preparing body *{animation-play-state:paused!important}
     let trigger=null;
     if(typeof MutationObserver!=="undefined"){
       new MutationObserver(()=>{
-        const dialog=document.querySelector("dialog.quick-dialog,dialog.river-dialog:not(.finder)");
+        const dialog=document.querySelector("dialog.quick-dialog,dialog.river-dialog:not(.finder):not(.day-dialog)");
         if(dialog&&!dialog.matches(":modal")){
           // The template runtime may set open before the dialog joins the top layer.
           dialog.removeAttribute("open");
@@ -212,5 +212,5 @@ html.preparing body *{animation-play-state:paused!important}
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=1"><\/script><script src="./screens.js?v=15"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=16"><\/script>');
 })();

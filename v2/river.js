@@ -4,7 +4,7 @@
   if(!H||/^(desk-)?(splash|login|onboarding)$/.test(window.V2_SCREEN))return;
   const root=document.documentElement;
   const q=(s,el=document)=>el.querySelector(s);
-  const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches||q(".river-page")?.dataset.motion==="false";
   const railKey="mawaeidi.v2.compactNav";
   const labelRail=()=>{
     const toggle=q(".rail-toggle");

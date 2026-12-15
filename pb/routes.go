@@ -18,6 +18,7 @@ import (
 func registerRoutes(e *core.ServeEvent) {
 	g := e.Router.Group("/api/mawaeidi")
 
+	g.GET("/meta", handleMeta)
 	g.POST("/rpc/{name}", handleRPC)
 	g.POST("/auth/recovery", handleRecoveryInfo)
 	g.POST("/auth/change-password", handleChangePassword)
@@ -36,6 +37,21 @@ func registerRoutes(e *core.ServeEvent) {
 	// One-off data migration helper (superuser only).
 	e.Router.POST("/api/mawaeidi/import/passwords", handleImportPasswords)
 	e.Router.POST("/api/mawaeidi/import/records/{collection}", handleImportRecords)
+}
+
+// handleMeta reports capabilities the browser must know before it tells a user
+// to check their inbox. PocketBase answers password-reset requests with 204
+// even when no mail server is configured, so the client cannot infer it.
+func handleMeta(e *core.RequestEvent) error {
+	return e.JSON(http.StatusOK, map[string]any{"mail_ready": mailConfigured(e.App.Settings())})
+}
+
+// mailConfigured mirrors ensureMailerFromEnv: mail only works when a host is set.
+func mailConfigured(settings *core.Settings) bool {
+	if settings == nil {
+		return false
+	}
+	return settings.SMTP.Enabled && strings.TrimSpace(settings.SMTP.Host) != ""
 }
 
 // ---------------------------------------------------------------------------

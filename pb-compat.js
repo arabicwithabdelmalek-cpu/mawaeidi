@@ -29,6 +29,7 @@
       listeners: [],
       recovery: null,
       channels: new Set(),
+      metaInfo: null,
       client: null
     };
   }
@@ -1045,6 +1046,17 @@
       __channels: new Set(),
       supabaseUrl: st.baseUrl,
       supabaseKey: "",
+      // Server capability flags (e.g. whether a password-reset email can be
+      // sent), cached per client so the auth screens can ask before promising
+      // an email that would never arrive.
+      async meta() {
+        if (!st.metaInfo) {
+          st.metaInfo = request(st, "/api/mawaeidi/meta", { method: "GET", auth: false })
+            .then(data => ({ mail_ready: Boolean(data && data.mail_ready) }))
+            .catch(() => ({ mail_ready: false }));
+        }
+        return st.metaInfo;
+      },
       from(table) { return new Query(table, st); },
       rpc(name, args) {
         return request(st, `/api/mawaeidi/rpc/${encodeURIComponent(name)}`, {

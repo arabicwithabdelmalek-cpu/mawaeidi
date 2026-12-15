@@ -1280,8 +1280,20 @@ async function submitAuth(event){
     setMessage("authMessage","البريد أو كلمة المرور غير صحيحين.");
   }finally{setBusy(button,false)}
 }
+let resetMailReady=null;
+async function passwordResetMailReady(){
+  if(resetMailReady!==null)return resetMailReady;
+  try{
+    const meta=cloud&&typeof cloud.meta==="function"?await cloud.meta():null;
+    resetMailReady=Boolean(meta&&meta.mail_ready);
+  }catch{
+    resetMailReady=false;
+  }
+  return resetMailReady;
+}
 async function resetPassword(){
-  if(!cloud){setMessage("authMessage","تعذّر تحميل اتصال Supabase.",true);return}
+  if(!cloud){setMessage("authMessage","تعذّر تحميل اتصال السيرفر.",true);return}
+  if(!await passwordResetMailReady()){setMessage("authMessage","استعادة كلمة المرور بالإيميل غير مفعّلة حاليًا. اطلب من المعلم إعادة تعيين كلمة المرور من لوحة الحسابات.");return}
   const email=byId("authEmail").value.trim();
   if(!email||!email.includes("@")){setMessage("authMessage","اكتب بريدك أولًا لإرسال رابط الاستعادة.");return}
   const button=byId("passwordReset");

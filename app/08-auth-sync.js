@@ -260,7 +260,26 @@ function setAuthMode(mode){
   setAuthMessage("");
 }
 function handleAuthSwitch(){setAuthMode("signin");showAuth()}
-function startPasswordRecovery(){setAuthMode("recover");showAuth()}
+let resetMailReady=null;
+async function passwordResetMailReady(){
+  if(resetMailReady!==null)return resetMailReady;
+  try{
+    const meta=cloud&&typeof cloud.meta==="function"?await cloud.meta():null;
+    resetMailReady=Boolean(meta&&meta.mail_ready);
+  }catch{
+    resetMailReady=false;
+  }
+  return resetMailReady;
+}
+const resetMailUnavailable="استعادة كلمة المرور بالإيميل غير مفعّلة على السيرفر حاليًا. اطلب من المعلم إعادة تعيين كلمة المرور من لوحة الحسابات ثم سجّل الدخول بالكلمة الجديدة.";
+function startPasswordRecovery(){
+  setAuthMode("recover");
+  showAuth();
+  passwordResetMailReady().then(ready=>{
+    if(ready||authMode!=="recover")return;
+    document.getElementById("authIntro").textContent=resetMailUnavailable;
+  });
+}
 function enterPasswordUpdate(user){
   recoveryUser=user||null;
   recoveryLinkDetected=false;
@@ -295,6 +314,10 @@ async function submitAuth(){
       if(error)throw error;
       await activateSession(data.user);
     }else if(mode==="recover"){
+      if(!await passwordResetMailReady()){
+        setAuthMessage(resetMailUnavailable,true);
+        return;
+      }
       const redirect=authRedirectUrl();
       const options=redirect?{redirectTo:redirect}:undefined;
       const {error}=await cloud.auth.resetPasswordForEmail(email,options);

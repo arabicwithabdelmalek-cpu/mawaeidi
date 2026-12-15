@@ -1,9 +1,9 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v139";
+const CACHE_NAME=CACHE_PREFIX+"v140";
 const APP_SHELL=[
   "./",
   "./index.html",
-  "./pb-compat.js?v=1",
+  "./pb-compat.js?v=2",
   "./v2/host.js?v=16",
   "./v2/tools.js?v=1",
   "./v2/tools.css?v=3",
@@ -34,7 +34,7 @@ const APP_SHELL=[
   "./app/05-notifications.js?v=38",
   "./app/06-history-trash.js?v=38",
   "./app/07-backup.js?v=38",
-  "./app/08-auth-sync.js?v=38",
+  "./app/08-auth-sync.js?v=39",
   "./app/09-time-format.js?v=38",
   "./app/10-session-status.js?v=38",
   "./app/11-schedule-views.js?v=38",
@@ -48,7 +48,7 @@ const APP_SHELL=[
   "./ipad-pwa.js?v=2",
   "./ipad-pwa.css?v=1",
   "./students/student-workspace-upgrade.js?v=3",
-  "./students/student-registry.js?v=22",
+  "./students/student-registry.js?v=23",
   "./account.js?v=3",
   "./activity-tracker.js?v=4",
   "./account-page.js?v=6",

@@ -61,6 +61,9 @@ func ensureUsersCollection(app core.App) error {
 	users.PasswordAuth.IdentityFields = []string{"email"}
 	users.ResetPasswordTemplate.Subject = "استعادة كلمة المرور | مواعيدي"
 	users.ResetPasswordTemplate.Body = `<div dir="rtl" style="font-family:system-ui,sans-serif;line-height:1.8"><p>مرحبًا،</p><p>اضغط الزر أدناه لاختيار كلمة مرور جديدة في مواعيدي.</p><p><a class="btn" href="` + core.EmailPlaceholderAppURL + `/?type=recovery&token=` + core.EmailPlaceholderToken + `" target="_blank" rel="noopener">إعادة تعيين كلمة المرور</a></p><p><i>إن لم تطلب ذلك، يمكنك تجاهل هذه الرسالة بأمان.</i></p></div>`
+	// A day is friendlier for links the owner forwards over WhatsApp; the token
+	// dies on first use because the password (and tokenKey) change.
+	users.PasswordResetToken.Duration = 86400
 
 	return app.Save(users)
 }

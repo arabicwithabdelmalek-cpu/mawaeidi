@@ -335,6 +335,24 @@
         <p id="oneTimeCopyStatus" class="account-hint" role="status" aria-live="polite"></p>
       </section>
 
+      <section id="resetLinkPanel" class="account-one-time-credentials" hidden aria-labelledby="resetLinkTitle">
+        <div class="account-form-top">
+          <div>
+            <h3 id="resetLinkTitle">رابط استعادة كلمة المرور</h3>
+            <p>أرسل الرابط لصاحب الحساب على واتساب. يفتحه ويختار كلمة مرور جديدة بنفسه، وأنت لن ترى الكلمة.</p>
+          </div>
+          <button class="view" id="dismissResetLink" type="button">إغلاق الرابط</button>
+        </div>
+        <label class="credential-label" for="resetLinkEmail">الحساب</label>
+        <input id="resetLinkEmail" type="text" readonly autocomplete="off" dir="ltr">
+        <label class="credential-label" for="resetLinkValue">الرابط — صالح ليوم واحد ولمرة واحدة</label>
+        <div class="one-time-secret">
+          <input id="resetLinkValue" type="text" readonly autocomplete="off" dir="ltr" spellcheck="false">
+          <button class="btn account-copy-btn" type="button" id="copyResetLink">نسخ الرابط</button>
+        </div>
+        <p id="resetLinkStatus" class="account-hint" role="status" aria-live="polite"></p>
+      </section>
+
       <div id="accountsFeedback" class="account-feedback" hidden role="status" aria-live="polite"></div>
       <div class="table-filters account-toolbar">
         <div class="admin-search-control">
@@ -494,7 +512,7 @@
 <script src="./pb-compat.js?v=2" defer></script>
 <script src="./admin-device-report.js?v=1" defer></script>
 <script src="./admin-dashboard.js?v=7" defer></script>
-<script src="./admin-accounts.js?v=11" defer></script>
+<script src="./admin-accounts.js?v=12" defer></script>
 <script src="./admin-support.js?v=2" defer></script>
 <script src="./admin-credentials.js?v=2" defer></script>
 <script src="./admin-ux-polish.js?v=3" defer></script>

@@ -181,6 +181,41 @@ function subscriptionUsesCurrentKey(subscription){
   }
 }
 
+// Every teacher who subscribed before the PocketBase cutover still has a
+// browser subscription tied to the retired VAPID key, so nothing can ever be
+// delivered to that device again. The server-side table is empty, so the only
+// place the leftover shows up is the browser itself — detect it and ask for a
+// one-tap renewal instead of letting the reminders die silently.
+const PUSH_RENEWAL_PROMPT_KEY="mawaeidi.pushRenewalPromptAt";
+const PUSH_RENEWAL_PROMPT_EVERY=3*24*60*60*1000;
+async function stalePushSubscription(){
+  if(!notificationSupport()||!vapidKeyIsConfigured())return null;
+  if(isIOS()&&!isStandalone())return null;
+  if(Notification.permission!=="granted")return null;
+  try{
+    const registration=await getAppWorker();
+    const subscription=await registration?.pushManager.getSubscription();
+    if(!subscription||subscriptionUsesCurrentKey(subscription))return null;
+    return subscription;
+  }catch(error){
+    return null;
+  }
+}
+async function offerPushRenewal(userId){
+  if(!currentUser||!cloudReady||userId!==currentUser.id)return;
+  if(document.getElementById("toolBackdrop")?.classList.contains("show"))return;
+  let last=0;
+  try{last=Number(localStorage.getItem(PUSH_RENEWAL_PROMPT_KEY)||0)}catch{}
+  if(last&&Date.now()-last<PUSH_RENEWAL_PROMPT_EVERY)return;
+  if(!await stalePushSubscription())return;
+  if(!currentUser||!cloudReady)return;
+  try{localStorage.setItem(PUSH_RENEWAL_PROMPT_KEY,String(Date.now()))}catch{}
+  openToolDialog("تفعيل التنبيهات من جديد","جهازك كان مرتبطًا بتنبيهات الحصص قبل تحديث خادم مواعيدي.",'<div class="tool-status error">تنبيهات الحصص متوقفة على هذا الجهاز حاليًا.</div><div class="tool-card"><h3>ليه ظهرت الرسالة؟</h3><p>تغيّر مفتاح خدمة التنبيهات عندما انتقلت مواعيدي إلى خادمها الجديد، فأصبح اشتراك هذا الجهاز القديم غير صالح، ومعناه أن التذكيرات لن تصلك حتى تفعّلها من جديد.</p><p>التفعيل يستغرق ثوانٍ، ويبقى محفوظًا بعد ذلك دون أي خطوة إضافية.</p></div><div class="tool-actions"><button type="button" class="tool-primary" id="notificationRenew" onclick="renewNotifications()">تفعيل التنبيهات الآن</button><button type="button" class="tool-secondary" onclick="closeToolDialog()">لاحقًا</button></div><p class="install-help">إن رفضت المتصفح طلب الإذن، اسمح بالإشعارات لمواعيدي من إعدادات الموقع ثم أعد المحاولة.</p>');
+}
+async function renewNotifications(){
+  await enableNotifications();
+}
+
 async function enableNotifications(){
   if(notificationBusy||!currentUser||!cloudReady)return;
   if(!notificationSupport()||!vapidKeyIsConfigured()){await openNotificationSettings();return}

@@ -343,7 +343,7 @@ async function submitAuth(){
 async function activateSession(user){
   if(!user||!cloud)return;
   if(loadingUserId===user.id)return;
-  if(currentUser?.id===user.id&&cloudReady){if(!realtimeChannel)startRealtime(user);hideAuth();refreshNotificationMenuStatus();if(!worldClockSettings)initializeWorldClockForUser(user,sessionSequence).catch(error=>console.warn("Clock sync retry failed.",error));if(currentSection==="students")studentsWorkspace.activate(user);return}
+  if(currentUser?.id===user.id&&cloudReady){if(!realtimeChannel)startRealtime(user);hideAuth();refreshNotificationMenuStatus();offerPushRenewal(user.id);if(!worldClockSettings)initializeWorldClockForUser(user,sessionSequence).catch(error=>console.warn("Clock sync retry failed.",error));if(currentSection==="students")studentsWorkspace.activate(user);return}
   stopRealtime();
   resetScheduleConflict();
   lastCloudUpdatedAt=null;
@@ -393,6 +393,7 @@ async function activateSession(user){
     startRealtime(user);
     void eventsWorkspace?.refresh(true);
     refreshNotificationMenuStatus();
+    offerPushRenewal(user.id);
     if(currentSection==="students")await studentsWorkspace.activate(user);
   }catch(error){
     console.error("تعذّر تحميل جدول مواعيدي.",error);

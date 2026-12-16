@@ -70,6 +70,8 @@ html.preparing body *{animation-play-state:paused!important}
   .sidebar nav{gap:1px!important}
   .sidebar nav a,.sidebar a[href="D-admin.dc.html"]{min-height:35px!important}
 }
+.week-slot>div:first-child{flex-wrap:wrap;row-gap:2px!important}
+.week-slot>div:first-child>span{white-space:nowrap;overflow-wrap:normal}
 @media(max-width:1279px){.week-slot{padding:8px 4px!important;align-items:stretch}.week-slot>div{flex-direction:column;align-items:start!important;gap:3px!important}.week-slot>div:first-child span:last-child{font-size:11px!important;direction:ltr;line-height:1.4}.week-slot>span{display:none}.week-slot>b{font-size:13px!important;white-space:normal!important}}
 
 @media(max-width:365px){
@@ -85,6 +87,16 @@ html.preparing body *{animation-play-state:paused!important}
   [aria-label="قائمة الطلاب"] [role=button]{overflow-wrap:anywhere}
 }
 `;
+  // On narrow phones the weekly row (day, time, duration, remove) cuts the day
+  // and duration labels. Give the day its own line and keep the rest beside it.
+  if(screen==="lesson-form"){
+    css.textContent+=`
+@media(max-width:379px){
+  #v2root div:has(>select[aria-label="اليوم"]+input[type=time]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px!important}
+  #v2root div:has(>select[aria-label="اليوم"]+input[type=time])>select:first-child{grid-column:1/-1}
+}
+`;
+  }
   // These mobile templates have no inner scroll area. Keep the footer in view
   // and let the root scroll, including when the on-screen keyboard opens.
   if(["month","lesson-form","student-profile","att-report","reminders","trash","backup"].includes(screen)){
@@ -212,5 +224,5 @@ html.preparing body *{animation-play-state:paused!important}
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=16"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=17"><\/script>');
 })();

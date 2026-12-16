@@ -11,6 +11,8 @@
   let html=await (await fetch(base+"index.html",{cache:"no-store"})).text();
   html=html.replace(/<head>/i,'<head><base href="'+base+'">');
   html=html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^>]*><\/script>/,"");
+  // بعد الانتقال إلى PocketBase: طبقة التوافق بتعرّف window.supabase، فلازم تتشال هنا كمان وإلا المعاينة تفتح الشكل القديم.
+  html=html.replace(/<script src="\.\/pb-compat\.js[^>]*><\/script>/,"");
   html=html.replace(/<\/body>/i,'<script src="tests/v2-preview/fixture.js?v=2" defer><\/script></body>');
   document.open();document.write(html);document.close();
 })();

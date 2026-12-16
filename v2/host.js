@@ -137,7 +137,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=16";
+    frame.src="./v2/D-"+name+".dc.html?v=17";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -405,7 +405,7 @@
   async function trashLesson(id){
     if(!scheduleWriteAllowed()||!lessons.some(l=>l.id===id))return false;
     const previous=lessons;lessons=lessons.filter(l=>l.id!==id);
-    try{if(!await persist()){if(lessons===nextLessons)lessons=previous;notify();return false}}
+    try{if(!await persist()){lessons=previous;notify();return false}}
     catch(error){lessons=previous;console.error("[v2] delete lesson",error);notify();return false}
     render();return true;
   }
@@ -493,7 +493,7 @@
     const snap=historySnapshots.get(String(id));
     if(!snap||!Array.isArray(snap.before_lessons))return false;
     const previous=lessons;lessons=normalizeLessons(snap.before_lessons);
-    try{if(!await persist()){if(lessons===nextLessons)lessons=previous;notify();return false}}catch(error){lessons=previous;notify();return false}
+    try{if(!await persist()){lessons=previous;notify();return false}}catch(error){lessons=previous;notify();return false}
     render();return true;
   }
   // النسخ والمزامنة

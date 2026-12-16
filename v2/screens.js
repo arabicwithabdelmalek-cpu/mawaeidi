@@ -1797,7 +1797,7 @@
       dateText:fmtDay(H.today(),{weekday:"long",day:"numeric",month:"long"}),
       greet:(hour<12?"صباح الخير":"مساء الخير")+(first?"، "+first:""),
       dismiss:()=>H.back(),
-      apkVersion:info.native?"التطبيق متثبت على الجهاز ده":(info.version||"آخر إصدار"),
+      apkVersion:info.native?"التطبيق متثبت على الجهاز ده":(info.version?"\u2066"+info.version+"\u2069":"آخر إصدار"),
       download:()=>{if(info.native){return}try{window.open(info.href,"_blank","noopener")}catch{}},
       sheet:st.s!==false,open:()=>set({s:true}),
       isAndroid:tab==="and",isIphone:tab==="ios",
@@ -1808,7 +1808,19 @@
   A["desk-install"]=A.install;
 
   // ===== الحساب والأدوات (موبايل + كمبيوتر) =====
-  function accountModel(c,H){
+  // اللون والوضع المحفوظين على الجهاز (نفس مفتاح rdSetTheme في ملفات التصميم)؛ من غيرهم الشاشة بتعلّم أول لون و«زي الجهاز» دايمًا
+  function savedTheme(c,d){
+    if(c.__v2theme)return;
+    c.__v2theme=true;
+    let p={};try{p=JSON.parse(localStorage.getItem("mawaeidi.theme")||"{}")||{}}catch{}
+    const st=c.state||{},patch={};
+    const i=(d&&Array.isArray(d.themes)?d.themes:[]).findIndex(t=>t&&t.name===p.name);
+    if(st.theme==null&&i>=0)patch.theme=i;
+    if(st.mode==null)patch.mode=["light","dark","auto"].includes(p.mode)?p.mode:"light";
+    if(Object.keys(patch).length)queueMicrotask(()=>{try{c.setState(patch)}catch{}});
+  }
+  function accountModel(c,H,d){
+    savedTheme(c,d);
     const st=c.state||{},set=o=>c.setState(o);
     const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),3000)};
     const today=H.today(),month=today.slice(0,7);
@@ -1838,7 +1850,7 @@
       notifSub:!ns?"بنتأكد…":(ns.leads&&ns.leads.length?"قبل الحصة بـ "+ns.leads.map(LEAD_CHIP).join(" و")+" · ":"")+(ns.ready?"مفعّلة":"مش مفعّلة على الجهاز ده"),
       baseZoneText:((be&&(CITY_AR[base]||be.city||be.country))||base)+" (UTC"+(off>=0?"+":"−")+Math.floor(Math.abs(off)/60)+(Math.abs(off)%60?":"+pad(Math.abs(off)%60):"")+")",
       lastBackupText:last?"آخر نسخة: "+fmtDay(new Date(last).toISOString().slice(0,10),{weekday:"long",day:"numeric",month:"long"}):"لسه ما نزّلتش نسخة من الجهاز ده",
-      appVersion:apk.native?"التطبيق متثبت":(apk.version?"الإصدار "+apk.version.split(" · ")[0]:"آخر إصدار"),
+      appVersion:apk.native?"التطبيق متثبت":(apk.version?"الإصدار \u2066"+apk.version.split(" · ")[0]+"\u2069":"آخر إصدار"),
       rd:"true",rdTrack:"background:var(--ink);justify-content:flex-start",
       toggleRd:act(()=>{if(st.v2rd){H.oldUI()}else{set({v2rd:true});toast("دوس تاني عشان ترجع للشكل القديم على الجهاز ده");clearTimeout(c.__rdT);c.__rdT=setTimeout(()=>set({v2rd:false}),4000)}}),
       goReminders:go("reminders"),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.legacy("backup-restore",{})),
@@ -1847,7 +1859,7 @@
       logout:act(()=>{if(st.v2out){H.logout()}else{set({v2out:true});clearTimeout(c.__outT);c.__outT=setTimeout(()=>set({v2out:false}),4000)}})
     };
   }
-  A["account-m"]=(c,d,H)=>H.ready()?accountModel(c,H):null;
+  A["account-m"]=(c,d,H)=>H.ready()?accountModel(c,H,d):null;
   A.account=A["account-m"];
 
   // ===== الشهر (موبايل + كمبيوتر) =====

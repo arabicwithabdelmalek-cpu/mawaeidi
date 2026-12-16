@@ -7,14 +7,15 @@
   const dayText=d=>U().fmtDay(d,{weekday:"long",day:"numeric",month:"long"});
   const pad=n=>String(n).padStart(2,"0");
   const side=["pending","notes","agenda"];
-  const defaults=()=>({order:[...side],pending:true,notes:true,agenda:true,week:true,brief:true,space:"auto",fontSize:"normal",motion:true});
+  const defaults=()=>({order:[...side],pending:true,notes:true,agenda:true,week:true,brief:false,space:"auto",fontSize:"normal",motion:true});
   const account=H=>H.user?.()?.id;
   let state;
   const valid=M=>M===state&&M.H.ready()&&!!M.owner&&account(M.H)===M.owner;
   function preferences(raw){
     const p=defaults();
     if(!raw||typeof raw!=="object")return p;
-    for(const k of [...side,"week","brief","motion"])if(typeof raw[k]==="boolean")p[k]=raw[k];
+    // سطر «النهارده عندك … · أطول راحة …» اتشال بطلب صاحب الحساب، فمش بيرجع حتى لو كان محفوظ قبل كده.
+    for(const k of [...side,"week","motion"])if(typeof raw[k]==="boolean")p[k]=raw[k];
     if(["auto","compact","airy"].includes(raw.space))p.space=raw.space;
     if(["small","normal","large"].includes(raw.fontSize))p.fontSize=raw.fontSize;
     if(Array.isArray(raw.order)&&raw.order.length===3&&side.every(k=>raw.order.includes(k)))p.order=[...raw.order];
@@ -331,7 +332,7 @@
         if(!save(M,"prefs",prefs)){error.textContent=saveError;return}
         close();update(M);notify(M,"تم حفظ شكل الصفحة");
       }),button("استعادة الافتراضي","reset-day",()=>{prefs=defaults();render()}));
-      main.replaceChildren(node("h3","","إظهار الكروت وترتيبها"),order,toggle("brief"),toggle("week"),
+      main.replaceChildren(node("h3","","إظهار الكروت وترتيبها"),order,toggle("week"),
         choice("space","مسافات الجدول",{auto:"تلقائي",compact:"متقارب",airy:"واسع"}),
         choice("fontSize","حجم الخط",{small:"صغير",normal:"متوسط",large:"كبير"}),toggle("motion"),
         node("p","device-note","الملاحظات والتخصيص محفوظين لحسابك في المتصفح ده على الجهاز الحالي."),actions);

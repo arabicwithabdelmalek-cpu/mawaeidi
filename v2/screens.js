@@ -169,7 +169,8 @@
         hasNextZone:!!zone,nextZone:zone?zone.time+" في "+zone.label:"",
         countdown:pad(h)+":"+pad(m)+":"+pad(sx),
         countAria:(nextOngoing?"تنتهي بعد ":"تبدأ بعد ")+h+" ساعة و"+m+" دقيقة",
-        waitPct:Math.max(0,Math.min(100,100-left/10800*100)).toFixed(2)+"%",
+        // وقت الحصة الشغالة: الشريط بيتملي مع الحصة نفسها من بدايتها لنهايتها. قبل ما تبدأ: آخر 3 ساعات قبلها.
+        waitPct:Math.max(0,Math.min(100,nextOngoing?100-left/((end-start)*60)*100:100-left/10800*100)).toFixed(2)+"%",
         enterLabel:link?"دخول الحصة":L.platform==="حضوري"?"حالة الحصة":"إضافة رابط",
         enter:()=>{if(link)window.open(link,"_blank","noopener");else if(L.platform==="حضوري")openStatus(H,next)();else H.go("lesson-form",{l:L.id})},
         details:openStatus(H,next)

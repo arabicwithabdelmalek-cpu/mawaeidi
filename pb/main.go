@@ -31,6 +31,9 @@ func main() {
 		if err := ensureMailerFromEnv(e.App); err != nil {
 			log.Printf("warning: mail settings update failed: %v", err)
 		}
+		if err := ensureBackupsFromEnv(e.App); err != nil {
+			log.Printf("warning: backup settings update failed: %v", err)
+		}
 
 		// Configure CORS to allow mawaeidi.online and local testing origins.
 		e.Router.Bind(apis.CORS(apis.CORSConfig{
@@ -130,6 +133,28 @@ func ensureMailerFromEnv(app core.App) error {
 	settings.SMTP.AuthMethod = "PLAIN"
 	settings.Meta.SenderAddress = senderAddress
 	settings.Meta.SenderName = senderName
+	return app.Save(settings)
+}
+
+// ensureBackupsFromEnv keeps the snapshot schedule in Coolify so a rebuilt
+// container still archives SQLite + uploads nightly and prunes old copies.
+// PocketBase re-registers its autobackup cron whenever settings are saved.
+func ensureBackupsFromEnv(app core.App) error {
+	cron := strings.TrimSpace(os.Getenv("MAWAEIDI_BACKUP_CRON"))
+	if cron == "" {
+		return nil
+	}
+	keep := 7
+	if raw := strings.TrimSpace(os.Getenv("MAWAEIDI_BACKUP_KEEP")); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed <= 0 || parsed > 60 {
+			return fmt.Errorf("invalid MAWAEIDI_BACKUP_KEEP %q", raw)
+		}
+		keep = parsed
+	}
+	settings := app.Settings()
+	settings.Backups.Cron = cron
+	settings.Backups.CronMaxKeep = keep
 	return app.Save(settings)
 }
 

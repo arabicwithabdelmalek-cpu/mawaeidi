@@ -32,6 +32,12 @@ On first start the server creates every collection, index and access rule
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web-push credentials for reminder notifications. |
 | `MAWAEIDI_SMTP_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` / `_TLS` | SMTP relay used for password-reset emails. Setting the host enables mail; port defaults to 587. |
 | `MAWAEIDI_MAIL_FROM` / `MAWAEIDI_MAIL_FROM_NAME` | Sender address and display name (defaults `admin@mawaeidi.online` / `مواعيدي`). |
+| `MAWAEIDI_BACKUP_CRON` / `MAWAEIDI_BACKUP_KEEP` | Nightly autobackup schedule (cron) and how many snapshots to keep (default 7). Setting the cron turns it on. |
+
+Backups are ZIP snapshots of the SQLite database plus uploaded files, written to
+`<data dir>/backups` and downloadable from `api.mawaeidi.online/_/` → **Settings →
+Backups**. They live on the same volume, so download one occasionally for an
+off-server copy.
 
 SMTP can be configured either from the PocketBase admin UI (Settings → Mail
 settings) or through the `MAWAEIDI_SMTP_*` variables above; the reset template is

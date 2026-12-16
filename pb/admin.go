@@ -680,6 +680,32 @@ func handleAdminAccounts(e *core.RequestEvent) error {
 		}
 		return e.JSON(http.StatusOK, map[string]any{"ok": true})
 
+	case "reset_link":
+		// Self-service recovery without email: the admin mints a one-time link
+		// and sends it over WhatsApp, so the owner never learns the password.
+		targetID := strings.TrimSpace(cast.ToString(body["user_id"]))
+		if targetID == "" {
+			return adminAccountsError(e, http.StatusBadRequest, "invalid_user")
+		}
+		target, terr := e.App.FindRecordById("users", targetID)
+		if terr != nil || target == nil {
+			return adminAccountsError(e, http.StatusNotFound, "user_not_found")
+		}
+		token, terr := target.NewPasswordResetToken()
+		if terr != nil || token == "" {
+			return adminAccountsError(e, http.StatusServiceUnavailable, "link_failed")
+		}
+		base := strings.TrimRight(strings.TrimSpace(e.App.Settings().Meta.AppURL), "/")
+		if base == "" {
+			base = "https://mawaeidi.online"
+		}
+		return e.JSON(http.StatusOK, map[string]any{
+			"ok":         true,
+			"link":       base + "/?type=recovery&token=" + token,
+			"email":      target.Email(),
+			"expires_in": target.Collection().PasswordResetToken.Duration,
+		})
+
 	case "delete":
 		return handleAdminAccountsDelete(e, user, body)
 	}

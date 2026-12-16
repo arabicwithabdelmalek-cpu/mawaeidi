@@ -47,6 +47,38 @@
     $("oneTimeCredentials").hidden = false;
     $("oneTimeCredentials").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
+  // Password recovery without email: the owner mints a one-time link and sends
+  // it over WhatsApp, so the account holder picks a password nobody else sees.
+  function clearResetLink() {
+    $("resetLinkEmail").value = "";
+    $("resetLinkValue").value = "";
+    $("resetLinkStatus").textContent = "";
+    $("resetLinkPanel").hidden = true;
+  }
+  function showResetLink(email, link) {
+    clearResetLink();
+    $("resetLinkEmail").value = email || "";
+    $("resetLinkValue").value = link || "";
+    $("resetLinkPanel").hidden = false;
+    $("resetLinkPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  async function createResetLink(user, button) {
+    if (submitting) return;
+    submitting = true;
+    if (button) button.disabled = true;
+    clearFeedback();
+    try {
+      const data = await invoke({ action: "reset_link", user_id: user.id });
+      showResetLink(data.email || user.email, data.link);
+      feedback("تم إنشاء رابط استعادة لـ " + (user.name || user.email) +
+        ". أرسله له على واتساب؛ الرابط صالح لمدة يوم واحد ثم يبطل بعد أول استخدام.");
+    } catch (error) {
+      feedback(friendly(error.message), true);
+    } finally {
+      submitting = false;
+      if (button) button.disabled = false;
+    }
+  }
   function clearPassword(form) {
     form.querySelectorAll('input[type="password"], input[data-secret="true"]')
       .forEach(input => { input.value = ""; input.type = "password"; });
@@ -85,6 +117,7 @@
     user_not_found: "الحساب غير موجود.",
     create_failed: "تعذر إنشاء الحساب. تحقق من البريد وسياسة كلمة المرور.",
     password_change_failed: "تعذر تعديل كلمة المرور. جرّب كلمة مرور مختلفة.",
+    link_failed: "تعذّر إنشاء رابط الاستعادة الآن. حاول مرة أخرى.",
     permission_check_failed: "تعذر التحقق من الصلاحيات الآن.",
     service_unavailable: "خدمة إدارة الحسابات غير متاحة حاليًا.",
     users_unavailable: "تعذر استرجاع قائمة الحسابات.",
@@ -215,6 +248,11 @@
         action.type = "button";
         action.addEventListener("click", () => openReset(user));
         actions.append(action);
+        const linkButton = create("button", "btn account-edit-btn", "رابط استعادة");
+        linkButton.type = "button";
+        linkButton.title = "إنشاء رابط يختار صاحبه كلمة مروره بنفسه";
+        linkButton.addEventListener("click", () => createResetLink(user, linkButton));
+        actions.append(linkButton);
       }
       if (!user.is_owner && !user.is_admin) {
         const remove = create("button", "btn account-remove-btn", "حذف");
@@ -444,10 +482,25 @@
     }
   });
 
+  $("copyResetLink").addEventListener("click", async () => {
+    const field = $("resetLinkValue");
+    if (!field.value) return;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      $("resetLinkStatus").textContent = "تم نسخ الرابط.";
+    } catch {
+      field.focus();
+      field.select();
+      $("resetLinkStatus").textContent = "تعذر النسخ تلقائيًا؛ الرابط محدد، اضغط Ctrl+C.";
+    }
+  });
+  $("dismissResetLink").addEventListener("click", clearResetLink);
+
   if (client) {
     client.auth.onAuthStateChange(event => {
       if (event === "SIGNED_OUT") {
         clearOneTimeCredentials();
+        clearResetLink();
         users = [];
         closeForms();
         list.replaceChildren(create("p","empty-state","سجّل الدخول مرة أخرى."));

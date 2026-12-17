@@ -133,4 +133,134 @@
   }
   A["sync-conflict"]=(c,d,H)=>H.ready()?conflictModel(c,H):null;
   A["desk-sync-conflict"]=A["sync-conflict"];
+  // ===== نسخة احتياطية: مشفّرة أو ZIP من غير كلمة سر =====
+  const CARD=on=>on?"border: 1.5px solid var(--ink); background: var(--card)":"border: 1px solid var(--line); background: var(--card)";
+  const DOT=on=>on?"border: 6px solid var(--ink); background: var(--card)":"border: 2px solid var(--line); background: var(--card)";
+  function exportModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
+    const kind=st.k||"enc",zip=kind==="zip";
+    const pw1=st.pw1||"",pw2=st.pw2||"";
+    const off=!!st.busy||(zip&&!st.ack);
+    const last=H.lastBackup();
+    const download=act(()=>{
+      if(off)return;
+      if(!zip){
+        if(pw1.length<12){set({msg:"كلمة السر لازم 12 حرف على الأقل.",msgBad:true});return}
+        if(pw1.length>1024){set({msg:"كلمة السر طويلة قوي.",msgBad:true});return}
+        if(pw1!==pw2){set({msg:"الكلمتين مش زي بعض.",msgBad:true});return}
+      }
+      set({busy:true,msg:""});
+      H.encryptedBackup(zip?null:pw1).then(r=>{
+        set({busy:false,pw1:"",pw2:""});
+        if(r&&r.ok){set({msg:"✓ النسخة نزلت على جهازك"+(r.warnings?"، بس فيه "+r.warnings+" صورة ما اتضافتش":"")+". احفظها في مكان آمن.",msgBad:false});return}
+        set({msg:r&&r.reason==="crypto"?"التشفير مش متاح في المتصفح ده، وما نزّلناش نسخة مفتوحة بدالها.":"مقدرناش نجهّز النسخة، اتأكد من النت وجرّب تاني.",msgBad:true});
+      });
+    });
+    return {back:act(()=>H.back()),
+      kinds:[["enc","نسخة مشفّرة بكلمة سر","محدش يقدر يفتحها من غير الكلمة.",true],["zip","ملف ZIP من غير كلمة سر","يتفتح على أي جهاز، بس مش محمي.",false]]
+        .map(([k,l,sub,rec])=>({l,sub,rec,sel:String(kind===k),st:CARD(kind===k),dot:DOT(kind===k),pick:act(()=>set({k,msg:"",ack:false}))})),
+      enc:!zip,zip,ack:!!st.ack,flipAck:e=>set({ack:!!(e&&e.target&&e.target.checked)}),
+      pw1,pw2,pw1Set:e=>set({pw1:val(e),msg:""}),pw2Set:e=>set({pw2:val(e),msg:""}),
+      disabled:String(off),btnSt:off?"background: var(--soft); color: var(--muted)":"background: var(--ink); color: var(--on-ink)",busy:String(!!st.busy),
+      cta:st.busy?"بنجهّز الملف…":zip?"تنزيل ZIP من غير كلمة سر":"تنزيل النسخة المشفّرة",download,
+      lastText:last?"آخر نسخة من الجهاز ده: "+U.fmtDay(new Date(last).toISOString().slice(0,10),{day:"numeric",month:"long"}):"لسه ما نزّلتش نسخة من الجهاز ده",
+      ...msgVals(st)};
+  }
+  A["backup-export"]=(c,d,H)=>H.ready()?exportModel(c,H):null;
+  A["desk-backup-export"]=A["backup-export"];
+
+  // ===== استرجاع نسخة =====
+  const sizeText=b=>b>=1048576?(b/1048576).toFixed(1).replace(/\.0$/,"")+" ميجا":Math.max(1,Math.round(b/1024))+" ك.ب";
+  const nAr=(n,one,two,few,many)=>n===1?one:n===2?two:n>=3&&n<=10?n+" "+few:n+" "+many;
+  function restoreModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o);
+    const step=st.rs||1,file=c.__file||null;
+    const close=act(()=>{H.restoreCancel();c.__file=null;H.back()});
+    const filePicked=e=>{
+      const f=e&&e.target&&e.target.files&&e.target.files[0];
+      if(e&&e.target)try{e.target.value=""}catch{}
+      if(!f||st.busy)return;
+      H.restoreCancel();c.__file=f;c.__plan=null;set({rs:1,pw:"",msg:"",enc:null});
+      H.restoreIsEncrypted(f).then(enc=>{set({enc});if(!enc)open()});
+    };
+    const open=()=>{
+      const f=c.__file;if(!f)return;
+      set({busy:true,msg:""});
+      H.restoreInspect(f,(c.state||{}).pw||"").then(r=>{
+        set({busy:false,pw:""});
+        if(r&&r.ok){c.__plan=r.contents;set({rs:2,sp1:"",sp2:""});return}
+        if(r&&r.needPassword){set({enc:true});return}
+        set({msg:(r&&r.text)||"مقدرناش نفتح الملف.",msgBad:true});
+      });
+    };
+    const run=()=>{
+      const sp1=st.sp1||"",sp2=st.sp2||"";
+      if(sp1.length<12){set({msg:"كلمة سر نسخة الأمان لازم 12 حرف على الأقل.",msgBad:true});return}
+      if(sp1!==sp2){set({msg:"الكلمتين مش زي بعض.",msgBad:true});return}
+      set({busy:true,msg:""});
+      H.restoreRun(sp1).then(r=>{
+        set({busy:false,sp1:"",sp2:""});
+        if(r&&r.ok){c.__done=r.text;set({rs:3});return}
+        set({msg:(r&&r.text)||"ما اتغيّرش حاجة.",msgBad:true});
+      });
+    };
+    const next=act(()=>{
+      if(st.busy)return;
+      if(step===1){if(!file){set({msg:"اختار ملف النسخة الأول.",msgBad:true});return}if(st.enc&&!(st.pw||""))return set({msg:"اكتب كلمة سر النسخة.",msgBad:true});open();return}
+      if(step===2){run();return}
+      c.__file=null;c.__done=null;H.go("home");
+    });
+    const p=c.__plan||{};
+    const contents=[p.schedule!=null?["المواعيد",nAr(p.schedule,"حصة واحدة","حصتين","حصص","حصة")]:null,
+      p.students!=null?["الطلاب",nAr(p.students,"طالب واحد","طالبين","طلاب","طالب")]:null,
+      p.photos!=null?["الصور",nAr(p.photos,"صورة واحدة","صورتين","صور","صورة")+(p.missingPhotos?" (ناقص "+p.missingPhotos+")":"")]:null,
+      p.settings?["الإعدادات","عرض الجدول والساعة"]:null,
+      p.trash!=null?["سلة المحذوفات",nAr(p.trash,"عنصر واحد","عنصرين","عناصر","عنصر")]:null].filter(Boolean).map(([l,v])=>({l,v}));
+    return {close,steps:["كلمة السر","المراجعة","تم"].map((l,i)=>({l,st:i+1<=step?"background: var(--ink)":"background: var(--soft)"})),
+      s1:step===1&&!!st.enc,s2:step===2,s3:step===3,canBack:step===2&&!st.busy,back:act(()=>{H.restoreCancel();c.__plan=null;set({rs:1,msg:"",pw:""})}),
+      fileName:file?file.name:"اختار ملف النسخة من جهازك",fileMeta:file?(st.enc==null?"بنفحص الملف…":(st.enc?"نسخة مشفّرة":"ملف مش مشفّر")+" · "+sizeText(file.size)):"ملف .mwb أو .zip نزّلته من مواعيدي",
+      pickLabel:file?"ملف تاني":"اختيار ملف",filePicked,
+      pw:st.pw||"",pwSet:e=>set({pw:val(e),msg:""}),sp1:st.sp1||"",sp2:st.sp2||"",sp1Set:e=>set({sp1:val(e),msg:""}),sp2Set:e=>set({sp2:val(e),msg:""}),
+      contents,doneText:c.__done||"رجعت النسخة، ونسخة الأمان نزلت على جهازك.",
+      cta:st.busy?(step===2?"بندمج…":"بنفتح الملف…"):step===1?"افتح النسخة":step===2?"نزّل نسخة الأمان وادمج":"تمام",next,
+      nextOff:String(!!st.busy||(step===1&&!file)),busy:String(!!st.busy),...msgVals(st)};
+  }
+  A["restore-flow"]=(c,d,H)=>H.ready()?restoreModel(c,H):null;
+  A["desk-restore-flow"]=A["restore-flow"];
+
+  // ===== الأمان والدخول =====
+  function strength(p){
+    if(!p)return 0;let n=p.length>=10?1:0;if(p.length>=14)n++;if(/[a-z]/i.test(p)&&/\d/.test(p))n++;if(/[^a-z0-9]/i.test(p)||p.length>=18)n++;return Math.min(4,n)}
+  function securityModel(c,H){
+    const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
+    const tab=st.tab||"pw",pw1=st.pw1||"",pw2=st.pw2||"";
+    const lvl=strength(pw1),WORD=["","ضعيفة","مقبولة","كويسة","قوية"];
+    const savePw=act(()=>{
+      if(st.busy)return;
+      if(pw1.length<10){set({msg:"كلمة المرور لازم 10 حروف أو أكتر.",msgBad:true});return}
+      if(pw1!==pw2){set({msg:"الكلمتين مش زي بعض.",msgBad:true});return}
+      set({busy:true,msg:""});
+      H.changePassword(pw1).then(r=>{set({busy:false});if(r&&r.ok){set({pw1:"",pw2:"",msg:"✓ اتغيّرت كلمة المرور.",msgBad:false});return}set({msg:(r&&r.text)||"ما اتغيّرش حاجة.",msgBad:true})});
+    });
+    const sendMail=act(()=>{
+      if(st.busy)return;
+      set({busy:true,msg:""});
+      H.changeEmail(st.mail||"").then(r=>{set({busy:false});if(r&&r.ok){set({mail:"",msg:"✓ اتبعت طلب التغيير. افتح الإيميل وأكّد من الرسالة.",msgBad:false});return}set({msg:(r&&r.text)||"ما اتغيّرش حاجة.",msgBad:true})});
+    });
+    const logout=act(()=>{
+      if(!st.outArm){set({outArm:true});clearTimeout(c.__oa);c.__oa=setTimeout(()=>{try{set({outArm:false})}catch{}},4000);return}
+      H.logout();
+    });
+    return {back:act(()=>H.back()),
+      tabs:[["pw","كلمة المرور"],["mail","البريد"]].map(([k,l])=>({l,sel:String(tab===k),st:SEG(tab===k),pick:act(()=>set({tab:k,msg:""}))})),
+      tabPw:tab==="pw",tabMail:tab==="mail",
+      pw1,pw2,pw1Set:e=>set({pw1:val(e),msg:""}),pw2Set:e=>set({pw2:val(e),msg:""}),
+      bars:[1,2,3,4].map(i=>({bg:i<=lvl?(lvl<=1?"var(--bad)":"var(--ink)"):"var(--soft)"})),
+      strengthAria:"قوة كلمة المرور: "+(WORD[lvl]||"لسه"),strengthText:"10 حروف أو أكتر"+(pw1?" · "+(pw1.length<10?"قصيرة":WORD[lvl]):""),
+      savePw,pwLabel:st.busy&&tab==="pw"?"بنتأكد وبنغيّر…":"تغيير كلمة المرور",busy:String(!!st.busy),
+      email:H.userEmail()||"—",mail:st.mail||"",mailSet:e=>set({mail:val(e),msg:""}),sendMail,mailLabel:st.busy&&tab==="mail"?"بنبعت…":"ابعت طلب التغيير",
+      logout,logoutLabel:st.outArm?"دوس تاني لتسجيل الخروج":"تسجيل الخروج",...msgVals(st)};
+  }
+  A["account-security"]=(c,d,H)=>H.ready()?securityModel(c,H):null;
+  A["desk-account-security"]=A["account-security"];
 })();

@@ -23,5 +23,10 @@ module.exports=[
   {name:"event-edit",go:"event-editor",params:{id:"ev-1"}},
   {name:"week",go:"week"},
   {name:"week-settings",go:"week-settings"},
-  {name:"sync-conflict",go:"sync-conflict"}
+  {name:"sync-conflict",go:"sync-conflict"},
+  {name:"backup",go:"backup"},
+  {name:"backup-export",go:"backup-export"},
+  {name:"restore-flow",go:"restore-flow"},
+  {name:"account-security",go:"account-security"},
+  {name:"account",go:"account-m"}
 ];

@@ -71,7 +71,8 @@
     week:"desk-week",month:"desk-month",add:"desk-add","lesson-form":"desk-lesson",status:"desk-status",
     attendance:"desk-attendance","att-report":"desk-report",students:"desk-students","student-profile":"desk-profile",
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
-    "account-m":"account","admin-m":"admin",states:"desk-states"};
+    "account-m":"account","admin-m":"admin",states:"desk-states",
+    "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export"};
   const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
   TO_MOBILE["admin-tools"]="admin-m";
   const isDesk=()=>window.innerWidth>=1024;
@@ -82,7 +83,8 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
+    "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -137,7 +139,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=18";
+    frame.src="./v2/D-"+name+".dc.html?v=19";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -194,7 +196,9 @@
     if(frame){frame.style.display="";document.documentElement.style.overflow="hidden";load(current&&WIRED.has(current)?current:variant("home"))}
   }
   function go(name,p){
-    const next=variant(name);
+    let next=variant(name);
+    // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
+    if((next==="attendance"||next==="desk-attendance")&&!(p&&p.l))next=variant("att-groups");
     if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
     if(!WIRED.has(next)){legacy(next,p||{});return}
     if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot()});try{history.pushState({v2:next},"")}catch{}}
@@ -556,11 +560,82 @@
     }
     return [...byId.values()].filter(g=>g.active||g.records.length);
   }
+  // شاشات الحضور الجديدة: كل المجموعات (شغالة وأرشيف)، ومجموعة واحدة في أي فترة
+  function attendancePager(userId,sequence){
+    return async function(query){
+      const rows=[],size=500;
+      for(;;){
+        const {data,error}=await query().range(rows.length,rows.length+size-1);
+        if(error)throw error;
+        if(sequence!==sessionSequence||currentUser?.id!==userId||!cloudReady||!Array.isArray(data))throw new Error("attendance_unavailable");
+        rows.push(...data);
+        if(data.length<size)return rows;
+      }
+    };
+  }
+  const ATT_FIELDS="lesson_id,source_date,source_time,session_date,session_time,topic,students,revision";
+  const isGroupLesson=lesson=>!!lesson&&lesson.studentType==="group"&&lesson.type==="teach";
+  async function attendanceGroups(ym){
+    const userId=cloudReady?currentUser?.id:null,model=window.MawaeidiAttendanceModel;
+    if(!userId||!model||!/^\d{4}-\d{2}$/.test(ym))throw new Error("attendance_unavailable");
+    const pages=attendancePager(userId,sessionSequence);
+    const groups=await pages(()=>cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).order("lesson_id"));
+    const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId)
+      .order("source_date").order("source_time").order("lesson_id"));
+    const {start,end}=monthBounds(ym),today=currentDateKey(),time=currentTimeKey();
+    const byLesson=new Map();
+    for(const record of records){if(!byLesson.has(record.lesson_id))byLesson.set(record.lesson_id,[]);byLesson.get(record.lesson_id).push(record)}
+    const ids=[...new Set(groups.map(g=>g.lesson_id).concat([...byLesson.keys()]))];
+    return ids.map(id=>{
+      const group=groups.find(g=>g.lesson_id===id)||{lesson_id:id,name:"",active_since:null};
+      const lesson=lessons.find(item=>item.id===id)||null;
+      const saved=byLesson.get(id)||[];
+      const active=!!group.active_since&&isGroupLesson(lesson);
+      const sessions=model.monthlySessions({group,lesson,records:saved,start,end});
+      const summary=model.summarize(sessions,today,active?lesson.groupStudents:[],time);
+      const overall={present:0,excused:0,absent:0,unrecorded:0};
+      const recorded=saved.filter(r=>Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
+      recorded.forEach(r=>{const counts=model.sessionCounts({students:r.students});for(const k in overall)overall[k]+=counts[k]});
+      const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
+      const last=saved[saved.length-1];
+      const roster=active?model.studentNames(lesson.groupStudents).length:(last&&Array.isArray(last.students)?last.students.length:0);
+      return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,summary,
+        saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,lastDate:last?last.session_date:"",roster};
+    }).filter(g=>g.active||g.saved);
+  }
+  async function attendanceGroup(lessonId,start,end){
+    const userId=cloudReady?currentUser?.id:null,model=window.MawaeidiAttendanceModel;
+    if(!userId||!model||!lessonId)return {state:"error"};
+    try{
+      const pages=attendancePager(userId,sessionSequence);
+      const {data:group,error}=await cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).eq("lesson_id",lessonId).maybeSingle();
+      if(error)throw error;
+      const lesson=lessons.find(item=>item.id===lessonId)||null;
+      const origins=[...new Set((lesson?.sessionRecords||[]).filter(r=>r.kind==="replacement"&&r.date>=start&&r.date<=end).map(r=>r.sourceDate))];
+      const filters=[`and(source_date.gte.${start},source_date.lte.${end})`,`and(session_date.gte.${start},session_date.lte.${end})`];
+      if(origins.length)filters.push(`source_date.in.(${origins.join(",")})`);
+      const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId).eq("lesson_id",lessonId)
+        .or(filters.join(",")).order("source_date").order("source_time"));
+      if(!group&&!records.length)return {state:"missing"};
+      const row=group||{lesson_id:lessonId,name:"",active_since:null};
+      const active=!!row.active_since&&isGroupLesson(lesson);
+      const sessions=model.monthlySessions({group:row,lesson,records,start,end});
+      const today=currentDateKey(),time=currentTimeKey();
+      return {state:"ok",userId,group:row,lesson,active,name:(active&&lesson.name)||row.name||lesson?.name||"",sessions,
+        summary:model.summarize(sessions,today,active?lesson.groupStudents:[],time),today,time};
+    }catch(error){console.error("[v2] attendance group",error);return {state:"error"}}
+  }
+  function attendanceSaveSession(lessonId,session,students,topic){
+    const userId=cloudReady?currentUser?.id:null;
+    return attendanceSave({session,lesson:{id:lessonId},userId},students,topic);
+  }
+  const attState={};
   function downloadFile(text,name,type){
     try{window.MawaeidiBackup.download(new Blob([text],{type}),name);return true}catch(error){console.error("[v2] download",error);return false}
   }
   window.MawaeidiV2={
     attendanceMonth,downloadFile,
+    attendanceGroups,attendanceGroup,attendanceSaveSession,attState,attModel:()=>window.MawaeidiAttendanceModel,
     saveName,
     pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},
     removeAvatar:()=>accountRemoveAvatar(),

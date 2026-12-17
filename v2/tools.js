@@ -107,13 +107,19 @@
       onSaved();H.notify();return true;
     });
   }
-  function eventEditor(id){
+  function eventEditor(id,date,time){
     if(!ready())return;
     const existing=id?eventsWorkspace?.list().find(e=>e.id===id):null;
     if(id&&!existing){overlay(()=>openToolDialog("الموعد","الموعد مش موجود. حدّث الصفحة وحاول تاني.",""));return}
-    overlay(()=>eventsWorkspace?.editor(existing));
+    // الشاشة الجديدة لو الإصدار ده من الموقع بيدعمها، وإلا النافذة القديمة
+    if(eventsWorkspace?.save&&H.wired("event-editor")){H.go("event-editor",{id:id||"",d:date||"",t:time||""});return}
+    overlay(()=>eventsWorkspace?.editor(existing,date,time));
   }
   Object.assign(H,{studentTool,studentBatch,worldPicker,eventEditor,
     removePlace:async zone=>{if(ready()){await removeWorldClockZone(zone);H.notify()}},
-    notificationSettings:()=>overlay(()=>openNotificationSettings())});
+    notificationSettings:()=>{
+      // تطبيق Android ليه شاشة تنبيهاته الخاصة؛ الويب بيفتح الشاشة الجديدة
+      if(!window.MawaeidiNative?.isNative&&H.wired("notif-settings")){H.go("notif-settings");return}
+      overlay(()=>openNotificationSettings());
+    }});
 })(window.MawaeidiV2);

@@ -45,7 +45,10 @@
       {id:"f3",kind:"note",body:"خلّصت الكتاب الأول",done_at:"2026-12-01T10:00:00Z"}],
     studentHistory:async()=>[{action:"تعديل بيانات الطالب",at:iso(now-2*day),changes:["المستوى: من «مبتدئ» إلى «متوسط»","الكتاب: من «العربية بين يديك 1» إلى «العربية بين يديك 2»"]},
       {action:"إضافة الطالب",at:"2026-09-14T10:00:00Z",changes:[]}],
-    attendanceMonth:async()=>[]
+    attendanceMonth:async()=>[],
+    notifState:()=>({native:false,ready:true,enabled:true,permission:"granted",leads:[10,60]}),
+    eventFind:id=>id==="ev-1"?{id:"ev-1",title:"محاضرة عن تقويم المهارات",date:"2026-12-22",time:"19:00",location:"كلية الآداب",meeting_url:"https://zoom.us/j/123",notes:"أجهّز أسئلة عن الاختبارات الشفهية.",reminder_leads:[1440,60],revision:1}:null,
+    conflictInfo:()=>({failure:"",downloaded:false,count:12})
   });
   window.__shotGo=(name,params,state)=>{H.go(name,params)};
   H.notify();

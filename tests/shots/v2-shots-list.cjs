@@ -17,5 +17,11 @@ module.exports=[
   {name:"students-filter",go:"students-filter"},
   {name:"students-summary",go:"students-summary"},
   {name:"student-account",go:"student-account",params:{id:"st-1"}},
-  {name:"student-profile",go:"student-profile",params:{id:"st-1"}}
+  {name:"student-profile",go:"student-profile",params:{id:"st-1"}},
+  {name:"notif-settings",go:"notif-settings"},
+  {name:"event-new",go:"event-editor",params:{d:"2026-12-24",t:"18:00"}},
+  {name:"event-edit",go:"event-editor",params:{id:"ev-1"}},
+  {name:"week",go:"week"},
+  {name:"week-settings",go:"week-settings"},
+  {name:"sync-conflict",go:"sync-conflict"}
 ];

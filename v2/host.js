@@ -84,7 +84,8 @@
     "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
     "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"admin",
     "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
-    "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account"};
+    "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
+    "notif-settings":"desk-notif-settings","event-editor":"desk-event-editor","sync-conflict":"desk-sync-conflict"};
   const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
   TO_MOBILE["admin-tools"]="admin-m";TO_MOBILE.admin="admin-m";
   const isDesk=()=>window.innerWidth>=1024;
@@ -99,7 +100,8 @@
     "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
     "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats",
     "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
-    "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account"]);
+    "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
+    "notif-settings","desk-notif-settings","event-editor","desk-event-editor","week-settings","sync-conflict","desk-sync-conflict"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -154,7 +156,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=21";
+    frame.src="./v2/D-"+name+".dc.html?v=22";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -575,6 +577,104 @@
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
     try{return await testNotificationNow()?"ok":"error"}catch{return "error"}
   }
+  // إعدادات التنبيهات على الويب: نفس خطوات الإعداد القديم من غير النافذة (الموبايل الأصلي بيفتح شاشته)
+  const notifReset=()=>{notifAt=0;notifCache=null;notify()};
+  async function notifEnable(leads){
+    if(!currentUser||!cloudReady)return {ok:false,text:"استنى لحد ما حسابك يحمّل وجرّب تاني."};
+    if(!notificationSupport()||!vapidKeyIsConfigured())return {ok:false,text:"المتصفح ده مش بيدعم التنبيهات."};
+    if(isIOS()&&!isStandalone())return {ok:false,text:"على iPhone لازم تفتح مواعيدي من أيقونته على الشاشة الرئيسية الأول."};
+    if(notificationBusy)return {ok:false,text:"فيه عملية شغالة، استنى ثانية."};
+    notificationBusy=true;
+    const chosen=rememberNotificationLeads(leads&&leads.length?leads:savedNotificationLeads());
+    let stage="permission";
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission==="denied")throw new Error("permission_denied");
+      if(permission!=="granted")throw new Error("permission_dismissed");
+      stage="worker";
+      const registration=await getAppWorker();
+      if(!registration)throw new Error("service_worker_unavailable");
+      stage="subscribe";
+      let subscription=await registration.pushManager.getSubscription();
+      if(subscription&&!subscriptionUsesCurrentKey(subscription)){try{await subscription.unsubscribe()}catch{}subscription=null}
+      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+      stage="cloud";
+      await storePushSubscription(subscription,chosen);
+      updateNotificationMenuStatus(true);
+      return {ok:true};
+    }catch(error){
+      console.error("[v2] enable notifications",{stage,name:error?.name,message:error?.message});
+      return {ok:false,text:notificationFailureMessage(error,stage)};
+    }finally{notificationBusy=false;notifReset()}
+  }
+  async function notifDisable(){
+    if(notificationBusy)return {ok:false,text:"فيه عملية شغالة، استنى ثانية."};
+    const ok=await disableNotifications(true);notifReset();
+    return ok?{ok:true}:{ok:false,text:"مقدرناش نوقف التنبيهات، جرّب تاني."};
+  }
+  async function notifSaveLeads(leads){
+    const list=normalizeNotificationLeads(leads);
+    if(!list.length||list.length>MAX_NOTIFICATION_LEADS)return {ok:false,text:"اختار من تنبيه لـ 3."};
+    rememberNotificationLeads(list);
+    try{
+      const registration=await getAppWorker();
+      const subscription=await registration?.pushManager.getSubscription();
+      if(!subscription||Notification.permission!=="granted"||!cloud||!currentUser)return {ok:true,saved:false};
+      const {data:existing,error:lookupError}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).select("id").eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint).maybeSingle();
+      if(lookupError)throw lookupError;
+      if(!existing?.id)return {ok:true,saved:false};
+      const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+        .update({lead_minutes:Math.min(...list),lead_minutes_list:list,timezone:SCHEDULE_TIMEZONE,updated_at:new Date().toISOString()})
+        .eq("user_id",currentUser.id).eq("id",existing.id);
+      if(error)throw error;
+      return {ok:true,saved:true};
+    }catch(error){console.error("[v2] save leads",error);return {ok:false,text:"مقدرناش نحفظ مواعيد التنبيه، اتأكد من النت."}}
+    finally{notifReset()}
+  }
+  async function notifTestServer(){
+    try{
+      if(!notificationSupport()||Notification.permission!=="granted")return {ok:false,text:"اسمح بإشعارات مواعيدي من إعدادات الجهاز الأول."};
+      const registration=await getAppWorker();
+      const subscription=await registration?.pushManager.getSubscription();
+      if(!subscription)return {ok:false,text:"الجهاز ده مش متسجّل. اقفل التنبيهات وشغّلها تاني وجرّب."};
+      const {data:{session},error:authError}=await cloud.auth.getSession();
+      if(authError||!session?.access_token)return {ok:false,text:"الدخول انتهى. ادخل تاني وجرّب."};
+      const response=await fetch(SUPABASE_URL+"/functions/v1/mawaeidi-push-test",{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_PUBLISHABLE_KEY},
+        body:JSON.stringify({endpoint:subscription.endpoint}),cache:"no-store"});
+      if(response.status===429)return {ok:false,text:"لسه مجرّب من شوية. استنى دقيقة وجرّب تاني."};
+      if(response.status===404||response.status===410)return {ok:false,text:"الجهاز ده مش متسجّل. اقفل التنبيهات وشغّلها تاني وجرّب."};
+      if(!response.ok)return {ok:false,text:"الاختبار ما وصلش من السيرفر. اتأكد من النت وجرّب تاني."};
+      return {ok:true};
+    }catch(error){console.error("[v2] server test",error);return {ok:false,text:"الاختبار ما وصلش من السيرفر. اتأكد من النت وجرّب تاني."}}
+  }
+  // المواعيد الشخصية من غير نافذة
+  const eventFind=id=>{try{return id?(eventsWorkspace?.list()||[]).find(e=>e.id===id)||null:null}catch{return null}};
+  async function eventSave(id,input){
+    if(!eventsWorkspace?.save)return {ok:false,text:"المواعيد مش جاهزة، حدّث الصفحة."};
+    const existing=id?eventFind(id):null;
+    if(id&&!existing)return {ok:false,text:"الموعد مش موجود. حدّث الصفحة وجرّب تاني."};
+    const r=await eventsWorkspace.save(existing,input);notify();return r;
+  }
+  async function eventRemove(id){
+    const existing=eventFind(id);
+    if(!existing||!eventsWorkspace?.remove)return {ok:false,text:"الموعد مش موجود."};
+    const r=await eventsWorkspace.remove(existing);notify();return r;
+  }
+  // تعارض حفظ الجدول: نفس حالة التطبيق القديم (pendingScheduleConflict)
+  function conflictInfo(){
+    const p=typeof pendingScheduleConflict!=="undefined"?pendingScheduleConflict:null;
+    if(!p||p.userId!==currentUser?.id)return null;
+    return {failure:p.reason||"",downloaded:!!p.downloaded,count:Array.isArray(p.draft)?p.draft.length:0};
+  }
+  function conflictDownload(){downloadScheduleConflictDraft();notify();return !!conflictInfo()?.downloaded}
+  async function conflictReload(){await reloadScheduleAfterConflict();notify();return !conflictInfo()}
+  function conflictLater(){try{dismissScheduleConflict()}catch{}}
+  // إعدادات عرض الجدول (على الجهاز ده)
+  const WK_KEY="mawaeidi.v2.weekPrefs";
+  function weekPrefs(){let v={};try{v=JSON.parse(localStorage.getItem(WK_KEY)||"{}")||{}}catch{}
+    return {kind:["all","t","l"].includes(v.kind)?v.kind:"all",time:v.time==="compact"?"compact":"full",canc:v.canc!==false}}
+  function setWeekPrefs(p){const v={...weekPrefs(),...(p||{})};try{localStorage.setItem(WK_KEY,JSON.stringify(v))}catch{}notify();return v}
   // السجل والمحذوفات: نفس السلة الموحدة وسجل التعديلات بتوع التطبيق القديم
   async function trashLoad(){await loadUnifiedTrash();return unifiedTrashItems.slice()}
   async function trashRestore(token){
@@ -746,7 +846,8 @@
     syncInfo,encryptedBackup,apkInfo,refreshCloud:()=>refreshFromCloud(false),
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
     trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
-    notifState,upcomingAlerts,eventsList,testNotification,scheduleZone:()=>SCHEDULE_TIMEZONE,
+    eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,
+    notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),
     worldInfo,
     instant:(date,time)=>{try{const i=wallTimeToInstant(date,time,SCHEDULE_TIMEZONE);return i?i.getTime():null}catch{return null}},
@@ -822,8 +923,22 @@
     document.body.appendChild(el);
     return el;
   }
+  // نافذة التعارض القديمة بتتفتح تحت الإطار؛ في الشكل الجديد بنفتح شاشتها بدالها
+  let conflictHooked=false;
+  function hookConflict(){
+    if(conflictHooked||typeof window.showScheduleConflict!=="function")return;
+    conflictHooked=true;
+    const original=window.showScheduleConflict;
+    window.showScheduleConflict=function(){
+      original.apply(this,arguments);
+      if(!frame||inLegacy||!conflictInfo())return;
+      const layer=document.getElementById("scheduleConflictLayer");if(layer)layer.hidden=true;
+      if(!/sync-conflict$/.test(current||""))go("sync-conflict");
+    };
+  }
   function mount(){
     if(frame||!currentUser||!cloudReady||!enabled())return;
+    hookConflict();
     document.body.classList.add("v2-active");
     frame=createFrame();
     document.documentElement.style.overflow="hidden";

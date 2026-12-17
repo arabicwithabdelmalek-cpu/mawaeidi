@@ -22,6 +22,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .t thead th{background:var(--paper);color:var(--muted);font-size:12.5px;font-weight:700}
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 
+div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </style>
 </helmet>
 
@@ -63,12 +64,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">آخر استخدام</div><div style="font: 700 22px 'Reem Kufi', sans-serif; color: var(--brand)">{{last}}</div></div>
 <div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">زيارات آخر 30 يوم</div><div style="font: 700 22px 'Reem Kufi', sans-serif; color: var(--brand)">{{visits}}</div></div>
 <div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">وقت النشاط</div><div style="font: 700 22px 'Reem Kufi', sans-serif; color: var(--brand)">{{activeTime}}</div></div>
-<div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">حصص في جدولها</div><div style="font: 700 22px 'Reem Kufi', sans-serif; color: var(--brand)">{{lessonsLine}}</div></div>
+<div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">حصص وطلاب</div><div style="font: 700 22px 'Reem Kufi', sans-serif; color: var(--brand)">{{lessonsLine}}</div></div>
 </section>
 
 <section class="rise" aria-labelledby="actT" style="padding: 16px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; ">
-<div style="display: flex; justify-content: space-between"><h2 id="actT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">نشاطها آخر 14 يوم</h2><span style="font-size: 12.5px; color: var(--muted)">{{barsTotal}}</span></div>
-<div role="img" aria-label="نشاطها آخر 14 يوم" style="height: 120px; display: flex; gap: 6px; align-items: flex-end"><sc-for list="{{bars}}" as="b" hint-placeholder-count="14"><div style="flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px"><div style="width: 70%; height: {{b.h}}; border-radius: 6px 6px 2px 2px; background: {{b.bg}}"></div><span style="font-size: 11.5px; color: var(--muted)">{{b.l}}</span></div></sc-for></div>
+<div style="display: flex; justify-content: space-between"><h2 id="actT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">النشاط آخر 14 يوم</h2><span style="font-size: 12.5px; color: var(--muted)">{{barsTotal}}</span></div>
+<div role="img" aria-label="النشاط آخر 14 يوم" style="height: 120px; display: flex; gap: 6px; align-items: flex-end"><sc-for list="{{bars}}" as="b" hint-placeholder-count="14"><div style="flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px"><div style="width: 70%; height: {{b.h}}; border-radius: 6px 6px 2px 2px; background: {{b.bg}}"></div><span style="font-size: 11.5px; color: var(--muted)">{{b.l}}</span></div></sc-for></div>
 </section>
 <div role="tablist" aria-label="تفاصيل الحساب" style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line)">
 <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="min-height: 44px; padding: 0 14px; border: 0; background: none; font-family: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; {{t.st}}">{{t.l}}</button></sc-for>

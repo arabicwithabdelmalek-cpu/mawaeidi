@@ -18,6 +18,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .rise{animation:rise .55s cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.rise{animation:none}}
 
+div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </style>
 </helmet>
 

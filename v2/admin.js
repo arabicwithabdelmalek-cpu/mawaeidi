@@ -3,6 +3,7 @@
 (function(){
   const A=window.V2A=window.V2A||{},U=window.V2U;
   const {pad,h12,fmtDay}=U;
+  const countAr=(n,one,two,many)=>n===0?"0 "+many:n===1?one+" واحد".replace("حصة واحد","حصة واحدة"):n===2?two:n<=10?n+" "+many:n+" "+one;
   const prevent=e=>{try{e&&e.preventDefault&&e.preventDefault();e&&e.stopPropagation&&e.stopPropagation()}catch{}};
   const act=fn=>e=>{prevent(e);fn(e)};
   const SEG=on=>on?"background: var(--card); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.12)":"background: transparent; color: var(--muted)";
@@ -20,6 +21,7 @@
   const whenAr=ms=>{if(!ms)return "—";const k=cairoKey(ms),today=cairoKey(Date.now()),y=cairoKey(Date.now()-86400000);
     const day=k===today?"النهارده":k===y?"أمس":fmtDay(k,{day:"numeric",month:"long"});return day+" "+h12(cairoMin(ms))};
   const dateAr=v=>{const t=msOf(v);return t?fmtDay(cairoKey(t),{day:"numeric",month:"long",year:"numeric"}):""};
+  const iso=t=>"\u2066"+t+"\u2069";
   const visitsAr=n=>n===0?"0":n===1?"زيارة واحدة":n===2?"زيارتين":n<=10?n+" زيارات":n+" زيارة";
   const PLATFORM={android:"تطبيق Android",ios:"iPhone",web:"المتصفح"};
   const SHORT={android:"Android",ios:"iPhone",web:"الموقع"};
@@ -77,7 +79,7 @@
     const check=act(()=>{if(st.lcBusy)return;c.setState({lcBusy:true,lcMsg:""});
       H.checkLatestApk().then(v=>c.setState({lcBusy:false,lcMsg:"✓ اتأكدنا من GitHub دلوقتي · أحدث إصدار "+v}))
         .catch(()=>{c.setState({lcBusy:false,lcMsg:"مقدرناش نوصل لـ GitHub دلوقتي، فمش هنقدر نحكم على التحديث."});if(toast)toast("مقدرناش نتأكد من أحدث إصدار")})});
-    return {latest:latest||"لسه ما اتأكدناش",latestLine:latest?"أحدث: "+latest:"اتأكد من أحدث إصدار",checkLatest:check,check,
+    return {latest:latest||"لسه ما اتأكدناش",latestLine:latest?"أحدث: "+iso(latest):"اتأكد من أحدث إصدار",checkLatest:check,check,
       checkLabel:st.lcBusy?"بنتأكد…":"اتأكد من أحدث إصدار",checkText:st.lcMsg||(latest?"":"دوس «اتأكد» عشان نقارن إصدارات أندرويد بآخر إصدار منشور.")};
   }
   function deviceView(row,withWho,me){
@@ -161,7 +163,10 @@
         hasAv:typeof av==="string"&&av.startsWith("https://"),av:typeof av==="string"?av:"",aria:"تفاصيل "+nm,
         open:act(()=>H.go("admin-member",{id:u.id}))}});
     const rows=deviceRows(H,r.users);
-    const devs=rows?rows.map(x=>Object.assign(deviceView(x,true,me),{open:act(()=>H.go("admin-member",{id:x.person.id,tab:"devices"}))})):[];
+    const devs=rows?rows.map(x=>{const v=deviceView(x,true,me);
+      // على الموبايل: اسم الحساب فوق، والجهاز والإصدار وآخر ظهور تحت
+      if(!desk)Object.assign(v,{a:v.who,b:[v.a,x.platform==="web"?"":iso(v.v),v.b].filter(Boolean).join(" · ")});
+      return Object.assign(v,{open:act(()=>H.go("admin-member",{id:x.person.id,tab:"devices"}))})}):[];
     const d=new Date(r.at);
     return {...base,updated:"آخر تحديث "+h12(d.getHours()*60+d.getMinutes())+" · الأرقام عن "+(days===1?"النهارده":"آخر "+LABEL[days]),
       stats:[["إجمالي الحسابات",String(r.users.length),newThisMonth?"+"+newThisMonth+" الشهر ده":"مفيش جديد الشهر ده"],
@@ -262,7 +267,7 @@
     const mineRows=rows?rows.filter(x=>x.person.id===id):[];
     const devices=["android","web","ios"].map(k=>{const x=mineRows.find(y=>y.platform===k);
       if(!x)return {a:PLATFORM[k],v:"",b:"مفيش جلسات",c:"",hasC:false,st:"",cAndB:"مفيش جلسات"};
-      const v=deviceView(x,false,me);return Object.assign(v,{b:desk?v.b:(x.platform==="web"?"":v.v+" · ")+v.b})});
+      const v=deviceView(x,false,me);return Object.assign(v,{b:desk?v.b:(x.platform==="web"?"":iso(v.v)+" · ")+v.b})});
     // كلمة المرور المحفوظة
     const saved=H.adminSaved(),entry=saved&&saved.ok?saved.data.find(x=>x.user_id===id):null;
     const changes=H.adminPasswordChanges(),changedAt=changes&&changes.ok?msOf((changes.data.find(x=>x.user_id===id)||{}).changed_at):0;
@@ -282,11 +287,11 @@
     return {...empty,...deleteBits(c,H,!mine&&!isAdminAcct?{id,email:user.email}:null,toast,()=>H.back()),
       initial:initial(nm),hasPhoto:!!avatar,photo:avatar,name:nm,email:user.email||"",role:mine?"إنت · مدير":isAdminAcct?"مدير":"عضو",
       last:s?agoAr(s.seen):"…",created:user.created_at?"اتعمل "+dateAr(user.created_at):"",v2Chip:v2?"الشكل الجديد":"الشكل القديم",
-      v2On:String(v2&&!st.v2adOff),v2Label:mine?"الشكل الجديد لحسابك":"الشكل الجديد لحسابها",
+      v2On:String(v2&&!st.v2adOff),v2Label:mine?"الشكل الجديد لحسابك":"الشكل الجديد للحساب ده",
       trackSt:v2&&!st.v2adOff?"background: var(--ink); justify-content: flex-start":"background: #CBD1DA; justify-content: flex-end",flipV2,
       newPass:goPass("pw"),resetLink:goPass("link"),
       visits:s?String(s.visits):"…",activeTime:s?durAr(s.secs):"…",lessonsCount,
-      lessonsLine:studentsCount==null?(lessonsCount==="…"?"افتح المعاينة":lessonsCount):lessonsCount+" · "+studentsCount+" طلاب",
+      lessonsLine:studentsCount==null?"افتح المعاينة":countAr(Number(lessonsCount),"حصة","حصتين","حصص")+" · "+countAr(studentsCount,"طالب","طالبين","طلاب"),
       bars,barsTotal:total+" زيارة",tabs,tabPreview:tab==="preview",tabDevices:tab==="devices",tabPass:tab==="pass",tabLog:tab==="log",
       subs:[["week","الجدول"],["world","الساعة العالمية"],["students","الطلاب"]].map(([k,l])=>({l,sel:String(sub===k),st:SEG(sub===k),pick:act(()=>set({ms:k}))})),
       previewRows,hasPreviewNote:!!previewNote,previewNote,
@@ -343,10 +348,10 @@
       pwType:st.pwShow?"text":"password",pwShow:act(()=>set({pwShow:!st.pwShow})),pwShowLabel:st.pwShow?"إخفاء":"إظهار",
       save,busy:String(!!st.busy),saveLabel:st.busy?"بنحفظ…":"حفظ كلمة المرور الجديدة",
       donePw:done?c.__done:"",copyPw:act(()=>{if(c.__done)H.copyText(c.__done).then(ok=>toast(ok?"✓ اتنسخت":"مقدرناش ننسخ"))}),
-      saveWith:st.saveWith!==false,flipSave:()=>set({saveWith:st.saveWith===false}),savedAlready:!!st.savedAlready,
+      saveWith:st.saveWith!==false,flipSave:()=>set({saveWith:st.saveWith===false}),savedAlready:String(!!st.savedAlready),
       saveWithLabel:"احفظها مع الحساب",saveWithHint:"مشفّرة، وتلاقيها في «كلمة المرور المحفوظة»",finish,
       hasLinkErr:!!st.linkErr,linkErr:st.linkErr||"",
-      linkHelp:"صاحب الحساب هو اللي بيختار كلمته بنفسه. الرابط بيشتغل مرة واحدة"+(L&&L.exp?" ولمدة "+(L.exp>=86400?Math.round(L.exp/86400)+" يوم":Math.max(1,Math.round(L.exp/3600))+" ساعة"):"")+".",
+      linkHelp:"صاحب الحساب هو اللي بيختار كلمته بنفسه. الرابط بيشتغل مرة واحدة"+(L&&L.exp?" ولمدة "+(L.exp>=86400?(Math.round(L.exp/86400)===1?"يوم واحد":Math.round(L.exp/86400)+" أيام"):Math.max(1,Math.round(L.exp/3600))+" ساعة"):"")+".",
       link:L?L.link:"بنجهّز الرابط…",copyLink:act(()=>{if(L)H.copyText(L.link).then(ok=>toast(ok?"✓ اتنسخ الرابط، ابعته له بنفسك":"مقدرناش ننسخ"))}),
       copyLinkLabel:"نسخ الرابط",expires:exp?"بينتهي "+whenAr(exp):"",linkState:"",linkClose:"تمام، اقفل",
       toastOn:!!st.x_toast,toast:st.x_toast||""};

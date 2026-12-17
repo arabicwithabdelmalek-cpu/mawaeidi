@@ -28,5 +28,15 @@ module.exports=[
   {name:"backup-export",go:"backup-export"},
   {name:"restore-flow",go:"restore-flow"},
   {name:"account-security",go:"account-security"},
-  {name:"account",go:"account-m"}
+  {name:"account",go:"account-m"},
+  {name:"home",go:"home"},
+  {name:"month",go:"month"},
+  {name:"add",go:"add"},
+  {name:"lesson-new",go:"lesson-form"},
+  {name:"att-groups",go:"att-groups"},
+  {name:"att-report",go:"att-report"},
+  {name:"world",go:"world"},
+  {name:"reminders",go:"reminders"},
+  {name:"trash",go:"trash"},
+  {name:"install",go:"install"}
 ];

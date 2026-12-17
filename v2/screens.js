@@ -1107,6 +1107,7 @@
   }
   window.V2U.studentResolver=studentResolver;
   window.V2U.groupMonth=groupMonth;
+  window.V2U.studentEntries=(H,c)=>studentEntries(H,c);
   function studentEntries(H,c){
     const month=groupMonth(c,H,H.today().slice(0,7));
     const students=H.students(),stats=lessonStats(H),resolve=studentResolver(students),links=linkLessons(H,students,resolve);
@@ -1171,10 +1172,16 @@
       style:f===k?"background:var(--ink);color:var(--on-ink);border:1px solid var(--ink)":"background:var(--card);color:var(--text);border:1px solid var(--line)",
       pick:()=>c.setState({f:k,sel:0})}));
     const q=nrm(st[qKey]||"");
-    const fs=st.x_fs||"all",fl=st.x_fl||"all",fo=st.x_fo;
-    const LV={b:"مبتدئ",m:"متوسط",a:"متقدم"};
-    let shown=entries.filter(e=>(f==="all"||e.k===f)&&(!q||e.search.includes(q))
-      &&(fs==="all"||(fs==="pause"?e.paused:!e.paused))&&(fl==="all"||e.level===LV[fl]));
+    // الفلتر من شاشة «فلترة الطلاب» (H.studentFilter) بيتطبق على القائمة في الموبايل والكمبيوتر
+    const F=H.studentFilter?H.studentFilter():{status:"all",group:"",inst:"",level:"",sort:"",view:"list"};
+    const fo=F.sort||st.x_fo;
+    const STATUS={cur:"حالي",new:"جديد",pause:"متوقف مؤقتًا",old:"سابق"};
+    const filtered=!!(STATUS[F.status]||F.group||F.inst||F.level);
+    const fit=e=>{if(!filtered)return true;if(e.group)return !STATUS[F.status]&&!F.inst&&!F.level&&(!F.group||nrm(e.lesson.name)===nrm(F.group));
+      const s=e.student||{};
+      return (!STATUS[F.status]||e.status===STATUS[F.status])&&(!F.group||nrm(s.study_group)===nrm(F.group))
+        &&(!F.inst||nrm(s.institute)===nrm(F.inst))&&(!F.level||e.level===F.level)};
+    let shown=entries.filter(e=>(f==="all"||e.k===f)&&(!q||e.search.includes(q))&&fit(e));
     const nextKey=e=>e.paused||!e.agg.next?"9":e.agg.next.date+e.agg.next.time;
     const sorters={new:(a,b)=>String(b.created).localeCompare(String(a.created)),abc:(a,b)=>a.name.localeCompare(b.name,"ar"),
       att:(a,b)=>(b.agg.pct==null?-1:b.agg.pct)-(a.agg.pct==null?-1:a.agg.pct)};
@@ -1186,9 +1193,9 @@
     const flagged=students.filter(e=>!e.paused&&e.agg.absent>=2).sort((a,b)=>b.agg.absent-a.agg.absent)[0];
     const lastAbs=flagged?flagged.agg.hist.filter(h=>h.st==="cancelled_counted").pop():null;
     const paused=entries.filter(e=>e.paused).length;
-    return {entries,shown,ready,none,flagged,
+    return {entries,shown,ready,none,flagged,filtered,F,
       head:[studentsCount(students.length),groups.length?groupsCount(groups.length):""].filter(Boolean),paused,
-      filters,countText:shown.length+" من "+entries.length+" · "+sortText,
+      filters,countText:shown.length+" من "+entries.length+" · "+sortText+(filtered?" · فيه فلتر":""),
       nudge:flagged?{nudgeI:flagged.i,nudgeTitle:flagged.name+" غاب "+(flagged.agg.absent===2?"مرتين":flagged.agg.absent+" مرات")+" آخر 30 يوم",
         nudgeSub:[flagged.typeText,lastAbs?"آخر غياب "+fmtDay(lastAbs.date,{weekday:"long",day:"numeric",month:"long"}):""].filter(Boolean).join(" · ")}:{}};
   }
@@ -1213,6 +1220,15 @@
       xSelAll:act(()=>update(all)),xBulkMove:batch("study_group"),xBulkStatus:batch("status"),xBulkExport:batch("export")
     };
   }
+  // أزرار الفلترة والملخص وشكل العرض (قائمة/بطاقات) من الفلتر المحفوظ في الجلسة
+  function listExtras(H,m,c){
+    const F=m.F,view=F.view==="cards"?"cards":"list";
+    const SEGS=on=>on?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.12)":"background:transparent;color:var(--muted)";
+    return {xFiltToggle:act(()=>H.go("students-filter")),xFiltOpen:false,openSummary:act(()=>H.go("students-summary")),
+      filtLabel:m.filtered?"فلترة ●":"فلترة",
+      xViews:[["list","قائمة"],["cards","بطاقات"]].map(([k,l])=>({l,sel:String(view===k),st:SEGS(view===k),pick:act(()=>{H.setStudentFilter({...H.studentFilter(),view:k});c.setState({})})})),
+      xCards:view==="cards",xList:view!=="cards"};
+  }
   A.students=(c,d,H)=>{
     if(!H.ready())return null;
     const st=c.state||{};
@@ -1222,7 +1238,7 @@
       headCount:m.head.join(" · ")||"الطلاب",filters:m.filters,rows,
       noStudents:m.none,noResults:!m.none&&m.ready&&!m.shown.length,hasRows:m.shown.length>0,
       showNudge:!!m.flagged&&st.nudge!==false&&(st.f||"all")!=="ctr",countText:m.countText,
-      ...selectionModel(c,H,m.shown,rows)
+      ...selectionModel(c,H,m.shown,rows),...listExtras(H,m,c)
     },m.nudge);
   };
   A["desk-students"]=(c,d,H)=>{
@@ -1248,7 +1264,7 @@
     const notFound=!m.none&&m.ready&&!m.shown.length;
     return {headCount:m.head.concat(m.paused?[m.paused+" متوقف"]:[]).join(" · ")||"الطلاب",filters:m.filters,rows,sel:selVals,
       xEmpty:m.none,xNoRes:notFound,xHasList:m.shown.length>0,countText:m.countText,
-      newStudent:act(()=>H.studentTool("new")),...selectionModel(c,H,m.shown,rows)};
+      newStudent:act(()=>H.studentTool("new")),...selectionModel(c,H,m.shown,rows),...listExtras(H,m,c)};
   };
 
   // ملف الطالب
@@ -1285,7 +1301,8 @@
     const tab=st.t||"info";
     let rows;
     if(tab==="info"){
-      rows=[["اسم المستخدم",s.username?"@"+s.username:""],["البريد",s.email],["واتساب",s.whatsapp],["تيليجرام",s.telegram],["المعهد",known(s.institute)],
+      const ltr=v=>{v=String(v||"").trim();return v?"\u2066"+v+"\u2069":""};
+      rows=[["اسم المستخدم",s.username?ltr("@"+s.username):""],["البريد",ltr(s.email)],["واتساب",ltr(s.whatsapp)],["تيليجرام",ltr(s.telegram)],["المعهد",known(s.institute)],
         ["المجموعة",known(s.study_group)],["نوع الدراسة",known(s.study_type)],["الكتاب",known(s.course_book)],["لغة التواصل",known(s.communication_language)],
         ["تاريخ الانضمام",s.joined_on?fmtDay(String(s.joined_on).slice(0,10),{day:"numeric",month:"long",year:"numeric"}):""],["ملاحظات",known(s.educational_notes)]]
         .filter(r=>String(r[1]||"").trim());

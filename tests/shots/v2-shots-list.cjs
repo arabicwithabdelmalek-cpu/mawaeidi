@@ -8,5 +8,14 @@ module.exports=[
   {name:"admin-member-pass",go:"admin-member",params:{id:"u-sara",tab:"pass"}},
   {name:"admin-member-log",go:"admin-member",params:{id:"u-sara",tab:"log"}},
   {name:"admin-password",go:"admin-password",params:{id:"u-sara",tab:"pw"}},
-  {name:"admin-password-link",go:"admin-password",params:{id:"u-sara",tab:"link"}}
+  {name:"admin-password-link",go:"admin-password",params:{id:"u-sara",tab:"link"}},
+  {name:"students",go:"students"},
+  {name:"student-form-new",go:"student-form"},
+  {name:"student-form-edit",go:"student-form",params:{id:"st-1"}},
+  {name:"student-import",go:"student-import"},
+  {name:"student-followups",go:"student-followups",params:{id:"st-1"}},
+  {name:"students-filter",go:"students-filter"},
+  {name:"students-summary",go:"students-summary"},
+  {name:"student-account",go:"student-account",params:{id:"st-1"}},
+  {name:"student-profile",go:"student-profile",params:{id:"st-1"}}
 ];

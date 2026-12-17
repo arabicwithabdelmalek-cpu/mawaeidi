@@ -63,6 +63,15 @@
     return fixture||(isAdmin&&adminFor===currentUser?.id&&forced()!=="0");
   };
 
+  // فلتر قائمة الطلاب: الحالي بيفضل طول الجلسة، والمحفوظ على الجهاز ده لكل حساب
+  const SF_EMPTY={status:"all",group:"",inst:"",level:"",sort:"",view:"list"};
+  const SF_KEYS=Object.keys(SF_EMPTY);
+  const cleanFilter=f=>{const o={...SF_EMPTY};if(f&&typeof f==="object")SF_KEYS.forEach(k=>{if(typeof f[k]==="string")o[k]=f[k].slice(0,160)});return o};
+  const sfKey=saved=>"mawaeidi.v2.sfilter"+(saved?".saved.":".")+(currentUser?.id||"anon");
+  function studentFilter(){try{return cleanFilter(JSON.parse(sessionStorage.getItem(sfKey(false))||"null"))}catch{return cleanFilter(null)}}
+  function setStudentFilter(f){const v=cleanFilter(f);try{sessionStorage.setItem(sfKey(false),JSON.stringify(v))}catch{}return v}
+  function savedStudentFilter(){try{const raw=localStorage.getItem(sfKey(true));return raw?cleanFilter(JSON.parse(raw)):null}catch{return null}}
+  function saveStudentFilter(f){try{localStorage.setItem(sfKey(true),JSON.stringify(cleanFilter(f)));return true}catch{return false}}
   const listeners=new Set();
   function notify(){listeners.forEach(fn=>{try{fn()}catch(error){console.warn(error)}})}
 
@@ -73,7 +82,9 @@
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
     "account-m":"account","admin-m":"admin",states:"desk-states",
     "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
-    "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"admin"};
+    "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"admin",
+    "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
+    "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account"};
   const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
   TO_MOBILE["admin-tools"]="admin-m";TO_MOBILE.admin="admin-m";
   const isDesk=()=>window.innerWidth>=1024;
@@ -86,7 +97,9 @@
   // الشاشات اللي بقت بالبيانات الحقيقية
   const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
     "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
-    "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats"]);
+    "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats",
+    "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
+    "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -141,7 +154,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=20";
+    frame.src="./v2/D-"+name+".dc.html?v=21";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -376,6 +389,23 @@
     if(error)throw error;
     return true;
   }
+
+  async function followupChange(studentId,id,change){
+    if(!currentUser)return false;
+    const table=cloud.from(FOLLOWUPS);
+    const query=change==="delete"?table.delete():table.update({done_at:change==="done"?new Date().toISOString():null});
+    const {error}=await query.eq("id",id).eq("student_id",studentId).eq("user_id",currentUser.id);
+    if(error)throw error;
+    notify();return true;
+  }
+  // نموذج الطالب والاستيراد والسجل: نفس سجل الطلاب القديم وقواعده (من غير نوافذه)
+  const registry=()=>typeof studentsWorkspace!=="undefined"&&studentsWorkspace&&studentsWorkspace.saveDraft?studentsWorkspace:null;
+  async function studentSave(id,draft,options){
+    const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
+    const result=await r.saveDraft(id||null,draft,options||{});notify();return result;
+  }
+  async function studentTrash(id){const r=registry();if(!r)return false;const ok=await r.trash(id);notify();return ok}
+  async function studentCommitImport(){const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};const res=await r.commitImport();notify();return res}
 
   // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
   function buildLesson(raw){
@@ -726,7 +756,12 @@
     buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
-    followups,followupAdd,
+    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,
+    studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),
+    studentPlanImport:file=>registry()?registry().planImport(file):Promise.resolve({ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."}),
+    studentCsvTemplate:()=>registry()?registry().csvTemplate():"",
+    studentOptions:()=>registry()?registry().options():null,
+    studentFilter,setStudentFilter,savedStudentFilter,saveStudentFilter,emptyStudentFilter:()=>({...SF_EMPTY}),
     attendanceLoad,attendanceSave,
     findOccurrence,moveProblem,saveOccurrence,
     dateLabel:d=>formatSessionDate(d),

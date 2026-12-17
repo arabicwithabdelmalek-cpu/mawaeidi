@@ -3,10 +3,10 @@
   "appName": "مواعيدي",
   "webDir": "www",
   "server": {
-    "url": "https://arabicwithabdelmalek-cpu.github.io/mawaeidi/",
+    "url": "https://mawaeidi.online/",
     "cleartext": false,
     "allowNavigation": [
-      "arabicwithabdelmalek-cpu.github.io"
+      "mawaeidi.online"
     ]
   },
   "android": {

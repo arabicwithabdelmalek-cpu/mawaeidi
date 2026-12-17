@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const MARKER = "MAWAEIDI:ADMIN-VAULT:V1";
   const KDF_ITERATIONS = 600000;
-  const DEFAULT_SITE = "https://arabicwithabdelmalek-cpu.github.io/mawaeidi/";
+  const DEFAULT_SITE = "https://mawaeidi.online/";
   const encoder = new TextEncoder(), decoder = new TextDecoder();
   let ownerId = null, config = null, key = null, editingAccount = null, busy = false;
   let saved = new Map(), lastActivity = Date.now();

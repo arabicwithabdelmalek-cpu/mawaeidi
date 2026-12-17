@@ -1,0 +1,187 @@
+"use strict";
+// شاشات الحضور الجديدة: قائمة المجموعات، كشف الشهر، كشف أي حصة، والتصدير.
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),vm=require("node:vm");
+require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../attendance-model.js");
+const model=globalThis.MawaeidiAttendanceModel;
+const {normalizeLesson}=globalThis.MawaeidiLessonModel;
+const {lessonWithSessionStatus}=globalThis.MawaeidiSessionState;
+
+const window={};
+const context={window,console,setTimeout,clearTimeout,Intl,Date};
+vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),context);
+vm.runInNewContext(fs.readFileSync(require.resolve("../v2/att.js"),"utf8"),context);
+const A=window.V2A;
+const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
+const tick=()=>new Promise(done=>setImmediate(done));
+const component=(state={})=>({state,setState(patch){this.state=Object.assign({},this.state,patch)}});
+
+// مجموعة «النحو»: الثلاثاء والسبت 6 م، من أول ديسمبر 2026. النهارده الخميس 17 ديسمبر.
+const today="2026-12-17";
+let lesson=normalizeLesson({id:"g",name:"النحو",type:"teach",studentType:"group",groupStudents:["سارة","جون"],duration:60,
+  schedules:[{day:"الثلاثاء",time:"18:00"},{day:"السبت",time:"18:00"}]});
+lesson=lessonWithSessionStatus(lesson,{date:"2026-12-12",time:"18:00",kind:"base"},"cancelled_counted");
+const roster=model.monthlySessions({group:{active_since:"2026-12-01"},lesson,records:[],start:"2026-12-01",end:"2026-12-31"})[0].students;
+const [sara,john]=roster;
+const rec=(date,marks,topic="")=>({lesson_id:"g",source_date:date,source_time:"18:00:00",session_date:date,session_time:"18:00:00",topic,revision:1,
+  students:[{...sara,status:marks[0]},{...john,status:marks[1],note:marks[2]||""}]});
+const records=[rec("2026-12-05",["present","present"],"الحال"),rec("2026-12-08",["present","absent","سافر"]),rec("2026-12-15",["present",""])];
+const old={lesson_id:"old",source_date:"2026-08-30",source_time:"10:00:00",session_date:"2026-08-30",session_time:"10:00:00",topic:"",revision:1,
+  students:[{id:"x",name:"علي",status:"present",note:""}]};
+const group={lesson_id:"g",name:"النحو",active_since:"2026-12-01"};
+
+const calls={go:[],saved:[],files:[]};
+function groupResult(lessonId,start,end){
+  if(lessonId!=="g")return {state:"missing"};
+  const sessions=model.monthlySessions({group,lesson,records,start,end});
+  return {state:"ok",userId:"u",group,lesson,active:true,name:"النحو",sessions,summary:model.summarize(sessions,today,lesson.groupStudents,"20:00")};
+}
+const H={
+  ready:()=>true,today:()=>today,nowTime:()=>"20:00",addDays:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
+  params:()=>H.p||{},attState:{},attModel:()=>model,
+  go:(name,p)=>calls.go.push([name,p||{}]),
+  attendanceGroup:async(l,s,e)=>groupResult(l,s,e),
+  attendanceGroups:async ym=>{
+    const g=groupResult("g",ym+"-01",ym+"-31");
+    return [{lessonId:"g",name:"النحو",lesson,group,active:true,sessions:g.sessions,summary:g.summary,saved:3,recorded:3,overallRate:83,
+      recent:[{rate:100},{rate:50},{rate:100}],lastDate:"2026-12-15",roster:2},
+      {lessonId:"old",name:"الصيف",lesson:null,group:{lesson_id:"old",name:"الصيف",active_since:null},active:false,sessions:[],
+        summary:model.summarize([],today,[],"20:00"),saved:1,recorded:1,overallRate:100,recent:[{rate:100}],lastDate:old.session_date,roster:1}];
+  },
+  attendanceSaveSession:async(l,session,students,topic)=>{calls.saved.push({l,session,students,topic});return {ok:true}},
+  downloadFile:(text,name,type)=>{calls.files.push({text,name,type});return true}
+};
+const view=(name,c)=>A[name](c,{},H);
+
+async function test(){
+  // قائمة المجموعات
+  for(const name of ["att-groups","desk-att-groups"]){
+    const c=component({tab:"active"});
+    assert.equal(view(name,c).tabNote,"بنحمّل المجموعات…");
+    await tick();
+    const v=view(name,c);
+    assert.equal(v.groups.length,1);
+    assert.equal(v.groups[0].name,"مجموعة «النحو»");
+    assert.match(v.groups[0].meta,/طالبين · الثلاثاء والسبت 6:00 م/);
+    assert.equal(v.groups[0].hasWait,true);
+    assert.equal(v.waitText,"حصتين");
+    assert.match(v.waitLine,/«النحو» الثلاثاء/);
+    assert.equal(v.tabs[1].l,"الأرشيف · 1");
+    v.tabs[1].pick();
+    const archive=view(name,c);
+    assert.equal(archive.groups[0].name,"مجموعة «الصيف»");
+    assert.equal(archive.groups[0].done,"كشف واحد محفوظ");
+    calls.go.length=0;v.groups[0].open({preventDefault(){}});
+    same(calls.go[0],["att-group",{l:"g",ym:"2026-12"}]);
+    calls.go.length=0;v.openFirstWait({preventDefault(){}});
+    assert.equal(calls.go[0][0],"att-session");assert.equal(calls.go[0][1].sd,"2026-12-01");
+  }
+
+  // كشف شهر المجموعة
+  H.p={l:"g",ym:"2026-12"};
+  for(const name of ["att-group","desk-att-group"]){
+    const c=component({m:0,f:"all",v:"sheet"});
+    view(name,c);await tick();
+    const v=view(name,c);
+    assert.equal(v.groupTitle,"مجموعة «النحو»");
+    assert.equal(v.monthLabel,"ديسمبر 2026");
+    assert.equal(v.pending,"2");assert.equal(v.complete,"2");assert.equal(v.cancelled,"1");assert.equal(v.cancelledSub,"إلغاء متأخر");
+    assert.equal(v.rate,"80%");
+    const jon=v.studs.find(r=>r.name==="جون");
+    assert.equal(jon.a,"1");assert.equal(jon.pct,"50%");
+    assert.equal(v.sessions[0].pill,"قادمة");
+    const late=v.sessions.find(s=>s.pill==="إلغاء متأخر");
+    calls.go.length=0;late.menu({preventDefault(){}});assert.equal(calls.go[0][0],"status");assert.equal(calls.go[0][1].d,"2026-12-12");
+    const part=v.sessions.find(s=>s.pill==="تسجيل ناقص");
+    calls.go.length=0;part.open({preventDefault(){}});
+    same(calls.go[0],["att-session",{l:"g",sd:"2026-12-15",st:"18:00",ym:"2026-12"}]);
+    v.filters[1].pick();
+    assert.equal(view(name,c).sessions.length,2);
+    calls.go.length=0;jon.open();same(calls.go[0],["att-export",{l:"g",kind:"student",who:john.id,from:"2026-12",to:"2026-12"}]);
+    view(name,c).prevMonth();assert.equal(view(name,c).monthLabel,"نوفمبر 2026");
+  }
+
+  // كشف حصة قديمة: ملاحظة لكل طالب وموضوع الحصة
+  H.p={l:"g",sd:"2026-12-15",st:"18:00",ym:"2026-12"};
+  const c=component({picker:false});
+  view("att-session",c);await tick();
+  let s=view("att-session",c);
+  assert.equal(s.subTitle,"كشف الحصة");
+  assert.equal(s.students.length,2);
+  assert.equal(s.students[1].p.on,"true");
+  s.students[1].a.set();
+  view("att-session",c).students[1].toggleNote();
+  view("att-session",c).students[1].setNote({target:{value:"اتأخر في المواصلات "}});
+  view("att-session",c).setTopic({target:{value:" المبني للمجهول "}});
+  s=view("att-session",c);
+  assert.equal(s.footer,"حضر 1 من 2 · غاب 1");
+  await s.save();
+  same(calls.saved[0].students.map(x=>[x.status,x.note]),[["present",""],["absent","اتأخر في المواصلات"]]);
+  assert.equal(calls.saved[0].topic,"المبني للمجهول");
+  assert.match(view("att-session",c).footer,/اتحفظ الكشف/);
+  // اختيار حصة ملغية من القائمة
+  const pick=view("att-session",c).pickList.find(p=>p.pill==="ملغية");
+  pick.pick();
+  s=view("att-session",c);
+  assert.equal(s.hasMsg,true);assert.match(s.msg,/اتلغت/);assert.equal(s.saveOff,"true");
+  // الشهر اللي قبله مايضيعش الحصة المختارة
+  view("att-session",c).pickPrev();await tick();
+  assert.equal(view("att-session",c).pickMonth,"نوفمبر 2026");
+  assert.match(view("att-session",c).sessionLabel,/12 ديسمبر/);
+  // حصة قديمة أكتر من أسبوع
+  H.p={l:"g",sd:"2026-12-01",st:"18:00",ym:"2026-12"};
+  const c2=component();view("desk-att-session",c2);await tick();
+  assert.equal(view("desk-att-session",c2).subTitle,"كشف حصة قديمة");
+
+  // التصدير: طالب واحد، ومجموعة كاملة بفترة
+  H.p={l:"g",kind:"student",who:john.id,from:"2026-12",to:"2026-12"};
+  const x=component({kind:"class",who:"ج",o:{notes:true,abs:true,det:false},fmt:"pdf"});
+  view("att-export",x);await tick();view("att-export",x);await tick();
+  let e=view("att-export",x);
+  assert.equal(e.isStudent,true);
+  assert.match(e.preview,/تقرير جون في مجموعة «النحو» شهر ديسمبر 2026/);
+  e.formats[2].pick();await view("att-export",x).run();
+  const csv=calls.files.at(-1);
+  assert.match(csv.name,/\.csv$/);assert.match(csv.text,/2026-12-08/);assert.match(csv.text,/سافر/);
+  view("att-export",x).kinds[0].pick();
+  view("att-export",x).opts[2].flip();
+  view("att-export",x).fromSet({target:{value:"2026-10"}});view("att-export",x);await tick();
+  e=view("att-export",x);
+  assert.equal(e.fromVal,"2026-10");
+  assert.match(e.preview,/من أكتوبر لديسمبر 2026: طالبين، 3 حصص، نسبة الحضور 80%/);
+  e.formats[1].pick();await view("att-export",x).run();
+  const html=calls.files.at(-1);
+  assert.match(html.text,/<title>تقرير حضور مجموعة «النحو»<\/title>/);
+  assert.match(html.text,/تفاصيل الحصص/);assert.match(html.text,/تواريخ الغياب/);
+  assert.doesNotMatch(html.text,/<script/);
+  view("att-export",x).fromSet({target:{value:"2099-01"}});
+  assert.equal(view("att-export",x).fromVal,"2026-10","future month is ignored");
+  view("att-export",x).toSet({target:{value:"2026-09"}});
+  assert.equal(view("att-export",x).runOff,"true");
+}
+
+// تبويب «الحضور» من غير حصة بيفتح قائمة المجموعات؛ مع حصة بيفتح الكشف السريع
+async function nav(){
+  const source=fs.readFileSync(require.resolve("../v2/host.js"),"utf8");
+  let frame=null,resolveRole;
+  const win={innerWidth:390,addEventListener(){}};
+  const ctx={window:win,console,URLSearchParams,location:{pathname:"/",search:""},history:{pushState(){}},
+    currentUser:{id:"admin"},cloudReady:true,render(){},setInterval(){},
+    localStorage:{getItem:()=>null,setItem(){},removeItem(){}},
+    document:{body:{classList:{add(){},remove(){}},appendChild(){}},documentElement:{style:{}},getElementById:()=>null,
+      createElement:()=>(frame={style:{},remove(){}})},
+    cloud:{from:()=>({select:()=>({eq:()=>({maybeSingle:()=>new Promise(done=>{resolveRole=done})})})})}
+  };
+  vm.runInNewContext(source,ctx);
+  const H=win.MawaeidiV2;
+  H.notify();resolveRole({data:{user_id:"admin"},error:null});await tick();
+  ctx.sync&&ctx.sync();
+  assert.ok(frame,"admin mounts the new design");
+  H.go("attendance");assert.match(frame.src,/D-att-groups\.dc\.html/);
+  H.go("attendance",{l:"g",d:"2026-12-15",t:"18:00"});assert.match(frame.src,/D-attendance\.dc\.html/);
+  win.innerWidth=1440;H.go("D-attendance.dc.html");assert.match(frame.src,/D-desk-att-groups\.dc\.html/);
+  H.go("att-group",{l:"g"});assert.match(frame.src,/D-desk-att-group\.dc\.html/);
+  assert.equal(H.wired("att-export"),true);
+}
+test().then(nav).then(()=>console.log("Attendance groups, month sheet, any-session roll with notes, export and tab routing passed."))
+  .catch(e=>{console.error(e);process.exitCode=1});

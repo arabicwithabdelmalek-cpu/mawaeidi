@@ -86,7 +86,7 @@
     "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
     "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
     "notif-settings":"desk-notif-settings","event-editor":"desk-event-editor","sync-conflict":"desk-sync-conflict",
-    "backup-export":"desk-backup-export","restore-flow":"desk-restore-flow","account-security":"desk-account-security"};
+    "backup-export":"desk-backup-export","restore-flow":"desk-restore-flow","account-security":"desk-account-security","admin-activity":"desk-admin-activity"};
   const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
   TO_MOBILE["admin-tools"]="admin-m";TO_MOBILE.admin="admin-m";
   const isDesk=()=>window.innerWidth>=1024;
@@ -103,7 +103,7 @@
     "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
     "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
     "notif-settings","desk-notif-settings","event-editor","desk-event-editor","week-settings","sync-conflict","desk-sync-conflict",
-    "backup-export","desk-backup-export","restore-flow","desk-restore-flow","account-security","desk-account-security"]);
+    "backup-export","desk-backup-export","restore-flow","desk-restore-flow","account-security","desk-account-security","admin-activity","desk-admin-activity"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -158,7 +158,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=23";
+    frame.src="./v2/D-"+name+".dc.html?v=24";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");

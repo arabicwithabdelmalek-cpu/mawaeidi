@@ -49,7 +49,8 @@
     return {back:act(()=>H.back()),onStr:String(on),flip,track:TRACK(on),blocked:!loading&&!on,stateText,stateColor:on?"var(--brand)":"var(--bad)",
       leads:H.leadOptions().map(m=>{const sel=leads.includes(m);return {l:LEAD_LABEL(m),sel:String(sel),st:CHIP(sel),pick:pickLead(m)}}),
       // دول خصائص التنبيه نفسه مش إعدادات، فبيظهروا شغالين لما التنبيهات شغالة
-      props:P.map(([l,sub])=>({l,sub,on:String(on),track:TRACK(on),flip:act(()=>toast(on?"ده بيمشي مع إعدادات إشعارات الجهاز":"فعّل التنبيهات الأول"))})),
+      // خصائص التنبيه نفسه، مش إعدادات: بتتظهر كسطور معلومات
+      props:P.map(([l,sub])=>({l,sub,state:on?"شغال":"مع التنبيهات",color:on?"var(--brand)":"var(--muted)"})),
       testDevice,testServer,testOff:String(!on||!!st.busy),...msgVals(st)};
   }
   A["notif-settings"]=(c,d,H)=>H.ready()?notifModel(c,H):null;
@@ -108,7 +109,8 @@
   A["week-settings"]=(c,d,H)=>{
     if(!H.ready())return null;
     const p=H.weekPrefs();
-    const G=[["kind","إظهار",[["all","الكل"],["t","أدرّس"],["l","أدرس"]]],["time","شكل الوقت",[["full","6:00 – 7:00 م"],["compact","6 م"]]]];
+    // «الكل / أدرّس / أدرس» موجودة في الجدول نفسه، فهنا شكل الوقت والملغية بس
+    const G=[["time","شكل الوقت",[["full","6:00 – 7:00 م"],["compact","6 م"]]]];
     return {groups:G.map(([key,l,opts])=>({l,opts:opts.map(([k,ol])=>({l:ol,sel:String(p[key]===k),st:SEG(p[key]===k),pick:act(()=>{H.setWeekPrefs({[key]:k});c.setState({})})}))})),
       cancOn:String(p.canc),cancTrack:TRACK(p.canc),flipCanc:act(()=>{H.setWeekPrefs({canc:!p.canc});c.setState({})}),
       done:act(()=>H.back())};

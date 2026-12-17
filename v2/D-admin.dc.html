@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — لوحة الإدارة</title>
-<script src="./bridge.js?v=23"></script>
+<script src="./bridge.js?v=24"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <header class="rise" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
 <div><span style="font-size: 14px; color: var(--muted)">{{updated}}</span><h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 30px; color: var(--brand)">لوحة الإدارة</h1></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<div role="radiogroup" aria-label="فترة الإحصائيات" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--soft)"><sc-for list="{{periods}}" as="p" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{p.sel}}" onClick="{{p.pick}}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; {{p.st}}">{{p.l}}</button></sc-for></div>
+<div role="radiogroup" aria-label="فترة الإحصائيات" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--soft)"><sc-for list="{{periods}}" as="p" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{p.sel}}" onClick="{{p.pick}}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; {{p.st}}">{{p.l}}</button></sc-for></div><button type="button" class="press" onClick="{{openActivity}}" style="min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">كل الحسابات والزيارات</button><button type="button" class="press" onClick="{{refresh}}" aria-label="تحديث البيانات" style="min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">تحديث</button>
 <button type="button" onClick="{{exportCsv}}" style="min-height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">تصدير CSV</button>
 </div>
 </header>
@@ -73,11 +73,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <div><h2 id="devT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 20px; color: var(--brand)">الأجهزة والإصدارات</h2><span style="font-size: 13px; color: var(--muted)">آخر جلسة لكل حساب على كل نوع جهاز · أحدث Android منشور: <b dir="ltr" style="color: var(--brand)">{{latest}}</b></span></div>
 <div style="display: flex; gap: 8px; align-items: center"><span role="status" style="font-size: 12.5px; color: var(--muted)">{{checkText}}</span><button type="button" onClick="{{check}}" style="min-height: 42px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--ink); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">{{checkLabel}}</button></div>
 </div>
-<div style="overflow-x: auto"><table class="t">
-<thead><tr><th scope="col" style="width: 26%">الحساب</th><th scope="col" style="width: 18%">الجهاز</th><th scope="col" style="width: 18%">الإصدار</th><th scope="col" style="width: 20%">آخر ظهور</th><th scope="col" style="width: 18%">الحالة</th></tr></thead>
-<tbody>
-<sc-for list="{{devs}}" as="d" hint-placeholder-count="5"><tr><th scope="row">{{d.who}}</th><td>{{d.a}}</td><td><span dir="ltr">{{d.v}}</span></td><td>{{d.b}}</td><td><sc-if value="{{d.hasC}}" hint-placeholder-val="{{ true }}"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; {{d.st}}">{{d.c}}</span></sc-if></td></tr></sc-for>
-</tbody></table></div>
+<div style="overflow-x: auto"><div style="min-width: 560px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden"><div style="display: grid; grid-template-columns: 26fr 18fr 18fr 20fr 18fr; gap: 8px; padding: 10px 16px; background: var(--paper); font-size: 13px; font-weight: 700; color: var(--brand); border-bottom: 1px solid var(--line)"><span>الحساب</span><span>الجهاز</span><span>الإصدار</span><span>آخر ظهور</span><span>الحالة</span></div><sc-for list="{{devs}}" as="d" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 26fr 18fr 18fr 20fr 18fr; gap: 8px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--soft); font-size: 14px"><b>{{d.who}}</b><span>{{d.a}}</span><span><span dir="ltr">{{d.v}}</span></span><span>{{d.b}}</span><span><sc-if value="{{d.hasC}}" hint-placeholder-val="{{ true }}"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; {{d.st}}">{{d.c}}</span></sc-if></span></div></sc-for></div></div>
 <span style="font-size: 12.5px; color: var(--muted)">الجدول بيعرض الحسابات اللي استخدمت التطبيق في آخر 90 يوم بس. مش بنسجّل بصمة الجهاز.</span>
 </section>
 </main><sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:50;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 30%,transparent);text-align:center">{{toast}}</div></sc-if>

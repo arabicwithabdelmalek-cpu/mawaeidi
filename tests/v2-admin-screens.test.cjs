@@ -113,5 +113,14 @@ const view=(name,c)=>A[name](c,{},H);
   assert.equal(mo.delUsers.length,1);assert.equal(mo.delUsers[0].id,"sara");
   mo.users.find(u=>u.id==="sara").details(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
   mo.openStats(ev);same(calls.go.pop(),["admin-stats",{}]);
-  console.log("V2 admin screens: periods, devices, create/delete guards, member preview/pass/log, one-time password and reset link passed.");
+    // كل الحسابات والزيارات والمعاينات (بدل الصفحة القديمة)
+  H.p={tab:"users"};let ac=component(),av=view("admin-activity",ac);
+  assert.equal(av.tabs.length,4);assert.equal(av.tabs[0].sel,"true");assert.equal(av.rows[0].a,"عبد الملك (إنت)");
+  av.qSet({target:{value:"sara"}});av=view("admin-activity",ac);assert.equal(av.rows.length,1);
+  av.rows[0].open(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
+  av.tabs[1].pick(ev);av=view("admin-activity",ac);assert.match(av.rows[0].b,/فيه كلمة محفوظة/);
+  av.tabs[2].pick(ev);av=view("admin-activity",ac);assert.ok(av.rows.length>0);assert.match(av.rows[0].b,/تطبيق Android|الموقع/);
+  av.qSet({target:{value:""}});av.tabs[3].pick(ev);av=view("admin-activity",ac);assert.equal(av.rows.length,2);
+  const dm=view("desk-admin-activity",component());assert.equal(dm.col3,"آخر استخدام وزيارات 30 يوم");assert.ok(dm.rows.length>0);assert.ok(dm.rows[0].who);
+console.log("V2 admin screens: periods, devices, create/delete guards, member preview/pass/log, one-time password and reset link passed.");
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1278,7 +1278,9 @@ async function submitAuth(event){
     await enterCloud(data.user);
   }catch(error){
     console.error("Auth failed.",error);
-    setMessage("authMessage","البريد أو كلمة المرور غير صحيحين.");
+    const locked=error?.status===429||error?.code==="too_many_attempts";
+    const minutes=Math.max(1,Math.min(60,Number(error?.details?.retry_minutes)||15));
+    setMessage("authMessage",locked?"محاولات دخول خاطئة كثيرة لهذا البريد. انتظر "+minutes+" دقيقة ثم حاول مرة أخرى.":"البريد أو كلمة المرور غير صحيحين.");
   }finally{setBusy(button,false)}
 }
 let resetMailReady=null;

@@ -58,6 +58,9 @@ func parseJSONArray(raw any) ([]map[string]any, string, error) {
 }
 
 func registerHooks(app *pocketbase.PocketBase) {
+	// Lock sign-in for an e-mail after repeated wrong passwords (loginlock.go).
+	registerLoginLock(app)
+
 	// Stamp last_sign_in_at on password authentication.
 	app.OnRecordAuthWithPasswordRequest("users").BindFunc(func(e *core.RecordAuthWithPasswordRequestEvent) error {
 		if err := e.Next(); err != nil {

@@ -297,6 +297,10 @@ function authRedirectUrl(){
     ?location.href.split(/[?#]/)[0]
     :undefined;
 }
+function signInLockedText(error){
+  const minutes=Math.max(1,Math.min(60,Number(error?.details?.retry_minutes)||15));
+  return "محاولات دخول خاطئة كثيرة لهذا البريد. انتظر "+minutes+" دقيقة ثم حاول مرة أخرى، أو استخدم «نسيت كلمة المرور؟» لتعيين كلمة جديدة.";
+}
 async function submitAuth(){
   if(!cloud){setAuthMessage("تعذّر تحميل خدمة الحساب. تحقق من اتصال الإنترنت ثم حدّث الصفحة.",true);return}
   const mode=authMode;
@@ -334,7 +338,8 @@ async function submitAuth(){
     }
   }catch(error){
     console.error("تعذّر إكمال عملية الحساب.",error);
-    const errorMessage=mode==="signin"?"البريد أو كلمة المرور غير صحيحين.":mode==="recover"?"تعذّر إرسال رابط الاستعادة الآن. انتظر قليلًا ثم حاول مرة أخرى.":"تعذّر تغيير كلمة المرور. اطلب رابط استعادة جديدًا ثم حاول مرة أخرى.";
+    const locked=mode==="signin"&&(error?.status===429||error?.code==="too_many_attempts");
+    const errorMessage=locked?signInLockedText(error):mode==="signin"?"البريد أو كلمة المرور غير صحيحين.":mode==="recover"?"تعذّر إرسال رابط الاستعادة الآن. انتظر قليلًا ثم حاول مرة أخرى.":"تعذّر تغيير كلمة المرور. اطلب رابط استعادة جديدًا ثم حاول مرة أخرى.";
     setAuthMessage(errorMessage,true);
   }finally{
     setAuthBusy(false);

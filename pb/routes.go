@@ -844,6 +844,7 @@ func handleChangePassword(e *core.RequestEvent) error {
 	if err := e.App.Save(rec); err != nil {
 		return jsonError(e, http.StatusBadRequest, "password_change_failed", nil)
 	}
+	signInLimiter.clear(rec.Email())
 	return e.JSON(http.StatusOK, map[string]any{"ok": true, "user": map[string]any{
 		"id":    rec.Id,
 		"email": rec.Email(),

@@ -30,6 +30,23 @@
     adminSavePassword:async()=>true,adminForget:()=>{},deviceReport:()=>window.MawaeidiDeviceReport,latestApk:()=>"2.0.0-beta.30",
     copyText:async()=>true
   });
+  // الطلاب
+  const studs=[
+    {id:"st-1",first_name:"فاطمة",last_name:"الزهراء",country:"تركيا",status:"حالي",current_level:"متوسط",study_type:"فردي",username:"fatima.z",login_password:"Fa!2026sun",
+      email:"fatima@example.com",whatsapp:"+90 555 010 2030",telegram:"@fatima_ar",institute:"",course_book:"العربية بين يديك 2",joined_on:"2026-09-14",created_at:"2026-09-14T10:00:00Z",updated_at:iso(now-2*day)},
+    {id:"st-2",first_name:"أحمد",last_name:"",country:"أذربيجان",status:"حالي",current_level:"مبتدئ",study_type:"فردي",institute:"مركز الضاد",created_at:"2026-10-01T10:00:00Z"},
+    {id:"st-3",first_name:"مايكل",last_name:"",country:"الولايات المتحدة",status:"جديد",current_level:"مبتدئ",study_type:"مجموعة",study_group:"مجموعة مايكل",created_at:"2026-11-20T10:00:00Z"},
+    {id:"st-4",first_name:"إيما",last_name:"",country:"الولايات المتحدة",status:"متوقف مؤقتًا",current_level:"متقدم",study_type:"مجموعة",study_group:"مجموعة مايكل",created_at:"2026-08-01T10:00:00Z"},
+    {id:"st-5",first_name:"يوسف",last_name:"",country:"ألمانيا",status:"سابق",current_level:"غير محدد",study_type:"فردي",created_at:"2026-03-01T10:00:00Z"}];
+  Object.assign(H,{
+    students:()=>studs,studentsReady:()=>true,
+    studentOptions:()=>({statuses:["حالي","سابق","متوقف مؤقتًا","جديد","غير محدد"],levels:["مبتدئ","متوسط","متقدم","غير محدد"],studyTypes:["فردي","مجموعة","غير محدد"],countries:[{name:"تركيا"},{name:"مصر"}]}),
+    followups:async()=>[{id:"f1",kind:"reminder",body:"راجع واجب الدرس الخامس",due_on:"2026-12-12"},{id:"f2",kind:"contact",body:"اسأل عن ميعاد السبت",due_on:"2026-12-20"},
+      {id:"f3",kind:"note",body:"خلّصت الكتاب الأول",done_at:"2026-12-01T10:00:00Z"}],
+    studentHistory:async()=>[{action:"تعديل بيانات الطالب",at:iso(now-2*day),changes:["المستوى: من «مبتدئ» إلى «متوسط»","الكتاب: من «العربية بين يديك 1» إلى «العربية بين يديك 2»"]},
+      {action:"إضافة الطالب",at:"2026-09-14T10:00:00Z",changes:[]}],
+    attendanceMonth:async()=>[]
+  });
   window.__shotGo=(name,params,state)=>{H.go(name,params)};
   H.notify();
 })();

@@ -90,9 +90,10 @@
     if(!ready())return;
     theme();
     if(currentSection!=="students")setSection("students");
-    if(action==="import"){byId("csvFile").click();return}
-    if(action==="new"){studentsWorkspace.openNew();return}
-    if(action==="edit")studentsWorkspace.openEdit(id);
+    // الشاشات الجديدة: نموذج الطالب والاستيراد بقوا جوه الشكل الجديد
+    if(action==="import"){H.go("student-import");return}
+    if(action==="new"){H.go("student-form");return}
+    if(action==="edit"){H.go("student-form",{id});return}
   }
   function studentBatch(action,ids,onSaved){
     if(!ready())return;

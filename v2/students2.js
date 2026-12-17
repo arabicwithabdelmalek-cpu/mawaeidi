@@ -121,7 +121,7 @@
   const STEPS=["اختيار الملف","المراجعة","تم"];
   function importModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
-    const step=st.step||1,plan=c.__plan;
+    const step=st.impStep||1,plan=c.__plan;
     const close=act(()=>{c.__plan=null;H.back()});
     const filePicked=e=>{
       const file=e&&e.target&&e.target.files&&e.target.files[0];
@@ -130,7 +130,7 @@
       set({reading:true,err:""});
       H.studentPlanImport(file).then(r=>{
         if(!r||!r.ok){set({reading:false,err:(r&&r.message)||"مقدرناش نقرا الملف."});return}
-        c.__plan=r;set({reading:false,step:2,impErr:""});
+        c.__plan=r;set({reading:false,impStep:2,impErr:""});
       }).catch(()=>set({reading:false,err:"مقدرناش نقرا الملف."}));
     };
     const RESULT={create:["هيتضاف","var(--brand)"],exists:["اسم المستخدم موجود، هيتخطّى","var(--learn)"],problem:["","var(--bad)"]};
@@ -147,7 +147,7 @@
       H.studentCommitImport().then(r=>{
         if(!r||!r.ok){set({busy:false,impErr:(r&&r.message)||"مقدرناش نستورد، جرّب تاني."});return}
         c.__done={count:r.count,exists:plan.exists,problems:plan.problems,skipped:plan.preview.filter(x=>x.result!=="create").slice(0,3).map(x=>x.name).filter(Boolean)};
-        c.__plan=null;set({busy:false,step:3});
+        c.__plan=null;set({busy:false,impStep:3});
       }).catch(()=>set({busy:false,impErr:"مقدرناش نستورد، اتأكد من النت وجرّب تاني."}));
     });
     const done=c.__done||{count:0,exists:0,problems:0,skipped:[]};
@@ -158,7 +158,7 @@
       pickTitle:st.reading?"بنقرا الملف…":"اسحب ملف CSV هنا أو دوس للاختيار",filePicked,hasErr:!!st.err,err:st.err||"",
       template:act(()=>{const t=H.studentCsvTemplate();if(t&&H.downloadFile(t,"mawaeidi-students-template.csv","text/csv;charset=utf-8"))toast("✓ نزل ملف النموذج")}),
       chips,rows,previewNote:"كلمات السر مش بتتستورد من الملف. الطلاب الموجودين مش بيتغيّروا، واللي فيه مشكلة بيتخطّى."+(plan&&plan.tooMany?" الملف أطول من 2000 سطر، فبنعرض أول 2000 بس.":""),
-      back:act(()=>{c.__plan=null;set({step:1,impErr:""})}),toDone,busy:String(!!st.busy),importOff:String(!plan||!plan.creates||!!st.busy),
+      back:act(()=>{c.__plan=null;set({impStep:1,impErr:""})}),toDone,busy:String(!!st.busy),importOff:String(!plan||!plan.creates||!!st.busy),
       importSt:!plan||!plan.creates?"opacity: .5; cursor: not-allowed":"",
       importLabel:st.busy?"بنستورد…":plan&&plan.creates?"استيراد "+count(plan.creates):"مفيش طلاب جداد",
       hasImpErr:!!st.impErr,impErr:st.impErr||"",
@@ -284,7 +284,8 @@
     // الساعة دلوقتي عند كل بلد: من منطقة وقت حصص طلاب البلد ده
     let zoneById=new Map();
     try{(U.studentEntries(H,c).students||[]).forEach(e=>{if(e.zone)zoneById.set(e.id,e.zone)})}catch{}
-    const zoneNow=z=>{try{return new Intl.DateTimeFormat("ar-EG",{timeZone:z,hour:"numeric",minute:"2-digit"}).format(new Date())}catch{return ""}};
+    const zoneNow=z=>{try{const parts=new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());
+      const g=t=>Number((parts.find(x=>x.type===t)||{}).value||0);return U.h12(g("hour")%24*60+g("minute"))}catch{return ""}};
     const byCountry=new Map();
     inScope.forEach(x=>{const k=known(x.country)||"مش محدد";const o=byCountry.get(k)||{n:0,zones:new Map()};o.n++;const z=zoneById.get(x.id);if(z)o.zones.set(z,(o.zones.get(z)||0)+1);byCountry.set(k,o)});
     const sorted=[...byCountry].sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0],"ar"));

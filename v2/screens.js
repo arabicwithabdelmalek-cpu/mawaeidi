@@ -1301,7 +1301,8 @@
     const tab=st.t||"info";
     let rows;
     if(tab==="info"){
-      rows=[["اسم المستخدم",s.username?"@"+s.username:""],["البريد",s.email],["واتساب",s.whatsapp],["تيليجرام",s.telegram],["المعهد",known(s.institute)],
+      const ltr=v=>{v=String(v||"").trim();return v?"\u2066"+v+"\u2069":""};
+      rows=[["اسم المستخدم",s.username?ltr("@"+s.username):""],["البريد",ltr(s.email)],["واتساب",ltr(s.whatsapp)],["تيليجرام",ltr(s.telegram)],["المعهد",known(s.institute)],
         ["المجموعة",known(s.study_group)],["نوع الدراسة",known(s.study_type)],["الكتاب",known(s.course_book)],["لغة التواصل",known(s.communication_language)],
         ["تاريخ الانضمام",s.joined_on?fmtDay(String(s.joined_on).slice(0,10),{day:"numeric",month:"long",year:"numeric"}):""],["ملاحظات",known(s.educational_notes)]]
         .filter(r=>String(r[1]||"").trim());

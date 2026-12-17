@@ -121,6 +121,6 @@ const view=(name,c)=>A[name](c,{},H);
   av.tabs[1].pick(ev);av=view("admin-activity",ac);assert.match(av.rows[0].b,/فيه كلمة محفوظة/);
   av.tabs[2].pick(ev);av=view("admin-activity",ac);assert.ok(av.rows.length>0);assert.match(av.rows[0].b,/تطبيق Android|الموقع/);
   av.qSet({target:{value:""}});av.tabs[3].pick(ev);av=view("admin-activity",ac);assert.equal(av.rows.length,2);
-  const dm=view("desk-admin-activity",component());assert.equal(dm.col3,"آخر استخدام وزيارات 30 يوم");
+  const dm=view("desk-admin-activity",component());assert.equal(dm.col3,"آخر استخدام وزيارات 30 يوم");assert.ok(dm.rows.length>0);assert.ok(dm.rows[0].who);
 console.log("V2 admin screens: periods, devices, create/delete guards, member preview/pass/log, one-time password and reset link passed.");
 })().catch(e=>{console.error(e);process.exitCode=1});

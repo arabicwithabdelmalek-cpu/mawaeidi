@@ -12,9 +12,10 @@ const server=http.createServer(async(req,res)=>{
     const name=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
     const target=path.resolve(root,"."+(name==="/"?"/index.html":name));
     if(!target.startsWith(root+path.sep)){res.writeHead(403).end();return}
+    const bytes=await fs.readFile(target);
     res.writeHead(200,{"Content-Type":types[path.extname(target)]||"application/octet-stream","Cache-Control":"no-store"});
-    res.end(await fs.readFile(target));
-  }catch{res.writeHead(404).end()}
+    res.end(bytes);
+  }catch{if(!res.headersSent)res.writeHead(404);res.end()}
 });
 const shots=require("./v2-shots-list.cjs");
 (async()=>{

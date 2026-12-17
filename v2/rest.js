@@ -138,9 +138,9 @@
   const DOT=on=>on?"border: 6px solid var(--ink); background: var(--card)":"border: 2px solid var(--line); background: var(--card)";
   function exportModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
-    const kind=st.k||"enc",zip=kind==="zip";
+    const kind=st.bk||"enc",zip=kind==="zip";
     const pw1=st.pw1||"",pw2=st.pw2||"";
-    const off=!!st.busy||(zip&&!st.ack);
+    const off=!!st.busy||(zip&&!st.bAck);
     const last=H.lastBackup();
     const download=act(()=>{
       if(off)return;
@@ -158,8 +158,8 @@
     });
     return {back:act(()=>H.back()),
       kinds:[["enc","نسخة مشفّرة بكلمة سر","محدش يقدر يفتحها من غير الكلمة.",true],["zip","ملف ZIP من غير كلمة سر","يتفتح على أي جهاز، بس مش محمي.",false]]
-        .map(([k,l,sub,rec])=>({l,sub,rec,sel:String(kind===k),st:CARD(kind===k),dot:DOT(kind===k),pick:act(()=>set({k,msg:"",ack:false}))})),
-      enc:!zip,zip,ack:!!st.ack,flipAck:e=>set({ack:!!(e&&e.target&&e.target.checked)}),
+        .map(([k,l,sub,rec])=>({l,sub,rec,sel:String(kind===k),st:CARD(kind===k),dot:DOT(kind===k),pick:act(()=>set({bk:k,msg:"",bAck:false}))})),
+      enc:!zip,zip,ack:!!st.bAck,flipAck:e=>set({bAck:!!(e&&e.target&&e.target.checked)}),
       pw1,pw2,pw1Set:e=>set({pw1:val(e),msg:""}),pw2Set:e=>set({pw2:val(e),msg:""}),
       disabled:String(off),btnSt:off?"background: var(--soft); color: var(--muted)":"background: var(--ink); color: var(--on-ink)",busy:String(!!st.busy),
       cta:st.busy?"بنجهّز الملف…":zip?"تنزيل ZIP من غير كلمة سر":"تنزيل النسخة المشفّرة",download,
@@ -233,7 +233,7 @@
     if(!p)return 0;let n=p.length>=10?1:0;if(p.length>=14)n++;if(/[a-z]/i.test(p)&&/\d/.test(p))n++;if(/[^a-z0-9]/i.test(p)||p.length>=18)n++;return Math.min(4,n)}
   function securityModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
-    const tab=st.tab||"pw",pw1=st.pw1||"",pw2=st.pw2||"";
+    const tab=st.secTab||"pw",pw1=st.pw1||"",pw2=st.pw2||"";
     const lvl=strength(pw1),WORD=["","ضعيفة","مقبولة","كويسة","قوية"];
     const savePw=act(()=>{
       if(st.busy)return;
@@ -252,7 +252,7 @@
       H.logout();
     });
     return {back:act(()=>H.back()),
-      tabs:[["pw","كلمة المرور"],["mail","البريد"]].map(([k,l])=>({l,sel:String(tab===k),st:SEG(tab===k),pick:act(()=>set({tab:k,msg:""}))})),
+      tabs:[["pw","كلمة المرور"],["mail","البريد"]].map(([k,l])=>({l,sel:String(tab===k),st:SEG(tab===k),pick:act(()=>set({secTab:k,msg:""}))})),
       tabPw:tab==="pw",tabMail:tab==="mail",
       pw1,pw2,pw1Set:e=>set({pw1:val(e),msg:""}),pw2Set:e=>set({pw2:val(e),msg:""}),
       bars:[1,2,3,4].map(i=>({bg:i<=lvl?(lvl<=1?"var(--bad)":"var(--ink)"):"var(--soft)"})),

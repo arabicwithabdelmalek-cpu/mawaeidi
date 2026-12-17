@@ -618,15 +618,19 @@
     const monday=H.addDays(H.addDays(today,-tDow),wk*7);
     const keys=Array.from({length:7},(_,i)=>H.addDays(monday,i));
     const dayIdx=st.v2d==null?(wk===0?tDow:0):st.v2d;
-    const kind=st.kind||"all";
-    const vis=o=>kind==="all"||(kind==="t"&&o.lesson.type==="teach")||(kind==="l"&&o.lesson.type==="learn");
+    // إعدادات «عرض الجدول» المحفوظة على الجهاز هي البداية، وأي اختيار في الشاشة بيغلبها
+    const prefs=H.weekPrefs?H.weekPrefs():{kind:"all",time:"full",canc:true};
+    const kind=st.kind||prefs.kind||"all";
+    const hideCanc=prefs.canc===false;
+    const vis=o=>(kind==="all"||(kind==="t"&&o.lesson.type==="teach")||(kind==="l"&&o.lesson.type==="learn"))
+      &&!(hideCanc&&["cancelled_counted","cancelled_unpaid"].includes(H.rawStatus(o)));
     const m1=fmtDay(keys[0],{month:"long"}),m2=fmtDay(keys[6],{month:"long"});
     const range=Number(keys[0].slice(8))+(m1!==m2?" "+m1:"")+" – "+Number(keys[6].slice(8))+" "+m2+" "+keys[6].slice(0,4);
-    return {st,today,tDow,wk,monday,keys,dayIdx,kind,vis,range};
+    return {st,today,tDow,wk,monday,keys,dayIdx,kind,vis,range,prefs};
   }
   A.week=(c,d,H)=>{
     if(!H.ready())return null;
-    const {st,today,wk,keys,dayIdx,vis,range}=weekBase(c,H);
+    const {st,today,wk,keys,dayIdx,vis,range,prefs}=weekBase(c,H);
     const sel=keys[dayIdx],isToday=sel===today;
     const nowMin=toMin(H.nowTime()),NOW=nowMin/60;
     const occAll=H.occurrences(sel).filter(vis);
@@ -639,7 +643,7 @@
       const center=L.lessonSource==="center"&&L.centerName;
       const platform=L.platform&&!/^https?:/i.test(L.platform)?L.platform:(L.platform?"رابط":"");
       return {isLesson:true,isGap:false,isNow:false,
-        time:h12(start).split(" ")[0]+"–"+h12(start+dur),name:lessonTitle(L),
+        time:prefs.time==="compact"?h12(start).replace(":00",""):h12(start).split(" ")[0]+"–"+h12(start+dur),name:lessonTitle(L),
         meta:dur+" دقيقة"+(platform?"، "+platform:""),local:zone?zone.time+" · "+zone.label:"",hasLocal:!!zone,
         src:center?L.centerName:"خاص",srcColor:center?"var(--ink)":"#8A6420",status,stColor:next?"var(--gold2)":stColor,
         tag:learn?"أدرس":"أدرّس",tagBg:next?"color-mix(in srgb,var(--on-ink) 16%,transparent)":(learn?"var(--gold2)":"var(--soft)"),
@@ -677,7 +681,7 @@
     const weekEmpty=keys.every(k=>!H.occurrences(k).filter(vis).length);
     const lab=h=>((h+11)%12+1)+(h<12?" ص":" م");
     const appts=U.appointments(H,[sel]);
-    return {addDate:sel,...appts,range,prevW:()=>c.setState({v2wk:wk-1,v2d:0}),nextW:()=>c.setState({v2wk:wk+1,v2d:0}),
+    return {addDate:sel,...appts,range,openWkSettings:()=>H.go("week-settings"),prevW:()=>c.setState({v2wk:wk-1,v2d:0}),nextW:()=>c.setState({v2wk:wk+1,v2d:0}),
       emptyImg:weekEmpty?"state-empty-week":"empty-rest-day",emptyT:appts.hasAppointments?"مواعيد شخصية فقط":weekEmpty?"أسبوع فاضي":"يوم راحة",emptyD:weekEmpty?"مفيش حصص الأسبوع ده.":"مفيش حصص في اليوم ده.",
       days,items,blocks,empty:!occAll.length,
       dayTitle:(isToday?"النهارده، ":"")+fmtDay(sel,{weekday:"long"})+" "+Number(sel.slice(8))+" "+fmtDay(sel,{month:"long"}),
@@ -1782,7 +1786,7 @@
       },
       restoreFile:act(()=>H.legacy("backup-restore",{})),
       lastBackup:last?"آخر نسخة من الجهاز ده: "+fmtDay(new Date(last).toISOString().slice(0,10),{weekday:"long",day:"numeric",month:"long"}):"لسه ما نزّلتش نسخة من الجهاز ده",
-      hasConflict:si.conflict,conflictOpen:act(()=>H.legacy("conflict",{})),
+      hasConflict:si.conflict,conflictOpen:act(()=>H.go("sync-conflict")),
       exp:!!st.e,openExp:()=>set({e:true,pw1:"",pw2:"",pwErrText:""}),closeExp:()=>set({e:false,pw1:"",pw2:"",pwErrText:""}),
       pw1,pw2,pw1Set:e=>set({pw1:e.target.value,pwErrText:""}),pw2Set:e=>set({pw2:e.target.value,pwErrText:""}),
       pwErr:!!st.pwErrText,pwErrText:st.pwErrText||"",

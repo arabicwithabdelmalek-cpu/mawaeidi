@@ -85,7 +85,8 @@
     "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"admin",
     "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
     "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
-    "notif-settings":"desk-notif-settings","event-editor":"desk-event-editor","sync-conflict":"desk-sync-conflict"};
+    "notif-settings":"desk-notif-settings","event-editor":"desk-event-editor","sync-conflict":"desk-sync-conflict",
+    "backup-export":"desk-backup-export","restore-flow":"desk-restore-flow","account-security":"desk-account-security"};
   const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
   TO_MOBILE["admin-tools"]="admin-m";TO_MOBILE.admin="admin-m";
   const isDesk=()=>window.innerWidth>=1024;
@@ -101,7 +102,8 @@
     "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats",
     "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
     "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
-    "notif-settings","desk-notif-settings","event-editor","desk-event-editor","week-settings","sync-conflict","desk-sync-conflict"]);
+    "notif-settings","desk-notif-settings","event-editor","desk-event-editor","week-settings","sync-conflict","desk-sync-conflict",
+    "backup-export","desk-backup-export","restore-flow","desk-restore-flow","account-security","desk-account-security"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -156,7 +158,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=22";
+    frame.src="./v2/D-"+name+".dc.html?v=23";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -723,6 +725,77 @@
       return {ok:false,reason:error?.code==="crypto_unavailable"?"crypto":"network"};
     }finally{backupInFlight=false}
   }
+  // استرجاع نسخة من غير نوافذ: نفس فحص ودمج التطبيق القديم، وكلمات السر بتيجي من الشاشة الجديدة
+  async function withPrompts(password,fn){
+    const saved={ask:window.requestBackupPassword,confirm:window.confirm,alert:window.alert},said=[];
+    window.requestBackupPassword=async()=>password;window.confirm=()=>true;window.alert=m=>{said.push(String(m||""))};
+    try{return {value:await fn(),said}}finally{window.requestBackupPassword=saved.ask;window.confirm=saved.confirm;window.alert=saved.alert}
+  }
+  async function restoreIsEncrypted(file){
+    try{return window.MawaeidiBackup.isEncryptedBackup(new Uint8Array(await file.slice(0,8).arrayBuffer()))}catch{return false}
+  }
+  async function restoreInspect(file,password){
+    if(!cloudReady||!currentUser)return {ok:false,text:"استنى لحد ما حسابك يحمّل."};
+    if(!file||file.size>MAX_BACKUP_BYTES)return {ok:false,text:"الملف أكبر من المسموح."};
+    if(backupInFlight)return {ok:false,text:"فيه عملية نسخ شغالة، استنى."};
+    const encrypted=await restoreIsEncrypted(file);
+    if(encrypted&&!password)return {ok:false,needPassword:true};
+    const owner=currentUser.id,sequence=sessionSequence;
+    backupInFlight=true;
+    try{
+      const {value:plan}=await withPrompts(password||null,()=>parseFullBackupFile(file));
+      if(currentUser?.id!==owner||sessionSequence!==sequence)return {ok:false,text:"الحساب اتغيّر."};
+      pendingBackupRestorePlan={...plan,owner,sequence};
+      return {ok:true,encrypted,contents:{schedule:plan.scheduleLessons?plan.scheduleLessons.length:null,students:plan.studentPlan?plan.studentPlan.studentCount:null,
+        photos:plan.studentPlan?plan.studentPlan.photoCount:null,missingPhotos:plan.studentPlan?plan.studentPlan.missingPhotoCount||0:0,settings:!!plan.settings,trash:plan.trashItems?plan.trashItems.length:null}};
+    }catch(error){
+      pendingBackupRestorePlan=null;
+      return {ok:false,badPassword:error?.code==="backup_authentication_failed",
+        text:error?.code==="backup_authentication_failed"?"كلمة السر غلط أو الملف بايظ. ما اتغيّرش حاجة.":error?.code==="crypto_unavailable"?"المتصفح ده مش بيدعم فك التشفير.":"الملف ده مش نسخة سليمة من مواعيدي، وما اتغيّرش حاجة."};
+    }finally{backupInFlight=false}
+  }
+  async function restoreRun(safetyPassword){
+    if(!pendingBackupRestorePlan)return {ok:false,text:"افتح النسخة الأول."};
+    if(String(safetyPassword||"").length<12)return {ok:false,text:"كلمة سر نسخة الأمان لازم 12 حرف على الأقل."};
+    const plan=pendingBackupRestorePlan;
+    const {said}=await withPrompts(safetyPassword,()=>confirmBackupRestore());
+    notify();
+    const done=pendingBackupRestorePlan!==plan;
+    const text=said.join("\n").replace(/^تمت الاستعادة والدمج بنجاح\.\n?/,"");
+    if(done)try{localStorage.setItem("mawaeidi.v2.lastBackup."+currentUser.id,new Date().toISOString())}catch{}
+    return {ok:done,text:text||(done?"":"ما اتغيّرش حاجة.")};
+  }
+  function restoreCancel(){pendingBackupRestorePlan=null}
+  // الأمان والدخول: نفس خطوات صفحة الحساب القديمة
+  async function changePassword(pass){
+    if(!cloud||!currentUser)return {ok:false,text:"ادخل الأول."};
+    pass=String(pass||"");
+    if(pass.length<10||pass.length>128)return {ok:false,text:"اختار كلمة مرور من 10 لـ 128 حرف."};
+    const userId=currentUser.id;
+    try{
+      const {data:check,error:checkError}=await cloud.functions.invoke("mawaeidi-admin-accounts",{body:{action:"check_password",password:pass}});
+      if(currentUser?.id!==userId)return {ok:false,text:"الحساب اتغيّر."};
+      if(checkError||check?.error||check?.ok!==true){
+        let code=check?.error||"password_check_unavailable";
+        if(checkError){try{const d=await checkError.context?.json?.();code=d?.error||code}catch{}}
+        return {ok:false,text:code==="compromised_password"?"الكلمة دي ظهرت في تسريبات قديمة. اختار كلمة تانية.":code==="weak_password"?"اختار كلمة مرور من 10 لـ 128 حرف.":"مقدرناش نتأكد من أمان الكلمة، ما اتغيّرش حاجة. جرّب تاني."};
+      }
+      const {error}=await cloud.auth.updateUser({password:pass});
+      if(error)throw error;
+      try{await cloud.from("mawaeidi_password_change_events").upsert({user_id:userId},{onConflict:"user_id"})}catch{}
+      return {ok:true};
+    }catch(error){
+      return {ok:false,text:error?.code==="weak_password"?"الكلمة ضعيفة، اختار كلمة أقوى.":"مقدرناش نغيّر كلمة المرور. ممكن تحتاج تدخل تاني."};
+    }
+  }
+  async function changeEmail(email){
+    if(!cloud||!currentUser)return {ok:false,text:"ادخل الأول."};
+    email=String(email||"").trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return {ok:false,text:"اكتب بريد إلكتروني صحيح."};
+    if(email===(currentUser.email||"").toLowerCase())return {ok:false,text:"ده بريدك الحالي بالفعل."};
+    try{const {error}=await cloud.auth.updateUser({email});if(error)throw error;return {ok:true}}
+    catch{return {ok:false,text:"مقدرناش نغيّر البريد. اتأكد إنه مش مستخدم في حساب تاني."}}
+  }
   function apkInfo(){
     const link=document.getElementById("mawaeidiDownloadLink"),ver=document.getElementById("mawaeidiDownloadVersion");
     return {href:link&&/^https:\/\/github\.com\/arabicwithabdelmalek-cpu\/mawaeidi\/releases\//.test(link.href)?link.href:"https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases/latest",
@@ -843,7 +916,7 @@
     removeAvatar:()=>accountRemoveAvatar(),
     avatarUrl:()=>{try{return accountImageUrl||""}catch{return ""}},
     accountMessage:()=>{const m=document.getElementById("accountMessage");return m?{text:m.textContent.trim(),error:/error/.test(m.className)}:{text:"",error:false}},
-    syncInfo,encryptedBackup,apkInfo,refreshCloud:()=>refreshFromCloud(false),
+    syncInfo,encryptedBackup,apkInfo,restoreIsEncrypted,restoreInspect,restoreRun,restoreCancel,changePassword,changeEmail,userEmail:()=>currentUser?.email||"",refreshCloud:()=>refreshFromCloud(false),
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
     trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
     eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,

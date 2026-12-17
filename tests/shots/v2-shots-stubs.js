@@ -48,7 +48,8 @@
     attendanceMonth:async()=>[],
     notifState:()=>({native:false,ready:true,enabled:true,permission:"granted",leads:[10,60]}),
     eventFind:id=>id==="ev-1"?{id:"ev-1",title:"محاضرة عن تقويم المهارات",date:"2026-12-22",time:"19:00",location:"كلية الآداب",meeting_url:"https://zoom.us/j/123",notes:"أجهّز أسئلة عن الاختبارات الشفهية.",reminder_leads:[1440,60],revision:1}:null,
-    conflictInfo:()=>({failure:"",downloaded:false,count:12})
+    conflictInfo:()=>({failure:"",downloaded:false,count:12}),
+    userEmail:()=>"preview@example.invalid"
   });
   window.__shotGo=(name,params,state)=>{H.go(name,params)};
   H.notify();

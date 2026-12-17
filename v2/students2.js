@@ -35,7 +35,7 @@
       const draft={};KEYS.forEach(k=>{draft[k]=student?String(student[k]??""):""});
       if(!student){draft.status="حالي";draft.current_level="غير محدد";draft.study_type="غير محدد"}
       queueMicrotask(()=>set({sf:draft,av:student?readAvatar(student.id):"",zoom:1,rmPic:false,msg:"",busy:false,trashArm:false}));
-      c.state=Object.assign({},c.state,{sf:draft});
+      c.state=Object.assign({},c.state,{sf:draft,av:student?readAvatar(student.id):"",zoom:1,rmPic:false});
     }
     const sf=(c.state||{}).sf||{};
     const opts=H.studentOptions()||{statuses:["حالي","سابق","متوقف مؤقتًا","جديد","غير محدد"],levels:["مبتدئ","متوسط","متقدم","غير محدد"],studyTypes:["فردي","مجموعة","غير محدد"],countries:[]};

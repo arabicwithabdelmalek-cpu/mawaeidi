@@ -1784,10 +1784,10 @@
         try{ok=await H.refreshCloud()}catch{}
         toast(ok?"✓ اتحدّث":"تعذّر تحديث الجدول. راجع الاتصال وحاول تاني");
       },
-      restoreFile:act(()=>H.legacy("backup-restore",{})),
+      restoreFile:act(()=>H.go("restore-flow")),
       lastBackup:last?"آخر نسخة من الجهاز ده: "+fmtDay(new Date(last).toISOString().slice(0,10),{weekday:"long",day:"numeric",month:"long"}):"لسه ما نزّلتش نسخة من الجهاز ده",
       hasConflict:si.conflict,conflictOpen:act(()=>H.go("sync-conflict")),
-      exp:!!st.e,openExp:()=>set({e:true,pw1:"",pw2:"",pwErrText:""}),closeExp:()=>set({e:false,pw1:"",pw2:"",pwErrText:""}),
+      exp:false,openExp:()=>H.go("backup-export"),closeExp:()=>set({e:false,pw1:"",pw2:"",pwErrText:""}),
       pw1,pw2,pw1Set:e=>set({pw1:e.target.value,pwErrText:""}),pw2Set:e=>set({pw2:e.target.value,pwErrText:""}),
       pwErr:!!st.pwErrText,pwErrText:st.pwErrText||"",
       dlBusy:String(!!st.dlBusy),dlLabel:st.dlBusy?"بنجهّز الملف…":"تنزيل الملف",
@@ -1875,8 +1875,8 @@
       appVersion:apk.native?"التطبيق متثبت":(apk.version?"الإصدار \u2066"+apk.version.split(" · ")[0]+"\u2069":"آخر إصدار"),
       rd:"true",rdTrack:"background:var(--ink);justify-content:flex-start",
       toggleRd:act(()=>{if(st.v2rd){H.oldUI()}else{set({v2rd:true});toast("دوس تاني عشان ترجع للشكل القديم على الجهاز ده");clearTimeout(c.__rdT);c.__rdT=setTimeout(()=>set({v2rd:false}),4000)}}),
-      goReminders:go("reminders"),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.legacy("backup-restore",{})),
-      goTrash:go("trash"),goInstall:go("install"),changePw:act(()=>H.legacy("account-old",{})),goAdmin:go("admin-m"),
+      goReminders:go("reminders"),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.go("restore-flow")),
+      goTrash:go("trash"),goInstall:go("install"),changePw:act(()=>H.go("account-security")),goAdmin:go("admin-m"),
       logoutLabel:st.v2out?"دوس تاني عشان تخرج":"تسجيل الخروج",
       logout:act(()=>{if(st.v2out){H.logout()}else{set({v2out:true});clearTimeout(c.__outT);c.__outT=setTimeout(()=>set({v2out:false}),4000)}})
     };

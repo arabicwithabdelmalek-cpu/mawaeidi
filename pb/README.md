@@ -27,7 +27,7 @@ On first start the server creates every collection, index and access rule
 | --- | --- |
 | `PB_SUPERUSER_EMAIL` / `PB_SUPERUSER_PASSWORD` | Superuser created on first boot. |
 | `MAWAEIDI_APP_URL` | Public frontend URL, used in password-reset emails (default `https://mawaeidi.online`). |
-| `MAWAEIDI_ALLOWED_ORIGINS` | Comma separated CORS origins (defaults cover the production domains and localhost). |
+| `MAWAEIDI_ALLOWED_ORIGINS` | Comma separated CORS origins (defaults cover the production domains, the Android app origin `https://localhost` and localhost). If you set it in Coolify, include `https://localhost` so the Android app can connect. |
 | `MAWAEIDI_VAULT_KEY` | Base64 (or 32+ char) key for AES-256-GCM encryption of admin-managed credentials. Generated into `<data dir>/mawaeidi_vault.key` when missing — keep the volume to keep it. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web-push credentials for reminder notifications. |
 | `MAWAEIDI_SMTP_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` / `_TLS` | SMTP relay used for password-reset emails. Setting the host enables mail; port defaults to 587. |

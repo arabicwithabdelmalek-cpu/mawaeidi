@@ -20,6 +20,7 @@ const rootFiles = [
   "manifest.webmanifest",
   "mobile-app.css",
   "native-bridge.js",
+  "pb-compat.js",
   "schedule-concurrency.js",
   "schedule-time.js",
   "lesson-model.js",
@@ -41,21 +42,16 @@ await cp(join(root, "students"), join(output, "students"), {
   filter: source => !source.includes(`${join("students", "tests")}`)
 });
 
+// The app talks to the self-hosted Mawaeidi server (api.mawaeidi.online) through
+// pb-compat.js, which is bundled above; no third-party script is downloaded.
 const sourceHtml = await readFile(join(root, "index.html"), "utf8");
-const mobileHtml = sourceHtml.replace(
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.min.js",
-  "./vendor/supabase.min.js"
-);
-
-if (mobileHtml === sourceHtml) {
-  throw new Error("Supabase browser bundle reference was not found in index.html");
+if (!sourceHtml.includes('src="./pb-compat.js')) {
+  throw new Error("index.html must load ./pb-compat.js");
+}
+if (sourceHtml.includes("supabase-js")) {
+  throw new Error("index.html must not load the Supabase browser bundle");
 }
 
-await writeFile(join(output, "index.html"), mobileHtml, "utf8");
-await mkdir(join(output, "vendor"), { recursive: true });
-await copyFile(
-  join(root, "node_modules", "@supabase", "supabase-js", "dist", "umd", "supabase.js"),
-  join(output, "vendor", "supabase.min.js")
-);
+await writeFile(join(output, "index.html"), sourceHtml, "utf8");
 
 console.log("Prepared the bundled Mawaeidi mobile web app in mobile-dist/.");

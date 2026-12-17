@@ -46,12 +46,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <div style="display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{chips}}" as="k"><span style="padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; {{k.st}}">{{k.l}}</span></sc-for></div>
 <div style="overflow-x: auto; max-height: 300px">
-<table class="t">
-<thead><tr><th scope="col" style="width: 28%">الاسم</th><th scope="col" style="width: 22%">الدولة</th><th scope="col" style="width: 16%">الحالة</th><th scope="col" style="width: 34%">النتيجة</th></tr></thead>
-<tbody>
-<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr><th scope="row">{{r.name}}</th><td>{{r.country}}</td><td>{{r.status}}</td><td><span style="color: {{r.color}}; font-weight: 700">{{r.result}}</span></td></tr></sc-for>
-</tbody>
-</table>
+<div style="min-width: 560px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden"><div style="display: grid; grid-template-columns: 28fr 22fr 16fr 34fr; gap: 8px; padding: 10px 16px; background: var(--paper); font-size: 13px; font-weight: 700; color: var(--brand); border-bottom: 1px solid var(--line)"><span>الاسم</span><span>الدولة</span><span>الحالة</span><span>النتيجة</span></div><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 28fr 22fr 16fr 34fr; gap: 8px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--soft); font-size: 14px"><b>{{r.name}}</b><span>{{r.country}}</span><span>{{r.status}}</span><span><span style="color: {{r.color}}; font-weight: 700">{{r.result}}</span></span></div></sc-for></div>
 </div>
 <sc-if value="{{hasImpErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); font-size: 13.5px; font-weight: 700">{{impErr}}</div></sc-if>
 <span style="font-size: 12.5px; color: var(--muted)">{{previewNote}}</span>

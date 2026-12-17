@@ -89,11 +89,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <sc-if value="{{tabDevices}}" hint-placeholder-val="{{ false }}">
 <section style="display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 13.5px; color: var(--muted)">آخر جلسة على كل نوع جهاز في آخر 90 يوم. أحدث إصدار Android منشور: <b dir="ltr" style="color: var(--brand)">{{latest}}</b></span><button type="button" onClick="{{checkLatest}}" style="min-height: 42px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">{{checkLabel}}</button></div>
-<div style="overflow-x: auto"><table class="t">
-<thead><tr><th scope="col" style="width: 24%">الجهاز</th><th scope="col" style="width: 26%">الإصدار</th><th scope="col" style="width: 26%">آخر ظهور</th><th scope="col" style="width: 24%">الحالة</th></tr></thead>
-<tbody>
-<sc-for list="{{devices}}" as="d" hint-placeholder-count="3"><tr><th scope="row">{{d.a}}</th><td><span dir="ltr">{{d.v}}</span></td><td>{{d.b}}</td><td><sc-if value="{{d.hasC}}" hint-placeholder-val="{{ true }}"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; {{d.st}}">{{d.c}}</span></sc-if></td></tr></sc-for>
-</tbody></table></div>
+<div style="overflow-x: auto"><div style="min-width: 560px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden"><div style="display: grid; grid-template-columns: 24fr 26fr 26fr 24fr; gap: 8px; padding: 10px 16px; background: var(--paper); font-size: 13px; font-weight: 700; color: var(--brand); border-bottom: 1px solid var(--line)"><span>الجهاز</span><span>الإصدار</span><span>آخر ظهور</span><span>الحالة</span></div><sc-for list="{{devices}}" as="d" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 24fr 26fr 26fr 24fr; gap: 8px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--soft); font-size: 14px"><b>{{d.a}}</b><span><span dir="ltr">{{d.v}}</span></span><span>{{d.b}}</span><span><sc-if value="{{d.hasC}}" hint-placeholder-val="{{ true }}"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; {{d.st}}">{{d.c}}</span></sc-if></span></div></sc-for></div></div>
 </section>
 </sc-if>
 
@@ -116,11 +112,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 
 <sc-if value="{{tabLog}}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{hasLogNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13.5px; color: var(--muted)">{{logNote}}</p></sc-if>
-<div style="overflow-x: auto"><table class="t">
-<thead><tr><th scope="col" style="width: 30%">الوقت</th><th scope="col" style="width: 30%">مين فتح</th><th scope="col" style="width: 40%">السبب</th></tr></thead>
-<tbody>
-<sc-for list="{{log}}" as="l" hint-placeholder-count="3"><tr><td>{{l.a}}</td><td>{{l.who}}</td><td>{{l.b}}</td></tr></sc-for>
-</tbody></table></div>
+<div style="border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden"><div style="display: grid; grid-template-columns: 30% 30% 40%; padding: 10px 16px; background: var(--paper); font-size: 13px; font-weight: 700; color: var(--brand); border-bottom: 1px solid var(--line)"><span>الوقت</span><span>مين فتح</span><span>السبب</span></div><sc-for list="{{log}}" as="l" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 30% 30% 40%; padding: 11px 16px; border-bottom: 1px solid var(--soft); font-size: 14px"><span>{{l.a}}</span><span>{{l.who}}</span><span>{{l.b}}</span></div></sc-for></div>
 </sc-if>
 
 <section style="margin-top: 8px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--bad); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; gap: 12px">

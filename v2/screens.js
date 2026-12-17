@@ -291,7 +291,7 @@
       const place=placeOf(L);
       const zone=H.studentTime(o);
       const meta=[durText(L.duration||60),learn?null:people,place].filter(Boolean).join(" · ");
-      const metaDesk=[durText(L.duration||60),learn?null:people,place,zone?zone.time+" في "+zone.label:""].filter(Boolean).join(" · ");
+      const metaDesk=[durText(L.duration||60),learn?null:people,place,zone?(zone.time+" في "+zone.label).replace(/ /g,"\u00a0"):""].filter(Boolean).join(" · ");
       const row={face:faceFor(L),isNow:false,isRow:true,time:h12(toMin(o.time)),name:lessonTitle(L),meta,metaDesk,
         showChip:false,showChipDesk:false,showNext:false,showAtt:false,showLearn:false,showAsk:false,canUndo:false,chip:"",chipText:"",
         open:openStatus(H,o),
@@ -620,7 +620,7 @@
     const dayIdx=st.v2d==null?(wk===0?tDow:0):st.v2d;
     // إعدادات «عرض الجدول» المحفوظة على الجهاز هي البداية، وأي اختيار في الشاشة بيغلبها
     const prefs=H.weekPrefs?H.weekPrefs():{kind:"all",time:"full",canc:true};
-    const kind=st.kind||prefs.kind||"all";
+    const kind=st.kind||"all";
     const hideCanc=prefs.canc===false;
     const vis=o=>(kind==="all"||(kind==="t"&&o.lesson.type==="teach")||(kind==="l"&&o.lesson.type==="learn"))
       &&!(hideCanc&&["cancelled_counted","cancelled_unpaid"].includes(H.rawStatus(o)));

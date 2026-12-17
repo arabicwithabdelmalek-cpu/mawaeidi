@@ -9,6 +9,8 @@ module.exports=[
   {name:"admin-member-log",go:"admin-member",params:{id:"u-sara",tab:"log"}},
   {name:"admin-password",go:"admin-password",params:{id:"u-sara",tab:"pw"}},
   {name:"admin-password-link",go:"admin-password",params:{id:"u-sara",tab:"link"}},
+  {name:"admin-activity",go:"admin-activity",params:{tab:"users"}},
+  {name:"admin-activity-previews",go:"admin-activity",params:{tab:"previews"}},
   {name:"students",go:"students"},
   {name:"student-form-new",go:"student-form"},
   {name:"student-form-edit",go:"student-form",params:{id:"st-1"}},

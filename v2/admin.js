@@ -176,7 +176,13 @@
       hasDevNote:!rows||!devs.length,devNote:!rows?"بنحمّل الأجهزة…":"مفيش أجهزة اتسجلت في آخر 90 يوم.",
       exportCsv:act(()=>downloadCsv(H,people,toast))};
   }
-  A.admin=(c,d,H)=>H.ready()?overviewModel(c,H,true):null;
+  A.admin=(c,d,H)=>{
+    if(!H.ready())return null;
+    const o=overviewModel(c,H,true);if(!o)return o;
+    const toast=toaster(c);
+    return Object.assign(o,{openActivity:act(()=>H.go("admin-activity",{tab:"users"})),
+      refresh:act(()=>{H.adminForget("usage","list","saved","history","versions");H.adminUsage(true);toast("بنحدّث البيانات…")})});
+  };
   A["admin-stats"]=(c,d,H)=>H.ready()?overviewModel(c,H,false):null;
 
   // ===== لوحة الإدارة على الموبايل: نفس الشاشة + إنشاء وحذف حقيقي وتفاصيل كل عضو =====
@@ -191,6 +197,7 @@
     const users=(o.users||[]).map(u=>Object.assign({},u,{details:act(()=>H.go("admin-member",{id:u.id})),detailsAria:"تفاصيل "+u.name,
       detailsKey:e=>{if(e&&(e.key==="Enter"||e.key===" ")){prevent(e);H.go("admin-member",{id:u.id})}}}));
     return Object.assign(o,createBits(c,H,toast),{users,openStats:act(()=>H.go("admin-stats")),
+      openUsers:act(()=>H.go("admin-activity",{tab:"users"})),openAccounts:act(()=>H.go("admin-activity",{tab:"accounts"})),
       xToast:st.x_toast||o.xToast||"",xToastOn:!!(st.x_toast||o.xToastOn),
       xDelOpen:del.delOpen,xDelToggle:del.delToggle,xDelGo:del.delGo,xDelBtn:del.delBtn,xDelLabel:del.delLabel,
       xAck:del.ack,xAckS:del.ackS,xAckToggle:del.ackToggle,xDelEmail:del.delEmail,xDelEmailSet:del.delEmailSet,
@@ -358,4 +365,62 @@
   }
   A["admin-password"]=(c,d,H)=>H.ready()?passwordModel(c,H):null;
   A["desk-admin-password"]=A["admin-password"];
+
+  // ===== المستخدمون والحسابات وآخر الزيارات والمعاينات (اللي كانت بتفتح الصفحة القديمة) =====
+  const CLIENT={android:"تطبيق Android",ios:"تطبيق iOS",web:"الموقع"};
+  const TAB_ST=(on,desk)=>desk?(on?"color: var(--brand); box-shadow: inset 0 -2px 0 var(--ink)":"color: var(--muted)")
+    :(on?"background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink)":"background: var(--card); color: var(--text); border: 1px solid var(--line)");
+  function activityModel(c,H,desk){
+    const st=c.state||{},set=o=>c.setState(o),p=H.params()||{};
+    const tab=st.at||p.tab||"users";
+    const q=String(st.aq||"").trim().toLowerCase();
+    const r=H.adminUsage(),list=H.adminList(),hist=H.adminHistory(),saved=H.adminSaved();
+    const me=H.user()&&H.user().id;
+    const users=r&&r.ok?r.users:[];
+    const accounts=list&&list.ok?list.data:[];
+    const byId=new Map(users.map(u=>[u.id,u])),byEmail=new Map(users.map(u=>[String(u.email||"").toLowerCase(),u]));
+    const nameOf=u=>String(u&&u.name||"").trim()||String(u&&u.email||"").split("@")[0]||"حساب";
+    const match=u=>!q||nameOf(u).toLowerCase().includes(q)||String(u&&u.email||"").toLowerCase().includes(q);
+    const open=id=>act(()=>{if(id)H.go("admin-member",{id})});
+    let rows=[],note="",col3="";
+    if(tab==="users"){
+      col3="آخر استخدام وزيارات 30 يوم";
+      const st30=new Map(users.map(u=>[u.id,{seen:0,visits:0,secs:0}]));const from=Date.now()-30*86400000;
+      if(r&&r.ok)for(const x of r.sessions){const a=st30.get(x.user_id);if(!a)continue;const seen=msOf(x.last_seen_at),start=msOf(x.started_at);
+        if(seen>a.seen)a.seen=seen;if(start>=from){a.visits++;a.secs+=Math.max(0,Number(x.active_seconds)||0)}}
+      rows=users.filter(match).map(u=>({u,a:st30.get(u.id)})).sort((x,y)=>(y.u.id===me)-(x.u.id===me)||y.a.seen-x.a.seen).map(({u,a})=>{
+        const who=nameOf(u)+(u.id===me?" (إنت)":""),vz=a.visits?visitsAr(a.visits):"مفيش زيارات",info=agoAr(a.seen)+" · "+vz+" · "+durAr(a.secs);
+        return {a:who,b:info,t:agoAr(a.seen),who,c:vz+" · "+durAr(a.secs),open:open(u.id)}});
+      note=!r?"بنحمّل…":!r.ok?"مقدرناش نقرا البيانات، اتأكد من النت.":!rows.length?"مفيش حساب بالاسم ده.":"";
+    }else if(tab==="accounts"){
+      col3="الصلاحية والكلمة المحفوظة";
+      const savedIds=new Set(saved&&saved.ok?saved.data.map(x=>x.user_id):[]);
+      rows=accounts.filter(match).map(u=>{const role=u.id===me?"إنت · مدير":u.is_owner?"المالك":u.is_admin?"مدير":"عضو";
+        const extra=savedIds.has(u.id)?"فيه كلمة محفوظة":"مفيش كلمة محفوظة";
+        return {a:nameOf(u),b:iso(u.email||"")+" · "+role+" · "+extra,t:u.created_at?dateAr(u.created_at):"—",who:nameOf(u),c:role+" · "+extra,open:open(u.id)}});
+      note=!list?"بنحمّل…":!list.ok?"مقدرناش نقرا الحسابات.":!rows.length?"مفيش حساب بالاسم ده.":"";
+    }else if(tab==="visits"){
+      col3="الجهاز ومدة النشاط";
+      const sess=r&&r.ok?r.sessions.slice().sort((x,y)=>msOf(y.last_seen_at||y.started_at)-msOf(x.last_seen_at||x.started_at)):[];
+      for(const x of sess){const u=byId.get(x.user_id);if(!u||!match(u))continue;
+        const dev=(CLIENT[x.client_type]||"الموقع")+(x.app_version?" "+iso(x.app_version):"");
+        const t=whenAr(msOf(x.last_seen_at||x.started_at));
+        rows.push({a:nameOf(u),b:t+" · "+dev+" · "+durAr(x.active_seconds),t,who:nameOf(u),c:dev+" · "+durAr(x.active_seconds),open:open(u.id)});
+        if(rows.length>=80)break}
+      note=!r?"بنحمّل…":!r.ok?"مقدرناش نقرا الزيارات.":!rows.length?"مفيش زيارات مطابقة.":"";
+    }else{
+      col3="السبب";
+      rows=(hist&&hist.ok?hist.data:[]).filter(x=>{const u=byEmail.get(String(x.target_email||"").toLowerCase());return !q||String(x.target_email||"").toLowerCase().includes(q)||String(x.target_name||"").toLowerCase().includes(q)||(u&&match(u))})
+        .slice(0,100).map(x=>{const u=byEmail.get(String(x.target_email||"").toLowerCase());const who=String(x.target_name||"").trim()||(u?nameOf(u):String(x.target_email||""));
+          const t=whenAr(msOf(x.created_at));return {a:who,b:t+" · "+(x.reason||LOG_REASON),t,who,c:x.reason||LOG_REASON,open:open(u&&u.id)}});
+      note=!hist?"بنحمّل…":!hist.ok?"مقدرناش نقرا سجل المعاينات.":!rows.length?"مفيش معاينات متسجلة.":"";
+    }
+    const TABS=[["users","المستخدمون"],["accounts","الحسابات"],["visits","آخر الزيارات"],["previews","المعاينات"]];
+    return {back:act(()=>H.back()),sub:"كل الحسابات · للمدير بس",
+      tabs:TABS.map(([k,l])=>({l,sel:String(tab===k),st:TAB_ST(tab===k,desk),pick:act(()=>set({at:k}))})),
+      q:st.aq||"",qSet:e=>set({aq:String(e&&e.target?e.target.value:"").slice(0,120)}),
+      rows,hasNote:!!note,note,col3,toastOn:false,toast:""};
+  }
+  A["admin-activity"]=(c,d,H)=>H.ready()&&H.isAdmin()?activityModel(c,H,false):null;
+  A["desk-admin-activity"]=(c,d,H)=>H.ready()&&H.isAdmin()?activityModel(c,H,true):null;
 })();

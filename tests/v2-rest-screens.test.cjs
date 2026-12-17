@@ -37,7 +37,7 @@ const view=(name,c)=>A[name](c,{},H);
   v=view("notif-settings",c);assert.match(v.msg,/3 تنبيهات/);
   v.flip(ev);await tick();same(calls.enable.pop(),[5,10,60]);
   ns={ready:true,enabled:true,permission:"granted",leads:[5,10,60]};c=component();v=view("notif-settings",c);
-  assert.equal(v.onStr,"true");assert.equal(v.testOff,"false");
+  assert.equal(v.onStr,"true");assert.equal(v.testOff,"false");assert.equal(v.props[0].state,"شغال");
   v.testServer(ev);await tick();v=view("notif-settings",c);assert.equal(v.msg,"لسه مجرّب");
   v.flip(ev);await tick();assert.equal(calls.disable,1);
 
@@ -54,8 +54,8 @@ const view=(name,c)=>A[name](c,{},H);
   v.del(ev);assert.equal(calls.remove.length,0);view("event-editor",c).del(ev);await tick();same(calls.remove,["e1"]);clearTimeout(c.__da);
 
   // عرض الجدول: الاختيارات بتتحفظ
-  c=component();v=view("week-settings",c);assert.equal(v.groups.length,2);
-  v.groups[0].opts[1].pick(ev);assert.equal(prefs.kind,"t");v.groups[1].opts[1].pick(ev);assert.equal(prefs.time,"compact");
+  c=component();v=view("week-settings",c);assert.equal(v.groups.length,1);
+  v.groups[0].opts[1].pick(ev);assert.equal(prefs.time,"compact");
   v.flipCanc(ev);assert.equal(prefs.canc,false);v.done(ev);assert.equal(calls.back,3);
 
   // التعارض: التحميل قبل جلب آخر جدول

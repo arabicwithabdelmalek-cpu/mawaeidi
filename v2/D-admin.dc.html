@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — لوحة الإدارة</title>
-<script src="./bridge.js?v=23"></script>
+<script src="./bridge.js?v=24"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <header class="rise" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
 <div><span style="font-size: 14px; color: var(--muted)">{{updated}}</span><h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 30px; color: var(--brand)">لوحة الإدارة</h1></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<div role="radiogroup" aria-label="فترة الإحصائيات" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--soft)"><sc-for list="{{periods}}" as="p" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{p.sel}}" onClick="{{p.pick}}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; {{p.st}}">{{p.l}}</button></sc-for></div>
+<div role="radiogroup" aria-label="فترة الإحصائيات" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--soft)"><sc-for list="{{periods}}" as="p" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{p.sel}}" onClick="{{p.pick}}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; {{p.st}}">{{p.l}}</button></sc-for></div><button type="button" class="press" onClick="{{openActivity}}" style="min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">كل الحسابات والزيارات</button><button type="button" class="press" onClick="{{refresh}}" aria-label="تحديث البيانات" style="min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">تحديث</button>
 <button type="button" onClick="{{exportCsv}}" style="min-height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">تصدير CSV</button>
 </div>
 </header>

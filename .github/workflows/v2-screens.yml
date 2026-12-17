@@ -1,0 +1,31 @@
+name: V2 screen screenshots
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'v2/**'
+      - 'tests/shots/**'
+      - '.github/workflows/v2-screens.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test-only browser
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Take review screenshots with fake data
+        run: node tests/shots/v2-shots.cjs v2-shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-shots
+          path: v2-shots
+          retention-days: 7

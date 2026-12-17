@@ -2130,7 +2130,7 @@
     const users=people.map(({u,s})=>{const mine=u.id===me;
       const nm=String(u.name||"").trim()||String(u.email||"").split("@")[0]||"حساب";
       const on=mine,last=agoAr(s.seen);
-      return {name:nm,role:mine?"أنت · مدير":(u.email||""),last,visits:String(s.today),time:durAr(s.secs),
+      return {id:u.id,email:u.email||"",mine,name:nm,role:mine?"أنت · مدير":(u.email||""),last,visits:String(s.today),time:durAr(s.secs),
         i:nm.charAt(0),on:String(on),aria:"الشكل الجديد لحساب "+nm,
         av:mine?"var(--gold2)":"#DCE0E7",dot:last==="نشط الآن"?"var(--ink)":"#C3C9D3",
         track:on?"background:var(--ink);justify-content:flex-start":"background:#CBD1DA;justify-content:flex-end",knob:"",

@@ -72,9 +72,10 @@
     attendance:"desk-attendance","att-report":"desk-report",students:"desk-students","student-profile":"desk-profile",
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
     "account-m":"account","admin-m":"admin",states:"desk-states",
-    "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export"};
+    "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
+    "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"admin"};
   const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
-  TO_MOBILE["admin-tools"]="admin-m";
+  TO_MOBILE["admin-tools"]="admin-m";TO_MOBILE.admin="admin-m";
   const isDesk=()=>window.innerWidth>=1024;
   function variant(name){
     name=String(name||"home").replace(/^D-/,"").replace(/\.dc\.html.*$/,"");
@@ -84,7 +85,8 @@
 
   // الشاشات اللي بقت بالبيانات الحقيقية
   const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
-    "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export"]);
+    "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
+    "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
@@ -139,7 +141,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=19";
+    frame.src="./v2/D-"+name+".dc.html?v=20";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -455,6 +457,76 @@
     }
     return adminCache;
   }
+  // شاشات الإدارة الجديدة: نفس خدمات admin.html (قائمة الحسابات، كلمة المرور، المعاينة، الأجهزة)
+  async function adminAccounts(payload){
+    if(!currentUser||!isAdmin||typeof cloud==="undefined"||!cloud)throw new Error("admin_only");
+    const {data,error}=await cloud.functions.invoke("mawaeidi-admin-accounts",{body:payload});
+    if(error){let detail=null;try{detail=await error.context?.json?.()}catch{}throw new Error(detail?.error||data?.error||"service_unavailable")}
+    if(!data||data.error)throw new Error(data?.error||"service_unavailable");
+    return data;
+  }
+  const ADMIN_RPC=new Set(["mawaeidi_admin_usage_versions","mawaeidi_admin_support_preview","mawaeidi_admin_support_history","mawaeidi_admin_credentials"]);
+  async function adminRpc(name,args){
+    if(!currentUser||!isAdmin||!ADMIN_RPC.has(name))throw new Error("admin_only");
+    const {data,error}=await cloud.rpc(name,args||{});
+    if(error)throw Object.assign(new Error(error.message||"rpc_failed"),{code:error.code});
+    return data;
+  }
+  // ذاكرة مؤقتة لكل حساب مدير: بتتمسح لو الحساب اتغيّر
+  const adminStore={uid:null,items:{}};
+  function adminCached(key,loader,maxAge){
+    if(!currentUser||!isAdmin)return null;
+    if(adminStore.uid!==currentUser.id){adminStore.uid=currentUser.id;adminStore.items={}}
+    const box=adminStore.items[key]||(adminStore.items[key]={at:0,loading:false,val:null});
+    if(!box.loading&&(!box.at||Date.now()-box.at>(maxAge||120000))){
+      box.loading=true;const uid=currentUser.id;
+      Promise.resolve().then(loader).then(val=>{if(adminStore.uid===uid)box.val={ok:true,data:val}})
+        .catch(error=>{if(adminStore.uid===uid)box.val={ok:false,code:String(error&&(error.code||error.message)||"")}})
+        .finally(()=>{box.loading=false;box.at=Date.now();notify()});
+    }
+    return box.val;
+  }
+  function adminForget(...keys){keys.forEach(k=>{delete adminStore.items[k]});if(keys.includes("usage")){adminAt=0}}
+  const adminList=()=>adminCached("list",()=>adminAccounts({action:"list"}).then(d=>Array.isArray(d.users)?d.users:[]));
+  const adminVersions=()=>adminCached("versions",()=>adminRpc("mawaeidi_admin_usage_versions").then(d=>Array.isArray(d)?d:[]));
+  const adminSaved=()=>adminCached("saved",()=>adminRpc("mawaeidi_admin_credentials",{p_action:"list",p_user_id:null,p_password:null,p_website:null,p_note:null}).then(d=>Array.isArray(d)?d:[]));
+  const adminHistory=()=>adminCached("history",()=>adminRpc("mawaeidi_admin_support_history",{p_limit:100}).then(d=>Array.isArray(d)?d:[]),60000);
+  const adminPasswordChanges=()=>adminCached("pwchanges",async()=>{
+    const {data,error}=await cloud.from("mawaeidi_password_change_events").select("user_id,changed_at");
+    if(error)throw error;return data||[];
+  });
+  const ADMIN_AUDIT="معاينة إدارية من لوحة إدارة الحسابات";
+  async function adminPreview(userId){
+    const data=await adminRpc("mawaeidi_admin_support_preview",{p_target:userId,p_reason:ADMIN_AUDIT});
+    if(!data||data.readonly!==true||data.user?.id!==userId)throw new Error("invalid_preview_response");
+    adminForget("history");
+    return data;
+  }
+  async function adminSavePassword(userId,password,note){
+    await adminRpc("mawaeidi_admin_credentials",{p_action:"save",p_user_id:userId,p_password:password,p_website:"مواعيدي",p_note:note||""});
+    adminForget("saved");notify();return true;
+  }
+  let reportLoad=null;
+  function loadReport(){
+    if(window.MawaeidiDeviceReport)return Promise.resolve(window.MawaeidiDeviceReport);
+    if(!reportLoad)reportLoad=new Promise((ok,fail)=>{const t=document.createElement("script");t.src="./admin-device-report.js?v=1";
+      t.onload=()=>{ok(window.MawaeidiDeviceReport);notify()};t.onerror=()=>{reportLoad=null;fail(new Error("report_unavailable"))};document.head.appendChild(t)});
+    return reportLoad;
+  }
+  function deviceReport(){if(!window.MawaeidiDeviceReport)loadReport().catch(()=>{});return window.MawaeidiDeviceReport||null}
+  let latestApk={at:0,val:null,loading:null};
+  function checkLatestApk(){
+    if(latestApk.loading)return latestApk.loading;
+    latestApk.loading=loadReport().then(()=>fetch("https://api.github.com/repos/arabicwithabdelmalek-cpu/mawaeidi/releases?per_page=30",{credentials:"omit",referrerPolicy:"no-referrer"}))
+      .then(r=>{if(!r.ok)throw new Error("release_unavailable");return r.json()})
+      .then(list=>{const v=window.MawaeidiDeviceReport?.latestRelease(list);if(!v)throw new Error("release_unavailable");latestApk={at:Date.now(),val:v,loading:null};notify();return v})
+      .catch(error=>{latestApk={at:Date.now(),val:latestApk.val,loading:null};notify();throw error});
+    return latestApk.loading;
+  }
+  async function copyText(text){
+    try{await navigator.clipboard.writeText(String(text));return true}catch{}
+    try{const t=document.createElement("textarea");t.value=String(text);t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();return ok}catch{return false}
+  }
   function upcomingAlerts(){
     const now=Date.now();
     let model={alerts:[],tight:[]};
@@ -664,6 +736,8 @@
     isAdmin:()=>isAdmin,
     prepareSession,screenReady,afterSplash,finishOnboarding,markOnboarded,
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
+    adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,
+    latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),

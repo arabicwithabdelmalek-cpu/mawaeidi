@@ -42,7 +42,7 @@ const shots=require("./v2-shots-list.cjs");
       if(shot.click){for(const sel of shot.click){try{await frame.locator(sel).first().click({timeout:3000});await page.waitForTimeout(600)}catch(e){problems.push(file+": click "+sel)}}}
       const text=await page.evaluate(()=>{try{return document.getElementById("v2Frame").contentDocument.body.innerText}catch{return ""}});
       if(/\{\{|undefined|NaN/.test(text))problems.push(file+": leftover template text");
-      await page.screenshot({path:path.join(out,file+".png"),fullPage:false});
+      await page.screenshot({path:path.join(out,file+".jpg"),type:"jpeg",quality:72,fullPage:false});
       await page.close();
     }
   }

@@ -61,6 +61,8 @@ func allowedOrigins() []string {
 			"https://mawaeidi.online",
 			"https://www.mawaeidi.online",
 			"https://arabicwithabdelmalek-cpu.github.io",
+			// The Android app (Capacitor) serves its bundled pages from this origin.
+			"https://localhost",
 			"http://localhost:3000",
 			"http://127.0.0.1:3000",
 			"http://localhost:8080",

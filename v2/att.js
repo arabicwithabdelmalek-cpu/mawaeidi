@@ -160,7 +160,9 @@
     const menuFor=s=>e=>{prevent(e);if(Date.now()-(c.__menuAt||0)<900)return;c.__menuAt=Date.now();openStatus(H,s)};
     const f=st.f==="wait"||st.f==="done"?st.f:"all";
     const keep=k=>f==="all"||(f==="wait"?(k==="wait"||k==="part"):k==="done");
-    const listed=sessions.slice().reverse().filter(s=>keep(kinds.get(s.id)));
+    // من الحصص الجاية بنعرض أقربها بس
+    const firstNext=sessions.find(s=>kinds.get(s.id)==="next");
+    const listed=sessions.slice().reverse().filter(s=>keep(kinds.get(s.id))&&(kinds.get(s.id)!=="next"||s===firstNext));
     const waitN=sessions.filter(s=>{const k=kinds.get(s.id);return k==="wait"||k==="part"}).length;
     const studentRows=sum.students.map(x=>{
       const t=x.present+x.excused+x.absent,pct=t?Math.round(x.present*100/t):null,bad=x.absent>=2;

@@ -1,0 +1,117 @@
+"use strict";
+// شاشات الإدارة الجديدة: اللوحة بالفترة والأجهزة، تفاصيل العضو، وكلمة المرور ورابط الاستعادة.
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),vm=require("node:vm");
+const report=require("../admin-device-report.js");
+const window={};
+const context={window,console,setTimeout,clearTimeout,Intl,Date,queueMicrotask};
+vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),context);
+vm.runInNewContext(fs.readFileSync(require.resolve("../v2/admin.js"),"utf8"),context);
+const A=window.V2A;
+const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
+const tick=()=>new Promise(done=>setImmediate(done));
+const component=(state={})=>({state,setState(patch){this.state=Object.assign({},this.state,patch)}});
+const ev={preventDefault(){},stopPropagation(){}};
+
+const now=Date.now(),iso=ms=>new Date(ms).toISOString(),day=86400000;
+const users=[{id:"me",name:"عبد الملك",email:"me@example.com",created_at:iso(now-200*day)},
+  {id:"sara",name:"سارة أحمد",email:"sara@example.com",created_at:iso(now-90*day)},
+  {id:"boss2",name:"مدير تاني",email:"boss@example.com",created_at:iso(now-80*day)}];
+const sessions=[];
+for(let i=0;i<20;i++)sessions.push({user_id:"sara",started_at:iso(now-i*day-3600e3),last_seen_at:iso(now-i*day-3000e3),active_seconds:600,client_type:i%2?"web":"android",app_version:"2.0.0-beta.27"});
+sessions.push({user_id:"me",started_at:iso(now-1800e3),last_seen_at:iso(now-60e3),active_seconds:1200,client_type:"web"});
+const calls={go:[],acc:[],saved:[],copied:[],back:0,preview:0,files:[]};
+const H={
+  ready:()=>true,isAdmin:()=>true,user:()=>({id:"me"}),params:()=>H.p||{},
+  adminUsage:()=>({uid:"me",ok:true,at:now,users,sessions}),
+  adminList:()=>({ok:true,data:users.map(u=>Object.assign({},u,{is_owner:u.id==="me",is_admin:u.id!=="sara"}))}),
+  adminVersions:()=>({ok:true,data:[{user_id:"sara",client_type:"android",last_seen_at:iso(now-3600e3),app_version:"2.0.0-beta.27"},{user_id:"sara",client_type:"web",last_seen_at:iso(now-2*day),app_version:""}]}),
+  adminSaved:()=>({ok:true,data:[{user_id:"sara",password:"Old-pass-123",note:"تجربة",updated_at:iso(now-7*day)}]}),
+  adminPasswordChanges:()=>({ok:true,data:[{user_id:"sara",changed_at:iso(now-day)}]}),
+  adminHistory:()=>({ok:true,data:[{target_email:"sara@example.com",reason:"معاينة إدارية من لوحة إدارة الحسابات",created_at:iso(now-day)},{target_email:"x@example.com",reason:"r",created_at:iso(now)}]}),
+  adminPreview:async id=>{calls.preview++;return {readonly:true,user:{id},lessons_count:2,students_count:1,lessons:[{name:"ليلى",type:"teach",platform:"Zoom",schedules:[{day:"الأحد",time:"17:00"},{day:"السبت",time:"09:30"}]}],students:[{name:"كريم",status:"paused",level:"مبتدئ",country:"مصر"}],clock:null}},
+  adminAccounts:async p=>{calls.acc.push(p);if(p.action==="reset_link")return {ok:true,link:"https://mawaeidi.online/?type=recovery&token=t",expires_in:86400};if(p.password==="Leaked-pass-1")throw new Error("password_pwned");return {ok:true}},
+  adminSavePassword:async(id,pw)=>{calls.saved.push([id,pw]);return true},adminForget:()=>{},
+  deviceReport:()=>report,latestApk:()=>"2.0.0-beta.30",checkLatestApk:async()=>"2.0.0-beta.30",
+  copyText:async t=>{calls.copied.push(t);return true},downloadFile:(t,n)=>{calls.files.push(n);return true},
+  go:(n,p)=>calls.go.push([n,p||{}]),back:()=>calls.back++,openAdminOld:()=>calls.go.push(["old",{}]),oldUI:()=>{},
+  apkInfo:()=>({version:""}),zoneEntry:()=>null
+};
+const view=(name,c)=>A[name](c,{},H);
+
+(async()=>{
+  // اللوحة: الفترة بتغيّر الأرقام، والأجهزة من نفس تقرير admin.html
+  const c=component();
+  let v=view("admin",c);
+  assert.equal(v.periods.length,4);assert.equal(v.periods[2].sel,"true");
+  const visits30=v.stats[2].v;
+  assert.equal(visits30,"21");
+  v.periods[0].pick(ev);v=view("admin",c);
+  assert.equal(v.stats[2].v,"2");
+  assert.equal(v.users[0].r,"أنت · مدير");
+  v.users[1].open(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
+  const outdated=v.devs.find(d=>d.who==="سارة أحمد"&&d.a==="تطبيق Android");
+  assert.equal(outdated.c,"محتاج تحديث");
+  v.exportCsv(ev);assert.match(calls.files.pop(),/^mawaeidi-usage-/);
+  // إنشاء حساب: التحقق قبل الإرسال، وأخطاء السيرفر بالعربي
+  v.xNewToggle(ev);v=view("admin",c);assert.equal(v.xNewOpen,true);
+  v.nEmailSet({target:{value:"new@example.com"}});v.nPwSet({target:{value:"short"}});
+  view("admin",c).xNewSave(ev);assert.match(c.state.nErr,/10 حروف/);
+  v=view("admin",c);v.nPwSet({target:{value:"Leaked-pass-1"}});view("admin",c).xNewSave(ev);await tick();
+  assert.match(c.state.nErr,/تسريبات/);
+  v=view("admin",c);v.nPwSet({target:{value:"Good-pass-123"}});view("admin",c).xNewSave(ev);await tick();
+  same(calls.acc.pop(),{action:"create",email:"new@example.com",name:"",password:"Good-pass-123"});
+  assert.equal(c.state.xNewOpen,false);
+
+  // تفاصيل العضو: الأجهزة أول تبويب، والمعاينة بتتحمّل بس لما تفتحها
+  H.p={id:"sara"};
+  const m=component();
+  let mv=view("desk-admin-member",m);
+  assert.equal(mv.name,"سارة أحمد");assert.equal(mv.role,"عضو");assert.equal(mv.canDelete,true);
+  assert.equal(mv.tabDevices,true);assert.equal(calls.preview,0);
+  assert.equal(mv.devices[0].c,"محتاج تحديث");assert.equal(mv.devices[2].b,"مفيش جلسات");
+  mv.tabs[0].pick(ev);await tick();await tick();
+  mv=view("desk-admin-member",m);
+  assert.equal(calls.preview,1);
+  assert.equal(mv.previewRows[0].a,"السبت 9:30 ص");assert.equal(mv.previewRows[1].a,"الأحد 5:00 م");
+  mv.subs[2].pick(ev);mv=view("desk-admin-member",m);assert.equal(mv.previewRows[0].b,"متوقف مؤقتًا · مبتدئ · مصر");
+  // كلمة المرور المحفوظة: مخفية لحد ما تدوس إظهار، وبتقول إنها قديمة
+  mv.tabs[2].pick(ev);mv=view("desk-admin-member",m);
+  assert.equal(mv.passText,"••••••••••");assert.equal(mv.passStale,true);
+  mv.flipShow(ev);mv=view("desk-admin-member",m);assert.equal(mv.passText,"Old-pass-123");
+  mv.copyPass(ev);await tick();assert.equal(calls.copied.pop(),"Old-pass-123");
+  mv.tabs[3].pick(ev);mv=view("desk-admin-member",m);assert.equal(mv.log.length,1);
+  // الحذف: مقفول لحد ما البريد يطابق و«أفهم» تتعلّم
+  calls.acc.length=0;mv.delToggle(ev);mv=view("desk-admin-member",m);mv.delGo(ev);await tick();
+  assert.equal(calls.acc.length,0);
+  mv.delEmailSet({target:{value:"SARA@example.com"}});view("desk-admin-member",m).ackToggle(ev);
+  view("desk-admin-member",m).delGo(ev);await tick();
+  same(calls.acc.pop(),{action:"delete",user_id:"sara",confirm_email:"sara@example.com",confirm_phrase:"حذف نهائي"});
+  assert.equal(calls.back,1);
+  // مدير تاني: مفيش حذف ولا تغيير كلمة مرور
+  H.p={id:"boss2"};const b=component();const bv=view("admin-member",b);
+  assert.equal(bv.canDelete,false);bv.newPass(ev);assert.equal(calls.go.length,0);assert.match(b.state.x_toast,/مدير تاني/);
+  H.p={id:"sara"};view("admin-member",component()).newPass(ev);same(calls.go.pop(),["admin-password",{id:"sara",tab:"pw"}]);
+
+  // كلمة مرور جديدة: بتظهر مرة واحدة، وبتتحفظ مع الحساب لو الاختيار متعلّم
+  H.p={id:"sara",tab:"pw"};
+  const p=component();let pv=view("admin-password",p);
+  assert.equal(pv.title,"دخول سارة أحمد");assert.equal(pv.pwForm,true);
+  pv.pwSet({target:{value:"New-pass-1234"}});view("admin-password",p).save(ev);await tick();
+  same(calls.acc.pop(),{action:"set_password",user_id:"sara",password:"New-pass-1234"});
+  pv=view("admin-password",p);assert.equal(pv.pwDone,true);assert.equal(pv.donePw,"New-pass-1234");assert.equal(p.state.pw,"");
+  pv.finish(ev);await tick();
+  same(calls.saved.pop(),["sara","New-pass-1234"]);assert.equal(view("admin-password",p).donePw,"");
+  // رابط الاستعادة
+  H.p={id:"sara",tab:"link"};const l=component();view("admin-password",l);await tick();await tick();
+  const lv=view("admin-password",l);
+  assert.equal(lv.link,"https://mawaeidi.online/?type=recovery&token=t");assert.match(lv.linkHelp,/يوم/);
+  lv.copyLink(ev);await tick();assert.equal(calls.copied.pop(),lv.link);
+
+  // الموبايل: كل صف بيفتح تفاصيل صاحبه، والحذف بيختار من الحسابات العادية بس
+  const mm=component();const mo=view("admin-m",mm);
+  assert.equal(mo.delUsers.length,1);assert.equal(mo.delUsers[0].id,"sara");
+  mo.users.find(u=>u.id==="sara").details(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
+  mo.openStats(ev);same(calls.go.pop(),["admin-stats",{}]);
+  console.log("V2 admin screens: periods, devices, create/delete guards, member preview/pass/log, one-time password and reset link passed.");
+})().catch(e=>{console.error(e);process.exitCode=1});

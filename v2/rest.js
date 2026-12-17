@@ -13,7 +13,7 @@
     toastOn:!!st.x_toast,toast:st.x_toast||""});
 
   // ===== تنبيهات الحصص =====
-  const LEAD_LABEL=m=>m===60?"ساعة":m===30?"نص ساعة":m===15?"ربع ساعة":m===10?"10 دقايق":m===5?"قبلها بـ 5 د":m+" د";
+  const LEAD_LABEL=m=>m===60?"ساعة":m===30?"نص ساعة":m===15?"ربع ساعة":m===10?"10 دقايق":m===5?"5 دقايق":m+" د";
   function notifModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
     const ns=H.notifState();

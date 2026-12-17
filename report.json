@@ -1,0 +1,85 @@
+{
+ "errors": [],
+ "shots": [
+  {
+   "file": "m-groups.png",
+   "height": 844
+  },
+  {
+   "file": "m-groups-archive.png",
+   "height": 844
+  },
+  {
+   "file": "m-group.png",
+   "height": 844
+  },
+  {
+   "file": "m-group-sessions.png",
+   "height": 844
+  },
+  {
+   "file": "m-session.png",
+   "height": 844
+  },
+  {
+   "file": "m-session-note.png",
+   "height": 844
+  },
+  {
+   "file": "m-session-picker.png",
+   "height": 844
+  },
+  {
+   "file": "m-export.png",
+   "height": 844
+  },
+  {
+   "file": "m-export-student.png",
+   "height": 844
+  },
+  {
+   "file": "m-tab-nav.png",
+   "height": 844
+  },
+  {
+   "file": "d-groups.png",
+   "height": 909
+  },
+  {
+   "file": "d-groups-archive.png",
+   "height": 950
+  },
+  {
+   "file": "d-group.png",
+   "height": 1235
+  },
+  {
+   "file": "d-group-bottom.png",
+   "height": 1235
+  },
+  {
+   "file": "d-session.png",
+   "height": 1208
+  },
+  {
+   "file": "d-session-note.png",
+   "height": 1254
+  },
+  {
+   "file": "d-session-picker.png",
+   "height": 1254
+  },
+  {
+   "file": "d-export.png",
+   "height": 900
+  },
+  {
+   "file": "d-export-student.png",
+   "height": 956
+  },
+  {
+   "file": "d-tab-nav.png",
+   "height": 909
+  }
+ ]
+}

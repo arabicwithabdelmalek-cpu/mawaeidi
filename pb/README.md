@@ -34,6 +34,11 @@ On first start the server creates every collection, index and access rule
 | `MAWAEIDI_MAIL_FROM` / `MAWAEIDI_MAIL_FROM_NAME` | Sender address and display name (defaults `admin@mawaeidi.online` / `مواعيدي`). |
 | `MAWAEIDI_BACKUP_CRON` / `MAWAEIDI_BACKUP_KEEP` | Nightly autobackup schedule (cron) and how many snapshots to keep (default 7). Setting the cron turns it on. |
 
+Sign-in lock: after 5 wrong passwords for the same e-mail within 15 minutes, sign-in
+for that e-mail answers `429 too_many_attempts` for 15 minutes (`pb/loginlock.go`). A
+correct sign-in clears the count, and a completed password reset or password change
+clears the lock. The count lives in memory, so a server restart also clears it.
+
 Backups are ZIP snapshots of the SQLite database plus uploaded files, written to
 `<data dir>/backups` and downloadable from `api.mawaeidi.online/_/` → **Settings →
 Backups**. They live on the same volume, so download one occasionally for an

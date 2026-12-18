@@ -965,7 +965,7 @@
       done:!!st.v2done,saved:!!st.v2done,
       summary:"حضر "+present+" من "+total+(names("a").length?"، وغاب "+names("a").join(" و"):"")+(names("e").length?"، واعتذر "+names("e").join(" و"):"")+"."+(note.trim()?" وحفظنا ملاحظتك: «"+note.trim()+"».":""),
       save,undo,saveLabel:st.v2busy?"بيتحفظ…":"حفظ الحضور",
-      hasNextUp:!!next,nextUp:next?"التالي: "+lessonTitle(next.lesson)+" · "+h12(toMin(next.time))+(next.lesson.type==="learn"?" (أدرس)":""):"",
+      hasNextUp:!!next,nextUp:next?"التالي: "+lessonTitle(next.lesson)+" · "+h12(toMin(next.time))+(next.lesson.type==="learn"?" (أتعلّم)":""):"",
       hasBanner:!!err,bannerText:err,bannerBg:"var(--bad)",hasRoll:true,noRoll:false});
   }
   function targetFor(H,c){
@@ -1067,13 +1067,25 @@
         if(student)out.get(student.id).push(L);
         continue;
       }
-      const members=new Set((L.groupStudents||[]).map(name=>resolve({name},L)?.id));
-      const group=nrm(L.name);
+      const members=new Set((L.groupStudents||[]).map(name=>resolve({name:cleanName(name)},L)?.id));
+      const group=nrm(L.name),gk=groupKey(L.name);
       students.forEach(s=>{
-        if(members.has(s.id)||(group&&nrm(s.study_group)===group))out.get(s.id).push(L);
+        if(members.has(s.id)||(group&&nrm(s.study_group)===group)||sameGroup(gk,groupKey(s.study_group)))out.get(s.id).push(L);
       });
     }
     return out;
+  }
+  // «مجموعة تقي» في بيانات الطالب و«درس "تقي"» في الجدول هما نفس المجموعة:
+  // بنشيل كلمات زي مجموعة/درس والعلامات، ونقارن الحروف الأساسية، ويكفي إن كلمات واحد منهم كلها موجودة في التاني
+  const GROUP_WORDS=/(^|\s)(مجموعه|مجموعة|مجموعات|درس|دروس|حصه|حصة|حصص|كورس|جروب|group)(?=\s|$)/gi;
+  function groupKey(name){
+    const t=String(name||"").replace(/["«»“”'()\-–—]/g," ").replace(GROUP_WORDS," ");
+    return skel(t).split(" ").filter(w=>w.length>1);
+  }
+  function sameGroup(a,b){
+    if(!a.length||!b.length)return false;
+    const [small,big]=a.length<=b.length?[a,b]:[b,a],set=new Set(big);
+    return small.every(w=>set.has(w));
   }
   function sumStats(stats,list){
     const r={held:0,counted:0,absent:0,hist:[],next:null};
@@ -1141,6 +1153,7 @@
   }
   window.V2U.studentResolver=studentResolver;
   window.V2U.skel=skel;
+  window.V2U.sameGroup=(a,b)=>sameGroup(groupKey(a),groupKey(b));
   window.V2U.groupMonth=groupMonth;
   window.V2U.studentEntries=(H,c)=>studentEntries(H,c);
   function studentEntries(H,c){
@@ -1239,7 +1252,7 @@
     const lastAbs=flagged?flagged.agg.hist.filter(h=>h.st==="cancelled_counted").pop():null;
     const paused=entries.filter(e=>e.paused).length;
     return {entries,shown,ready,none,flagged,filtered,F,srcs,kinds,
-      head:(()=>{const ind=top.filter(e=>!e.group).length;return [ind?ind+" فردي":"",groups.length?groupsCount(groups.length):"",students.length?studentsCount(students.length)+(students.length===1?" مسجّل":" مسجّلين"):""].filter(Boolean)})(),paused,
+      head:(()=>{const ind=top.filter(e=>!e.group&&e.kind==="ind").length;return [ind?ind+" فردي":"",groups.length?groupsCount(groups.length):"",students.length?studentsCount(students.length)+(students.length===1?" مسجّل":" مسجّلين"):""].filter(Boolean)})(),paused,
       filters,countText:shown.length+" من "+top.length+" · "+sortText+(filtered?" · فيه فلتر":""),
       nudge:flagged?{nudgeI:flagged.i,nudgeTitle:flagged.name+" غاب "+(flagged.agg.absent===2?"مرتين":flagged.agg.absent+" مرات")+" آخر 30 يوم",
         nudgeSub:[flagged.typeText,lastAbs?"آخر غياب "+fmtDay(lastAbs.date,{weekday:"long",day:"numeric",month:"long"}):""].filter(Boolean).join(" · ")}:{}};
@@ -1517,7 +1530,7 @@
     return {
       whats:[["lesson","حصة"],["student","طالب"],["event","موعد"]].map(([k,label])=>({label,on:String(k==="lesson"),style:k==="lesson"?SEG_ON:SEG_OFF,
         pick:()=>{if(k==="student")H.studentTool("new");else if(k==="event")H.eventEditor()}})),
-      types:[["teach","أُدرِّس"],["learn","أدرس أنا"]].map(([k,label])=>({label,on:String(type===k),style:type===k?SEG_ON:SEG_OFF,
+      types:[["teach","أُدرِّس"],["learn","أتعلّم أنا"]].map(([k,label])=>({label,on:String(type===k),style:type===k?SEG_ON:SEG_OFF,
         pick:()=>set(Object.assign({a_type:k},resetWho))})),
       isTeach:teach,
       srcs:seg([["private","خاص"],["center","مركز"]],src,"a_src"),
@@ -2069,7 +2082,7 @@
     const ym=st.v2m||today.slice(0,7);
     const Y=Number(ym.slice(0,4)),M=Number(ym.slice(5,7));
     const dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
-    const lead=(new Date(Date.UTC(Y,M-1,1)).getUTCDay()+1)%7;
+    const lead=(new Date(Date.UTC(Y,M-1,1)).getUTCDay()+6)%7; // الأسبوع بيبدأ الاتنين زي باقي الجدول
     const key=n=>ym+"-"+pad(n);
     const days={};let total=0,mins=0,held=0,counted=0;const cancelled=[];
     for(let n=1;n<=dim;n++){

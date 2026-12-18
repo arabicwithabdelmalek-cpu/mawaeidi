@@ -251,6 +251,14 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     host.go(href,addDate&&/^D-(desk-)?add\.dc\.html$/.test(href)?{d:addDate}:undefined);
   },true);
 
+  // المحولات بتبعت حالة الزرار كنص "true"/"false"، والمتصفح بيعتبر disabled="false" زرار واقف.
+  // نحوّل مفاتيح الأزرار دي لقيمة صح/غلط حقيقية عشان الزرار يشتغل لما يكون جاهز.
+  const FLAG_KEYS=["saveDisabled","savedAlready","runOff","saveOff","disabled","dlBusy","busy","testOff","nextOff","noRemove","importOff","noSaved","reloadOff","bulkDisabled"];
+  window.V2Flags=function(o){
+    if(!o||typeof o!=="object")return o;
+    for(const k of FLAG_KEYS){if(o[k]==="true")o[k]=true;else if(o[k]==="false")o[k]=false}
+    return o;
+  };
   // محولات الشاشات
   const A=window.V2A=window.V2A||{};
   window.V2X=function(c,d){
@@ -275,9 +283,9 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
       addDate=o.addDate||null;
       const chrome=window.V2C?window.V2C(host):{};
       if(opening&&!revealing){revealing=true;reveal()}
-      return Object.assign({},d,chrome,o);
+      return window.V2Flags(Object.assign({},d,chrome,o));
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=3"><\/script><script src="./screens.js?v=30"><\/script><script src="./att.js?v=3"><\/script><script src="./admin.js?v=4"><\/script><script src="./students2.js?v=2"><\/script><script src="./rest.js?v=3"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=2"><script src="./river.js?v=3"><\/script><script src="./screens.js?v=31"><\/script><script src="./att.js?v=4"><\/script><script src="./admin.js?v=5"><\/script><script src="./students2.js?v=3"><\/script><script src="./rest.js?v=4"><\/script>');
 })();

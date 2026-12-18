@@ -28,7 +28,7 @@
     const back=act(()=>H.back());
     if(id&&!student){
       return {title:H.studentsReady()?"الطالب ده مش موجود":"بنحمّل بيانات الطالب…",subtitle:"",back,isEdit:false,save:act(()=>{}),busy:"false",saveLabel:"رجوع",
-        hasMsg:false,msg:"",toastOn:false,toast:"",countries:[],studyTypes:[],statuses:[],levels:[],avs:[],noPic:true,hasPic:false,initial:"؟",...fieldVals({},()=>{})};
+        hasMsg:false,msg:"",toastOn:false,toast:"",countries:[],studyTypes:[],statuses:[],levels:[],avs:[],noPic:true,hasPic:false,stInitial:"؟",...fieldVals({},()=>{})};
     }
     // المسودة بتبدأ من بيانات الطالب مرة واحدة لكل فتحة
     if(c.__sfFor!==(id||"new")){c.__sfFor=id||"new";c.__file=null;if(c.__url){try{URL.revokeObjectURL(c.__url)}catch{}}c.__url="";
@@ -94,7 +94,7 @@
     return {back,isEdit:!!student,title:student?"تعديل بيانات "+(fullName(student)||"الطالب"):"إضافة طالب جديد",
       subtitle:desk?"الاسم والحالة والبلد بس المطلوبين، والباقي اختياري":"الاسم والحالة والبلد بس المطلوبين",
       hint:student?(updated?"آخر تعديل "+dateAr(updated)+" · بيتسجل في سجل تعديلات الطلاب":"بيتسجل في سجل تعديلات الطلاب"):"تقدر تكمّل باقي البيانات بعدين",
-      initial:(Array.from(name.trim())[0])||"؟",noPic:!picSrc,hasPic:!!picSrc,picSrc,picSize,picFit,
+      stInitial:(Array.from(name.trim())[0])||"؟",noPic:!picSrc,hasPic:!!picSrc,picSrc,picSize,picFit,
       photoPicked,pickLabel:c.__file||hasExisting?"تغيير الصورة":desk?"اختيار صورة":"اختيار وقص صورة",
       hasZoom:!!c.__file,zoom:String(st.zoom||1),zoomSet:e=>set({zoom:Math.min(3,Math.max(1,Number(val(e))||1))}),
       removePic,canRemovePic:canRemove,noRemove:String(!canRemove),removeLabel:"حذف الصورة",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — استرجاع نسخة</title>
-<script src="./bridge.js?v=32"></script>
+<script src="./bridge.js?v=33"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -83,7 +83,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <i aria-hidden="true" style="display: inline-block; width: 180px; height: 180px; color: var(--brand); background: currentColor; -webkit-mask: url(assets/backup-lock.webp) center/contain no-repeat; mask: url(assets/backup-lock.webp) center/contain no-repeat"></i>
 <b style="font: 700 20px 'Reem Kufi', sans-serif; color: var(--brand)">استرجاع من غير قلق</b>
 <span style="font-size: 13.5px; color: var(--muted); line-height: 1.7">بندمج النسخة مع بياناتك، ومش بنمسح حاجة.</span>
-<ol style="margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--soft); list-style: none; display: flex; flex-direction: column; gap: 10px; text-align: right; align-self: stretch"><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">1</span><span>محتاج كلمة سر النسخة.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">2</span><span>بنزّل نسخة أمان من حالتك قبل الدمج.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">3</span><span>لو حاجة مش مظبوطة، تقدر ترجع لنسخة الأمان.</span></li></ol>
+<ol style="margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--soft); list-style: none; display: flex; flex-direction: column; gap: 10px; text-align: right; align-self: stretch"><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">1</span><span>لو النسخة مشفّرة هتحتاج كلمتها.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">2</span><span>بنزّل نسخة أمان من حالتك قبل الدمج.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">3</span><span>لو حاجة مش مظبوطة، تقدر ترجع لنسخة الأمان.</span></li></ol>
 </aside></main>
 <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:50;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 30%,transparent);text-align:center">{{toast}}</div></sc-if>
 </div>
@@ -107,7 +107,7 @@ componentDidUpdate() { window.mwTheme(!!this.props.dark); }
 _rv0() {
 const s = this.state.s;
 return {
-steps: ['كلمة السر', 'المراجعة', 'تم'].map((l, i) => ({ l, st: i + 1 <= s ? 'background: var(--ink)' : 'background: var(--soft)' })),
+steps: ['الملف', 'المراجعة', 'تم'].map((l, i) => ({ l, st: i + 1 <= s ? 'background: var(--ink)' : 'background: var(--soft)' })),
 s1: s === 1, s2: s === 2, s3: s === 3, canBack: s === 2,
 contents: [['المواعيد', '14 حصة'], ['الطلاب', '18 طالب'], ['الصور', '11 صورة'], ['الإعدادات', 'عرض الجدول والساعة'], ['سلة المحذوفات', '3 عناصر']].map(([l, v]) => ({ l, v })),
 cta: s === 1 ? 'افتح النسخة' : s === 2 ? 'نزّل نسخة الأمان وادمج' : 'تمام',

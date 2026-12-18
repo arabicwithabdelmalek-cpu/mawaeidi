@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — بيانات الطالب · موبايل</title>
-<script src="./bridge.js?v=32"></script>
+<script src="./bridge.js?v=33"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -33,7 +33,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </header>
 <div style="position: absolute; top: 84px; bottom: 92px; left: 0; right: 0; overflow-y: auto; padding: 4px 20px 16px; display: flex; flex-direction: column; gap: 14px">
 <section style="display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)">
-<div style="position: relative; width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; overflow: hidden"><sc-if value="{{noPic}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font: 700 34px 'Reem Kufi', sans-serif; color: var(--brand); opacity: .6">{{initial}}</span></sc-if><sc-if value="{{hasPic}}" hint-placeholder-val="{{ false }}"><img src="{{picSrc}}" alt="" referrerpolicy="no-referrer" style="width: {{picSize}}; height: {{picSize}}; object-fit: {{picFit}}"></sc-if></div>
+<div style="position: relative; width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; overflow: hidden"><sc-if value="{{noPic}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font: 700 34px 'Reem Kufi', sans-serif; color: var(--brand); opacity: .6">{{stInitial}}</span></sc-if><sc-if value="{{hasPic}}" hint-placeholder-val="{{ false }}"><img src="{{picSrc}}" alt="" referrerpolicy="no-referrer" style="width: {{picSize}}; height: {{picSize}}; object-fit: {{picFit}}"></sc-if></div>
 <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="position: relative; display: flex"><span style="flex: 1; min-height: 40px; border-radius: 10px; border: 0; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{pickLabel}}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange="{{photoPicked}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer" aria-label="اختيار صورة الطالب"></span><sc-if value="{{hasZoom}}" hint-placeholder-val="{{ false }}"><label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted)">تكبير<input type="range" min="1" max="3" step="0.1" value="{{zoom}}" onInput="{{zoomSet}}" style="flex: 1; accent-color: var(--ink)"></label></sc-if><sc-if value="{{canRemovePic}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{removePic}}" style="min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--bad); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">{{removeLabel}}</button></sc-if><span style="font-size: 11.5px; color: var(--muted)">{{picHint}}</span></div>
 </section>
 <label class="f">الاسم الأول *<input type="text" value="{{f_first_name}}" onInput="{{set_first_name}}" maxlength="{{max_first_name}}"></label>
@@ -91,7 +91,7 @@ const seg = on => on ? 'background: var(--card); color: var(--brand); box-shadow
 const chip = on => on ? 'background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink)' : 'background: var(--card); color: var(--text); border: 1px solid var(--line)';
 return {
 isEdit: edit, title: edit ? 'تعديل بيانات فاطمة' : 'إضافة طالب جديد',
-initial: edit ? 'ف' : '؟', firstName: edit ? 'فاطمة' : '', lastName: edit ? 'حسن' : '', country: edit ? 'المملكة المتحدة' : '', inst: edit ? 'معهد قرطبة' : '',
+stInitial: edit ? 'ف' : '؟', firstName: edit ? 'فاطمة' : '', lastName: edit ? 'حسن' : '', country: edit ? 'المملكة المتحدة' : '', inst: edit ? 'معهد قرطبة' : '',
 saveLabel: edit ? 'حفظ التعديلات' : 'إضافة الطالب',
 hint: edit ? 'آخر تعديل 12 ديسمبر · بيتسجل في سجل تعديلات الطلاب' : 'تقدر تكمّل باقي البيانات بعدين',
 modes: [['new', 'طالب جديد'], ['edit', 'تعديل']].map(([k, l]) => ({ l, sel: String(st.mode === k), st: seg(st.mode === k), pick: () => this.setState({ mode: k }) })),

@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="./today.css?v=6">
 <link rel="stylesheet" href="./day-tools.css?v=2">
 <script src="./day-tools.js?v=2"></script>
-<script src="./bridge.js?v=32"></script>
+<script src="./bridge.js?v=33"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -204,7 +204,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <sc-if value="{{r.showChipDesk}}" hint-placeholder-val="{{ false }}"><button class="slot-chip" style="{{r.chip}}" onClick="{{r.open}}">{{r.chipText}}</button></sc-if>
 <sc-if value="{{r.showNext}}" hint-placeholder-val="{{ false }}"><span>{{r.nextText}}</span></sc-if>
 <sc-if value="{{r.showAtt}}" hint-placeholder-val="{{ false }}"><button class="slot-roll" onClick="{{r.att}}">{{r.attLabel}}</button></sc-if>
-<sc-if value="{{r.showLearn}}" hint-placeholder-val="{{ false }}"><span class="slot-study">أدرس</span></sc-if>
+<sc-if value="{{r.showLearn}}" hint-placeholder-val="{{ false }}"><span class="slot-study">أتعلّم</span></sc-if>
 </div><button class="lesson-more" type="button" aria-label="{{r.actionsTitle}}" aria-haspopup="dialog" onClick="{{r.actions}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.1m6.9 0h.1m6.9 0h.1"/></svg></button>
 
 </div>
@@ -303,7 +303,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <label>اسم الطالب أو عنوان الحصة<input class="quick-name" placeholder="مثلاً سارة" value="{{quickName}}" onChange="{{quickNameSet}}"></label>
 <div class="quick-fields">
 <label>الوقت<input type="time" value="{{quickTime}}" onChange="{{quickTimeSet}}"></label>
-<label>نوع الحصة<select value="{{quickType}}" onChange="{{quickTypeSet}}"><option value="teach">أدرّس</option><option value="learn">أدرس</option></select></label>
+<label>نوع الحصة<select value="{{quickType}}" onChange="{{quickTypeSet}}"><option value="teach">أدرّس</option><option value="learn">أتعلّم</option></select></label>
 </div>
 <div class="quick-choices" role="group" aria-label="المدة"><b>المدة</b><div>
 <sc-for list="{{xQaDurs}}" as="d" hint-placeholder-count="5"><button aria-pressed="{{d.sel}}" onClick="{{d.pick}}">{{d.l}}</button></sc-for>

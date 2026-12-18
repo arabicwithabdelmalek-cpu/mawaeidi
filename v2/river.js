@@ -53,7 +53,8 @@
       const students=H.students()||[];
       for(const s of students){
         const name=[s.first_name,s.last_name].filter(Boolean).join(" ");
-        if(name&&normalize([name,s.username,s.study_group].join(" ")).includes(term))
+        const sk=window.V2U&&window.V2U.skel,tk=sk?sk(term):"";
+        if(name&&(normalize([name,s.username,s.study_group].join(" ")).includes(term)||(tk.length>=3&&(" "+sk(name)).includes(" "+tk))))
           result(name,["طالب",s.study_group||s.username].filter(Boolean).join(" · "),"student-profile",{id:s.id});
       }
       for(const L of H.lessons()){

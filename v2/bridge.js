@@ -274,5 +274,5 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=29"><\/script><script src="./att.js?v=2"><\/script><script src="./admin.js?v=4"><\/script><script src="./students2.js?v=2"><\/script><script src="./rest.js?v=3"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=3"><\/script><script src="./screens.js?v=30"><\/script><script src="./att.js?v=3"><\/script><script src="./admin.js?v=4"><\/script><script src="./students2.js?v=2"><\/script><script src="./rest.js?v=3"><\/script>');
 })();

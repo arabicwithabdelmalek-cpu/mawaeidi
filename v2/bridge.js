@@ -213,7 +213,28 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     }};
     const run=()=>{const r=document.getElementById("v2root")||document.querySelector('div[dir="rtl"]');if(r){if(r.style.background!=="transparent")r.style.background="transparent";prune(r)}};
     new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
+    // أي نافذة من تحت لازم تتقفل بـEsc أو بالضغط على التعتيم اللي وراها
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&host){e.preventDefault();host.back()}});
+    document.addEventListener("click",e=>{
+      const el=e.target;if(!host||!el||el.nodeType!==1||el.closest("[role=dialog],[role=alertdialog],[role=region],button,a,input,select,textarea"))return;
+      const st=el.getAttribute("style")||"";
+      if(/inset:\s*0/.test(st)&&/position:\s*(absolute|fixed)/.test(st))host.back();
+    });
   }
+
+  // النوافذ اللي من تحت: سحب الشرطة اللي فوق لتحت بيقفلها زي أي تطبيق موبايل
+  let swipe=null;
+  document.addEventListener("touchstart",e=>{
+    const d=e.target.closest?.(".sheetup[role=dialog]");if(!d||!host)return;
+    const t=e.touches[0],r=d.getBoundingClientRect();
+    swipe=t.clientY-r.top<48&&d.scrollTop<=0?{y:t.clientY,d}:null;
+  },{passive:true});
+  document.addEventListener("touchmove",e=>{if(!swipe)return;const dy=e.touches[0].clientY-swipe.y;if(dy>0)swipe.d.style.transform="translateY("+dy+"px)"},{passive:true});
+  document.addEventListener("touchend",e=>{
+    if(!swipe)return;const dy=(e.changedTouches[0]?.clientY||0)-swipe.y,d=swipe.d;swipe=null;
+    if(dy>70){host.back();return}
+    d.style.transform="";
+  });
 
   // التنقل: أي رابط لشاشة تانية بيروح عن طريق التطبيق (موبايل/كمبيوتر حسب الجهاز)
   let addDate=null;
@@ -253,5 +274,5 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=28"><\/script><script src="./att.js?v=2"><\/script><script src="./admin.js?v=3"><\/script><script src="./students2.js?v=2"><\/script><script src="./rest.js?v=3"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=29"><\/script><script src="./att.js?v=2"><\/script><script src="./admin.js?v=4"><\/script><script src="./students2.js?v=2"><\/script><script src="./rest.js?v=3"><\/script>');
 })();

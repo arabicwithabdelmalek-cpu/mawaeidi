@@ -268,7 +268,7 @@
         const toM=t=>{const [h,mi]=String(t||"0:0").split(":").map(Number);return (h||0)*60+(mi||0)};
         const rows=[];(data.lessons||[]).forEach(l=>(l.schedules||[]).forEach(x=>rows.push({l,x})));
         rows.sort((a,b)=>(order[a.x.day]??9)-(order[b.x.day]??9)||toM(a.x.time)-toM(b.x.time));
-        const TYPE={teach:"أدرّس",learn:"أدرس"};
+        const TYPE={teach:"أدرّس",learn:"أتعلّم"};
         previewRows=rows.slice(0,60).map(({l,x})=>({a:x.day+" "+h12(toM(x.time)),b:[l.name||"حصة",TYPE[l.type]||"",l.platform||""].filter(Boolean).join(" · ")}));
         if(!rows.length)previewNote="مفيش حصص أسبوعية في جدولها.";
         else if(data.lessons_count>(data.lessons||[]).length)previewNote="بنعرض أول "+data.lessons.length+" حصة من "+data.lessons_count+".";

@@ -161,7 +161,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=29";
+    frame.src="./v2/D-"+name+".dc.html?v=30";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -226,7 +226,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=29&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=30&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -245,6 +245,7 @@
     // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
     if((next==="attendance"||next==="desk-attendance")&&!(p&&p.l))next=variant("att-groups");
     if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
+    if(next!==current&&!SHEETS.has(next)&&!leaveOk())return;
     if(!WIRED.has(next)){legacy(next,p||{});return}
     if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot()});try{history.pushState({v2:next},"")}catch{}}
     params=p||{};load(next);
@@ -262,8 +263,14 @@
     load(variant(onboarded()?"home":"onboarding"));
   }
   function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
+  // الشاشة اللي فيها تعديلات ما اتحفظتش بتسأل قبل ما نسيبها
+  function leaveOk(){
+    try{const w=frame?.contentWindow;if(w&&typeof w.v2Dirty==="function"&&w.v2Dirty())return window.confirm("عندك تعديلات ما اتحفظتش. تخرج من غير حفظ؟")}catch{}
+    return true;
+  }
   function back(){
     if(closeSheet())return;
+    if(!leaveOk())return;
     if(pv&&stack.length<=pv.base){previewEnd();return}
     const prev=stack.pop();
     params=prev?.params||{};

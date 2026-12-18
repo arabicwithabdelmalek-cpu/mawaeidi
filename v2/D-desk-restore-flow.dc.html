@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — استرجاع نسخة</title>
-<script src="./bridge.js?v=24"></script>
+<script src="./bridge.js?v=25"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -69,7 +69,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 
 <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
 <div role="status" style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 8px; text-align: center">
-<img src="assets/state-success.webp" alt="" aria-hidden="true" style="width: 130px; height: 130px; object-fit: contain">
+<i aria-hidden="true" style="display: inline-block; width: 130px; height: 130px; color: var(--brand); background: currentColor; -webkit-mask: url(assets/state-success.webp) center/contain no-repeat; mask: url(assets/state-success.webp) center/contain no-repeat"></i>
 <b style="font: 700 21px 'Reem Kufi', sans-serif; color: var(--brand)">رجعت النسخة</b>
 <span style="font-size: 14px; color: var(--muted); line-height: 1.7">{{doneText}}</span>
 </div>
@@ -80,7 +80,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <button type="button" onClick="{{next}}" aria-busy="{{busy}}" disabled="{{nextOff}}" style="flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{cta}}</button>
 </div>
 </div><aside aria-label="شرح" style="flex: 0 1 320px; min-width: 260px; padding: 22px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
-<img src="assets/backup-lock.webp" alt="" aria-hidden="true" style="width: 180px; height: 180px; object-fit: contain">
+<i aria-hidden="true" style="display: inline-block; width: 180px; height: 180px; color: var(--brand); background: currentColor; -webkit-mask: url(assets/backup-lock.webp) center/contain no-repeat; mask: url(assets/backup-lock.webp) center/contain no-repeat"></i>
 <b style="font: 700 20px 'Reem Kufi', sans-serif; color: var(--brand)">استرجاع من غير قلق</b>
 <span style="font-size: 13.5px; color: var(--muted); line-height: 1.7">بندمج النسخة مع بياناتك، ومش بنمسح حاجة.</span>
 <ol style="margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--soft); list-style: none; display: flex; flex-direction: column; gap: 10px; text-align: right; align-self: stretch"><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">1</span><span>محتاج كلمة سر النسخة.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">2</span><span>بنزّل نسخة أمان من حالتك قبل الدمج.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">3</span><span>لو حاجة مش مظبوطة، تقدر ترجع لنسخة الأمان.</span></li></ol>

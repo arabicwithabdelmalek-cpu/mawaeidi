@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تفاصيل العضو</title>
-<script src="./bridge.js?v=24"></script>
+<script src="./bridge.js?v=25"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -68,7 +68,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </section>
 
 <section class="rise" aria-labelledby="actT" style="padding: 16px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; ">
-<div style="display: flex; justify-content: space-between"><h2 id="actT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">النشاط آخر 14 يوم</h2><span style="font-size: 12.5px; color: var(--muted)">{{barsTotal}}</span></div>
+<div style="display: flex; justify-content: space-between"><h2 id="actT" style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">النشاط آخر 14 يوم</h2><span style="font-size: 12.5px; color: var(--muted)">{{barsTotal}}</span></div>
 <div role="img" aria-label="النشاط آخر 14 يوم" style="height: 120px; display: flex; gap: 6px; align-items: flex-end"><sc-for list="{{bars}}" as="b" hint-placeholder-count="14"><div style="flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px"><div style="width: 70%; height: {{b.h}}; border-radius: 6px 6px 2px 2px; background: {{b.bg}}"></div><span style="font-size: 11.5px; color: var(--muted)">{{b.l}}</span></div></sc-for></div>
 </section>
 <div role="tablist" aria-label="تفاصيل الحساب" style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line)">
@@ -96,14 +96,14 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <sc-if value="{{tabPass}}" hint-placeholder-val="{{ false }}">
 <section style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
 <div style="flex: 1 1 360px; padding: 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
-<h2 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">كلمة المرور المحفوظة مع الحساب</h2>
+<h2 style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">كلمة المرور المحفوظة مع الحساب</h2>
 <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line)"><span dir="ltr" style="flex: 1; font: 600 16px monospace; letter-spacing: 2px">{{passText}}</span><button type="button" onClick="{{flipShow}}" style="min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{showLabel}}</button><button type="button" onClick="{{copyPass}}" style="min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">نسخ</button></div>
 <sc-if value="{{hasPassMeta}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12.5px; color: var(--muted)">{{passMeta}}</span></sc-if>
 <sc-if value="{{passStale}}" hint-placeholder-val="{{ false }}"><div role="note" style="padding: 10px 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); font-size: 12.5px; font-weight: 600">{{staleText}}</div></sc-if>
 <button type="button" style="align-self: flex-start; min-height: 42px; padding: 0 14px; border-radius: 11px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer" onClick="{{updateSaved}}">{{updateSavedLabel}}</button>
 </div>
 <div style="flex: 1 1 300px; padding: 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
-<h2 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">الخزنة</h2>
+<h2 style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">الخزنة</h2>
 <span style="font-size: 13px; color: var(--muted)">بيانات دخول المنصات والمراكز، مشفّرة بكلمة سر رئيسية مش بتتبعت لأي حد.</span>
 <button type="button" style="align-self: flex-start; min-height: 42px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--ink); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer" onClick="{{openVault}}">افتح الخزنة</button>
 </div>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — حصة جديدة</title>
-<script src="./bridge.js?v=24"></script>
+<script src="./bridge.js?v=25"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -60,12 +60,12 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </style>
 </helmet>
 <div dir="rtl" style="width: 390px; height: 1290px; box-sizing: border-box; position: relative; overflow: hidden; background: var(--paper); font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--text)">
-<header class="rise" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 8px">
+<header class="rise" style="display: flex; align-items: center; gap: 12px; padding: 20px 20px 8px">
+<a href="#" onClick="{{goBack}}" aria-label="رجوع" class="press" style="width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--brand);text-decoration:none;font-size:20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
 <div style="display: flex; flex-direction: column; gap: 1px">
 <span style="font-size: 13px; color: var(--muted)">الجدول</span>
 <h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 25px; font-weight: 700; color: var(--brand)">{{title}}</h1>
 </div>
-<a href="#" onClick="{{goBack}}" aria-label="رجوع" class="press" style="width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--brand);text-decoration:none;font-size:20px">→</a>
 </header>
 <div class="stagger" style="margin:6px 20px 0;display:flex;flex-direction:column;gap:12px;padding-bottom:120px">
 <section style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:15px;color:var(--text)">نوع الحصة</h2><div role="radiogroup" aria-label="نوع الحصة" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"><button role="radio" aria-checked="{{t0.sel}}" onClick="{{t0.pick}}" class="press" style="min-height:92px;border-radius:16px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;{{t0.st}}"><i aria-hidden="true" style="width:38px;height:38px;flex:none;background:currentColor;-webkit-mask:url(assets/icon-individual.webp) center/contain no-repeat;mask:url(assets/icon-individual.webp) center/contain no-repeat"></i><b style="font-size:13px">فردي</b><span style="font-size:11px;opacity:.75">طالب واحد</span></button><button role="radio" aria-checked="{{t1.sel}}" onClick="{{t1.pick}}" class="press" style="min-height:92px;border-radius:16px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;{{t1.st}}"><i aria-hidden="true" style="width:38px;height:38px;flex:none;background:currentColor;-webkit-mask:url(assets/icon-group.webp) center/contain no-repeat;mask:url(assets/icon-group.webp) center/contain no-repeat"></i><b style="font-size:13px">مجموعة</b><span style="font-size:11px;opacity:.75">كذا طالب</span></button><button role="radio" aria-checked="{{t2.sel}}" onClick="{{t2.pick}}" class="press" style="min-height:92px;border-radius:16px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;{{t2.st}}"><i aria-hidden="true" style="width:38px;height:38px;flex:none;background:currentColor;-webkit-mask:url(assets/icon-center.webp) center/contain no-repeat;mask:url(assets/icon-center.webp) center/contain no-repeat"></i><b style="font-size:13px">جهة / معهد</b><span style="font-size:11px;opacity:.75">حصة لمركز</span></button><button role="radio" aria-checked="{{t3.sel}}" onClick="{{t3.pick}}" class="press" style="min-height:92px;border-radius:16px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;{{t3.st}}"><i aria-hidden="true" style="width:38px;height:38px;flex:none;background:currentColor;-webkit-mask:url(assets/icon-self.webp) center/contain no-repeat;mask:url(assets/icon-self.webp) center/contain no-repeat"></i><b style="font-size:13px">أدرس أنا</b><span style="font-size:11px;opacity:.75">أنا الطالب</span></button></div></section>

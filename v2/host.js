@@ -155,10 +155,11 @@
   }
   function load(name,state=null){
     restoring=state;
+    closeSheet(true);
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=24";
+    frame.src="./v2/D-"+name+".dc.html?v=25";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -214,8 +215,30 @@
     try{if(typeof setSection==="function"&&currentSection!=="schedule")setSection("schedule")}catch{}
     if(frame){frame.style.display="";document.documentElement.style.overflow="hidden";load(current&&WIRED.has(current)?current:variant("home"))}
   }
+  // الشاشات اللي هي نافذة من تحت (الفلتر، التثبيت، عرض الجدول، تعارض الحفظ) بتتفتح فوق الصفحة الحالية
+  // في إطار شفاف، فالصفحة الحقيقية تفضل باينة وراها بدل المربعات الرمادي اللي في ملف التصميم.
+  const SHEETS=new Set(["install","desk-install","students-filter","desk-students-filter","sync-conflict","desk-sync-conflict","week-settings"]);
+  let sheet=null,sheetName=null;
+  function openSheet(name){
+    closeSheet(true);sheetName=name;
+    sheet=document.createElement("iframe");
+    sheet.id="v2Sheet";sheet.title="مواعيدي";
+    sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
+    sheet.src="./v2/D-"+name+".dc.html?v=25&sheet=1";
+    document.body.appendChild(sheet);
+    try{history.pushState({v2:name},"")}catch{}
+  }
+  function closeSheet(silent){
+    if(!sheet)return false;
+    sheet.remove();sheet=null;sheetName=null;
+    if(!silent)notify();
+    return true;
+  }
   function go(name,p){
+    const fromSheet=closeSheet(true);
     let next=variant(name);
+    if(fromSheet&&next===current){notify();return}
+    if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!(p&&Object.keys(p).length)){openSheet(next);return}
     // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
     if((next==="attendance"||next==="desk-attendance")&&!(p&&p.l))next=variant("att-groups");
     if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
@@ -237,11 +260,12 @@
   }
   function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
   function back(){
+    if(closeSheet())return;
     const prev=stack.pop();
     params=prev?.params||{};
     load(variant(prev?.name||"home"),prev?.state);
   }
-  window.addEventListener("popstate",()=>{if(frame&&!inLegacy&&stack.length)back()});
+  window.addEventListener("popstate",()=>{if(sheet){closeSheet();return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
   window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current),snapshot(true))}});
 
@@ -966,7 +990,7 @@
       if(name!==current)return null;
       const state=restoring;restoring=null;return state;
     },
-    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
+    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,screen:()=>sheetName||current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
     oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
     login:async(email,password)=>{
@@ -979,7 +1003,7 @@
       const m=document.getElementById("authMessage");
       return {ok:!!currentUser,text:m?m.textContent.trim():"",error:!!(m&&m.classList.contains("error"))};
     },
-    forgot:()=>{startPasswordRecovery()},
+    forgot:()=>{loginSkip=true;unmount();startPasswordRecovery()},
     legacy,
     subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
     notify
@@ -1027,13 +1051,36 @@
     document.body.classList.remove("v2-active");
     if(frame.inert)closeToolDialog();
     studentsLoadedFor=null;params={};restoring=null;stack.length=0;
+    closeSheet(true);
     frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow="";
   }
+  // شاشة الدخول الجديدة لكل الناس (مش للمدير بس): بتظهر فوق شاشة الدخول القديمة وبتستخدم نفس الفورم من ورا.
+  // «نسيت كلمة المرور» بيرجّع للصفحة القديمة عشان خطوات الاستعادة هناك.
+  let loginSkip=false;
+  const onLogin=()=>/^(desk-)?login$/.test(current||"");
+  function wantLogin(){
+    if(currentUser||loginSkip||forced()==="0")return false;
+    const gate=document.getElementById("authGate");
+    return !!gate&&!gate.classList.contains("hidden")&&(typeof authMode==="undefined"||authMode==="signin");
+  }
+  function mountLogin(){
+    if(frame&&onLogin())return;
+    unmount();
+    frame=createFrame();
+    document.documentElement.style.overflow="hidden";
+    stack.length=0;params={};inLegacy=false;
+    try{document.activeElement?.blur?.()}catch{}
+    load(variant("login"));
+  }
   function sync(){
+    if(currentUser)loginSkip=false;
+    if(currentUser&&onLogin())unmount();
     if(currentUser&&cloudReady){
       checkAdmin();
       if(enabled())mount();else unmount();
       if(!checking)document.body.classList.remove("checking-view");
+    }else if(!currentUser&&wantLogin()){
+      mountLogin();
     }else{
       unmount();
       if(!currentUser){

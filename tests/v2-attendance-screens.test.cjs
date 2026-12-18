@@ -64,7 +64,7 @@ async function test(){
     assert.equal(v.groups[0].name,"مجموعة «النحو»");
     assert.match(v.groups[0].meta,/طالبين · الثلاثاء والسبت 6:00 م/);
     assert.equal(v.groups[0].hasWait,true);
-    assert.equal(v.waitText,"حصتين");
+    assert.equal(v.waitText,"2");
     assert.match(v.waitLine,/«النحو» الثلاثاء/);
     assert.equal(v.tabs[1].l,"الأرشيف · 1");
     v.tabs[1].pick();

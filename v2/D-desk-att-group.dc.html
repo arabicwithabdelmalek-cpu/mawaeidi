@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — كشف شهر المجموعة</title>
-<script src="./bridge.js?v=24"></script>
+<script src="./bridge.js?v=25"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -79,7 +79,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </section>
 
 <section class="rise" aria-labelledby="chartT" style="padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
-<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="chartT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">الحضور حصة بحصة</h2><span style="font-size: 12.5px; color: var(--muted)">العمود الأصفر مستني تسجيل</span></div>
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="chartT" style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">الحضور حصة بحصة</h2><span style="font-size: 12.5px; color: var(--muted)">العمود الأصفر مستني تسجيل</span></div>
 <sc-if value="{{noBars}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: var(--muted)">{{noSessionsText}}</p></sc-if>
 <div role="img" aria-label="{{barsAria}}" style="height: 140px; display: flex; gap: 10px; align-items: flex-end">
 <sc-for list="{{bars}}" as="b" hint-placeholder-count="9"><div style="flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px"><span style="font-size: 11.5px; font-weight: 700; color: var(--muted)">{{b.v}}</span><div style="width: 70%; height: {{b.h}}; border-radius: 6px 6px 2px 2px; background: {{b.bg}}"></div><span style="font-size: 11.5px; color: var(--muted)">{{b.d}}</span></div></sc-for>
@@ -102,7 +102,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 <section class="rise" style="flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
 <div style="padding: 16px 18px; border-radius: 18px; background: var(--learn-bg); border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card)); display: flex; align-items: center; gap: 14px">
-<img src="assets/report-cover.webp" alt="" aria-hidden="true" style="width: 84px; height: 84px; object-fit: contain; flex: none">
+<i aria-hidden="true" style="display: inline-block; width: 84px; height: 84px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/report-cover.webp) center/contain no-repeat; mask: url(assets/report-cover.webp) center/contain no-repeat"></i>
 <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15.5px; color: var(--learn)">{{reportTitle}}</b><span style="font-size: 13px; color: var(--learn)">نسبة كل طالب وتواريخ الغياب، جاهز للطباعة أو الإرسال.</span></div>
 <a href="D-desk-att-export.dc.html" style="min-height: 42px; padding: 0 14px; border-radius: 11px; background: var(--card); color: var(--learn); font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card))">فتح التقرير</a>
 </div>

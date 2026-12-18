@@ -2,6 +2,9 @@
 window.__resources=Object.assign(window.__resources||{},{"https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js":"./vendor/react.production.min.js","https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js":"./vendor/react-dom.production.min.js"});
 // يربط شاشات التصميم ببيانات التطبيق الحقيقية. الشاشة نفسها هي ملف التصميم كما هو.
 // كل شاشة فيها سطر واحد زيادة: renderVals بيعدّي قيم التصميم على V2X عشان يبدّلها بالبيانات الحقيقية.
+// الأصوات القديمة جوه كل شاشة بتتقفل هنا، والأصوات كلها بقت من ملف واحد (sfx.js)
+window.__mwSfx=1;
+(function(){const s=document.createElement("script");s.src="./sfx.js?v=1";(document.head||document.documentElement).appendChild(s)})();
 (function(){
   let host=null;
   try{if(window.parent!==window)host=window.parent.MawaeidiV2||null}catch{}
@@ -186,6 +189,32 @@ html.preparing body *{animation-play-state:paused!important}
   }
   new MutationObserver(fit).observe(document.documentElement,{childList:true,subtree:true});
 
+  // نافذة فوق الصفحة: نخفي الصفحة التجريبية اللي ورا النافذة في ملف التصميم، ونسيب التعتيم والنافذة بس
+  const asSheet=/[?&]sheet=1(&|$)/.test(location.search);
+  if(asSheet){
+    document.documentElement.classList.add("v2-sheet");
+    const st=document.createElement("style");
+    st.textContent=`html.v2-sheet,html.v2-sheet body,html.v2-sheet #v2root{background:transparent!important}
+html.v2-sheet [data-v2hide]{visibility:hidden!important}
+html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes v2SheetUp{from{transform:translateY(40px);opacity:0}}
+@media (min-width:1024px){
+  html.v2-sheet [role=dialog][style*="bottom: 0"]{left:50%!important;right:auto!important;bottom:auto!important;top:50%!important;width:540px!important;max-width:calc(100vw - 48px);border-radius:22px!important;transform:translate(-50%,-50%);animation:none}
+  html.v2-sheet [role=dialog][style*="bottom: 0"]>span[aria-hidden]:first-child{display:none}
+}`;
+    document.head.appendChild(st);
+    const keep=el=>el.matches("[role=dialog],[role=alertdialog],[role=region]")||
+      (/inset:\s*0/.test(el.getAttribute("style")||"")&&/position:\s*(absolute|fixed)/.test(el.getAttribute("style")||""));
+    const prune=el=>{for(const ch of el.children){
+      if(ch.tagName==="STYLE"||ch.tagName==="SCRIPT")continue;
+      if(keep(ch)){ch.removeAttribute("data-v2hide");continue}
+      if(ch.querySelector("[role=dialog],[role=alertdialog],[role=region]")){ch.removeAttribute("data-v2hide");ch.style.background="transparent";prune(ch);continue}
+      if(!ch.hasAttribute("data-v2hide"))ch.setAttribute("data-v2hide","");
+    }};
+    const run=()=>{const r=document.getElementById("v2root")||document.querySelector('div[dir="rtl"]');if(r){if(r.style.background!=="transparent")r.style.background="transparent";prune(r)}};
+    new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
+  }
+
   // التنقل: أي رابط لشاشة تانية بيروح عن طريق التطبيق (موبايل/كمبيوتر حسب الجهاز)
   let addDate=null;
   document.addEventListener("click",e=>{
@@ -224,5 +253,5 @@ html.preparing body *{animation-play-state:paused!important}
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=23"><\/script><script src="./att.js?v=1"><\/script><script src="./admin.js?v=2"><\/script><script src="./students2.js?v=2"><\/script><script src="./rest.js?v=3"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=1"><script src="./river.js?v=2"><\/script><script src="./screens.js?v=24"><\/script><script src="./att.js?v=2"><\/script><script src="./admin.js?v=2"><\/script><script src="./students2.js?v=2"><\/script><script src="./rest.js?v=3"><\/script>');
 })();

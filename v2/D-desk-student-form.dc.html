@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — بيانات الطالب</title>
-<script src="./bridge.js?v=24"></script>
+<script src="./bridge.js?v=25"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -51,7 +51,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 
 <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
 <section class="rise" aria-labelledby="photoT" style="flex: 1 1 260px; max-width: 320px; padding: 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 12px">
-<h2 id="photoT" style="margin: 0; align-self: stretch; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">صورة الطالب</h2>
+<h2 id="photoT" style="margin: 0; align-self: stretch; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">صورة الطالب</h2>
 <div style="position: relative; width: 200px; height: 200px; border-radius: 20px; background: var(--soft); overflow: hidden; display: flex; align-items: center; justify-content: center">
 <sc-if value="{{hasPic}}" hint-placeholder-val="{{ false }}"><img src="{{picSrc}}" alt="" aria-hidden="true" referrerpolicy="no-referrer" style="width: {{picSize}}; height: {{picSize}}; object-fit: {{picFit}}"></sc-if><sc-if value="{{noPic}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font: 700 72px 'Reem Kufi', sans-serif; color: var(--brand); opacity: .55">{{initial}}</span></sc-if>
 <sc-if value="{{hasZoom}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; inset: 22px; border-radius: 50%; border: 2px dashed var(--on-ink); box-shadow: 0 0 0 999px rgba(15,20,30,.35)"></span></sc-if>
@@ -65,7 +65,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 
 <div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
 <section class="rise" aria-labelledby="basicT" style="padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px">
-<h2 id="basicT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">البيانات الأساسية</h2>
+<h2 id="basicT" style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">البيانات الأساسية</h2>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <label class="f">الاسم الأول *<input type="text" value="{{f_first_name}}" onInput="{{set_first_name}}" maxlength="{{max_first_name}}"></label>
 <label class="f">اسم العائلة<input type="text" value="{{f_last_name}}" onInput="{{set_last_name}}" maxlength="{{max_last_name}}"></label>
@@ -80,7 +80,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </section>
 
 <section class="rise" aria-labelledby="studyT" style="padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px">
-<h2 id="studyT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">الدراسة</h2>
+<h2 id="studyT" style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">الدراسة</h2>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">المستوى الحالي</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{levels}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="min-height: 40px; padding: 0 16px; border-radius: 999px; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div></div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
 <label class="f">نوع الدراسة<select value="{{f_study_type}}" onChange="{{set_study_type}}"><sc-for list="{{studyTypes}}" as="o"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
@@ -91,7 +91,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </section>
 
 <section class="rise" aria-labelledby="contactT" style="padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px">
-<h2 id="contactT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">التواصل والحساب</h2>
+<h2 id="contactT" style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">التواصل والحساب</h2>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
 <label class="f">واتساب<input type="tel" dir="ltr" value="{{f_whatsapp}}" onInput="{{set_whatsapp}}" maxlength="{{max_whatsapp}}"></label>
 <label class="f">تيليجرام<input type="text" dir="ltr" value="{{f_telegram}}" onInput="{{set_telegram}}" maxlength="{{max_telegram}}"></label>

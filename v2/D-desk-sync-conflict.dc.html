@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تعارض الحفظ</title>
-<script src="./bridge.js?v=24"></script>
+<script src="./bridge.js?v=25"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </div>
 <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(15,20,30,.38)"></div>
 <div role="alertdialog" aria-labelledby="cfT" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 540px; box-sizing: border-box; padding: 16px 20px 22px; border-radius: 22px; background: var(--card); display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; align-items: center; gap: 12px"><img src="assets/conflict.webp" alt="" aria-hidden="true" style="width: 72px; height: 72px; flex: none; object-fit: contain"><h2 id="cfT" style="margin: 0; flex: 1; font-family: 'Reem Kufi', sans-serif; font-size: 21px; color: var(--brand)">{{title}}</h2></div>
+<div style="display: flex; align-items: center; gap: 12px"><i aria-hidden="true" style="display: inline-block; width: 72px; height: 72px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/conflict.webp) center/contain no-repeat; mask: url(assets/conflict.webp) center/contain no-repeat"></i><h2 id="cfT" style="margin: 0; flex: 1; font-family: 'Reem Kufi', sans-serif; font-size: 21px; color: var(--brand)">{{title}}</h2></div>
 <p style="margin: 0; font-size: 14px; line-height: 1.8; color: var(--muted)">{{body}}</p>
 <div style="padding: 12px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px"><b style="color: var(--brand)">تعديلك اللي ما اتحفظش</b><span>{{draftText}}</span></div>
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">

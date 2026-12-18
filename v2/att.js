@@ -121,9 +121,10 @@
     const first=waits[0];
     return {
       tabs:[["active","الشغالة · "+active.length],["archive","الأرشيف · "+archive.length]].map(([k,l])=>({l,sel:String(tab===k),st:tab===k?ON_SEG:OFF_SEG,pick:()=>c.setState({tab:k})})),
-      isArchive:tab==="archive",groups,hasTabNote:!!tabNote,tabNote,
+      isArchive:tab==="archive",groups,hasTabNote:!!tabNote,tabNote,loadFailed:!!(data.rows&&data.failed),
+      retryLoad:e=>{prevent(e);c.__aggYm=null;c.setState({v2gg:null})},
       rateLabel:"حضور "+monthName(ym),rateLabelLong:"نسبة الحضور · "+monthName(ym),rate:pctText(rate),
-      waitText:countAr(waits.length),activeCount:String(active.length),cancelled:String(cancelled),
+      waitText:String(waits.length),activeCount:String(active.length),cancelled:String(cancelled),
       hasWait:!!waits.length,waitKicker:Number(H.nowTime().slice(0,2))>=18?"قبل ما تنام":"لما تفضى",
       waitTitle:waits.length===1?"حصة مجموعة واحدة مستنية تسجيل الحضور":countAr(waits.length)+" مجموعات مستنية تسجيل الحضور",
       waitLine:parts.length?(parts.length>1?parts.slice(0,-1).join("، ")+"، و"+parts[parts.length-1]:parts[0])+". كل كشف بياخد أقل من دقيقة.":"",

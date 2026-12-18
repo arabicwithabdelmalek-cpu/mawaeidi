@@ -1758,7 +1758,10 @@
       });
     }
     const loading=isTrash?!st.v2tr:!st.v2hi;
-    return {isTrash,rows,none:!rows.length,
+    const err=!loading&&!!(isTrash?st.v2trErr:st.v2hiErr);
+    return {isTrash,rows,none:!rows.length&&!err,failed:!rows.length&&err,
+      failText:(isTrash?st.v2trErr:st.v2hiErr)||"",
+      retry:act(()=>{if(isTrash){set({v2tr:null,v2trErr:""});loadTrash()}else{set({v2hi:null,v2hiErr:""});loadHist()}}),
       noneText:loading?"بنحمّل…":isTrash?(st.v2trErr||"مفيش حاجة محذوفة هنا"):(st.v2hiErr||"مفيش تعديلات متسجلة لسه"),
       foot:isTrash?"المحذوفات بتتمسح لوحدها بعد 30 يوم":"تقدر ترجع الجدول لحالته قبل أي تعديل من دول",
       tabs:[["trash","المحذوفات"],["hist","سجل التعديلات"]].map(([k,l])=>({l,sel:String(tab===k),pick:()=>set({t:k}),st:tab===k?"background:var(--card);color:var(--brand)":"background:transparent;color:var(--muted)"})),
@@ -1841,6 +1844,7 @@
     if(st.mode==null)patch.mode=["light","dark","auto"].includes(p.mode)?p.mode:"light";
     if(Object.keys(patch).length)queueMicrotask(()=>{try{c.setState(patch)}catch{}});
   }
+  const sndOn=()=>{try{return localStorage.getItem("mawaeidi.v2.sounds")!=="0"}catch{return true}};
   function accountModel(c,H,d){
     savedTheme(c,d);
     const st=c.state||{},set=o=>c.setState(o);
@@ -1875,6 +1879,9 @@
       appVersion:apk.native?"التطبيق متثبت":(apk.version?"الإصدار \u2066"+apk.version.split(" · ")[0]+"\u2069":"آخر إصدار"),
       rd:"true",rdTrack:"background:var(--ink);justify-content:flex-start",
       toggleRd:act(()=>{if(st.v2rd){H.oldUI()}else{set({v2rd:true});toast("دوس تاني عشان ترجع للشكل القديم على الجهاز ده");clearTimeout(c.__rdT);c.__rdT=setTimeout(()=>set({v2rd:false}),4000)}}),
+      snd:String(sndOn()),sndSub:sndOn()?"للحضور والحفظ والحذف بس":"مقفولة على الجهاز ده",
+      sndTrack:sndOn()?"background:var(--ink);justify-content:flex-start":"background:var(--line);justify-content:flex-end",
+      toggleSnd:act(()=>{const v=!sndOn();try{localStorage.setItem("mawaeidi.v2.sounds",v?"1":"0")}catch{}set({v2snd:v})}),
       goReminders:go("reminders"),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.go("restore-flow")),
       goTrash:go("trash"),goInstall:go("install"),changePw:act(()=>H.go("account-security")),goAdmin:go("admin-m"),
       logoutLabel:st.v2out?"دوس تاني عشان تخرج":"تسجيل الخروج",
@@ -1912,7 +1919,7 @@
     }
     const selN=st.v2d&&st.v2d<=dim?st.v2d:(today.slice(0,7)===ym?Number(today.slice(8,10)):1);
     const todayN=today.slice(0,7)===ym?Number(today.slice(8,10)):-1;
-    const heat=c2=>c2?[0,10,22,35,50][Math.min(4,c2)]:0;
+    const heat=c2=>c2?[0,8,14,21,28][Math.min(4,c2)]:0;
     const eventDays=new Set((H.eventsList?.()||[]).map(e=>e.date));
     const cells=[];
     for(let i=0;i<Math.ceil((lead+dim)/7)*7;i++){
@@ -1925,7 +1932,7 @@
       cells.push({n,dots,sel:String(sel),aria:(eventDays.has(key(n))?"موعد، ":"")+n+" "+MONTHS[M-1]+"، "+(cnt?countAr(cnt):"مفيش حصص"),
         pick:()=>set({v2d:n}),
         st:sel?"background:var(--ink);color:var(--on-ink)":n===todayN?"background:var(--paper);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)":
-          "background:"+(cnt?"color-mix(in srgb,var(--ink) "+heat(cnt)+"%,var(--card))":"transparent")+";color:"+(cnt>=4?"var(--card)":past?"#667085":"var(--text)")+(past?";opacity:.7":"")});
+          "background:"+(cnt?"color-mix(in srgb,var(--ink) "+heat(cnt)+"%,var(--card))":"transparent")+";color:"+(past?"#667085":"var(--text)")+(past?";opacity:.75":"")});
     }
     const selKey=key(selN);
     const agenda=days[selN].all.slice().sort((a,b)=>a.time<b.time?-1:1).map(o=>{

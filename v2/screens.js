@@ -1835,7 +1835,8 @@
     const leads=ns&&ns.leads||[];
     const nextLesson=all.find(a=>!a.event);
     return {
-      events,newEvent:act(()=>H.eventEditor()),
+      // تنبيهات الحصص بقت في صفحة الحساب، فالصفحة دي للمواعيد الشخصية بس
+      isEvents:true,isSettings:false,events,newEvent:act(()=>H.eventEditor()),
       alerts,noAlerts:!alerts.length,alertCount:all.length?all.length+" تنبيه":"مفيش",
       notifText:!ns?"بنتأكد من حالة الإشعارات على الجهاز ده…":ns.ready?"الإشعارات شغالة على الجهاز ده":ns.requiresInstall?"ثبّت التطبيق على الشاشة الرئيسية عشان الإشعارات توصلك":ns.enabled?"الإشعارات مفعّلة بس محتاجة مراجعة":"الإشعارات مش مفعّلة على الجهاز ده",
       notifDot:ns&&ns.ready?"#2E7D5B":"var(--bad)",
@@ -2020,7 +2021,7 @@
       snd:String(sndOn()),sndSub:sndOn()?"للحضور والحفظ والحذف بس":"مقفولة على الجهاز ده",
       sndTrack:sndOn()?"background:var(--ink);justify-content:flex-start":"background:var(--line);justify-content:flex-end",
       toggleSnd:act(()=>{const v=!sndOn();try{localStorage.setItem("mawaeidi.v2.sounds",v?"1":"0")}catch{}set({v2snd:v})}),
-      goReminders:go("reminders"),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.go("restore-flow")),
+      goReminders:go("reminders"),goNotif:go("notif-settings"),hasPhoto:!!(H.avatarUrl&&H.avatarUrl()),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.go("restore-flow")),
       goTrash:go("trash"),goInstall:go("install"),changePw:act(()=>H.go("account-security")),goAdmin:go("admin-m"),
       logoutLabel:st.v2out?"دوس تاني عشان تخرج":"تسجيل الخروج",
       logout:act(()=>{if(st.v2out){H.logout()}else{set({v2out:true});clearTimeout(c.__outT);c.__outT=setTimeout(()=>set({v2out:false}),4000)}})
@@ -2252,8 +2253,10 @@
   const msOf=v=>{const t=v?new Date(v).getTime():0;return Number.isFinite(t)?t:0};
   const durAr=sec=>{const m=Math.floor(Math.max(0,Number(sec)||0)/60);if(!m)return Number(sec)>0?"أقل من دقيقة":"0 د";const h=Math.floor(m/60),r=m%60;return h?h+" س"+(r?" "+r+" د":""):m+" د"};
   const agoAr=ms=>{if(!ms)return "مفيش زيارة";const e=Math.max(0,Date.now()-ms);
-    if(e<300000)return "نشط الآن";if(e<3600000)return "منذ "+Math.ceil(e/60000)+" دقيقة";
-    if(e<86400000)return "منذ "+Math.floor(e/3600000)+" ساعة";if(e<7*86400000)return "منذ "+Math.floor(e/86400000)+" أيام";
+    // نفس كلام لوحة الإدارة على الكمبيوتر: «من ساعة»، «من ساعتين»، «أمس»…
+    if(e<300000)return "نشط الآن";if(e<3600000)return "من "+Math.ceil(e/60000)+" دقيقة";
+    if(e<86400000){const h=Math.floor(e/3600000);return h===1?"من ساعة":h===2?"من ساعتين":"من "+h+" ساعات"}
+    if(e<7*86400000){const d=Math.floor(e/86400000);return d===1?"أمس":d===2?"من يومين":"من "+d+" أيام"}
     return fmtDay(cairoKey(ms),{day:"numeric",month:"long"})};
   const CLIENT_AR={android:"تطبيق أندرويد",ios:"تطبيق iOS",web:"الموقع"};
   function adminModel(c,H,desk){

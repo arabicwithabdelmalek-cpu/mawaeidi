@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تفاصيل العضو · موبايل</title>
-<script src="./bridge.js?v=28"></script>
+<script src="./bridge.js?v=29"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -43,10 +43,10 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </div>
 <div role="tablist" aria-label="تفاصيل الحساب" style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; {{t.st}}">{{t.l}}</button></sc-for></div>
 <sc-if value="{{tabPreview}}" hint-placeholder-val="{{ true }}">
-<div role="note" style="padding: 10px 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); font-size: 12.5px; font-weight: 600">للقراءة بس، وكل فتحة بتتسجل في سجل المعاينات.</div>
-<div style="display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--soft)"><sc-for list="{{subs}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="flex: 1; min-height: 38px; border: 0; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div>
+<div role="note" style="padding: 10px 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); font-size: 12.5px; font-weight: 600">بتشوف الموقع زي ما صاحب الحساب شايفه بالظبط: اليوم والجدول والطلاب، للقراية بس. مش بتقدر تعدّل حاجة، وكل فتحة بتتسجل في «سجل المعاينات».</div>
+<sc-for list="{{subs}}" as="s" hint-placeholder-count="3"><button type="button" class="press" onClick="{{s.pick}}" aria-label="{{s.aria}}" style="text-align: start; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 6px"><span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><b style="font-size: 16px; color: var(--brand)">{{s.l}}</b><span style="font-size: 13px; color: var(--muted)">{{s.d}}</span></span><span style="align-self: center; min-height: 36px; padding: 0 14px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">{{s.cta}}</span></button></sc-for>
 <sc-if value="{{hasPreviewNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: var(--muted)">{{previewNote}}</p></sc-if>
-<sc-for list="{{previewRows}}" as="r" hint-placeholder-count="5"><div style="padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column"><b style="font-size: 14px">{{r.a}}</b><span style="font-size: 12.5px; color: var(--muted)">{{r.b}}</span></div></sc-for>
+
 </sc-if>
 <sc-if value="{{tabDevices}}" hint-placeholder-val="{{ false }}">
 <sc-for list="{{devices}}" as="d" hint-placeholder-count="3"><div style="padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px"><div style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 14px">{{d.a}}</b><span style="font-size: 12.5px; color: var(--muted)">{{d.b}}</span></div><span style="padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; {{d.st}}">{{d.c}}</span></div></sc-for>

@@ -20,7 +20,7 @@ const users=[{id:"me",name:"عبد الملك",email:"me@example.com",created_at
 const sessions=[];
 for(let i=0;i<20;i++)sessions.push({user_id:"sara",started_at:iso(now-i*day-3600e3),last_seen_at:iso(now-i*day-3000e3),active_seconds:600,client_type:i%2?"web":"android",app_version:"2.0.0-beta.27"});
 sessions.push({user_id:"me",started_at:iso(now-1800e3),last_seen_at:iso(now-60e3),active_seconds:1200,client_type:"web"});
-const calls={go:[],acc:[],saved:[],copied:[],back:0,preview:0,files:[]};
+const calls={go:[],acc:[],saved:[],copied:[],back:0,preview:0,files:[],pvs:[]};
 const H={
   ready:()=>true,isAdmin:()=>true,user:()=>({id:"me"}),params:()=>H.p||{},
   adminUsage:()=>({uid:"me",ok:true,at:now,users,sessions}),
@@ -35,7 +35,8 @@ const H={
   deviceReport:()=>report,latestApk:()=>"2.0.0-beta.30",checkLatestApk:async()=>"2.0.0-beta.30",
   copyText:async t=>{calls.copied.push(t);return true},downloadFile:(t,n)=>{calls.files.push(n);return true},
   go:(n,p)=>calls.go.push([n,p||{}]),back:()=>calls.back++,openAdminOld:()=>calls.go.push(["old",{}]),oldUI:()=>{},
-  apkInfo:()=>({version:""}),zoneEntry:()=>null
+  apkInfo:()=>({version:""}),zoneEntry:()=>null,
+  previewStart:async(id,screen)=>{calls.pvs.push([id,screen]);return true}
 };
 const view=(name,c)=>A[name](c,{},H);
 
@@ -50,6 +51,13 @@ const view=(name,c)=>A[name](c,{},H);
   assert.equal(v.stats[2].v,"2");
   assert.equal(v.users[0].r,"أنت · مدير");
   v.users[1].open(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
+  // البحث في الحسابات، والإحصائيات في صفحة لوحدها
+  assert.equal(v.userCount,"3 حسابات");
+  v.qSet({target:{value:"SARA"}});v=view("admin",c);assert.equal(v.users.length,1);assert.equal(v.users[0].n,"سارة أحمد");
+  v.qSet({target:{value:"zzz"}});v=view("admin",c);assert.equal(v.users.length,0);assert.equal(v.hasNote,true);
+  v.qSet({target:{value:""}});v=view("admin",c);
+  v.openStats(ev);same(calls.go.pop(),["admin-stats",{}]);
+  assert.equal(view("desk-admin-stats",component()).stats.length,4);
   const outdated=v.devs.find(d=>d.who==="سارة أحمد"&&d.a==="تطبيق Android");
   assert.equal(outdated.c,"محتاج تحديث");
   v.exportCsv(ev);assert.match(calls.files.pop(),/^mawaeidi-usage-/);
@@ -63,18 +71,17 @@ const view=(name,c)=>A[name](c,{},H);
   same(calls.acc.pop(),{action:"create",email:"new@example.com",name:"",password:"Good-pass-123"});
   assert.equal(c.state.xNewOpen,false);
 
-  // تفاصيل العضو: الأجهزة أول تبويب، والمعاينة بتتحمّل بس لما تفتحها
+  // تفاصيل العضو: المعاينة أول تبويب، وبتفتح شاشات الموقع الحقيقية (اليوم والجدول والطلاب) للقراية بس
   H.p={id:"sara"};
   const m=component();
   let mv=view("desk-admin-member",m);
   assert.equal(mv.name,"سارة أحمد");assert.equal(mv.role,"عضو");assert.equal(mv.canDelete,true);
-  assert.equal(mv.tabDevices,true);assert.equal(calls.preview,0);
+  assert.equal(mv.tabPreview,true);assert.equal(calls.preview,0);
+  same(mv.subs.map(x=>x.l),["اليوم","الجدول","الطلاب"]);assert.equal(mv.hasPreviewNote,false);
+  mv.subs[1].pick(ev);await tick();await tick();same(calls.pvs.pop(),["sara","week"]);
+  mv.subs[2].pick(ev);await tick();await tick();same(calls.pvs.pop(),["sara","students"]);
+  mv.tabs[1].pick(ev);mv=view("desk-admin-member",m);assert.equal(mv.tabDevices,true);
   assert.equal(mv.devices[0].c,"محتاج تحديث");assert.equal(mv.devices[2].b,"مفيش جلسات");
-  mv.tabs[0].pick(ev);await tick();await tick();
-  mv=view("desk-admin-member",m);
-  assert.equal(calls.preview,1);
-  assert.equal(mv.previewRows[0].a,"السبت 9:30 ص");assert.equal(mv.previewRows[1].a,"الأحد 5:00 م");
-  mv.subs[2].pick(ev);mv=view("desk-admin-member",m);assert.equal(mv.previewRows[0].b,"متوقف مؤقتًا · مبتدئ · مصر");
   // كلمة المرور المحفوظة: مخفية لحد ما تدوس إظهار، وبتقول إنها قديمة
   mv.tabs[2].pick(ev);mv=view("desk-admin-member",m);
   assert.equal(mv.passText,"••••••••••");assert.equal(mv.passStale,true);
@@ -91,6 +98,7 @@ const view=(name,c)=>A[name](c,{},H);
   // مدير تاني: مفيش حذف ولا تغيير كلمة مرور
   H.p={id:"boss2"};const b=component();const bv=view("admin-member",b);
   assert.equal(bv.canDelete,false);bv.newPass(ev);assert.equal(calls.go.length,0);assert.match(b.state.x_toast,/مدير تاني/);
+  assert.equal(bv.hasPreviewNote,true);bv.subs[0].pick(ev);await tick();assert.equal(calls.pvs.length,0);assert.match(b.state.x_toast,/المديرين التانيين/);
   H.p={id:"sara"};view("admin-member",component()).newPass(ev);same(calls.go.pop(),["admin-password",{id:"sara",tab:"pw"}]);
 
   // كلمة مرور جديدة: بتظهر مرة واحدة، وبتتحفظ مع الحساب لو الاختيار متعلّم
@@ -113,6 +121,7 @@ const view=(name,c)=>A[name](c,{},H);
   assert.equal(mo.delUsers.length,1);assert.equal(mo.delUsers[0].id,"sara");
   mo.users.find(u=>u.id==="sara").details(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
   mo.openStats(ev);same(calls.go.pop(),["admin-stats",{}]);
+  mo.qSet({target:{value:"سارة"}});assert.equal(view("admin-m",mm).users.length,1);
     // كل الحسابات والزيارات والمعاينات (بدل الصفحة القديمة)
   H.p={tab:"users"};let ac=component(),av=view("admin-activity",ac);
   assert.equal(av.tabs.length,4);assert.equal(av.tabs[0].sel,"true");assert.equal(av.rows[0].a,"عبد الملك (إنت)");
@@ -122,5 +131,5 @@ const view=(name,c)=>A[name](c,{},H);
   av.tabs[2].pick(ev);av=view("admin-activity",ac);assert.ok(av.rows.length>0);assert.match(av.rows[0].b,/تطبيق Android|الموقع/);
   av.qSet({target:{value:""}});av.tabs[3].pick(ev);av=view("admin-activity",ac);assert.equal(av.rows.length,2);
   const dm=view("desk-admin-activity",component());assert.equal(dm.col3,"آخر استخدام وزيارات 30 يوم");assert.ok(dm.rows.length>0);assert.ok(dm.rows[0].who);
-console.log("V2 admin screens: periods, devices, create/delete guards, member preview/pass/log, one-time password and reset link passed.");
+console.log("V2 admin screens: account search, stats page, periods, devices, create/delete guards, member read-only preview of real screens/pass/log, one-time password and reset link passed.");
 })().catch(e=>{console.error(e);process.exitCode=1});

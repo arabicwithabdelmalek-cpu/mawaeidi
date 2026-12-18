@@ -1035,6 +1035,7 @@
   }
   function mount(){
     if(frame||!currentUser||!cloudReady||!enabled())return;
+    try{localStorage.setItem(SEEN,"1")}catch{}
     hookConflict();
     document.body.classList.add("v2-active");
     frame=createFrame();
@@ -1054,12 +1055,17 @@
     closeSheet(true);
     frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow="";
   }
-  // شاشة الدخول الجديدة لكل الناس (مش للمدير بس): بتظهر فوق شاشة الدخول القديمة وبتستخدم نفس الفورم من ورا.
+  // شاشة الدخول الجديدة بتظهر بس على الأجهزة اللي اتفتح عليها الشكل الجديد قبل كده (حساب المدير) أو مع ?v2=1.
+  // قبل الدخول مش عارفين مين الحساب، فبنعتمد على علامة الجهاز دي. باقي الناس يشوفوا شاشة الدخول القديمة.
+  // بتظهر فوق شاشة الدخول القديمة وبتستخدم نفس الفورم من ورا.
   // «نسيت كلمة المرور» بيرجّع للصفحة القديمة عشان خطوات الاستعادة هناك.
   let loginSkip=false;
+  const SEEN="mawaeidi.v2.seen";
   const onLogin=()=>/^(desk-)?login$/.test(current||"");
   function wantLogin(){
     if(currentUser||loginSkip||forced()==="0")return false;
+    let seen=false;try{seen=forced()==="1"||localStorage.getItem(SEEN)==="1"}catch{}
+    if(!seen)return false;
     const gate=document.getElementById("authGate");
     return !!gate&&!gate.classList.contains("hidden")&&(typeof authMode==="undefined"||authMode==="signin");
   }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — مجموعات الحضور</title>
-<script src="./bridge.js?v=30"></script>
+<script src="./bridge.js?v=32"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -59,10 +59,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <section class="rise" aria-label="ملخص الشهر" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
 <div style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">مجموعات شغالة</div><div style="font: 700 28px 'Reem Kufi', sans-serif; color: var(--brand)">{{activeCount}}</div></div>
 <div style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">{{rateLabelLong}}</div><div style="font: 700 28px 'Reem Kufi', sans-serif; color: var(--brand)">{{rate}}</div></div>
-<div style="padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--gold2) 22%, var(--card)); border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card))"><div style="font-size: 13px; color: var(--learn); font-weight: 700">مستنية تسجيل</div><div style="font: 700 28px 'Reem Kufi', sans-serif; color: var(--learn)">{{waitText}}</div></div>
+<div style="padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--gold2) 22%, var(--card)); border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card))"><div style="font-size: 13px; color: var(--learn); font-weight: 700">{{waitLabel}}</div><div style="font: 700 28px 'Reem Kufi', sans-serif; color: var(--learn)">{{waitText}}</div></div>
 <div style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">حصص اتلغت</div><div style="font: 700 28px 'Reem Kufi', sans-serif; color: var(--brand)">{{cancelled}}</div></div>
 </section>
 
+<sc-if value="{{hasSolo}}" hint-placeholder-val="{{ false }}"><section aria-label="{{soloTitle}}" style="padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px"><b style="font-size: 15px; color: var(--brand)">{{soloTitle}}</b><span style="font-size: 12.5px; color: var(--muted)">دوس على الحصة وقول حضرت ولا لأ</span><sc-for list="{{solo}}" as="x" hint-placeholder-count="2"><a href="#" onClick="{{x.open}}" style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); text-decoration: none; font-size: 14px"><b>{{x.name}}</b><span style="font-size: 12.5px">{{x.when}}</span></a></sc-for><sc-if value="{{hasSoloMore}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: var(--muted)">{{soloMore}}</span></sc-if></section></sc-if>
 <div role="tablist" aria-label="نوع المجموعات" style="display: inline-flex; align-self: flex-start; padding: 4px; gap: 2px; border-radius: 12px; background: var(--soft)">
 <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="min-height: 40px; padding: 0 18px; border: 0; border-radius: 9px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; {{t.st}}">{{t.l}}</button></sc-for>
 </div>
@@ -93,6 +94,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 </article>
 </sc-for>
 </section>
+<sc-if value="{{hasOff}}" hint-placeholder-val="{{ false }}"><section aria-label="{{offTitle}}" style="padding: 14px; border-radius: 18px; background: var(--paper); border: 1px dashed var(--line); display: flex; flex-direction: column; gap: 8px"><b style="font-size: 15px; color: var(--brand)">{{offTitle}}</b><span style="font-size: 12.5px; color: var(--muted)">افتح الحصة وفعّل «تسجيل الحضور» عشان تظهر هنا</span><sc-for list="{{off}}" as="o" hint-placeholder-count="1"><a href="#" onClick="{{o.open}}" style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none"><span style="display: flex; flex-direction: column"><b style="font-size: 14px; color: var(--brand)">{{o.name}}</b><span style="font-size: 12px; color: var(--muted)">{{o.meta}}</span></span><span style="font-size: 13px; font-weight: 700; color: var(--brand)">تفعيل</span></a></sc-for></section></sc-if>
 
 <section style="padding: 16px 18px; border-radius: 16px; border: 1px dashed var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
 <span style="flex: 1; min-width: 240px; font-size: 13.5px; color: var(--muted)">عايز مجموعة جديدة هنا؟ افتح تعديل حصة المجموعة واختار «سجّل حضور كل طالب لوحده».</span>

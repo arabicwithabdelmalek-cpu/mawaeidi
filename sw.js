@@ -1,5 +1,5 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v157";
+const CACHE_NAME=CACHE_PREFIX+"v159";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -12,7 +12,7 @@ const APP_SHELL=[
   "./v2/day-tools.js?v=2",
   "./v2/assets/nile.svg?v=1",
   "./v2/assets/river-days.svg?v=1",
-  "./v2/river.js?v=2",
+  "./v2/river.js?v=3",
   "./v2/river.css?v=1",
   "./v2/assets/fonts/manrope-clock.woff2?v=1",
   "./students/index.html",

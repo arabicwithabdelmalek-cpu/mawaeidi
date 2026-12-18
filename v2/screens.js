@@ -1012,7 +1012,9 @@
   // ===== الطلاب وملف الطالب =====
   const act=fn=>e=>{stop(e);fn()};
   // سجل الطلاب الحقيقي (H.students) + حصصهم في الجدول (بالاسم) عشان الحضور والحصة الجاية.
-  const nrm=x=>String(x||"").normalize("NFKC").replace(/[ً-ٰٟـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase();
+  const nrm=x=>String(x||"").normalize("NFKC").replace(/[ً-ٰٟـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/^[\s\-–—•*·.]+/,"").replace(/\s+/g," ").trim().toLowerCase();
+  // أسماء طلاب المجموعة اللي جاية من ملفات قديمة ساعات بتبدأ بشرطة «- أكبر»
+  const cleanName=x=>String(x||"").replace(/^[\s\-–—•*·.]+/,"").trim();
   const fullName=s=>[s.first_name,s.last_name].map(x=>String(x||"").trim()).filter(Boolean).join(" ")||String(s.username||"").trim()||"بدون اسم";
   const initialOf=n=>(String(n||"").replace(/^مجموعة\s*«?/,"").trim()[0]||"؟");
   const studentsCount=n=>n===1?"طالب واحد":n===2?"طالبين":n>=3&&n<=10?n+" طلاب":n+" طالبًا";
@@ -1097,6 +1099,21 @@
     return {rows:ready?c.state.v2att||[]:[],failed:ready&&!!c.state.v2attFailed,loading:!ready,
       retry:()=>{c.__attFor=null;c.setState({v2attYm:null,v2attFailed:false})}};
   }
+  // هيكل الاسم بالحروف الساكنة بس، عشان «رسول» و«Rasul» و«أكبر» و«Akbar» يتطابقوا
+  const SK_AR={"ب":"b","ت":"t","ط":"t","ث":"t","ج":"j","ح":"h","ه":"h","خ":"k","د":"d","ض":"d","ذ":"z","ز":"z","ظ":"z","ر":"r","س":"s","ص":"s","ش":"x","غ":"g","ف":"f","ق":"k","ك":"k","ل":"l","م":"m","ن":"n","پ":"b","چ":"x","گ":"j","ڤ":"f"};
+  function skel(x){
+    let t=String(x||"").normalize("NFKD").replace(/[\u0300-\u036f\u064b-\u065f\u0670ـ]/g,"").toLowerCase();
+    t=t.replace(/ة(?=\s|$)/g,"").replace(/(^|\s)ال/g,"$1");
+    t=t.replace(/kh/g,"k").replace(/sh|ch/g,"x").replace(/gh/g,"g").replace(/th/g,"t").replace(/dh/g,"z").replace(/ph/g,"f").replace(/x(?![a-z])/g,"x");
+    let out="";
+    for(const ch of t){
+      let c=SK_AR[ch];
+      if(c===undefined){if("bdfhjklmnrstxz".includes(ch))c=ch;else if(ch==="p")c="b";else if(ch==="v")c="f";else if(ch==="q"||ch==="c")c="k";else if(ch==="g")c="j";else if(/\s/.test(ch))c=" ";else c=""}
+      if(c&&c!==" "&&out.slice(-1)===c)continue;
+      out+=c;
+    }
+    return out.replace(/\s+/g," ").trim();
+  }
   // Roster IDs can be local to a lesson. Only fall back to a unique name,
   // and never assign an ambiguous historical mark to both profiles.
   function studentResolver(students){
@@ -1113,10 +1130,17 @@
       const matches=names.get(key)||[];
       if(matches.length===1)return matches[0];
       const scoped=g?matches.filter(s=>nrm(s.study_group)===nrm(g.name)):[];
-      return scoped.length===1?scoped[0]:null;
+      if(scoped.length===1)return scoped[0];
+      if(matches.length)return null;
+      // آخر محاولة: نفس الاسم بحروف تانية (عربي/إنجليزي)، بشرط يكون طالب واحد بس
+      const k=skel(String(x.name||"").replace(/^\s*(درس|حصة|حصص|كورس|مجموعة)\s+/,"")),kf=k.split(" ")[0];
+      if(kf.length<3)return null;
+      const loose=students.filter(s=>{const a=skel(fullName(s)),f=skel(s.first_name);return a===k||(k===kf&&(f===kf||a.split(" ")[0]===kf))});
+      return loose.length===1?loose[0]:null;
     };
   }
   window.V2U.studentResolver=studentResolver;
+  window.V2U.skel=skel;
   window.V2U.groupMonth=groupMonth;
   window.V2U.studentEntries=(H,c)=>studentEntries(H,c);
   function studentEntries(H,c){
@@ -1134,7 +1158,7 @@
       const paused=PAUSED.has(s.status);
       const zone=(lessonsOf.find(L=>L.studentTimeZone)||{}).studentTimeZone||"";
       return {id:s.id,student:s,k,src,kind,member:kind==="grp"&&lessonsOf.some(L=>L.studentType==="group"),name,i:initialOf(name),typeText,country:known(s.country),level:known(s.current_level),paused,status:known(s.status),
-        agg,zone,lessons:lessonsOf,created:s.created_at||"",search:nrm([name,s.username,s.country,s.institute,s.study_group,s.current_level,s.course_book].join(" "))};
+        agg,zone,lessons:lessonsOf,created:s.created_at||"",search:nrm([name,s.username,s.country,s.institute,s.study_group,s.current_level,s.course_book].join(" ")),skel:" "+skel(name)};
     });
     const byId=new Map(entries.map(e=>[e.id,e.agg]));
     const groupStats=new Map();
@@ -1168,7 +1192,7 @@
   }
   function entryLook(H,e){
     const pct=e.agg.pct,next=e.agg.next;
-    const names=e.group?(e.lesson.groupStudents||[]):[];
+    const names=e.group?(e.lesson.groupStudents||[]).map(cleanName).filter(Boolean):[];
     const metaParts=e.group?[e.typeText,names.length?names.slice(0,3).join("، ")+(names.length>3?" +"+(names.length-3):""):""]:[e.typeText,e.country,e.level];
     return {face:window.V2U.face(e.name,e.lesson?.id||e.id,e.student?.photo_url,!!e.group),name:e.name,initial:e.i,meta:metaParts.filter(Boolean).join(" · "),
       kind:(e.group?[e.typeText,e.count?studentsCount(e.count):""]:[e.typeText,e.country]).filter(Boolean).join(" · "),
@@ -1202,7 +1226,7 @@
       return (!STATUS[F.status]||e.status===STATUS[F.status])&&(!F.group||nrm(s.study_group)===nrm(F.group))
         &&(!F.inst||nrm(s.institute)===nrm(F.inst))&&(!F.level||e.level===F.level)};
     // طلاب المجموعات بيظهروا جوّا مجموعتهم، ويطلعوا لوحدهم بس في البحث
-    let shown=entries.filter(e=>(q||!e.member)&&(fs==="all"||e.src===fs)&&(fk==="all"||e.kind===fk)&&(!q||e.search.includes(q))&&fit(e));
+    let shown=entries.filter(e=>(q||!e.member)&&(fs==="all"||e.src===fs)&&(fk==="all"||e.kind===fk)&&(!q||e.search.includes(q)||(skel(q).length>=3&&(e.skel||"").includes(" "+skel(q))))&&fit(e));
     const nextKey=e=>e.paused||!e.agg.next?"9":e.agg.next.date+e.agg.next.time;
     const sorters={new:(a,b)=>String(b.created).localeCompare(String(a.created)),abc:(a,b)=>a.name.localeCompare(b.name,"ar"),
       att:(a,b)=>(b.agg.pct==null?-1:b.agg.pct)-(a.agg.pct==null?-1:a.agg.pct)};
@@ -1215,7 +1239,7 @@
     const lastAbs=flagged?flagged.agg.hist.filter(h=>h.st==="cancelled_counted").pop():null;
     const paused=entries.filter(e=>e.paused).length;
     return {entries,shown,ready,none,flagged,filtered,F,srcs,kinds,
-      head:[studentsCount(students.length),groups.length?groupsCount(groups.length):""].filter(Boolean),paused,
+      head:(()=>{const ind=top.filter(e=>!e.group).length;return [ind?ind+" فردي":"",groups.length?groupsCount(groups.length):"",students.length?studentsCount(students.length)+(students.length===1?" مسجّل":" مسجّلين"):""].filter(Boolean)})(),paused,
       filters,countText:shown.length+" من "+top.length+" · "+sortText+(filtered?" · فيه فلتر":""),
       nudge:flagged?{nudgeI:flagged.i,nudgeTitle:flagged.name+" غاب "+(flagged.agg.absent===2?"مرتين":flagged.agg.absent+" مرات")+" آخر 30 يوم",
         nudgeSub:[flagged.typeText,lastAbs?"آخر غياب "+fmtDay(lastAbs.date,{weekday:"long",day:"numeric",month:"long"}):""].filter(Boolean).join(" · ")}:{}};
@@ -1583,7 +1607,7 @@
   function formFromLesson(L,copy){
     const ty=L.type==="learn"?3:L.studentType==="group"?1:L.lessonSource==="center"?2:0;
     let rem=REM.findIndex(([m,lead])=>m===L.reminderMode&&(m!=="custom"||(L.reminderLeads.length===1&&L.reminderLeads[0]===lead)));
-    return {ty,name:copy?L.name:L.name,members:(L.groupStudents||[]).slice(),center:L.centerName||"",link:L.platform||"",
+    return {ty,name:copy?L.name:L.name,members:(L.groupStudents||[]).map(cleanName).filter(Boolean),center:L.centerName||"",link:L.platform||"",
       rows:(L.schedules||[]).map(x=>({day:x.day,time:x.time})),dur:L.duration||60,zone:L.studentTimeZone||"",rem,notes:L.notes||"",
       subject:L.subject||"",source:L.lessonSource||"private",leads:(L.reminderLeads||[]).slice()};
   }

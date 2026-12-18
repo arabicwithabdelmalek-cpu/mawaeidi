@@ -93,13 +93,27 @@
     });
     waits.sort((a,b)=>(a.s.date+a.s.time).localeCompare(b.s.date+b.s.time));
     const rate=marked?Math.round(present*100/marked):null;
+    // الحصص الفردية اللي خلصت ولسه حالتها ما اتأكدتش (نفس رقم علامة «الحضور» في القايمة)
+    const solo=[];
+    for(let back=0;back<7&&typeof H.occurrences==="function";back++){
+      const key=H.addDays(H.today(),-back);
+      H.occurrences(key).filter(o=>o.lesson.type==="teach"&&o.lesson.studentType!=="group"&&H.ended(o)&&H.rawStatus(o)==="default").reverse().forEach(o=>{
+        solo.push({name:String(o.lesson.name||"حصة").trim(),when:(back===0?"النهارده":back===1?"إمبارح":weekday(key))+" · "+h12(toMin(o.time)),
+          open:e=>{prevent(e);H.go("status",{l:o.lesson.id,d:o.date,t:o.time,kind:o.kind||"base",recordId:o.recordId||""})}});
+      });
+    }
+    // مجموعات في الجدول لسه ما اتفعّلش لها تسجيل الحضور
+    const known=new Set(rows.map(g=>g.lessonId));
+    const off=data.rows&&typeof H.lessons==="function"?(H.lessons()||[]).filter(L=>L&&L.type==="teach"&&L.studentType==="group"&&!known.has(L.id)).map(L=>({
+      name:title(L.name),meta:studentsAr((L.groupStudents||[]).length)+(scheduleText(L)?" · "+scheduleText(L):""),
+      open:e=>{prevent(e);H.go("lesson-form",{l:L.id})}})):[];
     const src=tab==="active"?active:archive;
     const groups=src.map(g=>{
       const isActive=tab==="active",t=g.summary;
       const pct=isActive?t.rate:g.overallRate;
       const sched=isActive?scheduleText(g.lesson):"";
       const meta=studentsAr(g.roster)+(isActive?(sched?" · "+sched:""):(g.lastDate?" · آخر كشف "+dateText(g.lastDate):""));
-      const done=isActive?(t.complete?countAr(t.complete)+" اتسجلت":"لسه مفيش كشوف الشهر ده")+(t.cancelled?" · "+t.cancelled+" اتلغت":""):sheetsAr(g.saved);
+      const done=isActive?(t.complete?countAr(t.complete)+" اتسجلت"+(t.pending?" من "+(t.complete+t.pending)+" · النسبة من اللي اتسجل بس":""):"لسه مفيش كشوف الشهر ده")+(t.cancelled?" · "+t.cancelled+" اتلغت":""):sheetsAr(g.saved);
       const recent=g.recent.length?g.recent:[];
       return {name:title(g.name),meta,pct:pctText(pct),done,wait:isActive&&t.pending?waitAr(t.pending):"",hasWait:isActive&&!!t.pending,
         badge:isActive?"التسجيل شغال":"أرشيف",
@@ -125,8 +139,12 @@
       retryLoad:e=>{prevent(e);c.__aggYm=null;c.setState({v2gg:null})},
       rateLabel:"حضور "+monthName(ym),rateLabelLong:"نسبة الحضور · "+monthName(ym),rate:pctText(rate),
       waitText:String(waits.length),activeCount:String(active.length),cancelled:String(cancelled),
+      waitLabel:"حصص مجموعات مستنية الشهر ده",
+      solo:solo.slice(0,8),hasSolo:!!solo.length,soloTitle:solo.length===1?"حصة فردية مستنية تأكيد":solo.length+" حصص فردية مستنية تأكيد",
+      soloMore:solo.length>8?(solo.length-8===1?"وفيه حصة كمان تلاقيها في الصفحة الرئيسية":"وفيه "+(solo.length-8)+" حصص كمان تلاقيها في الصفحة الرئيسية"):"",hasSoloMore:solo.length>8,
+      off,hasOff:!!off.length&&tab==="active",offTitle:off.length===1?"مجموعة لسه ما اتفعّلش لها الحضور":off.length+" مجموعات لسه ما اتفعّلش لها الحضور",
       hasWait:!!waits.length,waitKicker:Number(H.nowTime().slice(0,2))>=18?"قبل ما تنام":"لما تفضى",
-      waitTitle:waits.length===1?"حصة مجموعة واحدة مستنية تسجيل الحضور":countAr(waits.length)+" مجموعات مستنية تسجيل الحضور",
+      waitTitle:waits.length===1?"حصة مجموعة واحدة مستنية تسجيل الحضور":waits.length+" حصص مجموعات مستنية تسجيل الحضور",
       waitLine:parts.length?(parts.length>1?parts.slice(0,-1).join("، ")+"، و"+parts[parts.length-1]:parts[0])+". كل كشف بياخد أقل من دقيقة.":"",
       openFirstWait:e=>{prevent(e);if(!first)return;H.attState.l=first.g.lessonId;H.attState.ym=first.s.date.slice(0,7);
         H.go("att-session",{l:first.g.lessonId,sd:first.s.sourceDate,st:first.s.sourceTime,ym:first.s.date.slice(0,7)})}

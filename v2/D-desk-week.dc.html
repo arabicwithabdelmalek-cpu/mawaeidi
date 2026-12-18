@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الجدول</title>
-<script src="./bridge.js?v=29"></script>
+<script src="./bridge.js?v=30"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -326,7 +326,7 @@ shown.forEach((h, idx) => {
         name: l ? l[2] : '', time: l ? clock(l[0]).split(' ')[0] + '–' + clock(l[0] + l[1] / 60) : '', meta: l ? l[1] + ' دقيقة، ' + l[3] : '',
         local: l ? l[7] : '', hasLocal: !!(l && l[7]), src: l ? l[6] : '', srcColor: l && l[6] === 'خاص' ? '#8A6420' : 'var(--ink)',
         status: l ? l[5] : '', stColor: l ? (next ? 'var(--gold2)' : stc[l[5]]) : '',
-        tag: learn ? 'أدرس' : 'أدرّس', tagBg: next ? 'color-mix(in srgb,var(--on-ink) 16%,transparent)' : (learn ? 'var(--gold2)' : 'var(--soft)'),
+        tag: learn ? 'أتعلّم' : 'أدرّس', tagBg: next ? 'color-mix(in srgb,var(--on-ink) 16%,transparent)' : (learn ? 'var(--gold2)' : 'var(--soft)'),
         bg2: next ? 'var(--ink)' : (learn ? 'var(--learn-bg)' : 'var(--soft)'), fg: next ? 'var(--paper)' : (learn ? '#5E4415' : '#1F2937'), sub: next ? 'color-mix(in srgb,var(--on-ink) 78%,transparent)' : (learn ? '#8A6420' : '#4A5568'),
         op: past ? '.6' : '1', ring: next ? '0 8px 20px color-mix(in srgb,var(--ink) 22%,transparent)' : 'none' }; }) });
   if (!full) { const nx = shown[idx + 1]; if (nx === undefined || nx - h > 1) gapRow(h + 1); }
@@ -339,7 +339,7 @@ const srcs = [['خاص', 'var(--gold)'], ['مركز الضاد', 'var(--ink)']].
   style: st.src[k] ? 'border:1px solid #B9C0CB;background:var(--card);color:var(--text)' : 'border:1px dashed var(--line);background:transparent;color:var(--muted)' }));
 return { rows, days, srcs, rowH: H[0], cellPad: H[1], showMore: st.dens !== 'compact',
   modes: seg('mode', [['compact', 'الحصص فقط'], ['full', 'اليوم كامل']]), dens: seg('dens', [['compact', 'مضغوط'], ['normal', 'عادي'], ['comfy', 'مريح']]),
-  kinds: seg('kind', [['all', 'الكل'], ['t', 'أدرّس'], ['l', 'أدرس']]),
+  kinds: seg('kind', [['all', 'الكل'], ['t', 'أدرّس'], ['l', 'أتعلّم']]),
   hint: full ? 'كل ساعات اليوم ظاهرة، والخانات الفاضية وقتك الفاضي. دوس على أي خانة عشان تضيف حصة.' : 'ظاهر بس الساعات اللي فيها حصص. دوس على «+ ساعة» عشان تفتح ساعة فاضية وتضيف فيها.' };
 }
 }

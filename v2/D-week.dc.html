@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الجدول</title>
-<script src="./bridge.js?v=29"></script>
+<script src="./bridge.js?v=30"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -255,7 +255,7 @@ const vis = l => st.kind === 'all' || st.kind === l[4];
 const stc = { 'تمت': 'var(--ink)', 'غاب': 'var(--bad)', 'تأكيد؟': '#6F521C', 'القادمة': 'var(--gold2)', 'قادمة': 'var(--muted)' };
 const cardOf = (l, i) => { const next = l[5] === 'القادمة', learn = l[4] === 'l', past = i < TODAY || (i === TODAY && l[0] + l[1] / 60 <= NOW);
   return { isLesson: true, time: clock(l[0]).split(' ')[0] + '–' + clock(l[0] + l[1] / 60), name: l[2], meta: l[1] + ' دقيقة، ' + l[3], local: l[7], hasLocal: !!l[7], src: l[6], srcColor: l[6] === 'خاص' ? '#8A6420' : 'var(--ink)',
-    status: l[5] === 'بانتظار التأكيد' ? 'تأكيد؟' : l[5], stColor: next ? 'var(--gold2)' : (stc[l[5]] || '#6F521C'), tag: learn ? 'أدرس' : 'أدرّس', tagBg: next ? 'color-mix(in srgb,var(--on-ink) 16%,transparent)' : (learn ? 'var(--gold2)' : 'var(--soft)'),
+    status: l[5] === 'بانتظار التأكيد' ? 'تأكيد؟' : l[5], stColor: next ? 'var(--gold2)' : (stc[l[5]] || '#6F521C'), tag: learn ? 'أتعلّم' : 'أدرّس', tagBg: next ? 'color-mix(in srgb,var(--on-ink) 16%,transparent)' : (learn ? 'var(--gold2)' : 'var(--soft)'),
     bg: next ? 'var(--ink)' : (learn ? 'var(--learn-bg)' : 'var(--soft)'), fg: next ? 'var(--paper)' : (learn ? '#5E4415' : '#1F2937'), sub: next ? 'color-mix(in srgb,var(--on-ink) 80%,transparent)' : (learn ? '#8A6420' : '#4A5568'),
     op: past ? '.62' : '1', ring: next ? '0 10px 22px color-mix(in srgb,var(--ink) 22%,transparent)' : 'none', more: true, pos: '' }; };
 const day = DD[st.day], ls = day[2].filter(vis);
@@ -275,7 +275,7 @@ const days = DD.map((d, i) => { const n = d[2].filter(vis).length, sel = st.day 
 const mins = ls.reduce((s, l) => s + l[1], 0);
 return { range: WK ? '14 – 20 ديسمبر 2026' : '7 – 13 ديسمبر 2026', prevW: () => this.setState({ wk: 0 }), nextW: () => this.setState({ wk: 1, day: 0 }), emptyImg: WK ? 'state-empty-week' : 'empty-rest-day', emptyT: WK ? 'أسبوع فاضي' : 'يوم راحة', emptyD: WK ? 'مفيش حصص الأسبوع ده.' : 'مفيش حصص في اليوم ده.', days, items, blocks, empty: !ls.length, compact: st.mode === 'compact', full: st.mode === 'full',
   dayTitle: (!WK && st.day === TODAY ? 'النهارده، ' : '') + day[0] + ' ' + day[1] + ' ديسمبر', daySum: ls.length ? ls.length + (ls.length === 1 ? ' حصة' : ls.length === 2 ? ' حصتين' : ' حصص') + '، ' + Math.floor(mins / 60) + ' س' + (mins % 60 ? ' و' + (mins % 60) + ' د' : '') : 'راحة',
-  modes: seg('mode', [['compact', 'الحصص فقط'], ['full', 'اليوم كامل']]), kinds: seg('kind', [['all', 'الكل'], ['t', 'أدرّس'], ['l', 'أدرس']]),
+  modes: seg('mode', [['compact', 'الحصص فقط'], ['full', 'اليوم كامل']]), kinds: seg('kind', [['all', 'الكل'], ['t', 'أدرّس'], ['l', 'أتعلّم']]),
   axis: Array.from({ length: H1 - H0 }, (_, k) => ({ label: lab(H0 + k), top: (k * PX) + 'px', color: H0 + k === 11 ? '#8A6420' : '#5B6472', w: H0 + k === 11 ? '700' : '400' })),
   slot: PX + 'px', fullH: ((H1 - H0) * PX) + 'px', nowOn: st.day === TODAY, nowTop: ((NOW - H0) * PX) + 'px' };
 }

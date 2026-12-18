@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — استرجاع نسخة · موبايل</title>
-<script src="./bridge.js?v=32"></script>
+<script src="./bridge.js?v=33"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -84,7 +84,7 @@ componentDidUpdate() { window.mwTheme(!!this.props.dark); }
 _rv0() {
 const s = this.state.s;
 return {
-steps: ['كلمة السر', 'المراجعة', 'تم'].map((l, i) => ({ l, st: i + 1 <= s ? 'background: var(--ink)' : 'background: var(--soft)' })),
+steps: ['الملف', 'المراجعة', 'تم'].map((l, i) => ({ l, st: i + 1 <= s ? 'background: var(--ink)' : 'background: var(--soft)' })),
 s1: s === 1, s2: s === 2, s3: s === 3, canBack: s === 2,
 contents: [['المواعيد', '14 حصة'], ['الطلاب', '18 طالب'], ['الصور', '11 صورة'], ['الإعدادات', 'عرض الجدول والساعة'], ['سلة المحذوفات', '3 عناصر']].map(([l, v]) => ({ l, v })),
 cta: s === 1 ? 'افتح النسخة' : s === 2 ? 'نزّل نسخة الأمان وادمج' : 'تمام',

@@ -78,8 +78,11 @@
     if(!report||!r||!r.ok)return null;
     return report.rows(users,r.sessions,v&&v.ok?v.data:undefined,H.latestApk()||null);
   }
+  let autoLatest=false;
   function latestBits(H,c,toast){
     const st=c.state||{},latest=H.latestApk();
+    // نتأكد من أحدث إصدار لوحدنا مرة واحدة أول ما صفحة الإدارة تفتح، بدل ما الحالة تفضل «لسه ما اتأكدناش»
+    if(!latest&&!autoLatest&&typeof H.checkLatestApk==="function"){autoLatest=true;queueMicrotask(()=>{try{Promise.resolve(H.checkLatestApk()).catch(()=>{})}catch{}})}
     const check=act(()=>{if(st.lcBusy)return;c.setState({lcBusy:true,lcMsg:""});
       H.checkLatestApk().then(v=>c.setState({lcBusy:false,lcMsg:"✓ اتأكدنا من GitHub دلوقتي · أحدث إصدار "+v}))
         .catch(()=>{c.setState({lcBusy:false,lcMsg:"مقدرناش نوصل لـ GitHub دلوقتي، فمش هنقدر نحكم على التحديث."});if(toast)toast("مقدرناش نتأكد من أحدث إصدار")})});
@@ -247,6 +250,8 @@
     const loadPreview=()=>{c.__pv={id,state:"loading"};set({__pvAt:Date.now()});
       H.adminPreview(id).then(data=>{if(c.__pv&&c.__pv.id===id){c.__pv={id,state:"ok",data};set({__pvAt:Date.now()})}})
         .catch(e=>{if(c.__pv&&c.__pv.id===id){c.__pv={id,state:"error",msg:errText(e)};set({__pvAt:Date.now()})}})};
+    // عدد الحصص والطلاب بيتجاب لوحده أول ما الصفحة تفتح، عشان خانة «حصص وطلاب» ما تفضلش "—"
+    if(!pv&&c.__pvAuto!==id&&typeof H.adminPreview==="function"){c.__pvAuto=id;queueMicrotask(loadPreview)}
     // المعاينة بقت بتفتح شاشات الموقع الحقيقية (اليوم والجدول والطلاب) ببيانات الحساب، للقراية بس
     const pickTab=k=>set({mt:k});
     const canPreview=!(acct&&acct.is_admin)||id===me;
@@ -315,7 +320,7 @@
       trackSt:v2&&!st.v2adOff?"background: var(--ink); justify-content: flex-start":"background: #CBD1DA; justify-content: flex-end",flipV2,
       newPass:goPass("pw"),resetLink:goPass("link"),
       visits:s?String(s.visits):"…",activeTime:s?durAr(s.secs):"…",lessonsCount,
-      lessonsLine:studentsCount==null?"—":countAr(Number(lessonsCount),"حصة","حصتين","حصص")+" · "+countAr(studentsCount,"طالب","طالبين","طلاب"),
+      lessonsLine:studentsCount==null?(pv&&pv.state==="loading"?"بنحسب…":"—"):countAr(Number(lessonsCount),"حصة","حصتين","حصص")+" · "+countAr(studentsCount,"طالب","طالبين","طلاب"),
       bars,barsTotal:total+" زيارة",tabs,tabPreview:tab==="preview",tabDevices:tab==="devices",tabPass:tab==="pass",tabLog:tab==="log",
       subs:[["home","اليوم","حصص النهارده وجاية إمتى"],["week","الجدول","مواعيد الأسبوع كله"],["students","الطلاب","قايمة طلابه ومجموعاته"]]
         .map(([k,l,dd])=>({l,d:dd,cta:"افتح",aria:"افتح "+l+" بتاع "+nm,sel:"false",st:"",pick:openPv(k)})),

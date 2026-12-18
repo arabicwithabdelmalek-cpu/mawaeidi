@@ -76,3 +76,6 @@
 .river-face[data-mark=a]{box-shadow:0 0 0 2px var(--bad)}
 .river-face[data-mark=e]{box-shadow:0 0 0 2px var(--gold)}
 .river-face[data-color="0"]{--accent:#5582a6}
+
+/* زرار واقف لازم يبان واقف، مش زي الشغال */
+button:disabled{opacity:.5;cursor:not-allowed}

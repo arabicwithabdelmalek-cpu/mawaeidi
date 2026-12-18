@@ -12,6 +12,8 @@
   const ymLabel=ym=>monthName(ym)+" "+ym.slice(0,4);
   const dateText=d=>Number(d.slice(8,10))+" "+MONTHS[Number(d.slice(5,7))-1];
   const weekday=d=>fmtDay(d,{weekday:"long"});
+  // أسماء الطلاب في المجموعات القديمة ممكن تبدأ بشرطة أو نقطة من القائمة، نشيلها في العرض بس
+  const nm=x=>String(x||"").replace(/^[\s\-–—•*·.]+/,"").trim()||String(x||"").trim();
   const title=name=>{name=String(name||"").trim();return !name?"مجموعة":/^مجموع/.test(name)?name:"مجموعة «"+name+"»"};
   const quoted=name=>{name=String(name||"").trim().replace(/^مجموعة\s*/,"");return /^«/.test(name)?name:"«"+name+"»"};
   const studentsAr=n=>n===0?"مفيش طلاب":n===1?"طالب واحد":n===2?"طالبين":n<=10?n+" طلاب":n+" طالبًا";
@@ -137,8 +139,9 @@
       tabs:[["active","الشغالة · "+active.length],["archive","الأرشيف · "+archive.length]].map(([k,l])=>({l,sel:String(tab===k),st:tab===k?ON_SEG:OFF_SEG,pick:()=>c.setState({tab:k})})),
       isArchive:tab==="archive",groups,hasTabNote:!!tabNote,tabNote,loadFailed:!!(data.rows&&data.failed),
       retryLoad:e=>{prevent(e);c.__aggYm=null;c.setState({v2gg:null})},
-      rateLabel:"حضور "+monthName(ym),rateLabelLong:"نسبة الحضور · "+monthName(ym),rate:pctText(rate),
-      waitText:String(waits.length),activeCount:String(active.length),cancelled:String(cancelled),
+      rateLabel:"حضور "+monthName(ym),rateLabelLong:"نسبة الحضور · "+monthName(ym),rate:data.rows?pctText(rate):"…",
+      // وهي بتحمّل نعرض «…» بدل صفر، عشان ما يبانش إن مفيش مجموعات
+      waitText:data.rows?String(waits.length):"…",activeCount:data.rows?String(active.length):"…",cancelled:data.rows?String(cancelled):"…",
       waitLabel:"حصص مجموعات مستنية الشهر ده",
       solo:solo.slice(0,8),hasSolo:!!solo.length,soloTitle:solo.length===1?"حصة فردية مستنية تأكيد":solo.length+" حصص فردية مستنية تأكيد",
       soloMore:solo.length>8?(solo.length-8===1?"وفيه حصة كمان تلاقيها في الصفحة الرئيسية":"وفيه "+(solo.length-8)+" حصص كمان تلاقيها في الصفحة الرئيسية"):"",hasSoloMore:solo.length>8,
@@ -186,8 +189,9 @@
     const studentRows=sum.students.map(x=>{
       const t=x.present+x.excused+x.absent,pct=t?Math.round(x.present*100/t):null,bad=x.absent>=2;
       const open=e=>{prevent(e);H.attState.l=lessonId;H.attState.ym=ym;H.go("att-export",{l:lessonId,kind:"student",who:x.id,from:ym,to:ym})};
-      return {name:x.name,i:(String(x.name).trim()[0]||"؟"),pct:pctText(pct),p:String(x.present),e:String(x.excused),a:String(x.absent),
-        line:"حضر "+x.present+" · بعذر "+x.excused+" · من غير عذر "+x.absent,aria:"تقرير "+x.name+": تواريخ الغياب والملاحظات",
+      const xn=nm(x.name);
+      return {name:xn,i:(xn[0]||"؟"),pct:pctText(pct),p:String(x.present),e:String(x.excused),a:String(x.absent),
+        line:"حضر "+x.present+" · بعذر "+x.excused+" · من غير عذر "+x.absent,aria:"تقرير "+xn+": تواريخ الغياب والملاحظات",
         pctColor:bad?"var(--bad)":"var(--brand)",bg:bad?"var(--row-bad)":"var(--card)",
         av:bad?"background: var(--bad); color: var(--on-ink)":"background: var(--soft); color: var(--brand)",
         rowSt:bad?"background: var(--row-bad);":"",aSt:bad?" color: var(--bad); font-weight: 700":"",open,
@@ -282,8 +286,9 @@
     const students=canRoll?session.students.map(x=>{
       const v=marks[x.id]||"p",note=notes[x.id]||"",isOpen=!!open[x.id];
       const opt=k=>({on:String(v===k),st:v===k?ON[k]:OFF,set:()=>setDraft({marks:Object.assign({},marks,{[x.id]:k})})});
-      return {name:x.name,i:(String(x.name).trim()[0]||"؟"),note,noteOpen:isOpen,hasSavedNote:!isOpen&&!!note,
-        noteAria:"ملاحظة عن "+x.name,groupAria:"حضور "+x.name,noteColor:note?"var(--learn)":"var(--muted)",
+      const xn=nm(x.name);
+      return {name:xn,i:(xn[0]||"؟"),note,noteOpen:isOpen,hasSavedNote:!isOpen&&!!note,
+        noteAria:"ملاحظة عن "+xn,groupAria:"حضور "+xn,noteColor:note?"var(--learn)":"var(--muted)",
         toggleNote:()=>setDraft({open:Object.assign({},open,{[x.id]:!isOpen})}),
         setNote:e=>setDraft({notes:Object.assign({},notes,{[x.id]:String(e&&e.target?e.target.value:"").slice(0,500)})}),
         rowBg:v==="a"?"var(--row-bad)":v==="e"?"var(--row-exc)":"var(--card)",

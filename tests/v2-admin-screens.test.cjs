@@ -4,7 +4,10 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),vm=require("node:vm");
 const report=require("../admin-device-report.js");
 const window={};
-const context={window,console,setTimeout,clearTimeout,Intl,Date,queueMicrotask};
+// ساعة ثابتة (الضهر بتوقيت القاهرة) عشان الاختبار ما يفشلش لو اشتغل بعد نص الليل بتوقيت مصر
+const FIXED_NOW=Date.UTC(2026,11,15,10,0,0);
+class FixedDate extends Date{constructor(...a){super(...(a.length?a:[FIXED_NOW]))}static now(){return FIXED_NOW}}
+const context={window,console,setTimeout,clearTimeout,Intl,Date:FixedDate,queueMicrotask};
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),context);
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/admin.js"),"utf8"),context);
 const A=window.V2A;
@@ -13,7 +16,7 @@ const tick=()=>new Promise(done=>setImmediate(done));
 const component=(state={})=>({state,setState(patch){this.state=Object.assign({},this.state,patch)}});
 const ev={preventDefault(){},stopPropagation(){}};
 
-const now=Date.now(),iso=ms=>new Date(ms).toISOString(),day=86400000;
+const now=FIXED_NOW,iso=ms=>new Date(ms).toISOString(),day=86400000;
 const users=[{id:"me",name:"عبد الملك",email:"me@example.com",created_at:iso(now-200*day)},
   {id:"sara",name:"سارة أحمد",email:"sara@example.com",created_at:iso(now-90*day)},
   {id:"boss2",name:"مدير تاني",email:"boss@example.com",created_at:iso(now-80*day)}];
@@ -80,6 +83,9 @@ const view=(name,c)=>A[name](c,{},H);
   same(mv.subs.map(x=>x.l),["اليوم","الجدول","الطلاب"]);assert.equal(mv.hasPreviewNote,false);
   mv.subs[1].pick(ev);await tick();await tick();same(calls.pvs.pop(),["sara","week"]);
   mv.subs[2].pick(ev);await tick();await tick();same(calls.pvs.pop(),["sara","students"]);
+  // عدد الحصص والطلاب بيتجاب لوحده أول ما الصفحة تفتح (مرة واحدة بس)
+  await tick();mv=view("desk-admin-member",m);assert.equal(calls.preview,1);assert.match(mv.lessonsLine,/حصتين|2/);
+  view("desk-admin-member",m);await tick();assert.equal(calls.preview,1);
   mv.tabs[1].pick(ev);mv=view("desk-admin-member",m);assert.equal(mv.tabDevices,true);
   assert.equal(mv.devices[0].c,"محتاج تحديث");assert.equal(mv.devices[2].b,"مفيش جلسات");
   // كلمة المرور المحفوظة: مخفية لحد ما تدوس إظهار، وبتقول إنها قديمة

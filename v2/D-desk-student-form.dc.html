@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — بيانات الطالب</title>
-<script src="./bridge.js?v=32"></script>
+<script src="./bridge.js?v=33"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -53,7 +53,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <section class="rise" aria-labelledby="photoT" style="flex: 1 1 260px; max-width: 320px; padding: 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 12px">
 <h2 id="photoT" style="margin: 0; align-self: stretch; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">صورة الطالب</h2>
 <div style="position: relative; width: 200px; height: 200px; border-radius: 20px; background: var(--soft); overflow: hidden; display: flex; align-items: center; justify-content: center">
-<sc-if value="{{hasPic}}" hint-placeholder-val="{{ false }}"><img src="{{picSrc}}" alt="" aria-hidden="true" referrerpolicy="no-referrer" style="width: {{picSize}}; height: {{picSize}}; object-fit: {{picFit}}"></sc-if><sc-if value="{{noPic}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font: 700 72px 'Reem Kufi', sans-serif; color: var(--brand); opacity: .55">{{initial}}</span></sc-if>
+<sc-if value="{{hasPic}}" hint-placeholder-val="{{ false }}"><img src="{{picSrc}}" alt="" aria-hidden="true" referrerpolicy="no-referrer" style="width: {{picSize}}; height: {{picSize}}; object-fit: {{picFit}}"></sc-if><sc-if value="{{noPic}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font: 700 72px 'Reem Kufi', sans-serif; color: var(--brand); opacity: .55">{{stInitial}}</span></sc-if>
 <sc-if value="{{hasZoom}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; inset: 22px; border-radius: 50%; border: 2px dashed var(--on-ink); box-shadow: 0 0 0 999px rgba(15,20,30,.35)"></span></sc-if>
 </div>
 <sc-if value="{{hasZoom}}" hint-placeholder-val="{{ false }}"><label style="align-self: stretch; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted)">تكبير<input type="range" min="1" max="3" step="0.1" value="{{zoom}}" onInput="{{zoomSet}}" style="accent-color: var(--ink)"></label></sc-if>
@@ -139,7 +139,7 @@ return {
 hasAv: st.av >= 0, noAv: st.av < 0, avSrc: AV[Math.max(0, st.av)],
 avs: AV.map((src, i) => ({ src, l: 'شكل ' + (i + 1), sel: String(st.av === i), st: st.av === i ? 'border: 2px solid var(--fab); background: var(--learn-bg)' : 'border: 1px solid var(--line); background: var(--paper)', pick: () => this.setState({ av: st.av === i ? -1 : i }) })),
 isEdit: edit, title: edit ? 'تعديل بيانات فاطمة' : 'إضافة طالب جديد',
-initial: edit ? 'ف' : '؟', firstName: edit ? 'فاطمة' : '', lastName: edit ? 'حسن' : '', country: edit ? 'المملكة المتحدة' : '', inst: edit ? 'معهد قرطبة' : '',
+stInitial: edit ? 'ف' : '؟', firstName: edit ? 'فاطمة' : '', lastName: edit ? 'حسن' : '', country: edit ? 'المملكة المتحدة' : '', inst: edit ? 'معهد قرطبة' : '',
 saveLabel: edit ? 'حفظ التعديلات' : 'إضافة الطالب',
 hint: edit ? 'آخر تعديل 12 ديسمبر · بيتسجل في سجل تعديلات الطلاب' : 'تقدر تكمّل باقي البيانات بعدين',
 modes: [['new', 'طالب جديد'], ['edit', 'تعديل']].map(([k, l]) => ({ l, sel: String(st.mode === k), st: seg(st.mode === k), pick: () => this.setState({ mode: k }) })),

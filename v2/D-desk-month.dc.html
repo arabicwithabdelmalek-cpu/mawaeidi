@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الشهر</title>
-<script src="./bridge.js?v=32"></script>
+<script src="./bridge.js?v=33"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -146,7 +146,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div style="display:flex;gap:20px;align-items:flex-start">
 <div style="flex:1 1 auto;min-width:0">
 <sc-if value="{{isGrid}}"><div class="rise d2" style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px">
-<div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);padding-bottom:8px"><span>سبت</span><span>أحد</span><span>اثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);padding-bottom:8px"><span>اثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span><span>سبت</span><span>أحد</span></div>
 <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">
 <sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.sel}}" style="height:96px;border:0;border-radius:10px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;{{c.st}}"><span style="font-size:17px;font-weight:700">{{c.n}}</span><span style="display:flex;gap:2px;height:5px"><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="2"><i style="width:7px;height:7px;border-radius:50%;background:{{d.c}}"></i></sc-for></span></button></sc-for>
 </div></div></sc-if>

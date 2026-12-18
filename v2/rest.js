@@ -218,7 +218,7 @@
       p.photos!=null?["الصور",nAr(p.photos,"صورة واحدة","صورتين","صور","صورة")+(p.missingPhotos?" (ناقص "+p.missingPhotos+")":"")]:null,
       p.settings?["الإعدادات","عرض الجدول والساعة"]:null,
       p.trash!=null?["سلة المحذوفات",nAr(p.trash,"عنصر واحد","عنصرين","عناصر","عنصر")]:null].filter(Boolean).map(([l,v])=>({l,v}));
-    return {close,steps:["كلمة السر","المراجعة","تم"].map((l,i)=>({l,st:i+1<=step?"background: var(--ink)":"background: var(--soft)"})),
+    return {close,steps:["الملف","المراجعة","تم"].map((l,i)=>({l,st:i+1<=step?"background: var(--ink)":"background: var(--soft)"})),
       s1:step===1&&!!st.enc,s2:step===2,s3:step===3,canBack:step===2&&!st.busy,back:act(()=>{H.restoreCancel();c.__plan=null;set({rs:1,msg:"",pw:""})}),
       fileName:file?file.name:"اختار ملف النسخة من جهازك",fileMeta:file?(st.enc==null?"بنفحص الملف…":(st.enc?"نسخة مشفّرة":"ملف مش مشفّر")+" · "+sizeText(file.size)):"ملف .mwb أو .zip نزّلته من مواعيدي",
       pickLabel:file?"ملف تاني":"اختيار ملف",filePicked,

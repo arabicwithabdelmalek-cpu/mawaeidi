@@ -1,5 +1,5 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v154";
+const CACHE_NAME=CACHE_PREFIX+"v155";
 const APP_SHELL=[
   "./",
   "./index.html",

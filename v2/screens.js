@@ -1718,6 +1718,9 @@
   const offText=m=>{const sgn=m>0?"+":"−",a=Math.abs(m),h=Math.floor(a/60),mm=a%60;return sgn+h+(mm?":"+pad(mm):"")};
   const kindOf=h=>h>=8&&h<18?"ok":h>=18&&h<23?"eve":"night";
   const CSW={ok:"background:#FBF6EA;color:var(--brand);box-shadow:inset 0 0 0 1px var(--line)",eve:"background:var(--learn-bg);color:var(--learn)",night:"background:#D5DBE4;color:var(--muted)"};
+  // خلفية كارت البلد = صورة وقت اليوم عندهم (فجر/ضهر/مغرب/ليل) بلون التطبيق
+  const TOD_BG=(h,desk)=>{const k=h>=5&&h<11?"dawn":h>=11&&h<16?"noon":h>=16&&h<19?"sunset":"night";
+    return "background:linear-gradient(160deg,color-mix(in srgb,var(--ink) 30%,transparent),color-mix(in srgb,var(--ink) 72%,transparent)),url(assets/time-"+k+(desk?"":"-m")+".webp) center/cover no-repeat,var(--ink);color:var(--on-ink)"};
   function worldModel(c,H,desk){
     const st=c.state||{},set=o=>c.setState(o);
     const {base,saved}=H.worldInfo();
@@ -1740,14 +1743,14 @@
     const selected=st.wPick!=null?st.wPick:Math.floor(baseSec/60);
     const pick=Math.floor(selected/60);
     const lanes=places.slice(0,6).map(pl=>({name:pl.name,sub:pl.sub,chips:hrs.map(h=>{const lm=((h*60+pl.off)%1440+1440)%1440,lh=Math.floor(lm/60),sel=md(h)===md(pick),isNow=md(h)===md(nowH);
-      return {label:h12(lm),pick:()=>set({wPick:h*60}),style:isNow&&sel?"background:var(--gold2);color:var(--brand)":sel?"background:var(--ink);color:var(--on-ink)":(isNow?"background:var(--card);color:var(--learn);box-shadow:inset 0 0 0 2px var(--gold)":CSW[kindOf(lh)])}})}));
+      return {label:h12(lm),short:h12(lm).replace(":00",""),pick:()=>set({wPick:h*60}),style:isNow&&sel?"background:var(--gold2);color:var(--brand)":sel?"background:var(--ink);color:var(--on-ink)":(isNow?"background:var(--card);color:var(--brand);box-shadow:inset 0 0 0 2px var(--gold)":"background:var(--soft);color:var(--brand)"+(kindOf(lh)==="night"?";color:var(--muted)":""))}})}));
     const others=places.filter(pl=>pl.z!==base);
     const baseName=entry(base).country||base;
     const cities=others.map(pl=>{const sec=baseSec+pl.off*60,lh=Math.floor(((sec/3600)%24+24)%24),k=kindOf(lh),night=k==="night";
       return {name:pl.name,city:[pl.city,pl.names.slice(0,2).join(" و")].filter(Boolean).join(" · "),time:h12(Math.floor(sec/60)),
         h:((sec/3600)%12)*30,m:((sec/60)%60)*6,diff:pl.off===0?"نفس توقيت "+baseName:offText(pl.off)+" عن "+baseName,
-        state:k==="ok"?"وقت شغل":k==="eve"?"مساء":"نايم غالبًا",stateStyle:k==="ok"?"background:var(--soft);color:var(--brand)":k==="eve"?"background:var(--learn-bg);color:var(--learn)":"background:#FDE7E5;color:var(--bad)",
-        bg:night?"var(--ink)":"#F8F9FB",fg:night?"var(--paper)":"var(--ink)",canRemove:pl.saved,del:act(()=>{if(pl.saved)H.removePlace(pl.z)})}});
+        state:k==="ok"?"وقت شغل":k==="eve"?"مساء":"نايم غالبًا",stateStyle:"background:color-mix(in srgb,var(--on-ink) 18%,transparent);color:inherit",
+        bg:night?"var(--ink)":"#F8F9FB",fg:night?"var(--paper)":"var(--ink)",img:TOD_BG(lh,desk),canRemove:pl.saved,del:act(()=>{if(pl.saved)H.removePlace(pl.z)})}});
     // التحويل
     const fromKey=st.wFrom&&zonesList.includes(st.wFrom)?st.wFrom:base;
     const toKey=st.wTo&&zonesList.includes(st.wTo)?st.wTo:(others[0]?others[0].z:base);
@@ -1781,7 +1784,17 @@
       return {name:pl.names[0],city:pl.city||pl.name,x:x.toFixed(1)+"%",y:y.toFixed(1)+"%",av:avatarFor(pl.z),sel:String(i===selI),cls:i===selI?"on":"",
         pick:()=>set({pin:i}),time:h12(Math.floor((baseSec+pl.off*60)/60))}});
     const zoneOpts=places.map(pl=>({v:pl.z,l:pl.name+(pl.city?" · "+pl.city:"")}));
-    return {nowText:h12(Math.floor(baseSec/60)),hDeg:((baseSec/3600)%12)*30,mDeg:((baseSec/60)%60)*6,sDeg:(baseSec%60)*6,
+    // التحويل: خانة وقت واحدة، وكل البلاد تحتها مرة واحدة
+    const dayStart=Math.floor(selected/1440)*1440,selM=((selected%1440)+1440)%1440;
+    const timeVal=pad(Math.floor(selM/60))+":"+pad(selM%60);
+    const setTime=e=>{const v=String(e&&e.target?e.target.value:"");const m=/^(\d{1,2}):(\d{2})/.exec(v);if(m)set({wPick:dayStart+Number(m[1])*60+Number(m[2])})};
+    const convAll=places.map(pl=>{const t=selected+pl.off,lh=Math.floor((((t%1440)+1440)%1440)/60),isBase=pl.z===base;
+      const otherDay=Math.floor(t/1440)!==Math.floor(selected/1440);
+      const nt=[otherDay?(Math.floor(t/1440)<Math.floor(selected/1440)?"اليوم اللي قبله":"اليوم اللي بعده"):"",isBase?"":kindOf(lh)==="night"?"نايم غالبًا":kindOf(lh)==="eve"?"بالليل":""].filter(Boolean).join(" · ");
+      return {name:pl.name,city:isBase?"توقيتك":[pl.city,pl.names.slice(0,2).join(" و")].filter(Boolean).join(" · "),time:h12(t),
+        note:nt,hasNote:!!nt,
+        st:isBase?"background:var(--ink);color:var(--on-ink)":"background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)"}});
+    return {timeVal,setTime,convAll,nowText:h12(Math.floor(baseSec/60)),hDeg:((baseSec/3600)%12)*30,mDeg:((baseSec/60)%60)*6,sDeg:(baseSec%60)*6,
       dateText,dateLine,nextIn,nextLine,nextTheir,baseName,
       changeBase:act(()=>H.worldPicker("base")),addPlace:act(()=>H.worldPicker("add")),
       lanes,count:span,cities,places:zoneOpts,

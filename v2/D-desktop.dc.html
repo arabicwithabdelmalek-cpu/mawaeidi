@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>مواعيدي — الكمبيوتر</title>
 <link rel="stylesheet" href="./today.css?v=6">
-<link rel="stylesheet" href="./day-tools.css?v=1">
+<link rel="stylesheet" href="./day-tools.css?v=2">
 <script src="./day-tools.js?v=2"></script>
-<script src="./bridge.js?v=26"></script>
+<script src="./bridge.js?v=27"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -136,8 +136,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div>
 </header>
 <div class="day-controls"><div class="day-brief" data-visible="{{briefVisible}}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4Q9 12 2 13q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6"/></svg><span>{{brief}}</span></div>
-<div class="view-buttons"><button type="button" class="toggle-focus" aria-pressed="{{focused}}" aria-label="{{focusLabel}}" onClick="{{toggleFocus}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4M3 15v4q0 2 2 2h4m6 0h4q2 0 2-2v-4M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>{{focusLabel}}</span></button>
-<button type="button" class="customize-day" aria-label="تخصيص صفحة اليوم" onClick="{{customize}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h9m6 0h3M13 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm5 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>تخصيص</span></button></div></div>
+</div>
 
 <div class="river-columns" style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
 <div class="day-primary" style="flex: 2 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
@@ -168,7 +167,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <section class="day-table" aria-label="{{listTitle}}، {{summary}}">
 <div class="day-table-head">
 <div><h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>{{listTitle}}</h2><sc-if value="{{hasStudy}}" hint-placeholder-val="{{ false }}"><span>إجمالي الوقت {{totalTime}}</span></sc-if></div>
-<button class="press" onClick="{{xQaToggle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إضافة سريعة</button>
+<div class="head-tools"><div class="view-buttons head-view head-wide"><button type="button" class="toggle-focus" aria-pressed="{{focused}}" aria-label="{{focusLabel}}" onClick="{{toggleFocus}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4M3 15v4q0 2 2 2h4m6 0h4q2 0 2-2v-4M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>{{focusLabel}}</span></button>
+<button type="button" class="customize-day" aria-label="تخصيص صفحة اليوم" onClick="{{customize}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h9m6 0h3M13 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm5 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>تخصيص</span></button></div><button class="press" onClick="{{xQaToggle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إضافة سريعة</button></div>
 </div>
 <sc-if value="{{hasAppointments}}" hint-placeholder-val="{{ false }}"><section aria-label="مواعيد شخصية" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-width:0">
 <sc-for list="{{appointments}}" as="eventItem" hint-placeholder-count="1"><button class="press" onClick="{{eventItem.open}}" style="flex:1 1 260px;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;text-align:start;font:inherit;border:1px solid var(--line);border-inline-start:4px solid #AC782F;border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer">

@@ -82,7 +82,7 @@
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
     "account-m":"account","admin-m":"admin",states:"desk-states",
     "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
-    "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"admin",
+    "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"desk-admin-stats",
     "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
     "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
     "notif-settings":"desk-notif-settings","event-editor":"desk-event-editor","sync-conflict":"desk-sync-conflict",
@@ -99,7 +99,7 @@
   // الشاشات اللي بقت بالبيانات الحقيقية
   const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
     "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
-    "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats",
+    "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats","desk-admin-stats",
     "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
     "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
     "notif-settings","desk-notif-settings","event-editor","desk-event-editor","week-settings","sync-conflict","desk-sync-conflict",
@@ -144,6 +144,8 @@
       (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open||!!document.querySelector("dialog[open]"));
   }
   const stack=[];
+  // معاينة حساب تاني من لوحة الإدارة (للقراية بس)؛ تفاصيلها تحت جنب previewStart
+  let pv=null;
   // Preserve only form values across a breakpoint, never user data on disk.
   let restoring=null;
   function snapshot(drafts=false){
@@ -159,7 +161,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=28";
+    frame.src="./v2/D-"+name+".dc.html?v=29";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -224,7 +226,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=28&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=29&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -237,6 +239,7 @@
   function go(name,p){
     const fromSheet=closeSheet(true);
     let next=variant(name);
+    if(pv&&!PV_SCREENS.has(next)){if(/admin/.test(next)){previewEnd();return}pvToast("المعاينة فيها اليوم والجدول والطلاب بس. دوس «خروج من المعاينة» عشان ترجع.");if(fromSheet)notify();return}
     if(fromSheet&&next===current){notify();return}
     if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!(p&&Object.keys(p).length)){openSheet(next);return}
     // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
@@ -261,6 +264,7 @@
   function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
   function back(){
     if(closeSheet())return;
+    if(pv&&stack.length<=pv.base){previewEnd();return}
     const prev=stack.pop();
     params=prev?.params||{};
     load(variant(prev?.name||"home"),prev?.state);
@@ -932,6 +936,84 @@
   function downloadFile(text,name,type){
     try{window.MawaeidiBackup.download(new Blob([text],{type}),name);return true}catch(error){console.error("[v2] download",error);return false}
   }
+  // ===== معاينة حساب تاني (للمدير بس) =====
+  // بتفتح نفس شاشات اليوم والجدول والطلاب الحقيقية، بس ببيانات الحساب ده من المعاينة المحمية (mawaeidi_admin_support_preview)،
+  // وكل الحفظ مقفول. فوق الشاشة شريط «إنت بتعاين حساب …» وزرار خروج. كل فتحة بتتسجل في سجل المعاينات على السيرفر.
+  const PV_SCREENS=new Set(["home","desktop","week","desk-week","month","desk-month","students","desk-students",
+    "students-filter","desk-students-filter","students-summary","desk-students-summary"]);
+  const PV_RO="دي معاينة للقراية بس، ومفيش حاجة بتتحفظ.";
+  const PV_FALSE=["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
+    "historyRestore","trashRestore","trashPurge","followupAdd","followupChange"];
+  const PV_OBJ=["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","saveName"];
+  let pvBar=null,pvNote=null,pvNoteT=null;
+  function pvToast(text){
+    if(!pvNote){
+      pvNote=document.createElement("div");pvNote.id="v2PreviewNote";pvNote.setAttribute("role","status");
+      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483003;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:#1d2b3e;color:#fff;font:700 14px 'IBM Plex Sans Arabic',system-ui,sans-serif;text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
+      document.body.appendChild(pvNote);
+    }
+    pvNote.textContent=text;pvNote.hidden=false;
+    clearTimeout(pvNoteT);pvNoteT=setTimeout(()=>{if(pvNote)pvNote.hidden=true},3000);
+  }
+  function pvChrome(on){
+    if(on&&pv){
+      if(!pvBar){
+        pvBar=document.createElement("div");pvBar.id="v2PreviewBar";
+        pvBar.style.cssText="position:fixed;top:0;left:0;right:0;height:48px;z-index:2147483001;display:flex;align-items:center;gap:10px;padding:0 16px;box-sizing:border-box;background:#7A5715;color:#fff;font:600 14px 'IBM Plex Sans Arabic',system-ui,sans-serif;direction:rtl";
+        const text=document.createElement("span");text.setAttribute("role","status");
+        text.style.cssText="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+        const out=document.createElement("button");out.type="button";out.textContent="خروج من المعاينة";
+        out.style.cssText="flex:none;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#7A5715;font:700 13px 'IBM Plex Sans Arabic',system-ui,sans-serif;cursor:pointer";
+        out.onclick=()=>previewEnd();
+        pvBar.append(text,out);document.body.appendChild(pvBar);
+      }
+      pvBar.firstChild.textContent="إنت بتعاين حساب "+pv.name+" · للقراية بس";
+      if(frame){frame.style.top="48px";frame.style.height="calc(100% - 48px)"}
+    }else{
+      pvBar?.remove();pvBar=null;if(pvNote)pvNote.hidden=true;
+      if(frame){frame.style.top="0";frame.style.height="100%"}
+    }
+  }
+  async function previewStart(id,screen){
+    const api=window.MawaeidiV2;
+    if(!frame||!id||!api.isAdmin())throw new Error("admin_only");
+    if(pv)previewEnd(true);
+    const data=await api.adminPreview(id);
+    if(!frame)throw new Error("admin_only");
+    const usage=api.adminUsage&&api.adminUsage(),list=api.adminList&&api.adminList();
+    const who=(usage&&usage.ok&&usage.users.find(u=>u.id===id))||(list&&list.ok&&list.data.find(u=>u.id===id))||{};
+    const name=String(who.name||"").trim()||String(who.email||"").split("@")[0]||"الحساب";
+    const L=normalizeLessons((data&&Array.isArray(data.lessons)?data.lessons:[]).map((l,i)=>Object.assign({},l,{id:"pv-"+i})));
+    const S=(data&&Array.isArray(data.students)?data.students:[]).map((x,i)=>({id:"pv-s-"+i,first_name:String(x.name||"طالب"),last_name:"",
+      status:String(x.status||""),current_level:String(x.level||""),country:String(x.country||""),created_at:""}));
+    const clock=data&&data.clock;
+    const saved={},swap=(k,fn)=>{saved[k]=api[k];api[k]=fn};
+    swap("lessons",()=>L);
+    swap("occurrences",date=>datedOccurrencesForDate(date,L));
+    swap("students",()=>S);swap("studentsReady",()=>true);
+    swap("eventsList",()=>[]);swap("upcomingAlerts",()=>[]);swap("attendanceMonth",async()=>[]);
+    swap("userName",()=>name);swap("avatarUrl",()=>"");swap("lastBackup",()=>null);
+    swap("worldInfo",()=>({base:(clock&&clock.base_zone)||"Africa/Cairo",saved:(clock&&Array.isArray(clock.zones)?clock.zones:[]).slice()}));
+    PV_FALSE.forEach(k=>{if(typeof api[k]==="function")swap(k,()=>{pvToast(PV_RO);return Promise.resolve(false)})});
+    PV_OBJ.forEach(k=>{if(typeof api[k]==="function")swap(k,()=>{pvToast(PV_RO);return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"preview"})})});
+    pv={id,name,saved,base:0};
+    pvChrome(true);
+    go(PV_SCREENS.has(variant(screen))?screen:"home");
+    pv.base=stack.length;
+    notify();
+    return true;
+  }
+  function previewEnd(silent){
+    if(!pv)return;
+    const api=window.MawaeidiV2,{saved,base}=pv;
+    Object.keys(saved).forEach(k=>{api[k]=saved[k]});
+    pv=null;closeSheet(true);pvChrome(false);
+    if(silent)return;
+    if(base&&stack.length>=base){stack.length=base;const prev=stack.pop();params=prev?.params||{};load(variant(prev?.name||"admin-m"),prev?.state)}
+    else{params={};load(variant("admin-m"))}
+    notify();
+  }
+
   window.MawaeidiV2={
     attendanceMonth,downloadFile,
     attendanceGroups,attendanceGroup,attendanceSaveSession,attState,attModel:()=>window.MawaeidiAttendanceModel,
@@ -971,6 +1053,7 @@
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
     adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
+    previewStart,previewEnd:()=>previewEnd(),previewing:()=>pv?{id:pv.id,name:pv.name}:null,
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
@@ -1047,6 +1130,7 @@
   // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
   function unmount(){
+    if(pv)previewEnd(true);
     if(!frame)return;
     clearRetry();cover?.remove();cover=null;
     document.body.classList.remove("v2-active");

@@ -51,6 +51,9 @@
     conflictInfo:()=>({failure:"",downloaded:false,count:12}),
     userEmail:()=>"preview@example.invalid"
   });
-  window.__shotGo=(name,params,state)=>{H.go(name,params)};
+  // «preview:الشاشة» بيفتح معاينة حساب سارة (للقراية بس) على الشاشة دي
+  window.__shotGo=(name,params,state)=>{
+    if(/^preview:/.test(name)){H.go("admin-member",{id:"u-sara"});setTimeout(()=>H.previewStart("u-sara",name.slice(8)),400);return}
+    H.go(name,params)};
   H.notify();
 })();

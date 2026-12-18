@@ -1835,7 +1835,8 @@
     const leads=ns&&ns.leads||[];
     const nextLesson=all.find(a=>!a.event);
     return {
-      events,newEvent:act(()=>H.eventEditor()),
+      // تنبيهات الحصص بقت في صفحة الحساب، فالصفحة دي للمواعيد الشخصية بس
+      isEvents:true,isSettings:false,events,newEvent:act(()=>H.eventEditor()),
       alerts,noAlerts:!alerts.length,alertCount:all.length?all.length+" تنبيه":"مفيش",
       notifText:!ns?"بنتأكد من حالة الإشعارات على الجهاز ده…":ns.ready?"الإشعارات شغالة على الجهاز ده":ns.requiresInstall?"ثبّت التطبيق على الشاشة الرئيسية عشان الإشعارات توصلك":ns.enabled?"الإشعارات مفعّلة بس محتاجة مراجعة":"الإشعارات مش مفعّلة على الجهاز ده",
       notifDot:ns&&ns.ready?"#2E7D5B":"var(--bad)",
@@ -2020,7 +2021,7 @@
       snd:String(sndOn()),sndSub:sndOn()?"للحضور والحفظ والحذف بس":"مقفولة على الجهاز ده",
       sndTrack:sndOn()?"background:var(--ink);justify-content:flex-start":"background:var(--line);justify-content:flex-end",
       toggleSnd:act(()=>{const v=!sndOn();try{localStorage.setItem("mawaeidi.v2.sounds",v?"1":"0")}catch{}set({v2snd:v})}),
-      goReminders:go("reminders"),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.go("restore-flow")),
+      goReminders:go("reminders"),goNotif:go("notif-settings"),hasPhoto:!!(H.avatarUrl&&H.avatarUrl()),goWorld:go("world"),goBackup:go("backup"),goRestore:act(()=>H.go("restore-flow")),
       goTrash:go("trash"),goInstall:go("install"),changePw:act(()=>H.go("account-security")),goAdmin:go("admin-m"),
       logoutLabel:st.v2out?"دوس تاني عشان تخرج":"تسجيل الخروج",
       logout:act(()=>{if(st.v2out){H.logout()}else{set({v2out:true});clearTimeout(c.__outT);c.__outT=setTimeout(()=>set({v2out:false}),4000)}})

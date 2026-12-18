@@ -962,12 +962,13 @@
         pvBar.style.cssText="position:fixed;top:0;left:0;right:0;height:48px;z-index:2147483001;display:flex;align-items:center;gap:10px;padding:0 16px;box-sizing:border-box;background:#7A5715;color:#fff;font:600 14px 'IBM Plex Sans Arabic',system-ui,sans-serif;direction:rtl";
         const text=document.createElement("span");text.setAttribute("role","status");
         text.style.cssText="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        const out=document.createElement("button");out.type="button";out.textContent="خروج من المعاينة";
+        const narrow=(window.innerWidth||1024)<600;
+        const out=document.createElement("button");out.type="button";out.textContent=narrow?"خروج":"خروج من المعاينة";out.setAttribute("aria-label","خروج من المعاينة");
         out.style.cssText="flex:none;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#7A5715;font:700 13px 'IBM Plex Sans Arabic',system-ui,sans-serif;cursor:pointer";
         out.onclick=()=>previewEnd();
         pvBar.append(text,out);document.body.appendChild(pvBar);
       }
-      pvBar.firstChild.textContent="إنت بتعاين حساب "+pv.name+" · للقراية بس";
+      pvBar.firstChild.textContent=((window.innerWidth||1024)<600?"معاينة حساب ":"إنت بتعاين حساب ")+pv.name+" · للقراية بس";
       if(frame){frame.style.top="48px";frame.style.height="calc(100% - 48px)"}
     }else{
       pvBar?.remove();pvBar=null;if(pvNote)pvNote.hidden=true;

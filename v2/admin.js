@@ -260,7 +260,7 @@
       .map(([k,l])=>({l:desk?l:{preview:"معاينة",devices:"الأجهزة",pass:"كلمة المرور",log:"السجل"}[k],sel:String(tab===k),st:desk?(tab===k?tabOn:tabOff):chip(tab===k),pick:act(()=>pickTab(k))}));
     // المعاينة
     const sub=st.ms||"week";
-    let previewRows=[],previewNote="",lessonsCount="…";
+    let previewRows=[],previewNote="",lessonsCount="—";
     if(pv&&pv.state==="ok"){
       const data=pv.data;lessonsCount=String(data.lessons_count||0);
       if(sub==="week"){
@@ -315,7 +315,7 @@
       trackSt:v2&&!st.v2adOff?"background: var(--ink); justify-content: flex-start":"background: #CBD1DA; justify-content: flex-end",flipV2,
       newPass:goPass("pw"),resetLink:goPass("link"),
       visits:s?String(s.visits):"…",activeTime:s?durAr(s.secs):"…",lessonsCount,
-      lessonsLine:studentsCount==null?"افتح المعاينة":countAr(Number(lessonsCount),"حصة","حصتين","حصص")+" · "+countAr(studentsCount,"طالب","طالبين","طلاب"),
+      lessonsLine:studentsCount==null?"—":countAr(Number(lessonsCount),"حصة","حصتين","حصص")+" · "+countAr(studentsCount,"طالب","طالبين","طلاب"),
       bars,barsTotal:total+" زيارة",tabs,tabPreview:tab==="preview",tabDevices:tab==="devices",tabPass:tab==="pass",tabLog:tab==="log",
       subs:[["home","اليوم","حصص النهارده وجاية إمتى"],["week","الجدول","مواعيد الأسبوع كله"],["students","الطلاب","قايمة طلابه ومجموعاته"]]
         .map(([k,l,dd])=>({l,d:dd,cta:"افتح",aria:"افتح "+l+" بتاع "+nm,sel:"false",st:"",pick:openPv(k)})),

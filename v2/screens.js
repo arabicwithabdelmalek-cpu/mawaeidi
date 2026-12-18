@@ -2253,8 +2253,10 @@
   const msOf=v=>{const t=v?new Date(v).getTime():0;return Number.isFinite(t)?t:0};
   const durAr=sec=>{const m=Math.floor(Math.max(0,Number(sec)||0)/60);if(!m)return Number(sec)>0?"أقل من دقيقة":"0 د";const h=Math.floor(m/60),r=m%60;return h?h+" س"+(r?" "+r+" د":""):m+" د"};
   const agoAr=ms=>{if(!ms)return "مفيش زيارة";const e=Math.max(0,Date.now()-ms);
-    if(e<300000)return "نشط الآن";if(e<3600000)return "منذ "+Math.ceil(e/60000)+" دقيقة";
-    if(e<86400000)return "منذ "+Math.floor(e/3600000)+" ساعة";if(e<7*86400000)return "منذ "+Math.floor(e/86400000)+" أيام";
+    // نفس كلام لوحة الإدارة على الكمبيوتر: «من ساعة»، «من ساعتين»، «أمس»…
+    if(e<300000)return "نشط الآن";if(e<3600000)return "من "+Math.ceil(e/60000)+" دقيقة";
+    if(e<86400000){const h=Math.floor(e/3600000);return h===1?"من ساعة":h===2?"من ساعتين":"من "+h+" ساعات"}
+    if(e<7*86400000){const d=Math.floor(e/86400000);return d===1?"أمس":d===2?"من يومين":"من "+d+" أيام"}
     return fmtDay(cairoKey(ms),{day:"numeric",month:"long"})};
   const CLIENT_AR={android:"تطبيق أندرويد",ios:"تطبيق iOS",web:"الموقع"};
   function adminModel(c,H,desk){

@@ -258,3 +258,12 @@ body:has(.river-page[data-motion=false]) .day-dialog{animation:none!important}
  [data-order=panorama] .agenda-day>svg{display:none}
  [data-order=panorama] .agenda-more{font-size:12px}
 }
+/* زراير التركيز والتخصيص جنب «جدول اليوم» */
+.day-table-head>.head-tools{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;flex:none}
+.head-tools .head-view{display:flex;gap:6px;margin:0}
+.head-tools .head-view button{width:40px;min-width:40px;padding:0;justify-content:center;display:inline-flex;align-items:center}
+.head-tools .head-view button span{display:none}
+.head-tools .head-view button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.river-page[data-focus=true] .head-tools .toggle-focus{display:inline-flex!important}
+.head-tools .head-view.head-wide button{width:auto;padding:0 12px;gap:6px}
+.head-tools .head-view.head-wide button span{display:inline}

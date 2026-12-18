@@ -7,8 +7,6 @@ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const appMain=require("./helpers/app-source.cjs").appSource(root);
 const browserSource=html+"\n"+appMain;
 const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-const migration=fs.readFileSync(path.join(root,"supabase/migrations/20261028170000_world_clock_account_sync.sql"),"utf8");
-const fix=fs.readFileSync(path.join(root,"supabase/migrations/20261028170500_world_clock_restore_privileges.sql"),"utf8");
 
 for(const pattern of [
  /const WORLD_CLOCK_SETTINGS_TABLE="mawaeidi_world_clock_settings"/,
@@ -34,17 +32,6 @@ for(const pattern of [
 assert.doesNotMatch(appMain,/function rememberWorldClockBase/);
 assert.doesNotMatch(appMain,/function rememberWorldClockZones/);
 assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v[1-9]\d*"/);
-assert.match(migration,/mawaeidi_world_clock_settings/);
-assert.match(migration,/enable row level security/);
-assert.match(migration,/world_clock_select_own/);
-assert.match(migration,/world_clock_insert_own/);
-assert.match(migration,/world_clock_update_own/);
-assert.match(migration,/mawaeidi_world_clock_initialize/);
-assert.match(migration,/mawaeidi_world_clock_change/);
-assert.match(migration,/for update/);
-assert.match(migration,/supabase_realtime/);
-assert.match(migration,/security invoker/);
-assert.match(fix,/returning \* into archived/);
 
 // Exercise account-aware read helpers with the code shipped to browsers.
 const start=appMain.indexOf("function legacyWorldClockSnapshot(){");

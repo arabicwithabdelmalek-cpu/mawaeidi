@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"math"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 )
 
@@ -28,6 +30,13 @@ type loginAttempt struct {
 	lockedUntil time.Time
 }
 
+// loginStore keeps the counts on disk so a server restart doesn't wipe an
+// active lock. The in-memory map stays the source of truth while running.
+type loginStore interface {
+	save(key string, a loginAttempt)
+	remove(key string)
+}
+
 type loginLimiter struct {
 	mu       sync.Mutex
 	attempts map[string]*loginAttempt
@@ -35,6 +44,7 @@ type loginLimiter struct {
 	max      int
 	lockFor  time.Duration
 	window   time.Duration
+	store    loginStore
 }
 
 func newLoginLimiter() *loginLimiter {
@@ -87,11 +97,15 @@ func (l *loginLimiter) failed(identity string) time.Duration {
 		l.attempts[key] = a
 	}
 	a.failures++
+	var wait time.Duration
 	if a.failures >= l.max {
 		a.lockedUntil = now.Add(l.lockFor)
-		return l.lockFor
+		wait = l.lockFor
 	}
-	return 0
+	if l.store != nil {
+		l.store.save(key, *a)
+	}
+	return wait
 }
 
 func (l *loginLimiter) clear(identity string) {
@@ -100,7 +114,27 @@ func (l *loginLimiter) clear(identity string) {
 		return
 	}
 	l.mu.Lock()
+	_, had := l.attempts[key]
 	delete(l.attempts, key)
+	l.mu.Unlock()
+	if had && l.store != nil {
+		l.store.remove(key)
+	}
+}
+
+// restore puts back an attempt read from disk, skipping ones that no longer matter.
+func (l *loginLimiter) restore(key string, a loginAttempt) {
+	key = loginKey(key)
+	if key == "" {
+		return
+	}
+	now := l.now()
+	if now.After(a.lockedUntil) && now.Sub(a.firstFailed) > l.window {
+		return
+	}
+	l.mu.Lock()
+	cp := a
+	l.attempts[key] = &cp
 	l.mu.Unlock()
 }
 
@@ -112,6 +146,9 @@ func (l *loginLimiter) pruneLocked(now time.Time) {
 	for k, a := range l.attempts {
 		if now.After(a.lockedUntil) && now.Sub(a.firstFailed) > l.window {
 			delete(l.attempts, k)
+			if l.store != nil {
+				l.store.remove(k)
+			}
 		}
 	}
 }
@@ -131,7 +168,81 @@ func tooManyAttempts(e *core.RequestEvent, wait time.Duration) error {
 	})
 }
 
+// loginLockTable is a plain SQLite table, not a PocketBase collection, so it
+// is never reachable through the REST API.
+const loginLockTable = "_mawaeidi_login_locks"
+
+type dbLoginStore struct{ app core.App }
+
+func (s dbLoginStore) save(key string, a loginAttempt) {
+	var locked int64
+	if !a.lockedUntil.IsZero() {
+		locked = a.lockedUntil.UnixMilli()
+	}
+	_, err := s.app.DB().NewQuery(
+		"INSERT INTO " + loginLockTable + " (identity, failures, first_failed, locked_until) VALUES ({:k}, {:f}, {:ff}, {:lu}) " +
+			"ON CONFLICT(identity) DO UPDATE SET failures=excluded.failures, first_failed=excluded.first_failed, locked_until=excluded.locked_until",
+	).Bind(dbx.Params{"k": key, "f": a.failures, "ff": a.firstFailed.UnixMilli(), "lu": locked}).Execute()
+	if err != nil {
+		log.Printf("login lock: save failed: %v", err)
+	}
+}
+
+func (s dbLoginStore) remove(key string) {
+	if _, err := s.app.DB().NewQuery("DELETE FROM " + loginLockTable + " WHERE identity={:k}").Bind(dbx.Params{"k": key}).Execute(); err != nil {
+		log.Printf("login lock: remove failed: %v", err)
+	}
+}
+
+// attachLoginStore creates the table if needed, loads saved counts into the
+// limiter and makes the limiter write new ones to disk.
+func attachLoginStore(app core.App, l *loginLimiter) error {
+	if _, err := app.DB().NewQuery(
+		"CREATE TABLE IF NOT EXISTS " + loginLockTable + " (identity TEXT PRIMARY KEY NOT NULL, failures INTEGER NOT NULL DEFAULT 0, first_failed INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)",
+	).Execute(); err != nil {
+		return err
+	}
+	var rows []struct {
+		Identity    string `db:"identity"`
+		Failures    int    `db:"failures"`
+		FirstFailed int64  `db:"first_failed"`
+		LockedUntil int64  `db:"locked_until"`
+	}
+	if err := app.DB().NewQuery("SELECT identity, failures, first_failed, locked_until FROM " + loginLockTable).All(&rows); err != nil {
+		return err
+	}
+	store := dbLoginStore{app: app}
+	for _, r := range rows {
+		a := loginAttempt{failures: r.Failures, firstFailed: time.UnixMilli(r.FirstFailed)}
+		if r.LockedUntil > 0 {
+			a.lockedUntil = time.UnixMilli(r.LockedUntil)
+		}
+		before := len(l.attempts)
+		l.restore(r.Identity, a)
+		if len(l.attempts) == before {
+			store.remove(r.Identity) // expired: tidy the table
+		}
+	}
+	l.store = store
+	return nil
+}
+
 func registerLoginLock(app core.App) {
+	if app.IsBootstrapped() {
+		if err := attachLoginStore(app, signInLimiter); err != nil {
+			log.Printf("login lock: kept in memory only: %v", err)
+		}
+	} else {
+		app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
+			if err := e.Next(); err != nil {
+				return err
+			}
+			if err := attachLoginStore(e.App, signInLimiter); err != nil {
+				log.Printf("login lock: kept in memory only: %v", err)
+			}
+			return nil
+		})
+	}
 	app.OnRecordAuthWithPasswordRequest("users").BindFunc(func(e *core.RecordAuthWithPasswordRequestEvent) error {
 		identity := e.Identity
 		if wait := signInLimiter.lockedFor(identity); wait > 0 {

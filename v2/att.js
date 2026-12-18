@@ -141,7 +141,7 @@
       waitText:String(waits.length),activeCount:String(active.length),cancelled:String(cancelled),
       waitLabel:"حصص مجموعات مستنية الشهر ده",
       solo:solo.slice(0,8),hasSolo:!!solo.length,soloTitle:solo.length===1?"حصة فردية مستنية تأكيد":solo.length+" حصص فردية مستنية تأكيد",
-      soloMore:solo.length>8?"وكمان "+(solo.length-8)+" تقدر تلاقيهم في الرئيسية":"",hasSoloMore:solo.length>8,
+      soloMore:solo.length>8?(solo.length-8===1?"وفيه حصة كمان تلاقيها في الصفحة الرئيسية":"وفيه "+(solo.length-8)+" حصص كمان تلاقيها في الصفحة الرئيسية"):"",hasSoloMore:solo.length>8,
       off,hasOff:!!off.length&&tab==="active",offTitle:off.length===1?"مجموعة لسه ما اتفعّلش لها الحضور":off.length+" مجموعات لسه ما اتفعّلش لها الحضور",
       hasWait:!!waits.length,waitKicker:Number(H.nowTime().slice(0,2))>=18?"قبل ما تنام":"لما تفضى",
       waitTitle:waits.length===1?"حصة مجموعة واحدة مستنية تسجيل الحضور":waits.length+" حصص مجموعات مستنية تسجيل الحضور",

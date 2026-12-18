@@ -236,6 +236,11 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     d.style.transform="";
   });
 
+  // عناصر مرسومة كزرار (كروت الحصص): Enter أو مسافة بيفتحوها زي الضغط
+  document.addEventListener("keydown",e=>{
+    const t=e.target;if(!t||!t.matches?.('[role="button"][tabindex]')||/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();t.click()}
+  });
   // التنقل: أي رابط لشاشة تانية بيروح عن طريق التطبيق (موبايل/كمبيوتر حسب الجهاز)
   let addDate=null;
   document.addEventListener("click",e=>{

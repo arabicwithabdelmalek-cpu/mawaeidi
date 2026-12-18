@@ -161,7 +161,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=31";
+    frame.src="./v2/D-"+name+".dc.html?v=32";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -226,7 +226,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=31&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=32&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -260,7 +260,10 @@
     // Keep the final frame of the animation on top while the next page renders.
     cover=frame;cover.id="v2Splash";cover.inert=true;cover.style.zIndex="2147483001";
     frame=createFrame();params={};
-    load(variant(onboarded()?"home":"onboarding"));
+    // الحساب اللي فيه حصص مش جديد: مفيش داعي للترحيب على كل جهاز جديد
+    const known=onboarded()||(Array.isArray(lessons)&&lessons.length>0);
+    if(known)markOnboarded();
+    load(variant(known?"home":"onboarding"));
   }
   function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
   // الشاشة اللي فيها تعديلات ما اتحفظتش بتسأل قبل ما نسيبها

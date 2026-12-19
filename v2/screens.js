@@ -1869,9 +1869,7 @@
         rot(".wclk-h",((sec/3600)%12)*30);rot(".wclk-m",((sec/60)%60)*6);rot(".wclk-s",(sec%60)*6);
       }catch{}
     },1000);
-    const bh=Math.floor(baseSec/3600),tod=bh>=5&&bh<11?"dawn":bh>=11&&bh<16?"noon":bh>=16&&bh<19?"sunset":"night";
-    const heroBg="background:linear-gradient(to left,color-mix(in srgb,var(--ink) 92%,transparent) 0%,color-mix(in srgb,var(--ink) 70%,transparent) 55%,color-mix(in srgb,var(--ink) 40%,transparent) 100%),url(assets/time-"+tod+".webp) center/cover no-repeat,var(--ink)";
-    return {timeVal,setTime,convAll,heroBg,nowText:h12(Math.floor(baseSec/60)),hDeg:((baseSec/3600)%12)*30,mDeg:((baseSec/60)%60)*6,sDeg:(baseSec%60)*6,
+    return {timeVal,setTime,convAll,nowText:h12(Math.floor(baseSec/60)),hDeg:((baseSec/3600)%12)*30,mDeg:((baseSec/60)%60)*6,sDeg:(baseSec%60)*6,
       dateText,dateLine,nextIn,nextLine,nextTheir,baseName,
       changeBase:act(()=>H.worldPicker("base")),goBack:act(()=>H.back()),addPlace:act(()=>H.worldPicker("add")),
       lanes,count:span,cities,places:zoneOpts,

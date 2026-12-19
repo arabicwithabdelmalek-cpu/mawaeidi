@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=43";
+    frame.src="./v2/D-"+name+".dc.html?v=44";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=43&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=44&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -587,6 +587,21 @@
     try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
     render();return true;
+  }
+  // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة)
+  const pkgCache=new WeakMap();
+  function pkg(lesson){
+    const P=window.MawaeidiPackage;
+    if(!P||!lesson||!lesson.billing||lesson.billing.mode!=="package")return null;
+    const today=currentDateKey(),hit=pkgCache.get(lesson);
+    if(hit&&hit.today===today)return hit.info;
+    const info=P.packageInfo(lesson,today,{occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>occurrenceHasEnded(o)});
+    pkgCache.set(lesson,{today,info});return info;
+  }
+  async function pkgRenew(id,size){
+    const cur=lessons.find(l=>l.id===id),P=window.MawaeidiPackage;
+    if(!cur||!P||!cur.billing||cur.billing.mode!=="package")return false;
+    return saveLesson(normalizeLesson(Object.assign({},cur,{billing:P.renewBilling(cur,pkg(cur),size,currentDateKey())})));
   }
   async function trashLesson(id){
     if(!scheduleWriteAllowed()||!lessons.some(l=>l.id===id))return false;
@@ -1190,6 +1205,7 @@
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
+    pkg,pkgRenew,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
     rawStatus:o=>occurrenceRawStatus(o),
@@ -1233,7 +1249,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

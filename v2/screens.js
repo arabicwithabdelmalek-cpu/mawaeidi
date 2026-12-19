@@ -700,7 +700,7 @@
     const lab=h=>((h+11)%12+1)+(h<12?" ص":" م");
     const appts=U.appointments(H,[sel]);
     const weekN=keys.reduce((s,k)=>s+H.occurrences(k).filter(o=>vis(o)&&!H.inactive(o)).length,0);
-    return {addDate:sel,...appts,range:range+(weekN?" · "+U.countAr(weekN)+" الأسبوع ده":""),notToday:!isToday,goToday:()=>c.setState({v2wk:0,v2d:null}),openWkSettings:()=>H.go("week-settings"),prevW:()=>c.setState({v2wk:wk-1,v2d:0}),nextW:()=>c.setState({v2wk:wk+1,v2d:0}),
+    return {addDate:sel,...appts,range,hasWeekSum:weekN>0,weekSum:U.countAr(weekN)+" الأسبوع ده",notToday:!isToday,goToday:()=>c.setState({v2wk:0,v2d:null}),openWkSettings:()=>H.go("week-settings"),prevW:()=>c.setState({v2wk:wk-1,v2d:0}),nextW:()=>c.setState({v2wk:wk+1,v2d:0}),
       emptyImg:weekEmpty?"state-empty-week":"empty-rest-day",emptyT:appts.hasAppointments?"مواعيد شخصية فقط":weekEmpty?"أسبوع فاضي":"يوم راحة",emptyD:weekEmpty?"مفيش حصص الأسبوع ده.":"مفيش حصص في اليوم ده.",
       days,items,blocks,empty:!occAll.length,
       dayTitle:(isToday?"النهارده، ":"")+fmtDay(sel,{weekday:"long"})+" "+Number(sel.slice(8))+" "+fmtDay(sel,{month:"long"}),
@@ -1267,7 +1267,7 @@
     const showSrcs=fs!=="all"||(top.some(e=>e.src==="prv")&&top.some(e=>e.src==="ctr"));
     return {entries,shown,ready,none,flagged,filtered,F,srcs,kinds,showSrcs,
       // نفس أرقام القايمة والفلاتر اللي تحتها، وبعدها عدد الطلاب المسجّلين كلهم
-      head:(()=>{const ind=top.filter(e=>e.kind==="ind").length,grp=top.filter(e=>e.kind==="grp").length;return [top.length?top.length+" في القايمة"+(ind&&grp?" ("+ind+" فردي و"+grp+" مجموعات)":""):"",students.length?studentsCount(students.length)+(students.length===1?" مسجّل":" مسجّلين"):""].filter(Boolean)})(),paused,
+      head:(()=>{const ind=top.filter(e=>e.kind==="ind").length,grp=top.filter(e=>e.kind==="grp").length;return [top.length?top.length+" في القايمة"+(ind&&grp?" ("+ind+" فردي و"+(grp===1?"مجموعة":grp===2?"مجموعتين":grp+" مجموعات")+")":""):"",students.length?studentsCount(students.length)+(students.length===1?" مسجّل":" مسجّلين"):""].filter(Boolean)})(),paused,
       filters,countText:shown.length+" من "+top.length+" · "+sortText+(filtered?" · فيه فلتر":""),
       nudge:flagged?{nudgeI:flagged.i,nudgeTitle:flagged.name+" غاب "+(flagged.agg.absent===2?"مرتين":flagged.agg.absent+" مرات")+" آخر 30 يوم",
         nudgeSub:[flagged.typeText,lastAbs?"آخر غياب "+fmtDay(lastAbs.date,{weekday:"long",day:"numeric",month:"long"}):""].filter(Boolean).join(" · ")}:{}};

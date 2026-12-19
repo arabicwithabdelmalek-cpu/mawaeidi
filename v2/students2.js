@@ -249,11 +249,17 @@
     const opt=(all,arr)=>[{v:"",l:all}].concat(arr.map(v=>({v,l:v})));
     // لو القيمة المختارة مش موجودة في القائمة نضيفها عشان الاختيار ما يضيعش
     const keep=(arr,v)=>v&&!arr.some(x=>nrm(x)===nrm(v))?arr.concat([v]):arr;
-    const n=list.filter(x=>!x.deleted_at&&fitStudent(x,ff)).length;
+    const fsrc=ff.src||"all",fkind=ff.kind||"all";
+    let srcOf=null;
+    if((fsrc!=="all"||fkind!=="all")&&U.studentEntries){try{srcOf=new Map(U.studentEntries(H,c).map(e=>[e.id,e]))}catch{srcOf=null}}
+    const fitType=x=>{if(!srcOf)return true;const e=srcOf.get(x.id);return !!e&&(fsrc==="all"||e.src===fsrc)&&(fkind==="all"||e.kind===fkind)};
+    const n=list.filter(x=>!x.deleted_at&&fitStudent(x,ff)&&fitType(x)).length;
     const saved=H.savedStudentFilter();
     const close=act(()=>{c.__ffInit=false;H.back()});
     return {close,
       statuses:F_STATUS.map(([k,l])=>({l,sel:String((ff.status||"all")===k),st:CHIP((ff.status||"all")===k),pick:act(()=>put({status:k}))})),
+      srcChips:[["all","الكل"],["prv","خاص"],["ctr","مركز"]].map(([k,l])=>({l,sel:String(fsrc===k),st:CHIP(fsrc===k),pick:act(()=>put({src:k}))})),
+      kindChips:[["all","الكل"],["ind","فردي"],["grp","مجموعات"]].map(([k,l])=>({l,sel:String(fkind===k),st:CHIP(fkind===k),pick:act(()=>put({kind:k}))})),
       fGroup:ff.group||"",fGroupSet:e=>put({group:val(e)}),groups:opt("كل المجموعات",keep(groups,ff.group)),
       fInst:ff.inst||"",fInstSet:e=>put({inst:val(e)}),insts:opt("كل الجهات",keep(insts,ff.inst)),
       fLevel:ff.level||"",fLevelSet:e=>put({level:val(e)}),levelsOpt:opt("كل المستويات",keep(levels,ff.level)),

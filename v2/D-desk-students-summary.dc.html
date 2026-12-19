@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — ملخص الطلاب</title>
-<script src="./bridge.js?v=38"></script>
+<script src="./bridge.js?v=39"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -44,9 +44,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <div><span style="font-size: 14px; color: var(--muted)">{{headText}}</span><h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 30px; color: var(--brand)">ملخص الطلاب</h1></div>
 <div role="radiogroup" aria-label="مين يتحسب" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--soft)"><sc-for list="{{scopes}}" as="s" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{s.sel}}" onClick="{{s.pick}}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div>
 </header>
-<section class="rise" aria-label="حسب الحالة" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
-<sc-for list="{{statuses}}" as="s" hint-placeholder-count="4"><a href="#" onClick="{{s.open}}" style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--text); display: flex; flex-direction: column"><span style="font-size: 13px; color: var(--muted)">{{s.l}}</span><b style="font: 700 28px 'Reem Kufi', sans-serif; color: var(--brand)">{{s.v}}</b><span style="font-size: 12.5px; color: var(--learn); font-weight: 700">عرضهم ›</span></a></sc-for>
-</section>
+<p class="rise" aria-label="حسب الحالة" style="margin:0;font-size:15px;color:var(--muted);line-height:2;display:flex;flex-wrap:wrap;column-gap:14px"><sc-for list="{{statuses}}" as="s" hint-placeholder-count="4"><a href="#" onClick="{{s.open}}" style="color:var(--text);text-decoration:none;white-space:nowrap"><b style="font-size:20px;color:var(--brand)">{{s.v}}</b> {{s.l}} <span aria-hidden="true" style="color:var(--learn)">›</span></a></sc-for></p>
 <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
 <section class="rise" aria-labelledby="lvT" style="flex: 1 1 340px; padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
 <h2 id="lvT" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 19px; color: var(--brand)">حسب المستوى</h2>

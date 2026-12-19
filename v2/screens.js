@@ -1230,10 +1230,13 @@
       pct:pct==null?"—":pct+"%",bar:(pct||0)+"%",pctColor:pctColor(pct),opacity:e.paused?"0.7":"1"};
   }
   function openEntry(H,e){return act(()=>{if(e.group)H.go("lesson-form",{l:e.lesson.id});else H.go("student-profile",{id:e.id})})}
+  window.V2U.studentEntries=(H,c)=>studentEntries(H,c);
   function listModel(c,H,qKey){
     const st=c.state||{};
     const {entries,students,groups}=studentEntries(H,c);
-    const fs=st.fs||"all",fk=st.fk||"all";
+    // خاص/مركز وفردي/مجموعة بقوا جوّا شاشة «فلترة» (زرار واحد)
+    const F0=H.studentFilter?H.studentFilter():{};
+    const fs=["prv","ctr"].includes(F0.src)?F0.src:"all",fk=["ind","grp"].includes(F0.kind)?F0.kind:"all";
     const top=entries.filter(e=>!e.member);
     const SEG=on=>on?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)":"background:transparent;color:var(--muted)";
     const seg=(list,cur,key,count)=>list.map(([k,l])=>({label:l+" "+count(k),sel:String(cur===k),style:SEG(cur===k),pick:()=>c.setState({[key]:k,sel:0})}));
@@ -1245,7 +1248,7 @@
     const F=H.studentFilter?H.studentFilter():{status:"all",group:"",inst:"",level:"",sort:"",view:"list"};
     const fo=F.sort||st.x_fo;
     const STATUS={cur:"حالي",new:"جديد",pause:"متوقف مؤقتًا",old:"سابق"};
-    const filtered=!!(STATUS[F.status]||F.group||F.inst||F.level);
+    const filtered=!!(STATUS[F.status]||F.group||F.inst||F.level||fs!=="all"||fk!=="all");
     const fit=e=>{if(!filtered)return true;if(e.group)return !STATUS[F.status]&&!F.inst&&!F.level&&(!F.group||nrm(e.lesson.name)===nrm(F.group));
       const s=e.student||{};
       return (!STATUS[F.status]||e.status===STATUS[F.status])&&(!F.group||nrm(s.study_group)===nrm(F.group))
@@ -1983,6 +1986,8 @@
       xToast:st.x_toast||"",xToastOn:!!st.x_toast,
       syncTitle:si.state==="error"?"محتاج مراجعة":si.state==="saving"?"بيتحفظ دلوقتي…":"متزامن",
       syncSub:si.text||"كل تعديلاتك محفوظة في حسابك",
+      // زرار «حاول تاني» بيظهر بس لو المزامنة فيها مشكلة؛ غير كده كل حاجة بتتحدث لوحدها
+      showRetry:si.state==="error",
       refresh:async()=>{
         toast("بنحدّث من حسابك…");
         let ok=false;
@@ -2262,6 +2267,8 @@
         st:mi===i?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--card);color:var(--text)"})),
       reportReady,reportError:month.failed,reportLoading:month.loading,reportRetry:month.retry,
       done:String(done),abs:String(abs),canc:String(canc),mName:MONTHS[M-1],
+      // شهر مفيهوش ولا حصة متسجلة: نقول يعمل إيه بدل قوايم فاضية
+      repEmpty:reportReady&&tab==="class"&&!studs.length&&!done&&!canc,repHas:!(reportReady&&tab==="class"&&!studs.length&&!done&&!canc),xRepClass:tab==="class"&&!(reportReady&&!studs.length&&!done&&!canc),xRepStudent:tab==="student",
       studs,topAbs,noTopAbs:reportReady&&!topAbs.length,
       searchText:query,onSearch:e=>set({v2search:e.target.value}),
       xRepStuds:(month.failed?[]:matches).map(p=>({l:p.l,sel:String(p===sp),pick:()=>set({v2ps:p.k}),

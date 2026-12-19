@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الأمان والدخول · موبايل</title>
-<script src="./bridge.js?v=34"></script>
+<script src="./bridge.js?v=35"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -32,6 +32,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <sc-if value="{{tabPw}}" hint-placeholder-val="{{ true }}">
 <section style="padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 13.5px; color: var(--muted)">اختار كلمة خاصة بيك، ما تستخدمهاش في حساب تاني.</span>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">كلمة المرور الحالية<input type="password" value="{{pw0}}" onInput="{{pw0Set}}" autocomplete="current-password" maxlength="1024" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">كلمة المرور الجديدة<input type="password" value="{{pw1}}" onInput="{{pw1Set}}" autocomplete="new-password" maxlength="1024" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"></label>
 <div aria-label="{{strengthAria}}" role="img" style="display: flex; gap: 4px"><sc-for list="{{bars}}" as="b" hint-placeholder-count="4"><span style="flex: 1; height: 5px; border-radius: 5px; background: {{b.bg}}"></span></sc-for></div>
 <span style="font-size: 12.5px; color: var(--muted)">{{strengthText}}</span>

@@ -161,7 +161,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=34";
+    frame.src="./v2/D-"+name+".dc.html?v=35";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -226,7 +226,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=34&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=35&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -805,9 +805,10 @@
   }
   function restoreCancel(){pendingBackupRestorePlan=null}
   // الأمان والدخول: نفس خطوات صفحة الحساب القديمة
-  async function changePassword(pass){
+  async function changePassword(current,pass){
     if(!cloud||!currentUser)return {ok:false,text:"ادخل الأول."};
-    pass=String(pass||"");
+    current=String(current||"");pass=String(pass||"");
+    if(!current)return {ok:false,text:"اكتب كلمة المرور الحالية الأول."};
     if(pass.length<10||pass.length>128)return {ok:false,text:"اختار كلمة مرور من 10 لـ 128 حرف."};
     const userId=currentUser.id;
     try{
@@ -818,12 +819,15 @@
         if(checkError){try{const d=await checkError.context?.json?.();code=d?.error||code}catch{}}
         return {ok:false,text:code==="compromised_password"?"الكلمة دي ظهرت في تسريبات قديمة. اختار كلمة تانية.":code==="weak_password"?"اختار كلمة مرور من 10 لـ 128 حرف.":"مقدرناش نتأكد من أمان الكلمة، ما اتغيّرش حاجة. جرّب تاني."};
       }
-      const {error}=await cloud.auth.updateUser({password:pass});
+      const {error}=await cloud.auth.updateUser({password:pass,current_password:current});
       if(error)throw error;
       try{await cloud.from("mawaeidi_password_change_events").upsert({user_id:userId},{onConflict:"user_id"})}catch{}
       return {ok:true};
     }catch(error){
-      return {ok:false,text:error?.code==="weak_password"?"الكلمة ضعيفة، اختار كلمة أقوى.":"مقدرناش نغيّر كلمة المرور. ممكن تحتاج تدخل تاني."};
+      const code=error?.code;
+      return {ok:false,text:code==="wrong_current_password"||code==="current_password_required"?"كلمة المرور الحالية مش صح. ما اتغيّرش حاجة."
+        :code==="too_many_attempts"?"محاولات غلط كتير. استنى ربع ساعة وجرّب تاني."
+        :code==="weak_password"?"الكلمة ضعيفة، اختار كلمة أقوى.":"مقدرناش نغيّر كلمة المرور. ممكن تحتاج تدخل تاني."};
     }
   }
   async function changeEmail(email){

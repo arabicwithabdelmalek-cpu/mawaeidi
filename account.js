@@ -16,9 +16,14 @@ async function accountRemoveAvatar(){if(!currentUser||!cloud||!confirm("هل ت�
 async function accountSaveName(){if(!cloud||!currentUser||accountBusy)return;const name=accountEl("accountNameInput").value.trim();if(name.length<2||name.length>65){accountMessage("اكتب اسمًا من حرفين إلى 65 حرفًا.",true);return;}accountBusy=true;accountMessage("جارٍ حفظ الاسم…");try{const {data,error}=await cloud.auth.updateUser({data:{full_name:name}});if(error)throw error;currentUser=data.user||currentUser;accountFill();accountMessage("اتحفظ الاسم بنجاح.");}catch(e){accountMessage("تعذّر حفظ الاسم. حاول مرة أخرى.",true);}finally{accountBusy=false;}}
 async function accountChangePassword(){
   if(!cloud||!currentUser||accountBusy)return;
+  const current=accountEl("accountCurrentPassword")?.value||"";
   const pass=accountEl("accountNewPassword").value;
   const verify=accountEl("accountConfirmPassword").value;
   const userId=currentUser.id;
+  if(!current){
+    accountMessage("اكتب كلمة المرور الحالية الأول.",true);
+    return;
+  }
   if(pass.length<10||pass.length>128){
     accountMessage("اختار كلمة مرور من ١٠ إلى ١٢٨ حرفًا.",true);
     return;
@@ -54,8 +59,9 @@ async function accountChangePassword(){
     }
     if(!currentUser||currentUser.id!==userId)return;
     accountMessage("جارٍ تغيير كلمة المرور…");
-    const {error}=await cloud.auth.updateUser({password:pass});
+    const {error}=await cloud.auth.updateUser({password:pass,current_password:current});
     if(error)throw error;
+    accountEl("accountCurrentPassword").value="";
     accountEl("accountNewPassword").value="";
     accountEl("accountConfirmPassword").value="";
     let eventSaved=false;
@@ -68,7 +74,11 @@ async function accountChangePassword(){
       ?"اتغيّرت كلمة المرور بنجاح. وتم تسجيل وقت التغيير (بدون كشف الكلمة لأي شخص)."
       :"اتغيّرت كلمة المرور بنجاح، لكن تعذّر تحديث سجل التغيير في لوحة الإدارة.");
   }catch(error){
-    accountMessage(error?.code==="weak_password"
+    accountMessage(error?.code==="wrong_current_password"||error?.code==="current_password_required"
+      ?"كلمة المرور الحالية مش صح. ما اتغيّرش حاجة."
+      :error?.code==="too_many_attempts"
+        ?"محاولات غلط كتير. استنى ربع ساعة وجرّب تاني."
+      :error?.code==="weak_password"
       ?"كلمة المرور ضعيفة. اختار كلمة أقوى ومختلفة."
       :"تعذّر تغيير كلمة المرور. قد تحتاج إلى تسجيل الدخول مجددًا لحماية حسابك.",true);
   }finally{

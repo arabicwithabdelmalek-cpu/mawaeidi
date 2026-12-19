@@ -844,7 +844,7 @@
       note:"",setNote:()=>{},cancel:()=>H.back(),backdrop:()=>H.back(),save:()=>H.back(),saveLabel:"رجوع",saveStyle:"",saveOff:"false",bgTitle:"",bgMeta:"",bgRows:[],hasError:false};
     const L=o.lesson,start=toMin(o.time),end=start+(L.duration||60),raw=H.rawStatus(o);
     const zone=H.studentTime(o);
-    let sel=st.v2s||(["move","unpaid"].includes(p.initialAction)?p.initialAction:"");
+    let sel=st.v2s||(["move","unpaid"].includes(p.initialAction)?p.initialAction:p.initialAction==="miss"?"_miss":"");
     if(!sel)sel=o.record?.attendanceKind||RAW_TO_KEY[raw]||(H.ended(o)?"done":"");
     const showAuto=raw!=="default";
     const list=(showAuto?[["auto","رجّعها زي ما كانت","تتشال الحالة اللي اتحطت","automatic"]]:[]).concat(OPTS);

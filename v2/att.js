@@ -151,6 +151,11 @@
         spark:recent.map((r,i)=>({h:Math.max(6,r.rate==null?6:r.rate)+"%",bg:r.rate!=null&&r.rate<75?"var(--bad)":i===recent.length-1?"var(--gold)":"var(--ink)"})),
         fade:isActive?"":desk?"background: color-mix(in srgb, var(--card) 70%, var(--paper))":"opacity: .85",
         cta:isActive?"فتح كشف الشهر":"فتح الكشوف المحفوظة",
+        canDelete:!isActive,delLabel:st.gDel===g.lessonId?(st.gBusy?"بيتمسح…":"دوس تاني للمسح النهائي"):"حذف",
+        delSt:st.gDel===g.lessonId?"background:var(--bad);color:var(--on-ink);border-color:var(--bad)":"",
+        del:e=>{prevent(e);if(e&&e.stopPropagation)e.stopPropagation();if(st.gBusy)return;
+          if(st.gDel!==g.lessonId){c.setState({gDel:g.lessonId,gErr:""});clearTimeout(c.__gdT);c.__gdT=setTimeout(()=>c.setState({gDel:""}),4000);return}
+          c.setState({gBusy:true});Promise.resolve(H.attendanceGroupDelete(g.lessonId)).then(ok=>{c.setState({gBusy:false,gDel:"",gErr:ok?"":"ما اتمسحتش. اتأكد من النت وجرّب تاني."});if(ok){c.__aggYm=null;c.setState({v2gg:null})}})},
         open:e=>{prevent(e);H.attState.l=g.lessonId;H.attState.ym=isActive?ym:(g.lastDate||"").slice(0,7)||ym;H.go("att-group",{l:g.lessonId,ym:H.attState.ym})}};
     });
     let tabNote="";
@@ -164,7 +169,7 @@
     const first=waits[0];
     return {
       tabs:[["active","الشغالة · "+active.length],["archive","الأرشيف · "+archive.length]].map(([k,l])=>({l,sel:String(tab===k),st:tab===k?ON_SEG:OFF_SEG,pick:()=>c.setState({tab:k})})),
-      isArchive:tab==="archive",groups,hasTabNote:!!tabNote,tabNote,loadFailed:!!(data.rows&&data.failed),
+      isArchive:tab==="archive",groups,hasTabNote:!!tabNote||!!st.gErr,tabNote:st.gErr||tabNote,loadFailed:!!(data.rows&&data.failed),
       retryLoad:e=>{prevent(e);c.__aggYm=null;c.setState({v2gg:null})},
       rateLabel:"حضور "+monthName(ym),rateLabelLong:"نسبة الحضور · "+monthName(ym),rate:data.rows?pctText(rate):"…",
       // وهي بتحمّل نعرض «…» بدل صفر، عشان ما يبانش إن مفيش مجموعات

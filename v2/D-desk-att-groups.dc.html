@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — مجموعات الحضور</title>
-<script src="./bridge.js?v=46"></script>
+<script src="./bridge.js?v=47"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -87,6 +87,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <sc-if value="{{g.hasWait}}" hint-placeholder-val="{{ true }}"><span style="padding: 5px 10px; border-radius: 9px; background: var(--learn-bg); color: var(--learn); font-weight: 700">{{g.wait}}</span></sc-if>
 </div>
 <a href="#" onClick="{{g.open}}" style="min-height: 44px; border-radius: 12px; border: 1px solid var(--ink); color: var(--brand); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">{{g.cta}}</a>
+<sc-if value="{{g.canDelete}}" hint-placeholder-val="{{ false }}"><button type="button" class="press" onClick="{{g.del}}" style="align-self:flex-start;min-height:40px;padding:0 14px;border:1px solid #EBB8B2;border-radius:11px;background:var(--card);color:var(--bad);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;{{g.delSt}}">{{g.delLabel}}</button></sc-if>
 </article>
 </sc-for>
 </section>

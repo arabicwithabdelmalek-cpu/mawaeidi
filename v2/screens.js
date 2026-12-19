@@ -1318,6 +1318,9 @@
       maybe:r=>solo(r)?"حصة «"+r.lesson.name+"»: هي لحد من دول؟":"«"+r.name+"» في "+lessonTitle(r.lesson)+": هو حد من دول؟",
       none:r=>lessonTitle(r.lesson)+": مش مربوطة بطالب"};
     const FRESH={many:"+ طالب تاني بنفس الاسم",maybe:"+ لا، طالب جديد",none:r=>"+ اعمل «"+r.name+"» طالب"};
+    const ls=H.linkStatus?H.linkStatus():{};
+    if(ls.error)return {hasLinkRev:true,linkRevSub:"مقدرناش نربط حصصك بطلابك: "+ls.error,
+      linkRev:[{q:"حصصك زي ما هي، مفيش حاجة اتغيّرت فيها.",cands:[],fresh:run(()=>H.linkRetry()),freshLabel:"حاول تاني",canSkip:false,skip:()=>{},skipLabel:""}]};
     return {hasLinkRev:list.length>0,
       linkRevSub:list.length===1?"اختار عشان الحصة وحضورها يروحوا لملف الطالب الصح.":"فيه "+list.length+" حاجات محتاجة تختار. كل واحدة بتربط الحصة وحضورها بملف الطالب الصح.",
       linkRev:list.slice(0,4).map(r=>({q:Q[r.kind](r),

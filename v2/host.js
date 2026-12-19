@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=41";
+    frame.src="./v2/D-"+name+".dc.html?v=42";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=41&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=42&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -464,7 +464,24 @@
   // الأسامي اللي مالهاش طالب بتتعمل طلاب جداد، وبعدين كل حصة بتاخد أرقام طلابها في حفظة واحدة
   // (السجل بيحتفظ بالنسخة اللي قبلها، ونسخة كمان على الجهاز ده).
   const SL=()=>window.MawaeidiStudentLink||null;
-  let linking=null;
+  let linking=null,linkError="";
+  // السيرفر بيطلب اسم مستخدم لكل طالب (ومايتكررش). الطالب اللي بيتعمل من شاشة الحصة أو الربط
+  // بياخد اسمه نفسه، ولو موجود بنزوّد رقم: «كريم»، «كريم 2»…
+  async function createStudent(draft){
+    const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
+    const base=String(draft.first_name||"").trim().slice(0,100)||"طالب";
+    const taken=new Set(studentsList().map(s=>String(s.username||"").trim().toLowerCase()));
+    let n=1,res=null;
+    for(let tries=0;tries<8;tries++){
+      let name=n===1?base:base+" "+n;
+      while(taken.has(name.toLowerCase())){n++;name=base+" "+n}
+      res=await r.saveDraft(null,Object.assign({},draft,{username:name}),{});
+      if(res&&res.ok)return res;
+      if(!/اسم المستخدم/.test(String(res&&res.message||"")))return res;
+      taken.add(name.toLowerCase());n++;
+    }
+    return res||{ok:false};
+  }
   function maybeLinkStudents(){
     const uid=currentUser?.id;
     if(linking||VIEWING||!SL()||!uid||!isAdmin||adminFor!==uid||!cloudReady||studentsLoadedFor!==uid||!registry())return;
@@ -477,8 +494,8 @@
         const before=lessons;
         try{localStorage.setItem("mawaeidi.v2.prelink."+uid,JSON.stringify({at:new Date().toISOString(),lessons:before}))}catch{}
         for(const draft of SL().plan(lessons,studentsList())){
-          const res=await registry().saveDraft(null,draft,{});
-          if(!res||!res.ok){console.warn("[v2] link: student",res&&res.message);return}
+          const res=await createStudent(draft);
+          if(!res||!res.ok){linkError=String(res&&res.message||"مقدرناش نضيف طالب.");console.warn("[v2] link: student",linkError);return}
           if(currentUser?.id!==uid)return;
         }
         if(currentUser?.id!==uid)return;
@@ -486,11 +503,14 @@
         if(busy())return;
         // الحصص ممكن تكون اتغيّرت وإحنا بنعمل الطلاب: بنربط آخر نسخة
         const fresh=SL().link(lessons,studentsList());
-        if(fresh.changed)await commit(fresh.lessons);
-      }catch(error){console.error("[v2] link students",error)}
+        if(fresh.changed&&!await commit(fresh.lessons))linkError="مقدرناش نحفظ الحصص بعد الربط.";
+        else linkError="";
+      }catch(error){linkError="حصل خطأ وإحنا بنربط.";console.error("[v2] link students",error)}
       finally{linking=null;notify()}
     })();
   }
+  function linkStatus(){return {error:linkError,running:!!linking}}
+  function linkRetry(){linkError="";maybeLinkStudents();notify();return true}
   // الأسامي اللي محتاجة تختار هي مين (اسم مكرر عند أكتر من طالب)
   const SKIP_KEY=()=>"mawaeidi.v2.linkskip."+(currentUser?.id||"");
   const linkSkips=()=>{try{const v=JSON.parse(localStorage.getItem(SKIP_KEY())||"[]");return Array.isArray(v)?v:[]}catch{return []}};
@@ -508,7 +528,7 @@
     const L=lessons.find(x=>x.id===lessonId);if(!L||!Array.isArray(L.studentIds))return false;
     let id=studentId;
     if(id==="new"){
-      const res=await studentSave(null,{first_name:String(name||"").trim(),status:"حالي",study_type:L.studentType==="group"?"مجموعة":"فردي"},{});
+      const res=await createStudent({first_name:String(name||"").trim(),status:"حالي",study_type:L.studentType==="group"?"مجموعة":"فردي"});notify();
       if(!res||!res.ok)return false;
       id=res.student.id;
     }
@@ -527,7 +547,7 @@
         const draft={first_name:name,status:"حالي",study_type:extra.group?"مجموعة":"فردي"};
         if(extra.group&&extra.groupName)draft.study_group=String(extra.groupName).trim();
         if(extra.center)draft.institute=String(extra.center).trim();
-        const res=await studentSave(null,draft,{});
+        const res=await createStudent(draft);notify();
         if(!res||!res.ok)return null;
         id=res.student.id;
       }
@@ -1151,7 +1171,7 @@
     buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
-    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,studentsFor,linking:()=>!!linking,
+    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,
     studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),
     studentPlanImport:file=>registry()?registry().planImport(file):Promise.resolve({ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."}),
     studentCsvTemplate:()=>registry()?registry().csvTemplate():"",

@@ -1,5 +1,5 @@
 // مواعيدي — الشكل الجديد: شاشات التصميم (ملفات v2/D-*.dc.html كما هي) فوق التطبيق الحالي.
-// بيشتغل تلقائي لحساب المدير بس. ?v2=1 يشغّله على الجهاز ده، و ?v2=0 يقفله على الجهاز ده.
+// التفعيل لحساب المدير فقط. اختيار الجهاز لا يمنح التفعيل لحساب آخر.
 // كل الحفظ بيمر على نفس دوال التطبيق القديمة (lessons + persist)، فالبيانات هي هي.
 // الشاشة اللي لسه ما اتربطتش بالبيانات الحقيقية مش بتظهر بالبيانات التجريبية بتاعة التصميم:
 // التطبيق بيفتح مكانها نفس الشاشة القديمة (LEGACY)، وزرار «الشكل الجديد» بيرجّعك. كده مفيش ميزة بتضيع.
@@ -11,20 +11,68 @@
     if(q==="0")localStorage.setItem(FLAG,"0");
   }catch{}
   const forced=()=>{try{return localStorage.getItem(FLAG)}catch{return null}};
-  let adminFor=null,isAdmin=false;
+  let adminFor=null,isAdmin=false,checking=false,checkVersion=0,roleRetry=null;
+  // Start the role check alongside the schedule request. A device preference
+  // never identifies the current account, even on a warm refresh.
+  function prepareSession(){
+    if(adminFor!==currentUser?.id)unmount();
+    if(roleRetry)adminFor=null;
+    checkAdmin();
+  }
   async function checkAdmin(){
     const id=currentUser?.id||null;
     if(id===adminFor)return;
-    adminFor=id;isAdmin=false;
+    const version=++checkVersion;
+    roleRetry?.remove();roleRetry=null;
+    adminFor=id;isAdmin=false;checking=false;
+    document.body.classList.remove("classic-start");
     if(!id||typeof cloud==="undefined"||!cloud)return;
+    checking=true;
+    if(forced()!=="0")document.body.classList.add("checking-view");
+    const controller=typeof AbortController==="function"?new AbortController():null;
+    const timer=controller&&window.setTimeout(()=>controller.abort(),12000);
     try{
-      const {data,error}=await cloud.from("mawaeidi_usage_admins").select("user_id").eq("user_id",id).maybeSingle();
-      isAdmin=!error&&data?.user_id===id&&currentUser?.id===id;
-    }catch{isAdmin=false}
-    sync();
+      const query=cloud.from("mawaeidi_usage_admins").select("user_id").eq("user_id",id);
+      if(controller&&query.abortSignal)query.abortSignal(controller.signal);
+      const {data,error}=await query.maybeSingle();
+      if(version!==checkVersion||currentUser?.id!==id)return;
+      if(error)throw error;
+      isAdmin=data?.user_id===id;
+    }catch{
+      if(version!==checkVersion||currentUser?.id!==id)return;
+      // A lost connection isn't a negative role result. For a returning V2
+      // account, offer a retry without using the onboarding key as access.
+      const gate=document.getElementById?.("startupGate");
+      if(gate&&forced()!=="0"&&onboarded()){
+        roleRetry=document.createElement("button");
+        roleRetry.type="button";roleRetry.className="view-retry";
+        roleRetry.textContent="تعذّر التحقق من الحساب. أعد المحاولة";
+        roleRetry.onclick=()=>{if(version===checkVersion)prepareSession()};
+        gate.appendChild(roleRetry);
+        return;
+      }
+    }
+    finally{if(timer)clearTimeout(timer)}
+    checking=false;
+    if(!enabled())document.body.classList.add("classic-start");
+    if(cloudReady){sync();Promise.resolve().then(maybeLinkStudents)}
+    else document.body.classList.remove("checking-view");
   }
-  const enabled=()=>{const f=forced();if(f==="1")return true;if(f==="0")return false;return isAdmin};
+  const enabled=()=>{
+    const fixture=!cloud&&currentUser?.id==="preview-only"&&/\/tests\/v2-preview\/(index\.html)?$/.test(location.pathname);
+    // «ادخل حسابه» بيعرض الحساب بالشكل الجديد دايمًا (للقراية بس)
+    return fixture||(VIEWING&&!!currentUser)||(isAdmin&&adminFor===currentUser?.id&&forced()!=="0");
+  };
 
+  // فلتر قائمة الطلاب: الحالي بيفضل طول الجلسة، والمحفوظ على الجهاز ده لكل حساب
+  const SF_EMPTY={status:"all",src:"all",kind:"all",group:"",inst:"",level:"",sort:"",view:"list"};
+  const SF_KEYS=Object.keys(SF_EMPTY);
+  const cleanFilter=f=>{const o={...SF_EMPTY};if(f&&typeof f==="object")SF_KEYS.forEach(k=>{if(typeof f[k]==="string")o[k]=f[k].slice(0,160)});return o};
+  const sfKey=saved=>"mawaeidi.v2.sfilter"+(saved?".saved.":".")+(currentUser?.id||"anon");
+  function studentFilter(){try{return cleanFilter(JSON.parse(sessionStorage.getItem(sfKey(false))||"null"))}catch{return cleanFilter(null)}}
+  function setStudentFilter(f){const v=cleanFilter(f);try{sessionStorage.setItem(sfKey(false),JSON.stringify(v))}catch{}return v}
+  function savedStudentFilter(){try{const raw=localStorage.getItem(sfKey(true));return raw?cleanFilter(JSON.parse(raw)):null}catch{return null}}
+  function saveStudentFilter(f){try{localStorage.setItem(sfKey(true),JSON.stringify(cleanFilter(f)));return true}catch{return false}}
   const listeners=new Set();
   function notify(){listeners.forEach(fn=>{try{fn()}catch(error){console.warn(error)}})}
 
@@ -33,9 +81,15 @@
     week:"desk-week",month:"desk-month",add:"desk-add","lesson-form":"desk-lesson",status:"desk-status",
     attendance:"desk-attendance","att-report":"desk-report",students:"desk-students","student-profile":"desk-profile",
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
-    "account-m":"account","admin-m":"admin",states:"desk-states"};
+    "account-m":"account","admin-m":"admin",states:"desk-states",
+    "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
+    "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"desk-admin-stats",
+    "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
+    "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
+    "notif-settings":"desk-notif-settings","event-editor":"desk-event-editor","sync-conflict":"desk-sync-conflict",
+    "backup-export":"desk-backup-export","restore-flow":"desk-restore-flow","account-security":"desk-account-security","admin-activity":"desk-admin-activity"};
   const TO_MOBILE=Object.fromEntries(Object.entries(PAIRS).map(([m,d])=>[d,m]));
-  TO_MOBILE["admin-tools"]="admin-m";
+  TO_MOBILE["admin-tools"]="admin-m";TO_MOBILE.admin="admin-m";
   const isDesk=()=>window.innerWidth>=1024;
   function variant(name){
     name=String(name||"home").replace(/^D-/,"").replace(/\.dc\.html.*$/,"");
@@ -44,13 +98,18 @@
   }
 
   // الشاشات اللي بقت بالبيانات الحقيقية
-  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m"]);
+  const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
+    "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
+    "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats","desk-admin-stats",
+    "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
+    "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
+    "notif-settings","desk-notif-settings","event-editor","desk-event-editor","week-settings","sync-conflict","desk-sync-conflict",
+    "backup-export","desk-backup-export","restore-flow","desk-restore-flow","account-security","desk-account-security","admin-activity","desk-admin-activity"]);
   // الباقي بيفتح الشاشة القديمة المقابلة لحد ما يتربط
   const tab=view=>document.querySelector('.tab[onclick*="\''+view+'\'"]');
   const openSchedule=view=>{setSection("schedule");const b=tab(view);if(b)setView(view,b)};
   const LEGACY={
     add:p=>{setSection("schedule");openAddChooser(openNew,p.d,p.t)},
-    "quick-add":()=>{setSection("schedule");openQuickAddForToday()},
     "lesson-form":p=>{setSection("schedule");if(p.l&&lessons.some(l=>l.id===p.l))openEdit(p.l);else openNew()},
     status:p=>{setSection("schedule");if(p.l)openSessionStatus(p.l,p.d,p.t,p.kind||"base",p.recordId||"");else openSchedule("today")},
     attendance:()=>setSection("attendance"),
@@ -60,7 +119,6 @@
     "event-new":()=>{setSection("schedule");eventsWorkspace&&eventsWorkspace.editor(null)},
     "event-edit":p=>{setSection("schedule");const ev=eventsWorkspace&&eventsWorkspace.list().find(e=>e.id===p.id);if(ev)eventsWorkspace.editor(ev)},
     "notif-settings":()=>{setSection("schedule");openNotificationSettings()},
-    "backup-restore":()=>{setSection("schedule");chooseBackupFile()},
     conflict:()=>{setSection("schedule");try{showScheduleConflict()}catch{}},
     "install-help":()=>{setSection("schedule");installApp()},
     "student-new":()=>{setSection("students");studentsWorkspace.openNew()},
@@ -79,6 +137,7 @@
   const MOBILE_NAME=name=>TO_MOBILE[name]||name;
 
   let frame=null,current=null,params={},pill=null,inLegacy=false,autoReturn=false,closedTicks=0;
+  let cover=null,retry=null,retryTimer=null;
   // نافذة قديمة مفتوحة (نموذج الحصة، حالة الحصة، التنبيهات، السلة...)؛ لما تتقفل بنرجع للشكل الجديد لوحدنا
   function modalOpen(){
     const byId=id=>document.getElementById(id);
@@ -86,9 +145,43 @@
       (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open||!!document.querySelector("dialog[open]"));
   }
   const stack=[];
-  function load(name){
+  // «ادخل حسابه» من لوحة الإدارة (للقراية بس)؛ تفاصيلها تحت جنب previewStart
+  // الصفحة دي نفسها مفتوحة جوّه «ادخل حسابه» (index.html?view=…): كل الحفظ مقفول من pb-compat.js
+  const VIEWING=!!(window.MawaeidiBackend&&window.MawaeidiBackend.view);
+  // Preserve only form values across a breakpoint, never user data on disk.
+  let restoring=null;
+  function snapshot(drafts=false){
+    try{
+      const view=frame?.contentWindow;
+      if(view?.V2_SCREEN===current&&view.v2Snapshot)return view.v2Snapshot(drafts);
+    }catch{}
+    return restoring;
+  }
+  function load(name,state=null){
+    restoring=state;
+    closeSheet(true);
     current=name;
-    if(frame)frame.src="./v2/D-"+name+".dc.html?v=4";
+    if(!frame)return;
+    clearRetry();
+    frame.src="./v2/D-"+name+".dc.html?v=41";
+    if(cover||/splash$/.test(name)){
+      retryTimer=window.setTimeout?.(()=>{
+        retry=document.createElement("button");
+        retry.id="v2Retry";retry.type="button";
+        retry.textContent="تعذّر فتح الصفحة، حاول مرة أخرى";
+        retry.onclick=()=>load(current);
+        document.body.appendChild(retry);
+      },15000);
+    }
+  }
+  function clearRetry(){
+    if(retryTimer)clearTimeout(retryTimer);
+    retryTimer=null;retry?.remove();retry=null;
+  }
+  function screenReady(source,name){
+    if(!frame||source!==frame.contentWindow||name!==current)return;
+    clearRetry();
+    cover?.remove();cover=null;
   }
   function showPill(on){
     if(on&&!pill){
@@ -102,6 +195,9 @@
     if(pill)pill.hidden=!on;
   }
   function legacy(name,p){
+    // Native file picker cancel does not reliably send an event. Leave the
+    // backup screen mounted under the password and preview dialogs.
+    if(name==="backup-restore"){chooseBackupFile();return}
     const fn=LEGACY[MOBILE_NAME(name)];
     inLegacy=true;
     if(frame)frame.style.display="none";
@@ -123,17 +219,72 @@
     try{if(typeof setSection==="function"&&currentSection!=="schedule")setSection("schedule")}catch{}
     if(frame){frame.style.display="";document.documentElement.style.overflow="hidden";load(current&&WIRED.has(current)?current:variant("home"))}
   }
-  function go(name,p){
-    const next=variant(name);
-    params=p||{};
-    if(!WIRED.has(next)){legacy(next,params);return}
-    if(current&&current!==next){stack.push(current);try{history.pushState({v2:next},"")}catch{}}
-    load(next);
+  // الشاشات اللي هي نافذة من تحت (الفلتر، التثبيت، عرض الجدول، تعارض الحفظ) بتتفتح فوق الصفحة الحالية
+  // في إطار شفاف، فالصفحة الحقيقية تفضل باينة وراها بدل المربعات الرمادي اللي في ملف التصميم.
+  const SHEETS=new Set(["install","desk-install","students-filter","desk-students-filter","sync-conflict","desk-sync-conflict","week-settings","student-import","desk-student-import"]);
+  let sheet=null,sheetName=null;
+  function openSheet(name){
+    closeSheet(true);sheetName=name;
+    sheet=document.createElement("iframe");
+    sheet.id="v2Sheet";sheet.title="مواعيدي";
+    sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
+    sheet.src="./v2/D-"+name+".dc.html?v=41&sheet=1";
+    document.body.appendChild(sheet);
+    try{history.pushState({v2:name},"")}catch{}
   }
-  function back(){const prev=stack.pop();if(prev)load(prev);else load(variant("home"))}
-  window.addEventListener("popstate",()=>{if(frame&&!inLegacy&&stack.length)back()});
+  function closeSheet(silent){
+    if(!sheet)return false;
+    sheet.remove();sheet=null;sheetName=null;
+    if(!silent)notify();
+    return true;
+  }
+  function go(name,p){
+    const fromSheet=closeSheet(true);
+    let next=variant(name);
+    if(fromSheet&&next===current){notify();return}
+    if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!(p&&Object.keys(p).length)){openSheet(next);return}
+    // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
+    if((next==="attendance"||next==="desk-attendance")&&!(p&&p.l))next=variant("att-groups");
+    if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
+    // حصة جديدة ليها طريقة واحدة بس: شاشة الإضافة. صفحة الحصة للتعديل والنسخ بس
+    if((next==="lesson-form"||next==="desk-lesson")&&!(p&&(p.l||p.copy))){const q={};if(p&&p.d)q.d=p.d;if(p&&p.t)q.t=p.t;return go("add",q)}
+    if(next!==current&&!SHEETS.has(next)&&!leaveOk())return;
+    if(!WIRED.has(next)){legacy(next,p||{});return}
+    if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot()});try{history.pushState({v2:next},"")}catch{}}
+    params=p||{};load(next);
+  }
+  // شاشة البداية والترحيب مش بيدخلوا في سجل الرجوع
+  const TRANSIENT=new Set(["splash","desk-splash","onboarding","desk-onboarding"]);
+  const ONBOARD="mawaeidi.v2.onboarded.";
+  const onboarded=()=>{try{return !!currentUser&&localStorage.getItem(ONBOARD+currentUser.id)==="1"}catch{return true}};
+  function markOnboarded(){try{if(currentUser)localStorage.setItem(ONBOARD+currentUser.id,"1")}catch{}}
+  function afterSplash(source){
+    if(!frame||source!==frame.contentWindow||!/splash$/.test(current)||!enabled())return;
+    // Keep the final frame of the animation on top while the next page renders.
+    cover=frame;cover.id="v2Splash";cover.inert=true;cover.style.zIndex="2147483001";
+    frame=createFrame();params={};
+    // الحساب اللي فيه حصص مش جديد: مفيش داعي للترحيب على كل جهاز جديد
+    const known=onboarded()||(Array.isArray(lessons)&&lessons.length>0);
+    if(known)markOnboarded();
+    load(variant(known?"home":"onboarding"));
+    if(known)adminReturn();
+  }
+  function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
+  // الشاشة اللي فيها تعديلات ما اتحفظتش بتسأل قبل ما نسيبها
+  function leaveOk(){
+    try{const w=frame?.contentWindow;if(w&&typeof w.v2Dirty==="function"&&w.v2Dirty())return window.confirm("عندك تعديلات ما اتحفظتش. تخرج من غير حفظ؟")}catch{}
+    return true;
+  }
+  function back(){
+    if(closeSheet())return;
+    if(!leaveOk())return;
+    const prev=stack.pop();
+    params=prev?.params||{};
+    load(variant(prev?.name||"home"),prev?.state);
+  }
+  window.addEventListener("popstate",()=>{if(sheet){closeSheet();return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
-  window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current))}});
+  window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current),snapshot(true))}});
 
   function userName(){
     const meta=currentUser?.user_metadata||{};
@@ -144,16 +295,35 @@
     if(!scheduleWriteAllowed())return false;
     const previous=lessons;
     lessons=nextLessons;
-    if(!await persist()){lessons=previous;notify();return false}
+    try{
+      if(!await persist()){if(lessons===nextLessons)lessons=previous;notify();return false}
+    }catch(error){
+      if(lessons===nextLessons)lessons=previous;
+      notify();console.error("[v2] save",error);return false;
+    }
     render();return true;
   }
-  async function setStatus(context,status,note){
-    const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
-    let next;
-    try{next=lessons.map((item,i)=>i===index?lessonWithSessionStatus(item,context,status,"","",note??context.note??""):item)}
-    catch(error){console.error(error);return false}
+  // Validate every slot against the current calendar before saving a single snapshot.
+  async function setStatuses(contexts,status,note){
+    if(!Array.isArray(contexts)||!contexts.length)return false;
+    const seen=new Set(),next=lessons.slice();
+    for(const context of contexts){
+      const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
+      const current=findSessionOccurrence(context.lessonId,context.date,context.time,context.kind,context.recordId);
+      if(!current||current.date!==context.date||current.time!==context.time)return false;
+      const key=JSON.stringify([context.lessonId,context.date,context.time,context.kind,context.recordId]);
+      if(seen.has(key))return false;
+      seen.add(key);
+      if(contexts.length>1&&(current.lesson.type!=="teach"||current.lesson.studentType==="group"||!occurrenceHasEnded(current)))return false;
+      if(context.kind==="base"&&!current.lesson.singleSession&&!current.lesson.schedules.some(x=>x.day===current.day&&x.time===context.time))return false;
+      if(context.expectedStatus&&((current.record?.status||"default")!==context.expectedStatus||
+         (current.record?.attendanceKind||"")!==(context.expectedKind||"")))return false;
+      try{next[index]=lessonWithSessionStatus(next[index],context,status,"","",note??current.record?.note??"",status==="cancelled_unpaid"?"excused":"")}
+      catch(error){console.error(error);return false}
+    }
     return commit(next);
   }
+  function setStatus(context,status,note){return setStatuses([context],status,note)}
 
   // حالة الحصة ونقلها: نفس قواعد نافذة «حالة الحصة» و«نقل الموعد» في التطبيق
   function findOccurrence(p){
@@ -165,10 +335,12 @@
     if(!validDateKey(date)||!TIME_RE.test(time))return "اختار يوم ووقت صحيحين.";
     const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
     if(scope==="weekly"){
+      if(o.lesson.singleSession)return "الحصة دي لمرة واحدة.";
       if(o.kind==="replacement")return "الموعد البديل ينفع يتنقل للمرة دي بس.";
       const day=dayNameForDateKey(date);
       if(day===context.day&&time===context.time)return "ده نفس الميعاد الأسبوعي الحالي.";
       const candidate=weeklyMoveCandidate(context,day,time);if(!candidate)return "مش لاقي الميعاد الأسبوعي الأصلي.";
+      if(duplicateTime(candidate))return "الميعاد مكرر في نفس الحصة.";
       const weekly=conflicts(candidate)[0];if(weekly)return "هيتداخل كل أسبوع مع "+(weekly.name||"حصة تانية")+" "+fmt(weekly.exTime);
       return null;
     }
@@ -176,15 +348,16 @@
     const c=rescheduleConflict(context,date,time);
     return c?"عندك حصة مع "+(c.lesson.name||"حد تاني")+" "+fmt(c.time)+"، المواعيد هتتداخل":null;
   }
-  async function saveOccurrence(o,status,{date="",time="",note="",scope="once"}={}){
+  async function saveOccurrence(o,status,{date="",time="",note="",scope="once",attendanceKind=""}={}){
     if(!o)return false;
     const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
     const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return false;
     let updated;
     try{
       if(status==="rescheduled"&&scope==="weekly"){
-        updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time);if(!updated)return false;
-      }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note);
+        if(lessons[index].singleSession)return false;
+        updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time);if(!updated||duplicateTime(updated))return false;
+      }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note,attendanceKind);
     }catch(error){console.error(error);return false}
     return commit(lessons.map((item,i)=>i===index?updated:item));
   }
@@ -215,10 +388,20 @@
       return {state:session?"ok":"nosession",lesson,group,session,sessions,prevTopic:(prev&&prev[0]&&prev[0].topic)||"",userId};
     }catch(error){console.error("[v2] attendance load",error);return {state:"error"}}
   }
+  // كل سطر في الكشف بياخد رقم الطالب (من طلاب الحصة المربوطين بيها) عشان يظهر في ملفه
+  function withStudentIds(lessonId,students){
+    try{
+      const L=lessons.find(x=>x.id===lessonId),S=SL();
+      if(!S||!L||!Array.isArray(L.studentIds)||!L.studentIds.length||!Array.isArray(students))return students;
+      const linked=studentsList().filter(s=>L.studentIds.includes(s.id)),resolve=S.resolver(linked);
+      return students.map(x=>{if(!x||x.student_id)return x;const r=resolve(x.name);return r&&r.student?Object.assign({},x,{student_id:r.student.id}):x});
+    }catch{return students}
+  }
   async function attendanceSave(ctx,students,topic){
     const userId=cloudReady?currentUser?.id:null;
     if(!ctx||!ctx.session||userId!==ctx.userId)return {ok:false,reason:"account"};
     const session=ctx.session;
+    students=withStudentIds(ctx.lesson.id,students);
     const values={session_date:session.date,session_time:session.time,topic:String(topic||"").slice(0,2000),students,revision:session.revision+1};
     try{
       const table=cloud.from(ATT_SESSIONS);
@@ -242,7 +425,7 @@
       const uid=currentUser.id;
       studentsLoading=Promise.resolve().then(()=>studentsWorkspace.activate(currentUser))
         .catch(error=>console.error("[v2] students",error))
-        .finally(()=>{studentsLoading=null;studentsLoadedFor=uid;notify()});
+        .finally(()=>{studentsLoading=null;studentsLoadedFor=uid;notify();Promise.resolve().then(maybeLinkStudents)});
     }
     try{return studentsWorkspace.list().filter(s=>s&&!s.deleted_at)}catch{return []}
   }
@@ -262,12 +445,113 @@
     return true;
   }
 
+  async function followupChange(studentId,id,change){
+    if(!currentUser)return false;
+    const table=cloud.from(FOLLOWUPS);
+    const query=change==="delete"?table.delete():table.update({done_at:change==="done"?new Date().toISOString():null});
+    const {error}=await query.eq("id",id).eq("student_id",studentId).eq("user_id",currentUser.id);
+    if(error)throw error;
+    notify();return true;
+  }
+  // نموذج الطالب والاستيراد والسجل: نفس سجل الطلاب القديم وقواعده (من غير نوافذه)
+  const registry=()=>typeof studentsWorkspace!=="undefined"&&studentsWorkspace&&studentsWorkspace.saveDraft?studentsWorkspace:null;
+  async function studentSave(id,draft,options){
+    const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
+    const result=await r.saveDraft(id||null,draft,options||{});notify();return result;
+  }
+  async function studentTrash(id){const r=registry();if(!r)return false;const ok=await r.trash(id);notify();return ok}
+  // ربط الحصص بالطلاب بالرقم: مرة واحدة على حسابك بس (مش وانت جوه حساب حد).
+  // الأسامي اللي مالهاش طالب بتتعمل طلاب جداد، وبعدين كل حصة بتاخد أرقام طلابها في حفظة واحدة
+  // (السجل بيحتفظ بالنسخة اللي قبلها، ونسخة كمان على الجهاز ده).
+  const SL=()=>window.MawaeidiStudentLink||null;
+  let linking=null;
+  function maybeLinkStudents(){
+    const uid=currentUser?.id;
+    if(linking||VIEWING||!SL()||!uid||!isAdmin||adminFor!==uid||!cloudReady||studentsLoadedFor!==uid||!registry())return;
+    if(!lessons.some(L=>SL().pending(L)))return;
+    // من غير أي رسالة: لو فيه تعارض أو حفظ شغال بنستنى المرة الجاية
+    const busy=()=>{try{return !!pendingScheduleConflict||!!saveInFlight}catch{return true}};
+    if(busy())return;
+    linking=(async()=>{
+      try{
+        const before=lessons;
+        try{localStorage.setItem("mawaeidi.v2.prelink."+uid,JSON.stringify({at:new Date().toISOString(),lessons:before}))}catch{}
+        for(const draft of SL().plan(lessons,studentsList())){
+          const res=await registry().saveDraft(null,draft,{});
+          if(!res||!res.ok){console.warn("[v2] link: student",res&&res.message);return}
+          if(currentUser?.id!==uid)return;
+        }
+        if(currentUser?.id!==uid)return;
+        for(let i=0;i<20&&busy();i++)await new Promise(ok=>setTimeout(ok,500));
+        if(busy())return;
+        // الحصص ممكن تكون اتغيّرت وإحنا بنعمل الطلاب: بنربط آخر نسخة
+        const fresh=SL().link(lessons,studentsList());
+        if(fresh.changed)await commit(fresh.lessons);
+      }catch(error){console.error("[v2] link students",error)}
+      finally{linking=null;notify()}
+    })();
+  }
+  // الأسامي اللي محتاجة تختار هي مين (اسم مكرر عند أكتر من طالب)
+  const SKIP_KEY=()=>"mawaeidi.v2.linkskip."+(currentUser?.id||"");
+  const linkSkips=()=>{try{const v=JSON.parse(localStorage.getItem(SKIP_KEY())||"[]");return Array.isArray(v)?v:[]}catch{return []}};
+  function linkReview(){
+    if(VIEWING||!SL()||!currentUser||studentsLoadedFor!==currentUser.id)return [];
+    try{return SL().review(lessons,studentsList(),linkSkips())}catch{return []}
+  }
+  // «مش طالب»: الاسم ده مايتسألش عنه تاني على الجهاز ده
+  function linkSkip(lessonId,name){
+    try{localStorage.setItem(SKIP_KEY(),JSON.stringify(linkSkips().concat(lessonId+"|"+name).slice(-300)))}catch{}
+    notify();return true;
+  }
+  async function linkPick(lessonId,name,studentId){
+    if(VIEWING||!scheduleWriteAllowed())return false;
+    const L=lessons.find(x=>x.id===lessonId);if(!L||!Array.isArray(L.studentIds))return false;
+    let id=studentId;
+    if(id==="new"){
+      const res=await studentSave(null,{first_name:String(name||"").trim(),status:"حالي",study_type:L.studentType==="group"?"مجموعة":"فردي"},{});
+      if(!res||!res.ok)return false;
+      id=res.student.id;
+    }
+    if(!id)return false;
+    const cur=lessons.find(x=>x.id===lessonId);if(!cur)return false;
+    const ids=(cur.studentIds||[]).includes(id)?cur.studentIds:(cur.studentIds||[]).concat(id);
+    return saveLesson(Object.assign({},cur,{studentIds:ids}));
+  }
+  // طلاب الحصة من شاشة الإضافة/التعديل: [{id} أو {name}] -> أرقام، والجديد بيتعمل طالب
+  async function studentsFor(list,ctx){
+    const ids=[],extra=ctx||{};
+    for(const item of list||[]){
+      let id=item&&item.id;
+      if(!id){
+        const name=String(item&&item.name||"").trim();if(!name)continue;
+        const draft={first_name:name,status:"حالي",study_type:extra.group?"مجموعة":"فردي"};
+        if(extra.group&&extra.groupName)draft.study_group=String(extra.groupName).trim();
+        if(extra.center)draft.institute=String(extra.center).trim();
+        const res=await studentSave(null,draft,{});
+        if(!res||!res.ok)return null;
+        id=res.student.id;
+      }
+      if(!ids.includes(id))ids.push(id);
+    }
+    return ids;
+  }
+  async function studentCommitImport(){const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};const res=await r.commitImport();notify();return res}
+
   // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
-  function buildLesson(raw){return normalizeLesson(Object.assign({repeat:"أسبوعيًا",sessionRecords:[],notes:""},raw,{id:makeId()}))}
+  function buildLesson(raw){
+    const lesson=normalizeLesson({...raw,id:makeId()});
+    const single=lesson.singleSession;
+    if(single)lesson.id="once-"+single.date+"-"+single.time.replace(":","")+"-"+lesson.id;
+    return lesson;
+  }
   function lessonConflicts(candidate){try{return conflicts(candidate)}catch(error){console.warn("[v2] conflicts",error);return []}}
+  function duplicateTime(lesson){
+    const times=lesson.schedules.map(s=>s.day+"|"+s.time);
+    return new Set(times).size!==times.length;
+  }
   async function addLesson(raw){
     const lesson=buildLesson(raw);
-    if(!lesson.schedules.length||!lesson.name)return null;
+    if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
     return await commit([...lessons,lesson])?lesson:null;
   }
 
@@ -277,7 +561,7 @@
     catch(error){console.warn("[v2] attendance config",error);return null}
   }
   async function saveLesson(lesson,attendanceChange){
-    if(!scheduleWriteAllowed())return false;
+    if(!scheduleWriteAllowed()||duplicateTime(lesson))return false;
     const previous=lessons,exists=lessons.some(l=>l.id===lesson.id);
     lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
     try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
@@ -333,6 +617,78 @@
     }
     return adminCache;
   }
+  // شاشات الإدارة الجديدة: نفس خدمات admin.html (قائمة الحسابات، كلمة المرور، المعاينة، الأجهزة)
+  async function adminAccounts(payload){
+    if(!currentUser||!isAdmin||typeof cloud==="undefined"||!cloud)throw new Error("admin_only");
+    const {data,error}=await cloud.functions.invoke("mawaeidi-admin-accounts",{body:payload});
+    if(error){let detail=null;try{detail=await error.context?.json?.()}catch{}throw new Error(detail?.error||data?.error||"service_unavailable")}
+    if(!data||data.error)throw new Error(data?.error||"service_unavailable");
+    return data;
+  }
+  const ADMIN_RPC=new Set(["mawaeidi_admin_usage_versions","mawaeidi_admin_support_preview","mawaeidi_admin_support_history","mawaeidi_admin_credentials"]);
+  async function adminRpc(name,args){
+    if(!currentUser||!isAdmin||!ADMIN_RPC.has(name))throw new Error("admin_only");
+    const {data,error}=await cloud.rpc(name,args||{});
+    if(error)throw Object.assign(new Error(error.message||"rpc_failed"),{code:error.code});
+    return data;
+  }
+  // ذاكرة مؤقتة لكل حساب مدير: بتتمسح لو الحساب اتغيّر
+  const adminStore={uid:null,items:{}};
+  function adminCached(key,loader,maxAge){
+    if(!currentUser||!isAdmin)return null;
+    if(adminStore.uid!==currentUser.id){adminStore.uid=currentUser.id;adminStore.items={}}
+    const box=adminStore.items[key]||(adminStore.items[key]={at:0,loading:false,val:null});
+    if(!box.loading&&(!box.at||Date.now()-box.at>(maxAge||120000))){
+      box.loading=true;const uid=currentUser.id;
+      Promise.resolve().then(loader).then(val=>{if(adminStore.uid===uid)box.val={ok:true,data:val}})
+        .catch(error=>{if(adminStore.uid===uid)box.val={ok:false,code:String(error&&(error.code||error.message)||"")}})
+        .finally(()=>{box.loading=false;box.at=Date.now();notify()});
+    }
+    return box.val;
+  }
+  function adminForget(...keys){keys.forEach(k=>{delete adminStore.items[k]});if(keys.includes("usage")){adminAt=0}}
+  const adminList=()=>adminCached("list",()=>adminAccounts({action:"list"}).then(d=>Array.isArray(d.users)?d.users:[]));
+  const adminVersions=()=>adminCached("versions",()=>adminRpc("mawaeidi_admin_usage_versions").then(d=>Array.isArray(d)?d:[]));
+  const adminSaved=()=>adminCached("saved",()=>adminRpc("mawaeidi_admin_credentials",{p_action:"list",p_user_id:null,p_password:null,p_website:null,p_note:null}).then(d=>Array.isArray(d)?d:[]));
+  const adminHistory=()=>adminCached("history",()=>adminRpc("mawaeidi_admin_support_history",{p_limit:100}).then(d=>Array.isArray(d)?d:[]),60000);
+  const adminPasswordChanges=()=>adminCached("pwchanges",async()=>{
+    const {data,error}=await cloud.from("mawaeidi_password_change_events").select("user_id,changed_at");
+    if(error)throw error;return data||[];
+  });
+  const ADMIN_AUDIT="معاينة إدارية من لوحة إدارة الحسابات";
+  // «ادخل حسابه» بيتسجل بسبب مختلف عن فتحة صفحة الحساب (اللي بتجيب عدد الحصص والطلاب بس)
+  const ADMIN_ENTER="دخول المدير لحساب العضو للقراية بس";
+  async function adminPreview(userId,reason){
+    const data=await adminRpc("mawaeidi_admin_support_preview",{p_target:userId,p_reason:reason===ADMIN_ENTER?ADMIN_ENTER:ADMIN_AUDIT});
+    if(!data||data.readonly!==true||data.user?.id!==userId)throw new Error("invalid_preview_response");
+    adminForget("history");
+    return data;
+  }
+  async function adminSavePassword(userId,password,note){
+    await adminRpc("mawaeidi_admin_credentials",{p_action:"save",p_user_id:userId,p_password:password,p_website:"مواعيدي",p_note:note||""});
+    adminForget("saved");notify();return true;
+  }
+  let reportLoad=null;
+  function loadReport(){
+    if(window.MawaeidiDeviceReport)return Promise.resolve(window.MawaeidiDeviceReport);
+    if(!reportLoad)reportLoad=new Promise((ok,fail)=>{const t=document.createElement("script");t.src="./admin-device-report.js?v=1";
+      t.onload=()=>{ok(window.MawaeidiDeviceReport);notify()};t.onerror=()=>{reportLoad=null;fail(new Error("report_unavailable"))};document.head.appendChild(t)});
+    return reportLoad;
+  }
+  function deviceReport(){if(!window.MawaeidiDeviceReport)loadReport().catch(()=>{});return window.MawaeidiDeviceReport||null}
+  let latestApk={at:0,val:null,loading:null};
+  function checkLatestApk(){
+    if(latestApk.loading)return latestApk.loading;
+    latestApk.loading=loadReport().then(()=>fetch("https://api.github.com/repos/arabicwithabdelmalek-cpu/mawaeidi/releases?per_page=30",{credentials:"omit",referrerPolicy:"no-referrer"}))
+      .then(r=>{if(!r.ok)throw new Error("release_unavailable");return r.json()})
+      .then(list=>{const v=window.MawaeidiDeviceReport?.latestRelease(list);if(!v)throw new Error("release_unavailable");latestApk={at:Date.now(),val:v,loading:null};notify();return v})
+      .catch(error=>{latestApk={at:Date.now(),val:latestApk.val,loading:null};notify();throw error});
+    return latestApk.loading;
+  }
+  async function copyText(text){
+    try{await navigator.clipboard.writeText(String(text));return true}catch{}
+    try{const t=document.createElement("textarea");t.value=String(text);t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();return ok}catch{return false}
+  }
   function upcomingAlerts(){
     const now=Date.now();
     let model={alerts:[],tight:[]};
@@ -342,15 +698,117 @@
     return model.alerts.map(a=>Object.assign({event:false},a)).concat(events).sort((a,b)=>a.fire-b.fire);
   }
   function eventsList(){
-    try{if(eventsWorkspace&&!eventsWorkspace.ready())eventsWorkspace.refresh().then(()=>notify())}catch{}
+    try{if(eventsWorkspace&&!eventsWorkspace.ready())eventsWorkspace.refresh().then(ok=>{if(ok)notify()})}catch{}
     try{return eventsWorkspace?eventsWorkspace.list():[]}catch{return []}
   }
   async function testNotification(){
+    if(VIEWING)return "denied";
     const native=Boolean(window.MawaeidiNative?.isNative);
-    if(native){openNotificationSettings();return "native"}
+    if(native){window.MawaeidiV2.notificationSettings();return "native"}
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
-    try{await testNotificationNow();return "ok"}catch{return "error"}
+    try{return await testNotificationNow()?"ok":"error"}catch{return "error"}
   }
+  // إعدادات التنبيهات على الويب: نفس خطوات الإعداد القديم من غير النافذة (الموبايل الأصلي بيفتح شاشته)
+  const notifReset=()=>{notifAt=0;notifCache=null;notify()};
+  async function notifEnable(leads){
+    if(VIEWING){pvViewOnly();return {ok:false,text:PV_RO}}
+    if(!currentUser||!cloudReady)return {ok:false,text:"استنى لحد ما حسابك يحمّل وجرّب تاني."};
+    if(!notificationSupport()||!vapidKeyIsConfigured())return {ok:false,text:"المتصفح ده مش بيدعم التنبيهات."};
+    if(isIOS()&&!isStandalone())return {ok:false,text:"على iPhone لازم تفتح مواعيدي من أيقونته على الشاشة الرئيسية الأول."};
+    if(notificationBusy)return {ok:false,text:"فيه عملية شغالة، استنى ثانية."};
+    notificationBusy=true;
+    const chosen=rememberNotificationLeads(leads&&leads.length?leads:savedNotificationLeads());
+    let stage="permission";
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission==="denied")throw new Error("permission_denied");
+      if(permission!=="granted")throw new Error("permission_dismissed");
+      stage="worker";
+      const registration=await getAppWorker();
+      if(!registration)throw new Error("service_worker_unavailable");
+      stage="subscribe";
+      let subscription=await registration.pushManager.getSubscription();
+      if(subscription&&!subscriptionUsesCurrentKey(subscription)){try{await subscription.unsubscribe()}catch{}subscription=null}
+      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+      stage="cloud";
+      await storePushSubscription(subscription,chosen);
+      updateNotificationMenuStatus(true);
+      return {ok:true};
+    }catch(error){
+      console.error("[v2] enable notifications",{stage,name:error?.name,message:error?.message});
+      return {ok:false,text:notificationFailureMessage(error,stage)};
+    }finally{notificationBusy=false;notifReset()}
+  }
+  async function notifDisable(){
+    if(VIEWING){pvViewOnly();return {ok:false,text:PV_RO}}
+    if(notificationBusy)return {ok:false,text:"فيه عملية شغالة، استنى ثانية."};
+    const ok=await disableNotifications(true);notifReset();
+    return ok?{ok:true}:{ok:false,text:"مقدرناش نوقف التنبيهات، جرّب تاني."};
+  }
+  async function notifSaveLeads(leads){
+    const list=normalizeNotificationLeads(leads);
+    if(!list.length||list.length>MAX_NOTIFICATION_LEADS)return {ok:false,text:"اختار من تنبيه لـ 3."};
+    rememberNotificationLeads(list);
+    try{
+      const registration=await getAppWorker();
+      const subscription=await registration?.pushManager.getSubscription();
+      if(!subscription||Notification.permission!=="granted"||!cloud||!currentUser)return {ok:true,saved:false};
+      const {data:existing,error:lookupError}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).select("id").eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint).maybeSingle();
+      if(lookupError)throw lookupError;
+      if(!existing?.id)return {ok:true,saved:false};
+      const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+        .update({lead_minutes:Math.min(...list),lead_minutes_list:list,timezone:SCHEDULE_TIMEZONE,updated_at:new Date().toISOString()})
+        .eq("user_id",currentUser.id).eq("id",existing.id);
+      if(error)throw error;
+      return {ok:true,saved:true};
+    }catch(error){console.error("[v2] save leads",error);return {ok:false,text:"مقدرناش نحفظ مواعيد التنبيه، اتأكد من النت."}}
+    finally{notifReset()}
+  }
+  async function notifTestServer(){
+    if(VIEWING)return {ok:false,text:PV_RO};
+    try{
+      if(!notificationSupport()||Notification.permission!=="granted")return {ok:false,text:"اسمح بإشعارات مواعيدي من إعدادات الجهاز الأول."};
+      const registration=await getAppWorker();
+      const subscription=await registration?.pushManager.getSubscription();
+      if(!subscription)return {ok:false,text:"الجهاز ده مش متسجّل. اقفل التنبيهات وشغّلها تاني وجرّب."};
+      const {data:{session},error:authError}=await cloud.auth.getSession();
+      if(authError||!session?.access_token)return {ok:false,text:"الدخول انتهى. ادخل تاني وجرّب."};
+      const response=await fetch(SUPABASE_URL+"/functions/v1/mawaeidi-push-test",{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_PUBLISHABLE_KEY},
+        body:JSON.stringify({endpoint:subscription.endpoint}),cache:"no-store"});
+      if(response.status===429)return {ok:false,text:"لسه مجرّب من شوية. استنى دقيقة وجرّب تاني."};
+      if(response.status===404||response.status===410)return {ok:false,text:"الجهاز ده مش متسجّل. اقفل التنبيهات وشغّلها تاني وجرّب."};
+      if(!response.ok)return {ok:false,text:"الاختبار ما وصلش من السيرفر. اتأكد من النت وجرّب تاني."};
+      return {ok:true};
+    }catch(error){console.error("[v2] server test",error);return {ok:false,text:"الاختبار ما وصلش من السيرفر. اتأكد من النت وجرّب تاني."}}
+  }
+  // المواعيد الشخصية من غير نافذة
+  const eventFind=id=>{try{return id?(eventsWorkspace?.list()||[]).find(e=>e.id===id)||null:null}catch{return null}};
+  async function eventSave(id,input){
+    if(!eventsWorkspace?.save)return {ok:false,text:"المواعيد مش جاهزة، حدّث الصفحة."};
+    const existing=id?eventFind(id):null;
+    if(id&&!existing)return {ok:false,text:"الموعد مش موجود. حدّث الصفحة وجرّب تاني."};
+    const r=await eventsWorkspace.save(existing,input);notify();return r;
+  }
+  async function eventRemove(id){
+    const existing=eventFind(id);
+    if(!existing||!eventsWorkspace?.remove)return {ok:false,text:"الموعد مش موجود."};
+    const r=await eventsWorkspace.remove(existing);notify();return r;
+  }
+  // تعارض حفظ الجدول: نفس حالة التطبيق القديم (pendingScheduleConflict)
+  function conflictInfo(){
+    const p=typeof pendingScheduleConflict!=="undefined"?pendingScheduleConflict:null;
+    if(!p||p.userId!==currentUser?.id)return null;
+    return {failure:p.reason||"",downloaded:!!p.downloaded,count:Array.isArray(p.draft)?p.draft.length:0};
+  }
+  function conflictDownload(){downloadScheduleConflictDraft();notify();return !!conflictInfo()?.downloaded}
+  async function conflictReload(){await reloadScheduleAfterConflict();notify();return !conflictInfo()}
+  function conflictLater(){try{dismissScheduleConflict()}catch{}}
+  // إعدادات عرض الجدول (على الجهاز ده)
+  const WK_KEY="mawaeidi.v2.weekPrefs";
+  function weekPrefs(){let v={};try{v=JSON.parse(localStorage.getItem(WK_KEY)||"{}")||{}}catch{}
+    return {kind:["all","t","l"].includes(v.kind)?v.kind:"all",time:v.time==="compact"?"compact":"full",canc:v.canc!==false}}
+  function setWeekPrefs(p){const v={...weekPrefs(),...(p||{})};try{localStorage.setItem(WK_KEY,JSON.stringify(v))}catch{}notify();return v}
   // السجل والمحذوفات: نفس السلة الموحدة وسجل التعديلات بتوع التطبيق القديم
   async function trashLoad(){await loadUnifiedTrash();return unifiedTrashItems.slice()}
   async function trashRestore(token){
@@ -399,6 +857,81 @@
       return {ok:false,reason:error?.code==="crypto_unavailable"?"crypto":"network"};
     }finally{backupInFlight=false}
   }
+  // استرجاع نسخة من غير نوافذ: نفس فحص ودمج التطبيق القديم، وكلمات السر بتيجي من الشاشة الجديدة
+  async function withPrompts(password,fn){
+    const saved={ask:window.requestBackupPassword,confirm:window.confirm,alert:window.alert},said=[];
+    window.requestBackupPassword=async()=>password;window.confirm=()=>true;window.alert=m=>{said.push(String(m||""))};
+    try{return {value:await fn(),said}}finally{window.requestBackupPassword=saved.ask;window.confirm=saved.confirm;window.alert=saved.alert}
+  }
+  async function restoreIsEncrypted(file){
+    try{return window.MawaeidiBackup.isEncryptedBackup(new Uint8Array(await file.slice(0,8).arrayBuffer()))}catch{return false}
+  }
+  async function restoreInspect(file,password){
+    if(!cloudReady||!currentUser)return {ok:false,text:"استنى لحد ما حسابك يحمّل."};
+    if(!file||file.size>MAX_BACKUP_BYTES)return {ok:false,text:"الملف أكبر من المسموح."};
+    if(backupInFlight)return {ok:false,text:"فيه عملية نسخ شغالة، استنى."};
+    const encrypted=await restoreIsEncrypted(file);
+    if(encrypted&&!password)return {ok:false,needPassword:true};
+    const owner=currentUser.id,sequence=sessionSequence;
+    backupInFlight=true;
+    try{
+      const {value:plan}=await withPrompts(password||null,()=>parseFullBackupFile(file));
+      if(currentUser?.id!==owner||sessionSequence!==sequence)return {ok:false,text:"الحساب اتغيّر."};
+      pendingBackupRestorePlan={...plan,owner,sequence};
+      return {ok:true,encrypted,contents:{schedule:plan.scheduleLessons?plan.scheduleLessons.length:null,students:plan.studentPlan?plan.studentPlan.studentCount:null,
+        photos:plan.studentPlan?plan.studentPlan.photoCount:null,missingPhotos:plan.studentPlan?plan.studentPlan.missingPhotoCount||0:0,settings:!!plan.settings,trash:plan.trashItems?plan.trashItems.length:null}};
+    }catch(error){
+      pendingBackupRestorePlan=null;
+      return {ok:false,badPassword:error?.code==="backup_authentication_failed",
+        text:error?.code==="backup_authentication_failed"?"كلمة السر غلط أو الملف بايظ. ما اتغيّرش حاجة.":error?.code==="crypto_unavailable"?"المتصفح ده مش بيدعم فك التشفير.":"الملف ده مش نسخة سليمة من مواعيدي، وما اتغيّرش حاجة."};
+    }finally{backupInFlight=false}
+  }
+  async function restoreRun(safetyPassword){
+    if(!pendingBackupRestorePlan)return {ok:false,text:"افتح النسخة الأول."};
+    if(String(safetyPassword||"").length<12)return {ok:false,text:"كلمة سر نسخة الأمان لازم 12 حرف على الأقل."};
+    const plan=pendingBackupRestorePlan;
+    const {said}=await withPrompts(safetyPassword,()=>confirmBackupRestore());
+    notify();
+    const done=pendingBackupRestorePlan!==plan;
+    const text=said.join("\n").replace(/^تمت الاستعادة والدمج بنجاح\.\n?/,"");
+    if(done)try{localStorage.setItem("mawaeidi.v2.lastBackup."+currentUser.id,new Date().toISOString())}catch{}
+    return {ok:done,text:text||(done?"":"ما اتغيّرش حاجة.")};
+  }
+  function restoreCancel(){pendingBackupRestorePlan=null}
+  // الأمان والدخول: نفس خطوات صفحة الحساب القديمة
+  async function changePassword(current,pass){
+    if(!cloud||!currentUser)return {ok:false,text:"ادخل الأول."};
+    current=String(current||"");pass=String(pass||"");
+    if(!current)return {ok:false,text:"اكتب كلمة المرور الحالية الأول."};
+    if(pass.length<10||pass.length>128)return {ok:false,text:"اختار كلمة مرور من 10 لـ 128 حرف."};
+    const userId=currentUser.id;
+    try{
+      const {data:check,error:checkError}=await cloud.functions.invoke("mawaeidi-admin-accounts",{body:{action:"check_password",password:pass}});
+      if(currentUser?.id!==userId)return {ok:false,text:"الحساب اتغيّر."};
+      if(checkError||check?.error||check?.ok!==true){
+        let code=check?.error||"password_check_unavailable";
+        if(checkError){try{const d=await checkError.context?.json?.();code=d?.error||code}catch{}}
+        return {ok:false,text:code==="compromised_password"?"الكلمة دي ظهرت في تسريبات قديمة. اختار كلمة تانية.":code==="weak_password"?"اختار كلمة مرور من 10 لـ 128 حرف.":"مقدرناش نتأكد من أمان الكلمة، ما اتغيّرش حاجة. جرّب تاني."};
+      }
+      const {error}=await cloud.auth.updateUser({password:pass,current_password:current});
+      if(error)throw error;
+      try{await cloud.from("mawaeidi_password_change_events").upsert({user_id:userId},{onConflict:"user_id"})}catch{}
+      return {ok:true};
+    }catch(error){
+      const code=error?.code;
+      return {ok:false,text:code==="wrong_current_password"||code==="current_password_required"?"كلمة المرور الحالية مش صح. ما اتغيّرش حاجة."
+        :code==="too_many_attempts"?"محاولات غلط كتير. استنى ربع ساعة وجرّب تاني."
+        :code==="weak_password"?"الكلمة ضعيفة، اختار كلمة أقوى.":"مقدرناش نغيّر كلمة المرور. ممكن تحتاج تدخل تاني."};
+    }
+  }
+  async function changeEmail(email){
+    if(!cloud||!currentUser)return {ok:false,text:"ادخل الأول."};
+    email=String(email||"").trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return {ok:false,text:"اكتب بريد إلكتروني صحيح."};
+    if(email===(currentUser.email||"").toLowerCase())return {ok:false,text:"ده بريدك الحالي بالفعل."};
+    try{const {error}=await cloud.auth.updateUser({email});if(error)throw error;return {ok:true}}
+    catch{return {ok:false,text:"مقدرناش نغيّر البريد. اتأكد إنه مش مستخدم في حساب تاني."}}
+  }
   function apkInfo(){
     const link=document.getElementById("mawaeidiDownloadLink"),ver=document.getElementById("mawaeidiDownloadVersion");
     return {href:link&&/^https:\/\/github\.com\/arabicwithabdelmalek-cpu\/mawaeidi\/releases\//.test(link.href)?link.href:"https://github.com/arabicwithabdelmalek-cpu/mawaeidi/releases/latest",
@@ -412,34 +945,203 @@
     const msg=document.getElementById("accountMessage");
     return {ok:!(msg&&/error/.test(msg.className)),text:msg?msg.textContent.trim():""};
   }
-  // تقرير الحضور: كشوف المجموعات المفعّلة في الشهر
+  // Read every page in a stable order, including historical rows of disabled groups.
   async function attendanceMonth(ym){
-    const userId=cloudReady?currentUser?.id:null;
-    if(!userId||!/^\d{4}-\d{2}$/.test(ym))return [];
+    const userId=cloudReady?currentUser?.id:null, sequence=sessionSequence;
+    if(!userId||!/^\d{4}-\d{2}$/.test(ym))throw new Error("attendance_unavailable");
     const {start,end}=monthBounds(ym);
-    const {data:groups,error}=await cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId);
-    if(error)throw error;
-    const active=(groups||[]).filter(g=>g.active_since);
-    if(!active.length)return [];
-    const {data:records,error:e2}=await cloud.from(ATT_SESSIONS).select("lesson_id,session_date,session_time,topic,students")
-      .eq("user_id",userId).gte("session_date",start).lte("session_date",end).order("session_date").range(0,999);
-    if(e2)throw e2;
-    return active.map(g=>({lessonId:g.lesson_id,name:g.name,records:(records||[]).filter(r=>r.lesson_id===g.lesson_id)}));
+    async function pages(query){
+      const rows=[],size=500;
+      for(;;){
+        const {data,error}=await query().range(rows.length,rows.length+size-1);
+        if(error)throw error;
+        if(sequence!==sessionSequence||currentUser?.id!==userId||!cloudReady||!Array.isArray(data))throw new Error("attendance_unavailable");
+        rows.push(...data);
+        if(data.length<size)return rows;
+      }
+    }
+    const groups=await pages(()=>cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).order("lesson_id"));
+    const records=await pages(()=>cloud.from(ATT_SESSIONS).select("lesson_id,source_date,source_time,session_date,session_time,topic,students")
+      .eq("user_id",userId).gte("session_date",start).lte("session_date",end)
+      .order("session_date").order("session_time").order("lesson_id").order("source_date").order("source_time"));
+    const byId=new Map(groups.map(g=>[g.lesson_id,{lessonId:g.lesson_id,name:g.name,active:!!g.active_since,records:[]}]));
+    for(const record of records){
+      if(!byId.has(record.lesson_id))byId.set(record.lesson_id,{lessonId:record.lesson_id,name:"مجموعة سابقة",records:[]});
+      byId.get(record.lesson_id).records.push(record);
+    }
+    return [...byId.values()].filter(g=>g.active||g.records.length);
   }
+  // شاشات الحضور الجديدة: كل المجموعات (شغالة وأرشيف)، ومجموعة واحدة في أي فترة
+  function attendancePager(userId,sequence){
+    return async function(query){
+      const rows=[],size=500;
+      for(;;){
+        const {data,error}=await query().range(rows.length,rows.length+size-1);
+        if(error)throw error;
+        if(sequence!==sessionSequence||currentUser?.id!==userId||!cloudReady||!Array.isArray(data))throw new Error("attendance_unavailable");
+        rows.push(...data);
+        if(data.length<size)return rows;
+      }
+    };
+  }
+  const ATT_FIELDS="lesson_id,source_date,source_time,session_date,session_time,topic,students,revision";
+  const isGroupLesson=lesson=>!!lesson&&lesson.studentType==="group"&&lesson.type==="teach";
+  async function attendanceGroups(ym){
+    const userId=cloudReady?currentUser?.id:null,model=window.MawaeidiAttendanceModel;
+    if(!userId||!model||!/^\d{4}-\d{2}$/.test(ym))throw new Error("attendance_unavailable");
+    const pages=attendancePager(userId,sessionSequence);
+    const groups=await pages(()=>cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).order("lesson_id"));
+    const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId)
+      .order("source_date").order("source_time").order("lesson_id"));
+    const {start,end}=monthBounds(ym),today=currentDateKey(),time=currentTimeKey();
+    const byLesson=new Map();
+    for(const record of records){if(!byLesson.has(record.lesson_id))byLesson.set(record.lesson_id,[]);byLesson.get(record.lesson_id).push(record)}
+    const ids=[...new Set(groups.map(g=>g.lesson_id).concat([...byLesson.keys()]))];
+    return ids.map(id=>{
+      const group=groups.find(g=>g.lesson_id===id)||{lesson_id:id,name:"",active_since:null};
+      const lesson=lessons.find(item=>item.id===id)||null;
+      const saved=byLesson.get(id)||[];
+      const active=!!group.active_since&&isGroupLesson(lesson);
+      const sessions=model.monthlySessions({group,lesson,records:saved,start,end});
+      const summary=model.summarize(sessions,today,active?lesson.groupStudents:[],time);
+      const overall={present:0,excused:0,absent:0,unrecorded:0};
+      const recorded=saved.filter(r=>Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
+      recorded.forEach(r=>{const counts=model.sessionCounts({students:r.students});for(const k in overall)overall[k]+=counts[k]});
+      const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
+      const last=saved[saved.length-1];
+      const roster=active?model.studentNames(lesson.groupStudents).length:(last&&Array.isArray(last.students)?last.students.length:0);
+      return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,summary,
+        saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,lastDate:last?last.session_date:"",roster};
+    }).filter(g=>g.active||g.saved);
+  }
+  async function attendanceGroup(lessonId,start,end){
+    const userId=cloudReady?currentUser?.id:null,model=window.MawaeidiAttendanceModel;
+    if(!userId||!model||!lessonId)return {state:"error"};
+    try{
+      const pages=attendancePager(userId,sessionSequence);
+      const {data:group,error}=await cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).eq("lesson_id",lessonId).maybeSingle();
+      if(error)throw error;
+      const lesson=lessons.find(item=>item.id===lessonId)||null;
+      const origins=[...new Set((lesson?.sessionRecords||[]).filter(r=>r.kind==="replacement"&&r.date>=start&&r.date<=end).map(r=>r.sourceDate))];
+      const filters=[`and(source_date.gte.${start},source_date.lte.${end})`,`and(session_date.gte.${start},session_date.lte.${end})`];
+      if(origins.length)filters.push(`source_date.in.(${origins.join(",")})`);
+      const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId).eq("lesson_id",lessonId)
+        .or(filters.join(",")).order("source_date").order("source_time"));
+      if(!group&&!records.length)return {state:"missing"};
+      const row=group||{lesson_id:lessonId,name:"",active_since:null};
+      const active=!!row.active_since&&isGroupLesson(lesson);
+      const sessions=model.monthlySessions({group:row,lesson,records,start,end});
+      const today=currentDateKey(),time=currentTimeKey();
+      return {state:"ok",userId,group:row,lesson,active,name:(active&&lesson.name)||row.name||lesson?.name||"",sessions,
+        summary:model.summarize(sessions,today,active?lesson.groupStudents:[],time),today,time};
+    }catch(error){console.error("[v2] attendance group",error);return {state:"error"}}
+  }
+  function attendanceSaveSession(lessonId,session,students,topic){
+    const userId=cloudReady?currentUser?.id:null;
+    return attendanceSave({session,lesson:{id:lessonId},userId},students,topic);
+  }
+  const attState={};
   function downloadFile(text,name,type){
     try{window.MawaeidiBackup.download(new Blob([text],{type}),name);return true}catch(error){console.error("[v2] download",error);return false}
   }
+  // ===== «ادخل حسابه» (للمدير بس) =====
+  // من لوحة الإدارة بنسجّل الفتحة على السيرفر، وبعدين نفتح الموقع كله بحساب الشخص ده في نفس التبويب (index.html?view=<id>):
+  // نفس الشاشات والقوايم بالظبط ببياناته، وكل الحفظ مقفول من pb-compat.js، ومفيش حاجة من حسابه بتتحفظ على جهازك.
+  // فوق شريط فيه اسمه وزرار خروج بيرجّعك لصفحته في لوحة الإدارة.
+  const PV_RO="إنت جوّه الحساب ده للقراية بس، ومفيش حاجة بتتحفظ.";
+  const PV_ERR={preview_expired:"فتحة الحساب خلصت. افتحه تاني من لوحة الإدارة.",other_admin_protected:"حسابات المديرين التانيين مقفولة.",
+    user_not_found:"الحساب ده مش موجود.",storage:"المتصفح ده مش بيسمح بفتح الحساب للقراية بس.",admin_only:"الحاجة دي للمدير بس."};
+  const pvFont="'IBM Plex Sans Arabic',system-ui,sans-serif";
+  let pvNote=null,pvNoteT=null,pvBar=null,pvName="",pvParts=null;
+  function pvToast(text){
+    if(!pvNote){
+      pvNote=document.createElement("div");pvNote.id="v2PreviewNote";pvNote.setAttribute("role","status");
+      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483004;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:#1d2b3e;color:#fff;font:700 14px "+pvFont+";text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
+      document.body.appendChild(pvNote);
+    }
+    pvNote.textContent=text;pvNote.hidden=false;
+    clearTimeout(pvNoteT);pvNoteT=setTimeout(()=>{if(pvNote)pvNote.hidden=true},3200);
+  }
+  function pvViewOnly(){pvToast(PV_RO)}
+  const viewId=()=>window.MawaeidiBackend?.view?.id||"";
+  function pvLeave(){location.href="./index.html?admin="+encodeURIComponent(viewId())}
+  function pvPaintBar(name){
+    if(!VIEWING)return;
+    if(!pvBar){
+      const css=document.createElement("style");
+      css.textContent="body.v2-viewing #v2Frame,body.v2-viewing #v2Splash{top:52px!important;height:calc(100% - 52px)!important}";
+      document.head.appendChild(css);
+      document.body.classList.add("v2-viewing");
+      pvBar=document.createElement("div");pvBar.id="v2PreviewBar";
+      pvBar.style.cssText="position:fixed;top:0;left:0;right:0;height:52px;z-index:2147483003;display:flex;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;background:#1f2a3a;color:#fff;font:600 14px "+pvFont+";direction:rtl";
+      const face=document.createElement("span");face.setAttribute("aria-hidden","true");
+      face.style.cssText="flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#C99A3B;color:#1f2a3a;font:800 15px "+pvFont;
+      const text=document.createElement("span");text.setAttribute("role","status");
+      text.style.cssText="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      const out=document.createElement("button");out.type="button";out.setAttribute("aria-label","خروج من الحساب والرجوع للوحة الإدارة");
+      out.style.cssText="flex:none;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#1f2a3a;font:700 13px "+pvFont+";cursor:pointer";
+      out.onclick=pvLeave;
+      pvBar.append(face,text,out);document.body.appendChild(pvBar);pvParts={face,text,out};
+    }
+    if(name)pvName=String(name).trim();
+    const narrow=(window.innerWidth||1024)<600,label=pvName||"الحساب";
+    pvParts.face.textContent=label.charAt(0);
+    pvParts.text.textContent=(narrow?"":"إنت جوّه حساب ")+label+" · للقراية بس";
+    pvParts.out.textContent=narrow?"خروج":"خروج من الحساب";
+  }
+  function pvFail(code){
+    pvPaintBar("");
+    const box=document.createElement("div");box.id="v2ViewError";box.setAttribute("role","alert");
+    box.style.cssText="position:fixed;inset:52px 0 0 0;z-index:2147483002;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;background:#f4f5f8;color:#1f2a3a;font:700 17px "+pvFont+";direction:rtl";
+    const msg=document.createElement("p");msg.style.margin="0";msg.textContent=PV_ERR[code]||"مقدرناش نفتح الحساب ده دلوقتي. جرّب تاني.";
+    const back=document.createElement("button");back.type="button";back.textContent="رجوع للوحة الإدارة";
+    back.style.cssText="justify-self:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#1f2a3a;color:#fff;font:700 15px "+pvFont+";cursor:pointer";
+    back.onclick=pvLeave;
+    box.append(msg,back);document.body.appendChild(box);
+  }
+  if(VIEWING){
+    window.addEventListener("mawaeidi-view",event=>{
+      const d=event.detail||{};
+      if(d.type==="readonly")pvToast(PV_RO);
+      else if(d.type==="exit")pvLeave();
+      else if(d.type==="error")pvFail(d.detail);
+      else if(d.type==="ready")pvPaintBar(d.detail);
+    });
+    const early=()=>pvPaintBar("");
+    if(document.body)early();else document.addEventListener("DOMContentLoaded",early,{once:true});
+  }
+  // من لوحة الإدارة: نسجّل الفتحة الأول، وبعدها ننقل التبويب للحساب
+  async function previewStart(id){
+    const api=window.MawaeidiV2;
+    if(VIEWING||!id||!api.isAdmin())throw new Error("admin_only");
+    await api.adminPreview(id,"دخول المدير لحساب العضو للقراية بس");
+    location.href="./index.html?view="+encodeURIComponent(id)+"&v2=1";
+    return true;
+  }
+  function previewEnd(){if(VIEWING)pvLeave()}
+  // راجعين من «ادخل حسابه»: نفتح صفحة الحساب ده في لوحة الإدارة
+  let backToAdmin=(()=>{try{const id=new URLSearchParams(location.search).get("admin")||"";return /^[A-Za-z0-9_-]{6,64}$/.test(id)?id:""}catch{return ""}})();
+  function adminReturn(){
+    if(!backToAdmin||!isAdmin||!frame)return false;
+    const id=backToAdmin;backToAdmin="";
+    try{history.replaceState(null,"",location.pathname)}catch{}
+    go("admin-member",{id});
+    return true;
+  }
+
   window.MawaeidiV2={
     attendanceMonth,downloadFile,
+    attendanceGroups,attendanceGroup,attendanceSaveSession,attState,attModel:()=>window.MawaeidiAttendanceModel,
     saveName,
     pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},
     removeAvatar:()=>accountRemoveAvatar(),
     avatarUrl:()=>{try{return accountImageUrl||""}catch{return ""}},
     accountMessage:()=>{const m=document.getElementById("accountMessage");return m?{text:m.textContent.trim(),error:/error/.test(m.className)}:{text:"",error:false}},
-    syncInfo,encryptedBackup,apkInfo,refreshCloud:()=>refreshFromCloud(false),
+    syncInfo,encryptedBackup,apkInfo,restoreIsEncrypted,restoreInspect,restoreRun,restoreCancel,changePassword,changeEmail,userEmail:()=>currentUser?.email||"",refreshCloud:()=>refreshFromCloud(false),
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
     trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
-    notifState,upcomingAlerts,eventsList,testNotification,scheduleZone:()=>SCHEDULE_TIMEZONE,
+    eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,
+    notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),
     worldInfo,
     instant:(date,time)=>{try{const i=wallTimeToInstant(date,time,SCHEDULE_TIMEZONE);return i?i.getTime():null}catch{return null}},
@@ -449,7 +1151,12 @@
     buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
-    followups,followupAdd,
+    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,studentsFor,linking:()=>!!linking,
+    studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),
+    studentPlanImport:file=>registry()?registry().planImport(file):Promise.resolve({ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."}),
+    studentCsvTemplate:()=>registry()?registry().csvTemplate():"",
+    studentOptions:()=>registry()?registry().options():null,
+    studentFilter,setStudentFilter,savedStudentFilter,saveStudentFilter,emptyStudentFilter:()=>({...SF_EMPTY}),
     attendanceLoad,attendanceSave,
     findOccurrence,moveProblem,saveOccurrence,
     dateLabel:d=>formatSessionDate(d),
@@ -457,7 +1164,11 @@
     user:()=>currentUser,
     userName,
     isAdmin:()=>isAdmin,
+    prepareSession,screenReady,afterSplash,finishOnboarding,markOnboarded,
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
+    adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,
+    latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
+    previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
@@ -471,11 +1182,15 @@
     addDays:(date,n)=>addDaysToDateKey(date,n),
     dayName:date=>dayNameForDateKey(date),
     fmt:t=>fmt(t),
-    setStatus,
+    setStatus,setStatuses,
     commit,
-    go,back,params:()=>params,screen:()=>current,isDesk,wired:name=>WIRED.has(variant(name)),
+    takeViewState(name){
+      if(name!==current)return null;
+      const state=restoring;restoring=null;return state;
+    },
+    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,screen:()=>sheetName||current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
-    oldUI:()=>{try{localStorage.setItem(FLAG,"0");localStorage.removeItem(DEVICE)}catch{};unmount()},
+    oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
     login:async(email,password)=>{
       const e=document.getElementById("authEmail"),p=document.getElementById("authPassword");
       if(!e||!p)return {ok:false,text:"صفحة الدخول مش جاهزة، حدّث الصفحة"};
@@ -486,48 +1201,110 @@
       const m=document.getElementById("authMessage");
       return {ok:!!currentUser,text:m?m.textContent.trim():"",error:!!(m&&m.classList.contains("error"))};
     },
-    forgot:()=>{unmountLogin();startPasswordRecovery()},
+    forgot:()=>{loginSkip=true;unmount();startPasswordRecovery()},
     legacy,
     subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
     notify
   };
   window.MawaeidiV2Ext=window.MawaeidiV2Ext||{};
+  // جوّه «ادخل حسابه»: أي حفظ بيترفض هنا قبل ما يوصل للسيرفر، برسالة واضحة بدل رسالة «مقدرناش نحفظ».
+  if(VIEWING){
+    const api=window.MawaeidiV2;
+    const no=()=>{pvViewOnly();return Promise.resolve(false)};
+    const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
+    ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
+      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+    ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
+      "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
+    api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();
+    if(typeof persist==="function")persist=async()=>{pvViewOnly();return false};
+  }
 
   const baseRender=render;
   render=function(...args){const out=baseRender.apply(this,args);notify();return out};
 
+  function createFrame(){
+    const el=document.createElement("iframe");
+    el.id="v2Frame";el.title="مواعيدي";
+    el.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
+    document.body.appendChild(el);
+    return el;
+  }
+  // نافذة التعارض القديمة بتتفتح تحت الإطار؛ في الشكل الجديد بنفتح شاشتها بدالها
+  let conflictHooked=false;
+  function hookConflict(){
+    if(conflictHooked||typeof window.showScheduleConflict!=="function")return;
+    conflictHooked=true;
+    const original=window.showScheduleConflict;
+    window.showScheduleConflict=function(){
+      original.apply(this,arguments);
+      if(!frame||inLegacy||!conflictInfo())return;
+      const layer=document.getElementById("scheduleConflictLayer");if(layer)layer.hidden=true;
+      if(!/sync-conflict$/.test(current||""))go("sync-conflict");
+    };
+  }
   function mount(){
     if(frame||!currentUser||!cloudReady||!enabled())return;
-    frame=document.createElement("iframe");
-    frame.id="v2Frame";frame.title="مواعيدي";
-    frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
-    document.body.appendChild(frame);
+    try{localStorage.setItem(SEEN,"1")}catch{}
+    hookConflict();
+    document.body.classList.add("v2-active");
+    frame=createFrame();
     document.documentElement.style.overflow="hidden";
-    stack.length=0;inLegacy=false;load(variant("home"));
-    try{localStorage.setItem(DEVICE,"1")}catch{}
+    stack.length=0;params={};inLegacy=false;
+    // الحركة في كل فتحة وتحديث، وخطوات التعريف مرة واحدة لكل حساب على الجهاز.
+    load(variant("splash"));
   }
-  // شاشة الدخول بالتصميم الجديد: بتظهر بس على الجهاز اللي اتفتح عليه الشكل الجديد قبل كده
-  const DEVICE="mawaeidi.v2.device";
-  let loginFrame=null;
-  function loginWanted(){
-    let mark=null;try{mark=localStorage.getItem(DEVICE)}catch{}
+  // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
+  try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
+  function unmount(){
+    if(!frame)return;
+    clearRetry();cover?.remove();cover=null;
+    document.body.classList.remove("v2-active");
+    if(frame.inert)closeToolDialog();
+    studentsLoadedFor=null;params={};restoring=null;stack.length=0;
+    closeSheet(true);
+    frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow="";
+  }
+  // شاشة الدخول الجديدة بتظهر بس على الأجهزة اللي اتفتح عليها الشكل الجديد قبل كده (حساب المدير) أو مع ?v2=1.
+  // قبل الدخول مش عارفين مين الحساب، فبنعتمد على علامة الجهاز دي. باقي الناس يشوفوا شاشة الدخول القديمة.
+  // بتظهر فوق شاشة الدخول القديمة وبتستخدم نفس الفورم من ورا.
+  // «نسيت كلمة المرور» بيرجّع للصفحة القديمة عشان خطوات الاستعادة هناك.
+  let loginSkip=false;
+  const SEEN="mawaeidi.v2.seen";
+  const onLogin=()=>/^(desk-)?login$/.test(current||"");
+  function wantLogin(){
+    if(currentUser||loginSkip||forced()==="0")return false;
+    let seen=false;try{seen=forced()==="1"||localStorage.getItem(SEEN)==="1"}catch{}
+    if(!seen)return false;
     const gate=document.getElementById("authGate");
-    return mark==="1"&&forced()!=="0"&&!!gate&&!gate.classList.contains("hidden")&&(typeof authMode==="undefined"||authMode==="signin");
+    return !!gate&&!gate.classList.contains("hidden")&&(typeof authMode==="undefined"||authMode==="signin");
   }
   function mountLogin(){
-    if(loginFrame)return;
-    loginFrame=document.createElement("iframe");
-    loginFrame.id="v2Login";loginFrame.title="تسجيل الدخول";
-    loginFrame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#f5f3f5";
-    document.body.appendChild(loginFrame);
-    loginFrame.src="./v2/D-"+variant("login")+".dc.html?v=4";
+    if(frame&&onLogin())return;
+    unmount();
+    frame=createFrame();
+    document.documentElement.style.overflow="hidden";
+    stack.length=0;params={};inLegacy=false;
+    try{document.activeElement?.blur?.()}catch{}
+    load(variant("login"));
   }
-  function unmountLogin(){if(loginFrame){loginFrame.remove();loginFrame=null}}
-  function unmount(){if(frame){frame.remove();frame=null;current=null;inLegacy=false;showPill(false);document.documentElement.style.overflow=""}}
   function sync(){
-    if(currentUser){unmountLogin()}
-    if(currentUser&&cloudReady){checkAdmin();if(enabled())mount();else unmount()}
-    else{unmount();adminFor=null;isAdmin=false;if(!currentUser){if(loginWanted())mountLogin();else unmountLogin()}}
+    if(currentUser)loginSkip=false;
+    if(currentUser&&onLogin())unmount();
+    if(currentUser&&cloudReady){
+      checkAdmin();
+      if(enabled())mount();else unmount();
+      if(!checking)document.body.classList.remove("checking-view");
+    }else if(!currentUser&&wantLogin()){
+      mountLogin();
+    }else{
+      unmount();
+      if(!currentUser){
+        roleRetry?.remove();roleRetry=null;
+        ++checkVersion;adminFor=null;isAdmin=false;checking=false;
+        document.body.classList.remove("checking-view","classic-start");
+      }
+    }
   }
   listeners.add(sync);
   setInterval(()=>{sync();watchLegacy()},1000);

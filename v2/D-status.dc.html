@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — حالة الحصة</title>
-<script src="./bridge.js?v=6"></script>
+<script src="./bridge.js?v=41"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -65,9 +65,12 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div style="position:absolute;inset:0;background:url(assets/hero-texture.webp) center/cover;opacity:.25"></div>
 <div style="padding:20px;opacity:.5"><div style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;"><b style="font-size:16px">{{bgTitle}}</b><div style="font-size:13px;color:var(--muted);margin-top:4px">{{bgMeta}}</div></div></div>
 <div onClick="{{cancel}}" style="position:absolute;inset:0;background:color-mix(in srgb,var(--text) 45%,transparent)"></div>
-<div class="sheetup" role="dialog" aria-label="حالة الحصة" style="position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:12px">
+<div class="sheetup" role="dialog" aria-label="حالة الحصة" style="max-height:96dvh;overflow-y:auto;box-sizing:border-box;position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:12px">
 <i style="align-self:center;width:40px;height:5px;border-radius:3px;background:var(--line)"></i>
 <div><h2 style="margin:0;font-size:19px;color:var(--text)">{{title}}</h2><p style="margin:2px 0 0;font-size:13px;color:var(--muted)">{{sub}}</p><sc-if value="{{hasCurrent}}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 0;font-size:12.5px;color:var(--learn);font-weight:700">{{current}}</p></sc-if></div>
+<sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:8px">
+<button onClick="{{moveOnce}}" style="flex:1;min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;cursor:pointer">تعديل الموعد ده بس</button>
+<button onClick="{{editSeries}}" style="flex:1;min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;cursor:pointer">تعديل التكرار الأسبوعي</button></div></sc-if>
 <div role="radiogroup" aria-label="حالة الحصة" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
 <sc-for list="{{opts}}" as="o" hint-placeholder-count="6"><button role="radio" aria-checked="{{o.sel}}" onClick="{{o.pick}}" class="press" style="min-height:64px;border-radius:14px;font-family:inherit;text-align:start;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;{{o.st}}"><b style="font-size:14px">{{o.l}}</b><span style="font-size:12px;opacity:.8">{{o.d}}</span></button></sc-for>
 </div>

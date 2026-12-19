@@ -10,6 +10,9 @@ on:
       - "capacitor.config.json"
       - "index.html"
       - "app-main.js"
+      - "app-boot.js"
+      - "v2/**"
+      - "*.js"
       - "native-bridge.js"
       - "mobile-app.css"
       - "scripts/**"
@@ -25,6 +28,9 @@ on:
       - "capacitor.config.json"
       - "index.html"
       - "app-main.js"
+      - "app-boot.js"
+      - "v2/**"
+      - "*.js"
       - "native-bridge.js"
       - "mobile-app.css"
       - "scripts/**"
@@ -71,6 +77,19 @@ jobs:
 
       - name: Synchronize bundled web assets
         run: npm run android:sync
+
+      - name: Load the bundled app in headless Chrome
+        shell: bash
+        run: |
+          npx --yes http-server@14 mobile-dist -p 8181 -s &
+          sleep 3
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$CHROME" --headless=new --no-sandbox --disable-gpu --enable-logging=stderr --v=0 \
+            --virtual-time-budget=8000 --dump-dom http://127.0.0.1:8181/index.html >/tmp/dom.html 2>/tmp/chrome.log || true
+          grep -E "Uncaught|SyntaxError|ReferenceError|TypeError" /tmp/chrome.log && { echo "The app threw an error while loading."; exit 1; } || true
+          grep -q 'id="authGate"' /tmp/dom.html || { echo "The app page did not render."; exit 1; }
+          grep -q 'class="auth-gate"' /tmp/dom.html || { echo "The app did not reach the sign-in screen."; tail -40 /tmp/chrome.log; exit 1; }
+          echo "The app loaded without script errors and showed the sign-in screen."
 
       - name: Apply Mawaeidi launcher icon
         shell: bash

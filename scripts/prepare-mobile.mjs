@@ -10,6 +10,7 @@ const rootFiles = [
   "activity-tracker.js",
   "account.js",
   "app-main.js",
+  "app-boot.js",
   "backup-manager.js",
   "day-order.js",
   "events.js",

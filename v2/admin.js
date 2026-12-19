@@ -139,6 +139,50 @@
       delBtn:ready||st.delBusy?"background:var(--bad);color:#fff;cursor:pointer":"background:color-mix(in srgb,var(--bad) 35%,var(--card));color:#fff;cursor:not-allowed"};
   }
 
+  // ===== قايمة الحسابات ككروت: آخر استخدام، الأجهزة، و«ادخل حسابه» على طول =====
+  const WEEK=7*86400000;
+  function accountCards(c,H,toast){
+    const st=c.state||{},set=o=>c.setState(o);
+    const r=H.adminUsage(),list=H.adminList(),me=H.user()&&H.user().id;
+    const out={filters:[],cards:[],hasCards:false,cardsNote:"",hasCardsNote:false,countLine:""};
+    if(!H.isAdmin()){out.cardsNote="اللوحة دي للمدير بس";out.hasCardsNote=true;return out}
+    if(!r){out.cardsNote="بنحمّل الحسابات…";out.hasCardsNote=true;return out}
+    if(!r.ok){out.cardsNote=r.denied?"الحساب ده مالوش صلاحية الإدارة":"مقدرناش نقرا البيانات، اتأكد من النت";out.hasCardsNote=true;return out}
+    const m=usageModel(r,30,me);
+    const accts=new Map(list&&list.ok?list.data.map(u=>[u.id,u]):[]);
+    const rows=deviceRows(H,r.users)||[];
+    const outdated=new Set(rows.filter(x=>x.status==="outdated").map(x=>x.person.id));
+    const now=Date.now();
+    const people=r.users.map(u=>{const s=m.per.get(u.id)||{seen:0,visits:0,secs:0},a=accts.get(u.id)||{};
+      const mine=u.id===me,admin=mine||!!a.is_admin||!!a.is_owner;
+      return {u,s,a,mine,admin,idle:!mine&&(!s.seen||now-s.seen>WEEK),upd:outdated.has(u.id)}})
+      .sort((x,y)=>(x.mine-y.mine)||(y.s.seen-x.s.seen));
+    const F=[["all","الكل",()=>true],["active","نشطين الأسبوع ده",x=>!x.idle],["idle","ما فتحوش من أسبوع",x=>x.idle],["update","محتاجين تحديث",x=>x.upd]];
+    const f=F.some(([k])=>k===st.uf)?st.uf:"all";
+    const q=qOf(st);
+    out.filters=F.map(([k,l,fn])=>{const n=people.filter(fn).length;
+      return {l,n:String(n),sel:String(f===k),st:f===k?"background: var(--ink); color: var(--on-ink); border-color: var(--ink)":"background: var(--card); color: var(--text)",
+        nst:f===k?"background: color-mix(in srgb,var(--on-ink) 22%,transparent); color: var(--on-ink)":"background: var(--soft); color: var(--brand)",
+        pick:act(()=>set({uf:k}))}}).filter((x,i)=>i===0||x.n!=="0"||F[i][0]===f);
+    const active=people.filter(x=>!x.idle).length;
+    out.countLine=countAcc(people.length)+" · "+(active===1?"واحد بس فتح":active+" فتحوا")+" الأسبوع ده";
+    const fn=F.find(([k])=>k===f)[2];
+    out.cards=people.filter(fn).filter(({u})=>hits(q,nameOf(u),u.email)).map(x=>{
+      const {u,s,a,mine,admin}=x,nm=nameOf(u),av=a.avatar_url;
+      const enter=act(()=>{if(admin)return;if(c.__enterBusy)return;c.__enterBusy=u.id;set({enterId:u.id});
+        Promise.resolve().then(()=>H.previewStart(u.id)).catch(e=>{c.__enterBusy=null;set({enterId:""});toast(errText(e))})});
+      const last=s.seen?"آخر استخدام "+agoAr(s.seen):"لسه ما فتحش الموقع";
+      return {n:nm,e:u.email||"",i:initial(nm),bg:tint(u.id,mine),hasAv:typeof av==="string"&&av.startsWith("https://"),av:typeof av==="string"?av:"",
+        role:mine?"إنت":admin?"مدير":"",hasRole:admin,last:s.seen&&now-s.seen<300000?"شغّال دلوقتي":last,
+        lastSt:x.idle?"color: var(--learn); font-weight: 700":"color: var(--muted)",dot:s.seen&&now-s.seen<300000?"var(--ok, #2f8f5b)":x.idle?"var(--learn)":"var(--line)",
+        visits:s.visits?visitsAr(s.visits)+" في 30 يوم":"مفيش زيارات في 30 يوم",upd:x.upd,
+        canEnter:!admin,enter,enterLabel:st.enterId===u.id?"بنفتح…":"ادخل حسابه",enterAria:"ادخل حساب "+nm+" للقراية بس",
+        open:act(()=>H.go("admin-member",{id:u.id})),openAria:"تفاصيل حساب "+nm}});
+    out.hasCards=out.cards.length>0;
+    if(!out.cards.length){out.cardsNote=q?"مفيش حساب بالاسم ده.":f==="idle"?"كل الحسابات فتحت الموقع الأسبوع ده.":f==="update"?"كل الأجهزة على أحدث نسخة.":"مفيش حسابات لسه.";out.hasCardsNote=true}
+    return out;
+  }
+
   // ===== لوحة الإدارة على الكمبيوتر: الفترة، الأرقام، المستخدمين، والأجهزة =====
   const LABEL={1:"النهارده",7:"7 أيام",30:"30 يوم",90:"90 يوم"};
   function overviewModel(c,H,desk){
@@ -146,7 +190,7 @@
     const days=[1,7,30,90].includes(st.ap)?st.ap:30;
     const base={...createBits(c,H,toast),...latestBits(H,c,toast),toastOn:!!st.x_toast,toast:st.x_toast||"",back:act(()=>H.back()),
       periods:[1,7,30,90].map(k=>({l:LABEL[k],sel:String(days===k),st:SEG(days===k),pick:act(()=>set({ap:k}))})),
-      stats:[],bars:[],barsTotal:"",split:[],users:[],devs:[],exportCsv:act(()=>{}),hasDevNote:false,devNote:"",
+      stats:[],summary:[],summaryNote:"",bars:[],barsTotal:"",split:[],users:[],devs:[],exportCsv:act(()=>{}),hasDevNote:false,devNote:"",
       userCount:"",q:st.uq||"",qSet:e=>set({uq:String(e&&e.target?e.target.value:"").slice(0,120)}),hasNote:false,note:""};
     if(!H.isAdmin())return {...base,updated:"اللوحة دي للمدير بس"};
     const r=H.adminUsage();
@@ -181,6 +225,8 @@
       stats:[["إجمالي الحسابات",String(r.users.length),newThisMonth?"+"+newThisMonth+" الشهر ده":"مفيش جديد الشهر ده"],
         ["نشطين في الفترة",String(active),"من "+r.users.length+" حساب"],["الزيارات",String(m.visits),cmp],
         ["وقت الاستخدام",durAr(m.secs),m.visits?"متوسط "+durAr(m.secs/m.visits)+" للزيارة":"كل الحسابات"]].map(([l,v,sub])=>({l,v,sub})),
+      summary:[[active+" من "+r.users.length,"حسابات فتحوا"],[String(m.visits),m.visits===1?"زيارة":"زيارات"],[durAr(m.secs),"استخدام"]].map(([v,l],i,a)=>({v,l,sep:i<a.length-1?"·":""})),
+      summaryNote:(days===1?"النهارده":"في آخر "+LABEL[days])+" · الزيارات "+cmp+(newThisMonth?" · "+(newThisMonth===1?"حساب جديد":newThisMonth+" حسابات جديدة")+" الشهر ده":""),
       bars,barsTotal:total+" زيارة",split,users,devs,userCount:countAcc(r.users.length),
       q:st.uq||"",qSet:e=>set({uq:String(e&&e.target?e.target.value:"").slice(0,120)}),hasNote:!!q&&!users.length,note:"مفيش حساب بالاسم ده.",
       hasDevNote:!rows||!devs.length,devNote:!rows?"بنحمّل الأجهزة…":"مفيش أجهزة اتسجلت في آخر 90 يوم.",
@@ -190,7 +236,7 @@
     if(!H.ready())return null;
     const o=overviewModel(c,H,true);if(!o)return o;
     const toast=toaster(c);
-    return Object.assign(o,{openActivity:act(()=>H.go("admin-activity",{tab:"visits"})),openStats:act(()=>H.go("admin-stats")),
+    return Object.assign(o,accountCards(c,H,toast),{openActivity:act(()=>H.go("admin-activity",{tab:"visits"})),openStats:act(()=>H.go("admin-stats")),
       refresh:act(()=>{H.adminForget("usage","list","saved","history","versions");H.adminUsage(true);toast("بنحدّث البيانات…")})});
   };
   A["admin-stats"]=(c,d,H)=>H.ready()?overviewModel(c,H,false):null;
@@ -209,7 +255,7 @@
     const q=qOf(st);
     const users=(o.users||[]).filter(u=>hits(q,u.name,u.email)).map(u=>Object.assign({},u,{details:act(()=>H.go("admin-member",{id:u.id})),detailsAria:"افتح حساب "+u.name,
       detailsKey:e=>{if(e&&(e.key==="Enter"||e.key===" ")){prevent(e);H.go("admin-member",{id:u.id})}}}));
-    return Object.assign(o,createBits(c,H,toast),{users,openStats:act(()=>H.go("admin-stats")),
+    return Object.assign(o,createBits(c,H,toast),accountCards(c,H,toast),{users,openStats:act(()=>H.go("admin-stats")),
       q:st.uq||"",qSet:e=>set({uq:String(e&&e.target?e.target.value:"").slice(0,120)}),hasNote:!!q&&!users.length,note:"مفيش حساب بالاسم ده.",
       userCountText:(o.users||[]).length?countAcc((o.users||[]).length):"",
       openUsers:act(()=>H.go("admin-activity",{tab:"visits"})),openAccounts:act(()=>H.go("admin-activity",{tab:"accounts"})),
@@ -225,18 +271,20 @@
   function memberModel(c,H,desk){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
     const p=H.params()||{},id=p.id,me=H.user()&&H.user().id;
-    const tab=st.mt||p.tab||"preview";
     const r=H.adminUsage(),list=H.adminList();
     const usageUser=r&&r.ok?r.users.find(u=>u.id===id):null,acct=list&&list.ok?list.data.find(u=>u.id===id):null;
     const user=usageUser||acct;
     const back=act(()=>H.back());
-    const empty={back,initial:"…",hasPhoto:false,photo:"",name:"…",email:"",role:"",last:"",created:"",v2Chip:"",v2On:"false",v2Label:"الشكل الجديد",
-      trackSt:"background: #CBD1DA; justify-content: flex-end",flipV2:act(()=>{}),newPass:act(()=>{}),resetLink:act(()=>{}),
-      visits:"…",activeTime:"…",lessonsCount:"…",lessonsLine:"…",bars:[],barsTotal:"",tabs:[],tabPreview:false,tabDevices:false,tabPass:false,tabLog:false,
-      subs:[],previewRows:[],hasPreviewNote:false,previewNote:"",devices:[],hasDevNote:false,devNote:"",...latestBits(H,c,toast),
-      passText:"",showLabel:"إظهار",flipShow:act(()=>{}),copyPass:act(()=>{}),hasPassMeta:false,passMeta:"",passStale:false,staleText:"",
-      updateSaved:act(()=>{}),updateSavedLabel:"تحديث المحفوظة",openVault:act(()=>H.openAdminOld()),log:[],hasLogNote:false,logNote:"",
-      canDelete:false,toastOn:!!st.x_toast,toast:st.x_toast||"",...deleteBits(c,H,null,toast)};
+    const noop=act(()=>{});
+    const empty={back,initial:"…",hasPhoto:false,photo:"",name:"…",email:"",role:"",last:"",lastLine:"",lastSt:"",created:"",countsLine:"",hasCounts:false,
+      canEnter:false,enter:noop,enterLabel:"ادخل حسابه",enterBusy:"false",enterNote:"",isMine:false,v2On:"false",v2Label:"",
+      trackSt:"background: #CBD1DA; justify-content: flex-end",flipV2:noop,newPass:noop,resetLink:noop,canPass:false,
+      visits:"…",activeTime:"…",bars:[],barsTotal:"",actSummary:"…",
+      secPass:false,secDev:false,secAct:false,secLog:false,secPassS:"false",secDevS:"false",secActS:"false",secLogS:"false",
+      flipPass:noop,flipDev:noop,flipAct:noop,flipLog:noop,chevPass:"",chevDev:"",chevAct:"",chevLog:"",
+      passSummary:"…",devSummary:"…",logSummary:"…",devices:[],hasDevNote:false,devNote:"",...latestBits(H,c,toast),
+      devLatest:"",passText:"",showLabel:"إظهار",flipShow:noop,hasEntry:false,noEntry:false,copyPass:noop,hasPassMeta:false,passMeta:"",passStale:false,staleText:"",
+      log:[],hasLogNote:false,logNote:"",canDelete:false,toastOn:!!st.x_toast,toast:st.x_toast||"",...deleteBits(c,H,null,toast)};
     if(!H.isAdmin())return {...empty,name:"للمدير بس"};
     if(!user){
       if((r&&!r.ok)||(list&&!list.ok&&r&&r.ok))return {...empty,name:r&&!r.ok?"مقدرناش نقرا البيانات":"الحساب ده مش موجود"};
@@ -245,67 +293,47 @@
     const mine=id===me,isAdminAcct=!!(acct&&acct.is_admin)||mine,nm=nameOf(user);
     const m=r&&r.ok?usageModel(r,30,me):null,s=m&&m.per.get(id);
     const {bars,total}=m?m.barsOf(s?s.daily:new Map()):{bars:[],total:0};
-    // المعاينة: بتتحمّل مرة لكل فتحة للتبويب، وكل فتحة بتتسجل في سجل المعاينات
+    // عدد الحصص والطلاب: بيتجاب مرة لكل فتحة للصفحة (والفتحة دي بتتسجل في سجل المراجعة)
     const pv=c.__pv&&c.__pv.id===id?c.__pv:null;
     const loadPreview=()=>{c.__pv={id,state:"loading"};set({__pvAt:Date.now()});
       H.adminPreview(id).then(data=>{if(c.__pv&&c.__pv.id===id){c.__pv={id,state:"ok",data};set({__pvAt:Date.now()})}})
         .catch(e=>{if(c.__pv&&c.__pv.id===id){c.__pv={id,state:"error",msg:errText(e)};set({__pvAt:Date.now()})}})};
-    // عدد الحصص والطلاب بيتجاب لوحده أول ما الصفحة تفتح، عشان خانة «حصص وطلاب» ما تفضلش "—"
     if(!pv&&c.__pvAuto!==id&&typeof H.adminPreview==="function"){c.__pvAuto=id;queueMicrotask(loadPreview)}
-    // المعاينة بقت بتفتح شاشات الموقع الحقيقية (اليوم والجدول والطلاب) ببيانات الحساب، للقراية بس
-    const pickTab=k=>set({mt:k});
+    // «ادخل حسابه»: زرار واحد بيفتح موقعه كله في نفس الصفحة، للقراية بس
     const canPreview=!(acct&&acct.is_admin)||id===me;
-    const openPv=screen=>act(()=>{
+    const canEnter=canPreview&&!mine;
+    const enter=act(()=>{
+      if(mine){toast("ده حسابك إنت");return}
       if(!canPreview){toast(ERR.other_admin_protected);return}
-      if(c.__pvBusy)return;c.__pvBusy=true;toast("بنفتح المعاينة…");
-      Promise.resolve().then(()=>H.previewStart(id,screen)).catch(e=>toast(errText(e))).finally(()=>{c.__pvBusy=false})});
-    const tabOn="color: var(--brand); box-shadow: inset 0 -3px 0 var(--ink)",tabOff="color: var(--muted)";
-    const chip=on=>on?"background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink)":"background: var(--card); color: var(--text); border: 1px solid var(--line)";
-    const tabs=[["preview","معاينة الحساب"],["devices","الأجهزة والإصدارات"],["pass","كلمة المرور المحفوظة"],["log","سجل المعاينات"]]
-      .map(([k,l])=>({l:desk?l:{preview:"معاينة",devices:"الأجهزة",pass:"كلمة المرور",log:"السجل"}[k],sel:String(tab===k),st:desk?(tab===k?tabOn:tabOff):chip(tab===k),pick:act(()=>pickTab(k))}));
-    // المعاينة
-    const sub=st.ms||"week";
-    let previewRows=[],previewNote="",lessonsCount="—";
-    if(pv&&pv.state==="ok"){
-      const data=pv.data;lessonsCount=String(data.lessons_count||0);
-      if(sub==="week"){
-        const order={"السبت":0,"الأحد":1,"الاثنين":2,"الإثنين":2,"الثلاثاء":3,"الأربعاء":4,"الخميس":5,"الجمعة":6};
-        const toM=t=>{const [h,mi]=String(t||"0:0").split(":").map(Number);return (h||0)*60+(mi||0)};
-        const rows=[];(data.lessons||[]).forEach(l=>(l.schedules||[]).forEach(x=>rows.push({l,x})));
-        rows.sort((a,b)=>(order[a.x.day]??9)-(order[b.x.day]??9)||toM(a.x.time)-toM(b.x.time));
-        const TYPE={teach:"أدرّس",learn:"أتعلّم"};
-        previewRows=rows.slice(0,60).map(({l,x})=>({a:x.day+" "+h12(toM(x.time)),b:[l.name||"حصة",TYPE[l.type]||"",l.platform||""].filter(Boolean).join(" · ")}));
-        if(!rows.length)previewNote="مفيش حصص أسبوعية في جدولها.";
-        else if(data.lessons_count>(data.lessons||[]).length)previewNote="بنعرض أول "+data.lessons.length+" حصة من "+data.lessons_count+".";
-      }else if(sub==="world"){
-        const cl=data.clock;
-        if(!cl)previewNote="مضبطتش الساعة العالمية.";
-        else{const name=z=>{try{return (H.zoneEntry(z)||{}).label||z}catch{return z}};
-          previewRows=[{a:name(cl.base_zone),b:"التوقيت الأساسي"}].concat((cl.zones||[]).filter(z=>z!==cl.base_zone).map(z=>({a:name(z),b:""})));}
-      }else{
-        const STATE={current:"حالي",active:"حالي",new:"جديد",paused:"متوقف مؤقتًا",inactive:"متوقف",archived:"أرشيف",prospect:"مهتم"};
-        previewRows=(data.students||[]).map(x=>({a:x.name||"طالب",b:[STATE[x.status]||x.status||"",x.level||"",x.country||""].filter(Boolean).join(" · ")}));
-        if(!previewRows.length)previewNote="مفيش طلاب في سجلها.";
-        else if(data.students_count>previewRows.length)previewNote="بنعرض أول "+previewRows.length+" طالب من "+data.students_count+".";
-      }
-    }else if(pv&&pv.state==="error")previewNote=pv.msg;
-    else if(tab==="preview")previewNote="بنفتح المعاينة…";
-    const studentsCount=pv&&pv.state==="ok"?pv.data.students_count||0:null;
+      if(c.__pvBusy)return;c.__pvBusy=true;set({enterBusy:true});
+      Promise.resolve().then(()=>H.previewStart(id)).catch(e=>{toast(errText(e));c.__pvBusy=false;set({enterBusy:false})})});
+    // الأقسام: قسم واحد مفتوح على الموبايل، وعلى الكمبيوتر كلها ظاهرة
+    const TAB2SEC={pass:"pass",devices:"dev",log:"log",preview:""};
+    const sec=st.sec!==undefined?st.sec:(TAB2SEC[p.tab]||"");
+    const flip=k=>act(()=>set({sec:sec===k?"":k}));
+    const chev=on=>on?"transform: rotate(-90deg)":"transform: rotate(90deg)";
+    const lessonsN=pv&&pv.state==="ok"?Number(pv.data.lessons_count||0):null;
+    const studentsCount=pv&&pv.state==="ok"?Number(pv.data.students_count||0):null;
+    const countsLine=lessonsN==null?(pv&&pv.state==="error"?"":"بنحسب الحصص والطلاب…"):countAr(lessonsN,"حصة","حصتين","حصص")+" · "+countAr(studentsCount,"طالب","طالبين","طلاب");
     // الأجهزة
     const rows=r&&r.ok?deviceRows(H,r.users):null;
     const mineRows=rows?rows.filter(x=>x.person.id===id):[];
-    const devices=["android","web","ios"].map(k=>{const x=mineRows.find(y=>y.platform===k);
-      if(!x)return {a:PLATFORM[k],v:"",b:"مفيش جلسات",c:"",hasC:false,st:"",cAndB:"مفيش جلسات"};
-      const v=deviceView(x,false,me);return Object.assign(v,{b:desk?v.b:(x.platform==="web"?"":iso(v.v)+" · ")+v.b})});
+    const devices=mineRows.length?["android","web","ios"].map(k=>mineRows.find(y=>y.platform===k)).filter(Boolean).map(x=>{
+      const v=deviceView(x,false,me);return Object.assign(v,{line:(x.platform==="web"?"":iso(v.v)+" · ")+v.b})}):[];
+    const outdated=mineRows.filter(x=>x.status==="outdated");
+    const devSummary=!rows?"بنحمّل…":!mineRows.length?"مفيش أجهزة في آخر 90 يوم":outdated.length?"محتاج تحديث على "+outdated.map(x=>SHORT[x.platform]||x.platform).join(" و"):mineRows.map(x=>SHORT[x.platform]||x.platform).join(" و")+" · كله تمام";
     // كلمة المرور المحفوظة
     const saved=H.adminSaved(),entry=saved&&saved.ok?saved.data.find(x=>x.user_id===id):null;
     const changes=H.adminPasswordChanges(),changedAt=changes&&changes.ok?msOf((changes.data.find(x=>x.user_id===id)||{}).changed_at):0;
     const stale=!!entry&&changedAt&&changedAt>msOf(entry.updated_at);
     const passText=!saved?"…":saved.ok===false?"مقدرناش نقرا المحفوظة":!entry?"مفيش كلمة محفوظة":st.show?entry.password:"••••••••••";
-    // سجل المعاينات للحساب ده
+    const passSummary=!saved?"بنحمّل…":!entry?"مفيش كلمة محفوظة":stale?"فيه كلمة محفوظة بس غالبًا قديمة":"فيه كلمة محفوظة";
+    // مرات دخولك لحسابه (فتحة صفحة الحساب نفسها مش بتتحسب)
     const hist=H.adminHistory();
     const email=String(user.email||"").toLowerCase();
-    const log=hist&&hist.ok?hist.data.filter(x=>String(x.target_email||"").toLowerCase()===email).map(x=>({a:whenAr(msOf(x.created_at)),who:"إنت",b:x.reason||LOG_REASON})):[];
+    const log=hist&&hist.ok?hist.data.filter(x=>String(x.target_email||"").toLowerCase()===email&&x.reason==="دخول المدير لحساب العضو للقراية بس")
+      .map(x=>({a:whenAr(msOf(x.created_at)),who:"إنت",b:"دخلت حسابه للقراية بس"})):[];
+    const logSummary=!hist?"بنحمّل…":!hist.ok?"مقدرناش نقرا السجل":log.length?(log.length===1?"مرة واحدة · ":log.length===2?"مرتين · ":log.length+" مرات · ")+"آخر مرة "+log[0].a:"كل مرة تدخل حسابه بتتسجل هنا";
     const v2=mine&&H.isAdmin();
     const flipV2=act(()=>{
       if(!mine){toast("الشكل الجديد لسه لحسابك إنت بس. تشغيله لحد تاني محتاج موافقتك الأول.");return}
@@ -313,25 +341,33 @@
     const avatar=acct&&typeof acct.avatar_url==="string"&&acct.avatar_url.startsWith("https://")?acct.avatar_url:"";
     const canPass=!isAdminAcct||mine;
     const goPass=tabKey=>act(()=>{if(!canPass){toast(ERR.cannot_change_admin);return}H.go("admin-password",{id,tab:tabKey})});
+    const seenAgo=s&&s.seen?Date.now()-s.seen:Infinity;
+    const lastWarn=!mine&&seenAgo>7*86400000;
+    const actSummary=s?(s.visits?visitsAr(s.visits)+" · "+durAr(s.secs):"مفيش زيارات")+" في آخر 30 يوم":"…";
     return {...empty,...deleteBits(c,H,!mine&&!isAdminAcct?{id,email:user.email}:null,toast,()=>H.back()),
       initial:initial(nm),hasPhoto:!!avatar,photo:avatar,name:nm,email:user.email||"",role:mine?"إنت · مدير":isAdminAcct?"مدير":"عضو",
-      last:s?agoAr(s.seen):"…",created:user.created_at?"اتعمل "+dateAr(user.created_at):"",v2Chip:v2?"الشكل الجديد":"الشكل القديم",
-      v2On:String(v2&&!st.v2adOff),v2Label:mine?"الشكل الجديد لحسابك":"الشكل الجديد للحساب ده",
+      last:s?agoAr(s.seen):"…",lastLine:s?(s.seen?"آخر استخدام "+agoAr(s.seen):"لسه ما فتحش الموقع"):"…",
+      lastSt:lastWarn?"background: var(--learn-bg); color: var(--learn)":"background: var(--paper); color: var(--muted); border: 1px solid var(--line)",
+      created:user.created_at?"اتعمل "+dateAr(user.created_at):"",countsLine,hasCounts:!!countsLine,
+      canEnter,enter,enterLabel:st.enterBusy?"بنفتح حسابه…":"ادخل حسابه",enterBusy:String(!!st.enterBusy),
+      enterNote:mine?"ده حسابك إنت":!canPreview?ERR.other_admin_protected:"تشوف موقعه كله زي ما هو شايفه، للقراية بس",
+      isMine:mine,v2On:String(v2&&!st.v2adOff),v2Label:"الشكل الجديد على الجهاز ده",
       trackSt:v2&&!st.v2adOff?"background: var(--ink); justify-content: flex-start":"background: #CBD1DA; justify-content: flex-end",flipV2,
-      newPass:goPass("pw"),resetLink:goPass("link"),
-      visits:s?String(s.visits):"…",activeTime:s?durAr(s.secs):"…",lessonsCount,
-      lessonsLine:studentsCount==null?(pv&&pv.state==="loading"?"بنحسب…":"—"):countAr(Number(lessonsCount),"حصة","حصتين","حصص")+" · "+countAr(studentsCount,"طالب","طالبين","طلاب"),
-      bars,barsTotal:total+" زيارة",tabs,tabPreview:tab==="preview",tabDevices:tab==="devices",tabPass:tab==="pass",tabLog:tab==="log",
-      subs:[["home","اليوم","حصص النهارده وجاية إمتى"],["week","الجدول","مواعيد الأسبوع كله"],["students","الطلاب","قايمة طلابه ومجموعاته"]]
-        .map(([k,l,dd])=>({l,d:dd,cta:"افتح",aria:"افتح "+l+" بتاع "+nm,sel:"false",st:"",pick:openPv(k)})),
-      previewRows:[],hasPreviewNote:!canPreview,previewNote:canPreview?"":ERR.other_admin_protected,
-      devices,hasDevNote:!rows,devNote:"بنحمّل الأجهزة…",
-      passText,showLabel:st.show?"إخفاء":"إظهار",flipShow:act(()=>{if(entry)set({show:!st.show})}),
+      newPass:goPass("pw"),resetLink:goPass("link"),canPass,
+      visits:s?String(s.visits):"…",activeTime:s?durAr(s.secs):"…",
+      bars,barsTotal:total+" زيارة",actSummary,
+      secPass:sec==="pass",secDev:sec==="dev",secAct:sec==="act",secLog:sec==="log",
+      secPassS:String(sec==="pass"),secDevS:String(sec==="dev"),secActS:String(sec==="act"),secLogS:String(sec==="log"),
+      flipPass:flip("pass"),flipDev:flip("dev"),flipAct:flip("act"),flipLog:flip("log"),
+      chevPass:chev(sec==="pass"),chevDev:chev(sec==="dev"),chevAct:chev(sec==="act"),chevLog:chev(sec==="log"),
+      passSummary,devSummary,logSummary,
+      devices,hasDevNote:!rows||!devices.length,devNote:!rows?"بنحمّل الأجهزة…":"مفيش أجهزة اتسجلت في آخر 90 يوم.",
+      devLatest:"أحدث إصدار Android: "+(H.latestApk()?iso(H.latestApk()):"لسه ما اتأكدناش"),
+      passText,showLabel:st.show?"إخفاء":"إظهار",flipShow:act(()=>{if(entry)set({show:!st.show})}),hasEntry:!!entry,noEntry:!!saved&&!entry,
       copyPass:act(()=>{if(!entry){toast("مفيش كلمة محفوظة تتنسخ");return}H.copyText(entry.password).then(ok=>toast(ok?"✓ اتنسخت كلمة المرور":"مقدرناش ننسخ، انسخها بإيدك"))}),
       hasPassMeta:!!entry,passMeta:entry?"اتحفظت "+dateAr(entry.updated_at)+(entry.note?" · ملاحظة: "+entry.note:""):"",
       passStale:stale,staleText:"صاحب الحساب غيّر كلمته بعد ما اتحفظت، فالمحفوظة دي غالبًا قديمة.",
-      updateSaved:goPass("pw"),updateSavedLabel:"كلمة مرور جديدة واحفظها",
-      log,hasLogNote:!hist||!log.length,logNote:!hist?"بنحمّل السجل…":hist.ok?"مفيش معاينات للحساب ده لسه.":"مقدرناش نقرا السجل.",
+      log:log.slice(0,desk?8:20),hasLogNote:!hist||!log.length,logNote:!hist?"بنحمّل السجل…":hist.ok?"لسه ما دخلتش حسابه.":"مقدرناش نقرا السجل.",
       canDelete:!mine&&!isAdminAcct};
   }
   A["admin-member"]=(c,d,H)=>H.ready()?memberModel(c,H,false):null;

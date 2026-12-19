@@ -55,6 +55,11 @@ async function initializeWorldClockForUser(user,sequence){
   .select("user_id,base_zone,zones,version").eq("user_id",userId).maybeSingle();
  if(error)throw error;
  if(sequence!==sessionSequence||load!==worldClockLoadSequence||currentUser?.id!==userId)return;
+ // «ادخل حسابه» من لوحة الإدارة: نعرض ساعة الحساب زي ما هي (أو الافتراضي)، من غير حفظ ولا دمج مدن الجهاز.
+ if(window.MawaeidiBackend?.view){
+  setWorldClockServerRow(data||{user_id:userId,base_zone:SCHEDULE_TIMEZONE,zones:["Asia/Baku"],version:1},userId);
+  return;
+ }
  const legacy=legacyWorldClockSnapshot();
  let legacyOwner="";
  try{legacyOwner=localStorage.getItem(WORLD_CLOCK_LEGACY_OWNER_KEY)||""}catch{}

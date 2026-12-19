@@ -60,7 +60,8 @@
   }
   const enabled=()=>{
     const fixture=!cloud&&currentUser?.id==="preview-only"&&/\/tests\/v2-preview\/(index\.html)?$/.test(location.pathname);
-    return fixture||(isAdmin&&adminFor===currentUser?.id&&forced()!=="0");
+    // «ادخل حسابه» بيعرض الحساب بالشكل الجديد دايمًا (للقراية بس)
+    return fixture||(VIEWING&&!!currentUser)||(isAdmin&&adminFor===currentUser?.id&&forced()!=="0");
   };
 
   // فلتر قائمة الطلاب: الحالي بيفضل طول الجلسة، والمحفوظ على الجهاز ده لكل حساب
@@ -144,8 +145,9 @@
       (byId("scheduleConflictLayer")&&!byId("scheduleConflictLayer").hidden)||byId("backupPasswordDialog")?.open||byId("dataMenu")?.open||!!document.querySelector("dialog[open]"));
   }
   const stack=[];
-  // معاينة حساب تاني من لوحة الإدارة (للقراية بس)؛ تفاصيلها تحت جنب previewStart
-  let pv=null;
+  // «ادخل حسابه» من لوحة الإدارة (للقراية بس)؛ تفاصيلها تحت جنب previewStart
+  // الصفحة دي نفسها مفتوحة جوّه «ادخل حسابه» (index.html?view=…): كل الحفظ مقفول من pb-compat.js
+  const VIEWING=!!(window.MawaeidiBackend&&window.MawaeidiBackend.view);
   // Preserve only form values across a breakpoint, never user data on disk.
   let restoring=null;
   function snapshot(drafts=false){
@@ -161,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=36";
+    frame.src="./v2/D-"+name+".dc.html?v=37";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -226,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=36&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=37&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -239,7 +241,6 @@
   function go(name,p){
     const fromSheet=closeSheet(true);
     let next=variant(name);
-    if(pv&&!PV_SCREENS.has(next)){if(/admin/.test(next)){previewEnd();return}pvToast("المعاينة فيها اليوم والجدول والطلاب بس. دوس «خروج من المعاينة» عشان ترجع.");if(fromSheet)notify();return}
     if(fromSheet&&next===current){notify();return}
     if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!(p&&Object.keys(p).length)){openSheet(next);return}
     // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
@@ -264,6 +265,7 @@
     const known=onboarded()||(Array.isArray(lessons)&&lessons.length>0);
     if(known)markOnboarded();
     load(variant(known?"home":"onboarding"));
+    if(known)adminReturn();
   }
   function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
   // الشاشة اللي فيها تعديلات ما اتحفظتش بتسأل قبل ما نسيبها
@@ -274,7 +276,6 @@
   function back(){
     if(closeSheet())return;
     if(!leaveOk())return;
-    if(pv&&stack.length<=pv.base){previewEnd();return}
     const prev=stack.pop();
     params=prev?.params||{};
     load(variant(prev?.name||"home"),prev?.state);
@@ -568,8 +569,10 @@
     if(error)throw error;return data||[];
   });
   const ADMIN_AUDIT="معاينة إدارية من لوحة إدارة الحسابات";
-  async function adminPreview(userId){
-    const data=await adminRpc("mawaeidi_admin_support_preview",{p_target:userId,p_reason:ADMIN_AUDIT});
+  // «ادخل حسابه» بيتسجل بسبب مختلف عن فتحة صفحة الحساب (اللي بتجيب عدد الحصص والطلاب بس)
+  const ADMIN_ENTER="دخول المدير لحساب العضو للقراية بس";
+  async function adminPreview(userId,reason){
+    const data=await adminRpc("mawaeidi_admin_support_preview",{p_target:userId,p_reason:reason===ADMIN_ENTER?ADMIN_ENTER:ADMIN_AUDIT});
     if(!data||data.readonly!==true||data.user?.id!==userId)throw new Error("invalid_preview_response");
     adminForget("history");
     return data;
@@ -612,6 +615,7 @@
     try{return eventsWorkspace?eventsWorkspace.list():[]}catch{return []}
   }
   async function testNotification(){
+    if(VIEWING)return "denied";
     const native=Boolean(window.MawaeidiNative?.isNative);
     if(native){window.MawaeidiV2.notificationSettings();return "native"}
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
@@ -620,6 +624,7 @@
   // إعدادات التنبيهات على الويب: نفس خطوات الإعداد القديم من غير النافذة (الموبايل الأصلي بيفتح شاشته)
   const notifReset=()=>{notifAt=0;notifCache=null;notify()};
   async function notifEnable(leads){
+    if(VIEWING){pvViewOnly();return {ok:false,text:PV_RO}}
     if(!currentUser||!cloudReady)return {ok:false,text:"استنى لحد ما حسابك يحمّل وجرّب تاني."};
     if(!notificationSupport()||!vapidKeyIsConfigured())return {ok:false,text:"المتصفح ده مش بيدعم التنبيهات."};
     if(isIOS()&&!isStandalone())return {ok:false,text:"على iPhone لازم تفتح مواعيدي من أيقونته على الشاشة الرئيسية الأول."};
@@ -648,6 +653,7 @@
     }finally{notificationBusy=false;notifReset()}
   }
   async function notifDisable(){
+    if(VIEWING){pvViewOnly();return {ok:false,text:PV_RO}}
     if(notificationBusy)return {ok:false,text:"فيه عملية شغالة، استنى ثانية."};
     const ok=await disableNotifications(true);notifReset();
     return ok?{ok:true}:{ok:false,text:"مقدرناش نوقف التنبيهات، جرّب تاني."};
@@ -672,6 +678,7 @@
     finally{notifReset()}
   }
   async function notifTestServer(){
+    if(VIEWING)return {ok:false,text:PV_RO};
     try{
       if(!notificationSupport()||Notification.permission!=="granted")return {ok:false,text:"اسمح بإشعارات مواعيدي من إعدادات الجهاز الأول."};
       const registration=await getAppWorker();
@@ -950,83 +957,89 @@
   function downloadFile(text,name,type){
     try{window.MawaeidiBackup.download(new Blob([text],{type}),name);return true}catch(error){console.error("[v2] download",error);return false}
   }
-  // ===== معاينة حساب تاني (للمدير بس) =====
-  // بتفتح نفس شاشات اليوم والجدول والطلاب الحقيقية، بس ببيانات الحساب ده من المعاينة المحمية (mawaeidi_admin_support_preview)،
-  // وكل الحفظ مقفول. فوق الشاشة شريط «إنت بتعاين حساب …» وزرار خروج. كل فتحة بتتسجل في سجل المعاينات على السيرفر.
-  const PV_SCREENS=new Set(["home","desktop","week","desk-week","month","desk-month","students","desk-students",
-    "students-filter","desk-students-filter","students-summary","desk-students-summary"]);
-  const PV_RO="دي معاينة للقراية بس، ومفيش حاجة بتتحفظ.";
-  const PV_FALSE=["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-    "historyRestore","trashRestore","trashPurge","followupAdd","followupChange"];
-  const PV_OBJ=["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","saveName"];
-  let pvBar=null,pvNote=null,pvNoteT=null;
+  // ===== «ادخل حسابه» (للمدير بس) =====
+  // من لوحة الإدارة بنسجّل الفتحة على السيرفر، وبعدين نفتح الموقع كله بحساب الشخص ده في نفس التبويب (index.html?view=<id>):
+  // نفس الشاشات والقوايم بالظبط ببياناته، وكل الحفظ مقفول من pb-compat.js، ومفيش حاجة من حسابه بتتحفظ على جهازك.
+  // فوق شريط فيه اسمه وزرار خروج بيرجّعك لصفحته في لوحة الإدارة.
+  const PV_RO="إنت جوّه الحساب ده للقراية بس، ومفيش حاجة بتتحفظ.";
+  const PV_ERR={preview_expired:"فتحة الحساب خلصت. افتحه تاني من لوحة الإدارة.",other_admin_protected:"حسابات المديرين التانيين مقفولة.",
+    user_not_found:"الحساب ده مش موجود.",storage:"المتصفح ده مش بيسمح بفتح الحساب للقراية بس.",admin_only:"الحاجة دي للمدير بس."};
+  const pvFont="'IBM Plex Sans Arabic',system-ui,sans-serif";
+  let pvNote=null,pvNoteT=null,pvBar=null,pvName="",pvParts=null;
   function pvToast(text){
     if(!pvNote){
       pvNote=document.createElement("div");pvNote.id="v2PreviewNote";pvNote.setAttribute("role","status");
-      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483003;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:#1d2b3e;color:#fff;font:700 14px 'IBM Plex Sans Arabic',system-ui,sans-serif;text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
+      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483004;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:#1d2b3e;color:#fff;font:700 14px "+pvFont+";text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
       document.body.appendChild(pvNote);
     }
     pvNote.textContent=text;pvNote.hidden=false;
-    clearTimeout(pvNoteT);pvNoteT=setTimeout(()=>{if(pvNote)pvNote.hidden=true},3000);
+    clearTimeout(pvNoteT);pvNoteT=setTimeout(()=>{if(pvNote)pvNote.hidden=true},3200);
   }
-  function pvChrome(on){
-    if(on&&pv){
-      if(!pvBar){
-        pvBar=document.createElement("div");pvBar.id="v2PreviewBar";
-        pvBar.style.cssText="position:fixed;top:0;left:0;right:0;height:48px;z-index:2147483001;display:flex;align-items:center;gap:10px;padding:0 16px;box-sizing:border-box;background:#7A5715;color:#fff;font:600 14px 'IBM Plex Sans Arabic',system-ui,sans-serif;direction:rtl";
-        const text=document.createElement("span");text.setAttribute("role","status");
-        text.style.cssText="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        const narrow=(window.innerWidth||1024)<600;
-        const out=document.createElement("button");out.type="button";out.textContent=narrow?"خروج":"خروج من المعاينة";out.setAttribute("aria-label","خروج من المعاينة");
-        out.style.cssText="flex:none;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#7A5715;font:700 13px 'IBM Plex Sans Arabic',system-ui,sans-serif;cursor:pointer";
-        out.onclick=()=>previewEnd();
-        pvBar.append(text,out);document.body.appendChild(pvBar);
-      }
-      pvBar.firstChild.textContent=((window.innerWidth||1024)<600?"معاينة حساب ":"إنت بتعاين حساب ")+pv.name+" · للقراية بس";
-      if(frame){frame.style.top="48px";frame.style.height="calc(100% - 48px)"}
-    }else{
-      pvBar?.remove();pvBar=null;if(pvNote)pvNote.hidden=true;
-      if(frame){frame.style.top="0";frame.style.height="100%"}
+  function pvViewOnly(){pvToast(PV_RO)}
+  const viewId=()=>window.MawaeidiBackend?.view?.id||"";
+  function pvLeave(){location.href="./index.html?admin="+encodeURIComponent(viewId())}
+  function pvPaintBar(name){
+    if(!VIEWING)return;
+    if(!pvBar){
+      const css=document.createElement("style");
+      css.textContent="body.v2-viewing #v2Frame,body.v2-viewing #v2Splash{top:52px!important;height:calc(100% - 52px)!important}";
+      document.head.appendChild(css);
+      document.body.classList.add("v2-viewing");
+      pvBar=document.createElement("div");pvBar.id="v2PreviewBar";
+      pvBar.style.cssText="position:fixed;top:0;left:0;right:0;height:52px;z-index:2147483003;display:flex;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;background:#1f2a3a;color:#fff;font:600 14px "+pvFont+";direction:rtl";
+      const face=document.createElement("span");face.setAttribute("aria-hidden","true");
+      face.style.cssText="flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#C99A3B;color:#1f2a3a;font:800 15px "+pvFont;
+      const text=document.createElement("span");text.setAttribute("role","status");
+      text.style.cssText="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      const out=document.createElement("button");out.type="button";out.setAttribute("aria-label","خروج من الحساب والرجوع للوحة الإدارة");
+      out.style.cssText="flex:none;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#1f2a3a;font:700 13px "+pvFont+";cursor:pointer";
+      out.onclick=pvLeave;
+      pvBar.append(face,text,out);document.body.appendChild(pvBar);pvParts={face,text,out};
     }
+    if(name)pvName=String(name).trim();
+    const narrow=(window.innerWidth||1024)<600,label=pvName||"الحساب";
+    pvParts.face.textContent=label.charAt(0);
+    pvParts.text.textContent=(narrow?"":"إنت جوّه حساب ")+label+" · للقراية بس";
+    pvParts.out.textContent=narrow?"خروج":"خروج من الحساب";
   }
-  async function previewStart(id,screen){
+  function pvFail(code){
+    pvPaintBar("");
+    const box=document.createElement("div");box.id="v2ViewError";box.setAttribute("role","alert");
+    box.style.cssText="position:fixed;inset:52px 0 0 0;z-index:2147483002;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;background:#f4f5f8;color:#1f2a3a;font:700 17px "+pvFont+";direction:rtl";
+    const msg=document.createElement("p");msg.style.margin="0";msg.textContent=PV_ERR[code]||"مقدرناش نفتح الحساب ده دلوقتي. جرّب تاني.";
+    const back=document.createElement("button");back.type="button";back.textContent="رجوع للوحة الإدارة";
+    back.style.cssText="justify-self:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#1f2a3a;color:#fff;font:700 15px "+pvFont+";cursor:pointer";
+    back.onclick=pvLeave;
+    box.append(msg,back);document.body.appendChild(box);
+  }
+  if(VIEWING){
+    window.addEventListener("mawaeidi-view",event=>{
+      const d=event.detail||{};
+      if(d.type==="readonly")pvToast(PV_RO);
+      else if(d.type==="exit")pvLeave();
+      else if(d.type==="error")pvFail(d.detail);
+      else if(d.type==="ready")pvPaintBar(d.detail);
+    });
+    const early=()=>pvPaintBar("");
+    if(document.body)early();else document.addEventListener("DOMContentLoaded",early,{once:true});
+  }
+  // من لوحة الإدارة: نسجّل الفتحة الأول، وبعدها ننقل التبويب للحساب
+  async function previewStart(id){
     const api=window.MawaeidiV2;
-    if(!frame||!id||!api.isAdmin())throw new Error("admin_only");
-    if(pv)previewEnd(true);
-    const data=await api.adminPreview(id);
-    if(!frame)throw new Error("admin_only");
-    const usage=api.adminUsage&&api.adminUsage(),list=api.adminList&&api.adminList();
-    const who=(usage&&usage.ok&&usage.users.find(u=>u.id===id))||(list&&list.ok&&list.data.find(u=>u.id===id))||{};
-    const name=String(who.name||"").trim()||String(who.email||"").split("@")[0]||"الحساب";
-    const L=normalizeLessons((data&&Array.isArray(data.lessons)?data.lessons:[]).map((l,i)=>Object.assign({},l,{id:"pv-"+i})));
-    const S=(data&&Array.isArray(data.students)?data.students:[]).map((x,i)=>({id:"pv-s-"+i,first_name:String(x.name||"طالب"),last_name:"",
-      status:String(x.status||""),current_level:String(x.level||""),country:String(x.country||""),created_at:""}));
-    const clock=data&&data.clock;
-    const saved={},swap=(k,fn)=>{saved[k]=api[k];api[k]=fn};
-    swap("lessons",()=>L);
-    swap("occurrences",date=>datedOccurrencesForDate(date,L));
-    swap("students",()=>S);swap("studentsReady",()=>true);
-    swap("eventsList",()=>[]);swap("upcomingAlerts",()=>[]);swap("attendanceMonth",async()=>[]);
-    swap("userName",()=>name);swap("avatarUrl",()=>"");swap("lastBackup",()=>null);
-    swap("worldInfo",()=>({base:(clock&&clock.base_zone)||"Africa/Cairo",saved:(clock&&Array.isArray(clock.zones)?clock.zones:[]).slice()}));
-    PV_FALSE.forEach(k=>{if(typeof api[k]==="function")swap(k,()=>{pvToast(PV_RO);return Promise.resolve(false)})});
-    PV_OBJ.forEach(k=>{if(typeof api[k]==="function")swap(k,()=>{pvToast(PV_RO);return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"preview"})})});
-    pv={id,name,saved,base:0};
-    pvChrome(true);
-    go(PV_SCREENS.has(variant(screen))?screen:"home");
-    pv.base=stack.length;
-    notify();
+    if(VIEWING||!id||!api.isAdmin())throw new Error("admin_only");
+    await api.adminPreview(id,"دخول المدير لحساب العضو للقراية بس");
+    location.href="./index.html?view="+encodeURIComponent(id)+"&v2=1";
     return true;
   }
-  function previewEnd(silent){
-    if(!pv)return;
-    const api=window.MawaeidiV2,{saved,base}=pv;
-    Object.keys(saved).forEach(k=>{api[k]=saved[k]});
-    pv=null;closeSheet(true);pvChrome(false);
-    if(silent)return;
-    if(base&&stack.length>=base){stack.length=base;const prev=stack.pop();params=prev?.params||{};load(variant(prev?.name||"admin-m"),prev?.state)}
-    else{params={};load(variant("admin-m"))}
-    notify();
+  function previewEnd(){if(VIEWING)pvLeave()}
+  // راجعين من «ادخل حسابه»: نفتح صفحة الحساب ده في لوحة الإدارة
+  let backToAdmin=(()=>{try{const id=new URLSearchParams(location.search).get("admin")||"";return /^[A-Za-z0-9_-]{6,64}$/.test(id)?id:""}catch{return ""}})();
+  function adminReturn(){
+    if(!backToAdmin||!isAdmin||!frame)return false;
+    const id=backToAdmin;backToAdmin="";
+    try{history.replaceState(null,"",location.pathname)}catch{}
+    go("admin-member",{id});
+    return true;
   }
 
   window.MawaeidiV2={
@@ -1068,7 +1081,7 @@
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
     adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
-    previewStart,previewEnd:()=>previewEnd(),previewing:()=>pv?{id:pv.id,name:pv.name}:null,
+    previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
@@ -1107,6 +1120,18 @@
     notify
   };
   window.MawaeidiV2Ext=window.MawaeidiV2Ext||{};
+  // جوّه «ادخل حسابه»: أي حفظ بيترفض هنا قبل ما يوصل للسيرفر، برسالة واضحة بدل رسالة «مقدرناش نحفظ».
+  if(VIEWING){
+    const api=window.MawaeidiV2;
+    const no=()=>{pvViewOnly();return Promise.resolve(false)};
+    const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
+    ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
+      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+    ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
+      "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
+    api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();
+    if(typeof persist==="function")persist=async()=>{pvViewOnly();return false};
+  }
 
   const baseRender=render;
   render=function(...args){const out=baseRender.apply(this,args);notify();return out};
@@ -1145,7 +1170,6 @@
   // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
   function unmount(){
-    if(pv)previewEnd(true);
     if(!frame)return;
     clearRetry();cover?.remove();cover=null;
     document.body.classList.remove("v2-active");

@@ -202,6 +202,7 @@ async function stalePushSubscription(){
   }
 }
 async function offerPushRenewal(userId){
+  if(window.MawaeidiBackend?.view)return;
   if(!currentUser||!cloudReady||userId!==currentUser.id)return;
   if(document.getElementById("toolBackdrop")?.classList.contains("show"))return;
   let last=0;
@@ -217,6 +218,7 @@ async function renewNotifications(){
 }
 
 async function enableNotifications(){
+  if(window.MawaeidiBackend?.view)return;
   if(notificationBusy||!currentUser||!cloudReady)return;
   if(!notificationSupport()||!vapidKeyIsConfigured()){await openNotificationSettings();return}
   notificationBusy=true;
@@ -384,6 +386,8 @@ async function testNotificationFromServer(){
 }
 
 async function disableNotifications(silent=false){
+  // «ادخل حسابه» من لوحة الإدارة: الجهاز ده بتاع المدير، فمنلمسش اشتراك التنبيهات بتاعه.
+  if(window.MawaeidiBackend?.view)return false;
   if(notificationBusy)return false;
   notificationBusy=true;
   const button=document.getElementById("notificationToggle");if(button)button.disabled=true;

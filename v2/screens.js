@@ -1846,8 +1846,9 @@
     const pinsSrc=others.filter(pl=>pl.names.length).slice(0,5);
     const selI=Math.min(st.pin||0,Math.max(0,pinsSrc.length-1));
     const pins=pinsSrc.map((pl,i)=>{const [lat,lon]=geoOf(H,pl.z);
-      const x=Math.max(6,Math.min(94,44-(lon-29)*0.667)),y=Math.max(30,Math.min(86,66+(41-lat)*0.8));
-      return {name:pl.names[0],city:pl.city||pl.name,x:x.toFixed(1)+"%",y:y.toFixed(1)+"%",av:avatarFor(pl.z),sel:String(i===selI),cls:i===selI?"on":"",
+      // مكان البلد على صورة الأرض (أوروبا والشرق الأوسط وأفريقيا بس؛ اللي بره الصورة أو تحت الكلام ما يظهرش)
+      const px=(318+(lon-12.5)*6.4)/8,py=(190+(41.9-lat)*4.8)/3.43,onMap=px>12&&px<70&&py>36&&py<97;
+      return {name:pl.names[0],city:pl.city||pl.name,x:px.toFixed(1)+"%",y:py.toFixed(1)+"%",onMap,av:avatarFor(pl.z),sel:String(i===selI),cls:i===selI?"on":"",
         pick:()=>set({pin:i}),time:h12(Math.floor((baseSec+pl.off*60)/60))}});
     const zoneOpts=places.map(pl=>({v:pl.z,l:pl.name+(pl.city?" · "+pl.city:"")}));
     // التحويل: خانة وقت واحدة، وكل البلاد تحتها مرة واحدة

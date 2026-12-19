@@ -196,6 +196,7 @@ html.preparing body *{animation-play-state:paused!important}
     const st=document.createElement("style");
     st.textContent=`html.v2-sheet,html.v2-sheet body,html.v2-sheet #v2root{background:transparent!important}
 html.v2-sheet [data-v2hide]{visibility:hidden!important}
+html.v2-sheet #v2root:has(> [role=dialog]){background:color-mix(in srgb,#0b1220 42%,transparent)!important}
 html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes v2SheetUp{from{transform:translateY(40px);opacity:0}}
 @media (min-width:1024px){
@@ -219,6 +220,20 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
       const el=e.target;if(!host||!el||el.nodeType!==1||el.closest("[role=dialog],[role=alertdialog],[role=region],button,a,input,select,textarea"))return;
       const st=el.getAttribute("style")||"";
       if(/inset:\s*0/.test(st)&&/position:\s*(absolute|fixed)/.test(st))host.back();
+    });
+  }
+
+  // صفحات الفورم الكاملة (إضافة حصة، استيراد…): Esc بيدوس زرار «إغلاق» اللي في راسها،
+  // فبيعدي على نفس التحذير لو فيه تعديلات ما اتحفظتش.
+  if(!asSheet&&typeof document!=="undefined"&&document.addEventListener){
+    document.addEventListener("keydown",e=>{
+      if(e.key!=="Escape"||e.defaultPrevented||e.isComposing)return;
+      const btn=[...document.querySelectorAll('header [aria-label="إغلاق"],h1 ~ [aria-label="إغلاق"]')].find(b=>b.offsetParent!==null);
+      if(!btn)return;
+      // لو فيه نافذة تانية مفتوحة فوق الفورم (تأكيد مثلًا) نسيبها هي تتعامل مع Esc
+      const other=[...document.querySelectorAll("[role=dialog],[role=alertdialog]")].some(d=>d.offsetParent!==null&&!d.contains(btn));
+      if(other)return;
+      e.preventDefault();btn.click();
     });
   }
 
@@ -287,5 +302,5 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=2"><script src="./river.js?v=3"><\/script><script src="./screens.js?v=31"><\/script><script src="./att.js?v=4"><\/script><script src="./admin.js?v=5"><\/script><script src="./students2.js?v=3"><\/script><script src="./rest.js?v=4"><\/script>');
+  document.write('<link rel="stylesheet" href="./river.css?v=2"><script src="./river.js?v=3"><\/script><script src="./screens.js?v=32"><\/script><script src="./att.js?v=5"><\/script><script src="./admin.js?v=6"><\/script><script src="./students2.js?v=3"><\/script><script src="./rest.js?v=4"><\/script>');
 })();

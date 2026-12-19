@@ -294,7 +294,7 @@
       const isNext=next&&o===next;
       const learn=L.type==="learn";
       const sep=last?"":"border-bottom: 1px solid var(--soft); ";
-      const people=L.studentType==="group"?(L.groupStudents&&L.groupStudents.length?L.groupStudents.length+" طلاب":"مجموعة"):"فردي";
+      const people=L.studentType==="group"?(L.groupStudents&&L.groupStudents.length?L.groupStudents.length+(L.groupStudents.length<=10?" طلاب":" طالب"):"مجموعة"):"فردي";
       const place=placeOf(L);
       const zone=H.studentTime(o);
       const meta=[durText(L.duration||60),learn?null:people,place].filter(Boolean).join(" · ");
@@ -424,7 +424,7 @@
       const items=history.filter(needs).reverse();
       if(!items.length)continue;
       const date=back===0?"اليوم":back===1?"أمس":fmtDay(key,{weekday:"long",day:"numeric",month:"long"});
-      const age=back===0?"النهارده":back===1?"من إمبارح":back===2?"من يومين":"من "+back+" أيام";
+      const age=back===0?"النهارده":back===1?"من إمبارح":back===2?"من يومين":"من "+back+(back<=10?" أيام":" يوم");
       items.forEach(o=>unmarked.push({o,age,when:date+" · "+h12(toMin(o.time))}));
     }
     const pendingCount=unmarked.length;
@@ -582,7 +582,7 @@
       addInGap:()=>H.go("add",gap?{d:today,t:pad(Math.floor(gap[0]/60))+":"+pad(gap[0]%60)}:{d:sel}),
       hasTight:false,
       tightTitle:tight?"حصص ورا بعض "+(isToday?"النهارده":"يوم "+fmtDay(sel,{weekday:"long"}))+":":"",
-      tightText:tight?lessonTitle(tight.a.lesson)+" "+h12(toMin(tight.a.time),false)+" – "+h12(tight.endA)+"، وبعدها "+lessonTitle(tight.b.lesson)+" "+h12(toMin(tight.b.time))+". "+(tight.between?tight.between+" دقايق بس بينهم.":"مفيش وقت بينهم."):"",
+      tightText:tight?lessonTitle(tight.a.lesson)+" "+h12(toMin(tight.a.time),false)+" – "+h12(tight.endA)+"، وبعدها "+lessonTitle(tight.b.lesson)+" "+h12(toMin(tight.b.time))+". "+(tight.between?tight.between+(tight.between<=10?" دقايق":" دقيقة")+" بس بينهم.":"مفيش وقت بينهم."):"",
       pendingHeading:pendingCount?"حضور ينتظر التسجيل":"الحضور الفردي",
       pendingList,pendingEmpty:!pendingList.length&&!allDone,hasRate:total>0,rateText:total?"حضور الحصص الفردية هذا الشهر · "+Math.round(present/total*100)+"%":"",
       ...window.V2Day?.model({c,H,today,sel,nowMin,isToday,events,active,occ,uid,view,metrics,studentFor,days,monday,pickDay,dayFinished}),
@@ -665,7 +665,7 @@
       const card=cardOf(o);
       if(k){
         const p=occAll[k-1],pEnd=toMin(p.time)+(p.lesson.duration||60),g=Math.floor((card.start-pEnd)/60);
-        if(g>=1)items.push({isGap:true,isNow:false,isLesson:false,gapText:(g===1?"ساعة فاضية":g===2?"ساعتين فاضيين":g+" ساعات فاضية")+" · ",add:addAt(pEnd)});
+        if(g>=1)items.push({isGap:true,isNow:false,isLesson:false,gapText:(g===1?"ساعة فاضية":g===2?"ساعتين فاضيين":g+(g<=10?" ساعات فاضية":" ساعة فاضية"))+" · ",add:addAt(pEnd)});
       }
       if(isToday&&card.start>=nowMin&&!items.some(x=>x.isNow)&&(k===0||toMin(occAll[k-1].time)<nowMin))items.push({isNow:true,isGap:false,isLesson:false});
       items.push(card);
@@ -995,7 +995,7 @@
       H.occurrences(key).filter(o=>o.lesson.type==="teach"&&!H.inactive(o)&&H.ended(o)).reverse().forEach(o=>{
         const raw=H.rawStatus(o),group=isGroup(o);
         if(group){
-          if(needs.length<6)needs.push({name:lessonTitle(o.lesson),when:dayLabel(H,key)+" · "+h12(toMin(o.time)),kind:(o.lesson.groupStudents||[]).length+" طلاب",
+          if(needs.length<6)needs.push({name:lessonTitle(o.lesson),when:dayLabel(H,key)+" · "+h12(toMin(o.time)),kind:(o.lesson.groupStudents||[]).length+((o.lesson.groupStudents||[]).length<=10?" طلاب":" طالب"),
             go:()=>c.setState({v2sel:{l:o.lesson.id,d:o.date,t:o.time,kind:o.kind,recordId:o.recordId||""}})});
         }else if(raw==="default"){
           if(needs.length<6)needs.push({name:lessonTitle(o.lesson),when:dayLabel(H,key)+" · "+h12(toMin(o.time)),kind:"فردي · تأكيد الحصة",go:openStatus(H,o)});
@@ -1561,7 +1561,7 @@
       stack:members.filter(m=>m.name.trim()).slice(0,3).map((m,i)=>{const src=picSrc(m.pic);return {src,hasSrc:!!src&&/^data:/.test(m.pic),av:/^avatar-/.test(m.pic)?m.pic:"",
         letter:src?"":Array.from(m.name.trim())[0],st:i?"margin-inline-start:-12px":""}}),
       hasStack:members.some(m=>m.name.trim()),
-      stackText:(()=>{const n=members.filter(m=>m.name.trim()).length;return n?(n===1?"طالب واحد":n===2?"طالبين":n+" طلاب")+" في المجموعة":"اكتب أسماء الطلاب، وصورة المجموعة بتتعمل منهم"})(),
+      stackText:(()=>{const n=members.filter(m=>m.name.trim()).length;return n?(n===1?"طالب واحد":n===2?"طالبين":n+(n<=10?" طلاب":" طالب"))+" في المجموعة":"اكتب أسماء الطلاب، وصورة المجموعة بتتعمل منهم"})(),
       showAvatars:isNew,
       picFor:isGroupNew?"صورة "+(members[mi]&&members[mi].name.trim()||"طالب "+(mi+1)):"الصورة",
       avs:(()=>{const cur=isGroupNew?(members[mi]||{}).pic||"":avPick;
@@ -1854,7 +1854,7 @@
 
   // ===== التذكيرات والمواعيد (موبايل + كمبيوتر) =====
   const LEAD_TXT=m=>m===1440?"قبل يوم":m===60?"قبل ساعة":m===0?"وقتها":m===30?"قبل نص ساعة":"قبل "+m+" د";
-  const LEAD_CHIP=m=>m===60?"ساعة":m===30?"نص ساعة":m===15?"ربع ساعة":m+" دقايق";
+  const LEAD_CHIP=m=>m===60?"ساعة":m===30?"نص ساعة":m===15?"ربع ساعة":m+(m<=10?" دقايق":" دقيقة");
   const BEFORE=m=>m===60?"ساعة":m===1440?"يوم":m===30?"نص ساعة":m===0?"وقتها":m+" د";
   function remindersModel(c,H){
     const st=c.state||{},set=o=>c.setState(o);
@@ -2298,7 +2298,7 @@
   const agoAr=ms=>{if(!ms)return "مفيش زيارة";const e=Math.max(0,Date.now()-ms);
     // نفس كلام لوحة الإدارة على الكمبيوتر: «من ساعة»، «من ساعتين»، «أمس»…
     if(e<300000)return "نشط الآن";if(e<3600000)return "من "+Math.ceil(e/60000)+" دقيقة";
-    if(e<86400000){const h=Math.floor(e/3600000);return h===1?"من ساعة":h===2?"من ساعتين":"من "+h+" ساعات"}
+    if(e<86400000){const h=Math.floor(e/3600000);return h===1?"من ساعة":h===2?"من ساعتين":"من "+h+(h<=10?" ساعات":" ساعة")}
     if(e<7*86400000){const d=Math.floor(e/86400000);return d===1?"أمس":d===2?"من يومين":"من "+d+" أيام"}
     return fmtDay(cairoKey(ms),{day:"numeric",month:"long"})};
   const CLIENT_AR={android:"تطبيق أندرويد",ios:"تطبيق iOS",web:"الموقع"};

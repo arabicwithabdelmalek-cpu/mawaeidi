@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="./today.css?v=6">
 <link rel="stylesheet" href="./day-tools.css?v=2">
 <script src="./day-tools.js?v=2"></script>
-<script src="./bridge.js?v=34"></script>
+<script src="./bridge.js?v=35"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -116,15 +116,15 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <span aria-hidden="true" style="position: absolute; inset: 0; background-image: {{heroImg}}; background-size: cover; background-position: center; mix-blend-mode: overlay; opacity: .75; pointer-events: none"></span>
 <div style="display: flex; justify-content: space-between; align-items: center">
 <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb,var(--on-ink) 14%,transparent); padding: 2px 8px; border-radius: 999px"><span class="ping" style="width: 7px; height: 7px; border-radius: 50%; background: var(--gold2)"></span>{{nextLabel}}</span>
-<span style="font-size: 12.5px; color: #C8D1DE">{{nextWhen}}</span>
+<span style="font-size: 12.5px; color: #E1E7EF">{{nextWhen}}</span>
 </div>
 <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
 <div style="display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; gap: 1px">
 <span style="font-family: 'Reem Kufi', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.15">{{nextName}}</span>
-<span style="font-size: 13px; color: #C8D1DE">{{nextMeta}}</span>
-<sc-if value="{{hasNextZone}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12.5px; color: #C8D1DE">{{nextZone}}</span></sc-if>
+<span style="font-size: 13px; color: #E1E7EF">{{nextMeta}}</span>
+<sc-if value="{{hasNextZone}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12.5px; color: #E1E7EF">{{nextZone}}</span></sc-if>
 </div>
-<span dir="ltr" aria-label="{{countAria}}" style="font-size: clamp(22px,7vw,28px); font-weight: 700; line-height: 1; color: var(--gold2); font-variant-numeric: tabular-nums; letter-spacing: .5px">{{countdown}}</span>
+<span dir="rtl" aria-label="{{countAria}}" style="font-size: clamp(22px,7vw,28px); font-weight: 700; line-height: 1; color: var(--gold2); font-variant-numeric: tabular-nums; letter-spacing: .5px">{{countdown}}</span>
 </div>
 <div aria-hidden="true" style="position: relative; height: 5px; border-radius: 5px; background: color-mix(in srgb,var(--on-ink) 16%,transparent); overflow: hidden">
 <div style="position: absolute; top: 0; bottom: 0; right: 0; width: {{waitPct}}; border-radius: 5px; background: var(--gold2); transition: width 1s linear"></div>
@@ -197,7 +197,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 
 <div class="mobile-extra">
 <section class="today-panel day-pending" data-visible="{{pendingVisible}}" style="order:{{pendingOrder}}" aria-label="{{pendingHeading}}">
-<div class="panel-heading"><h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 14l3 3 5-6"/></svg>{{pendingHeading}}</h2><sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span class="pending-number" aria-label="{{pendingAria}}">{{pendingCount}}</span></sc-if></div>
+<div class="panel-heading"><h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 14l3 3 5-6"/></svg>{{pendingHeading}}</h2><sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span class="pending-number" aria-label="{{pendingAria}}">{{pendingCount}}</span></sc-if><sc-if value="{{hasManyPending}}" hint-placeholder-val="{{ false }}"><button type="button" class="press all-present" onClick="{{allPresent}}" aria-label="{{allPresentAria}}" style="min-height: 40px; margin-inline-start: auto; padding: 0 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer">{{allPresentLabel}}</button></sc-if></div>
 <sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
 <div class="pending-groups">
 <sc-for list="{{pendingList}}" as="p" hint-placeholder-count="2">

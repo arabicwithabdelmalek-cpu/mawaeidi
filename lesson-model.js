@@ -62,6 +62,20 @@ function normalizeSessionRecords(value){
   const linkedReplacementIds=new Set(records.filter(item=>item.kind==="base"&&item.status==="rescheduled"&&replacementIds.has(item.replacementId)).map(item=>item.replacementId));
   return records.filter(item=>item.kind==="base"?(item.status!=="rescheduled"||linkedReplacementIds.has(item.replacementId)):linkedReplacementIds.has(item.id));
 }
+// الحساب: شهري، أو باقة عدد حصص من تاريخ معيّن (الباقة للحصة كلها، والمجموعة بتشاركها)
+const DATE_KEY_RE=/^\d{4}-\d{2}-\d{2}$/;
+function normalizeBilling(value){
+  if(!value||typeof value!=="object")return null;
+  if(value.mode==="monthly")return {mode:"monthly"};
+  if(value.mode!=="package")return null;
+  const size=Math.round(Number(value.size)),start=textValue(value.start);
+  if(!(size>=1&&size<=100)||!DATE_KEY_RE.test(start)||!validDateKey(start))return null;
+  const out={mode:"package",size,start};
+  const history=(Array.isArray(value.history)?value.history:[]).filter(h=>h&&DATE_KEY_RE.test(textValue(h.start))&&DATE_KEY_RE.test(textValue(h.end))&&Number(h.size)>=1&&Number(h.size)<=100)
+    .slice(-24).map(h=>({start:h.start,end:h.end,size:Math.round(Number(h.size))}));
+  if(history.length)out.history=history;
+  return out;
+}
 function normalizeLesson(item){
   const duration=Number(item.duration);
   const id=textValue(item.id);
@@ -88,6 +102,7 @@ function normalizeLesson(item){
     repeat:once?"مرة واحدة":"أسبوعيًا",
     ...(once?{singleSession:{date:single.date,time:single.time}}:{}),
     reminderMode,
+    ...(normalizeBilling(item.billing)?{billing:normalizeBilling(item.billing)}:{}),
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     notes:textValue(item.notes),
     sessionRecords:normalizeSessionRecords(item.sessionRecords),

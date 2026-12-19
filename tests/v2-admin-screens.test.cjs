@@ -39,7 +39,7 @@ const H={
   copyText:async t=>{calls.copied.push(t);return true},downloadFile:(t,n)=>{calls.files.push(n);return true},
   go:(n,p)=>calls.go.push([n,p||{}]),back:()=>calls.back++,openAdminOld:()=>calls.go.push(["old",{}]),oldUI:()=>{},
   apkInfo:()=>({version:""}),zoneEntry:()=>null,
-  previewStart:async(id,screen)=>{calls.pvs.push([id,screen]);return true}
+  previewStart:async(id,screen)=>{calls.pvs.push([id,screen===undefined?null:screen]);return true}
 };
 const view=(name,c)=>A[name](c,{},H);
 
@@ -74,26 +74,37 @@ const view=(name,c)=>A[name](c,{},H);
   same(calls.acc.pop(),{action:"create",email:"new@example.com",name:"",password:"Good-pass-123"});
   assert.equal(c.state.xNewOpen,false);
 
-  // تفاصيل العضو: المعاينة أول تبويب، وبتفتح شاشات الموقع الحقيقية (اليوم والجدول والطلاب) للقراية بس
+  // كروت الحسابات: فلاتر، «ادخل حسابه» على طول للأعضاء بس، وحسابك في الآخر
+  let cv=view("admin",component());
+  same(cv.filters.map(f=>f.l),["الكل","نشطين الأسبوع ده","ما فتحوش من أسبوع","محتاجين تحديث"]);
+  same(cv.cards.map(x=>x.n),["سارة أحمد","مدير تاني","عبد الملك"]);
+  assert.equal(cv.cards[0].upd,true);assert.equal(cv.cards[0].canEnter,true);assert.equal(cv.cards[1].canEnter,false);assert.equal(cv.cards[2].role,"إنت");
+  assert.match(cv.countLine,/3 حسابات/);
+  const cc=component();cv=view("admin",cc);cv.filters[2].pick(ev);cv=view("admin",cc);same(cv.cards.map(x=>x.n),["مدير تاني"]);
+  cv.cards[0].enter(ev);await tick();assert.equal(calls.pvs.length,0);
+  cv=view("admin",component());cv.cards[0].enter(ev);await tick();await tick();same(calls.pvs.pop(),["sara",null]);
+  cv.cards[0].open(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
+
+  // تفاصيل العضو: زرار واحد «ادخل حسابه» بيفتح موقعه كله للقراية بس، والباقي أقسام
   H.p={id:"sara"};
   const m=component();
   let mv=view("desk-admin-member",m);
   assert.equal(mv.name,"سارة أحمد");assert.equal(mv.role,"عضو");assert.equal(mv.canDelete,true);
-  assert.equal(mv.tabPreview,true);assert.equal(calls.preview,0);
-  same(mv.subs.map(x=>x.l),["اليوم","الجدول","الطلاب"]);assert.equal(mv.hasPreviewNote,false);
-  mv.subs[1].pick(ev);await tick();await tick();same(calls.pvs.pop(),["sara","week"]);
-  mv.subs[2].pick(ev);await tick();await tick();same(calls.pvs.pop(),["sara","students"]);
+  assert.equal(mv.canEnter,true);assert.equal(mv.enterLabel,"ادخل حسابه");assert.equal(calls.preview,0);
+  mv.enter(ev);await tick();await tick();same(calls.pvs.pop(),["sara",null]);
   // عدد الحصص والطلاب بيتجاب لوحده أول ما الصفحة تفتح (مرة واحدة بس)
-  await tick();mv=view("desk-admin-member",m);assert.equal(calls.preview,1);assert.match(mv.lessonsLine,/حصتين|2/);
+  await tick();mv=view("desk-admin-member",m);assert.equal(calls.preview,1);assert.match(mv.countsLine,/حصتين/);
   view("desk-admin-member",m);await tick();assert.equal(calls.preview,1);
-  mv.tabs[1].pick(ev);mv=view("desk-admin-member",m);assert.equal(mv.tabDevices,true);
-  assert.equal(mv.devices[0].c,"محتاج تحديث");assert.equal(mv.devices[2].b,"مفيش جلسات");
+  assert.equal(mv.secDev,false);mv.flipDev(ev);mv=view("desk-admin-member",m);assert.equal(mv.secDev,true);
+  assert.equal(mv.devices[0].c,"محتاج تحديث");assert.match(mv.devSummary,/محتاج تحديث على Android/);
   // كلمة المرور المحفوظة: مخفية لحد ما تدوس إظهار، وبتقول إنها قديمة
-  mv.tabs[2].pick(ev);mv=view("desk-admin-member",m);
-  assert.equal(mv.passText,"••••••••••");assert.equal(mv.passStale,true);
+  mv.flipPass(ev);mv=view("desk-admin-member",m);assert.equal(mv.secPass,true);assert.equal(mv.secDev,false);
+  assert.equal(mv.passText,"••••••••••");assert.equal(mv.passStale,true);assert.match(mv.passSummary,/قديمة/);
   mv.flipShow(ev);mv=view("desk-admin-member",m);assert.equal(mv.passText,"Old-pass-123");
   mv.copyPass(ev);await tick();assert.equal(calls.copied.pop(),"Old-pass-123");
-  mv.tabs[3].pick(ev);mv=view("desk-admin-member",m);assert.equal(mv.log.length,1);
+  // سجل الدخول بيعدّ «ادخل حسابه» بس، مش فتحة الصفحة
+  assert.equal(mv.log.length,0);assert.equal(mv.hasLogNote,true);
+  H.p={id:"sara",tab:"devices"};assert.equal(view("admin-member",component()).secDev,true);H.p={id:"sara"};
   // الحذف: مقفول لحد ما البريد يطابق و«أفهم» تتعلّم
   calls.acc.length=0;mv.delToggle(ev);mv=view("desk-admin-member",m);mv.delGo(ev);await tick();
   assert.equal(calls.acc.length,0);
@@ -104,7 +115,8 @@ const view=(name,c)=>A[name](c,{},H);
   // مدير تاني: مفيش حذف ولا تغيير كلمة مرور
   H.p={id:"boss2"};const b=component();const bv=view("admin-member",b);
   assert.equal(bv.canDelete,false);bv.newPass(ev);assert.equal(calls.go.length,0);assert.match(b.state.x_toast,/مدير تاني/);
-  assert.equal(bv.hasPreviewNote,true);bv.subs[0].pick(ev);await tick();assert.equal(calls.pvs.length,0);assert.match(b.state.x_toast,/المديرين التانيين/);
+  assert.equal(bv.canEnter,false);bv.enter(ev);await tick();assert.equal(calls.pvs.length,0);assert.match(b.state.x_toast,/المديرين التانيين/);
+  H.p={id:"me"};const meV=view("admin-member",component());assert.equal(meV.canEnter,false);assert.equal(meV.isMine,true);
   H.p={id:"sara"};view("admin-member",component()).newPass(ev);same(calls.go.pop(),["admin-password",{id:"sara",tab:"pw"}]);
 
   // كلمة مرور جديدة: بتظهر مرة واحدة، وبتتحفظ مع الحساب لو الاختيار متعلّم
@@ -137,5 +149,5 @@ const view=(name,c)=>A[name](c,{},H);
   av.tabs[2].pick(ev);av=view("admin-activity",ac);assert.ok(av.rows.length>0);assert.match(av.rows[0].b,/تطبيق Android|الموقع/);
   av.qSet({target:{value:""}});av.tabs[3].pick(ev);av=view("admin-activity",ac);assert.equal(av.rows.length,2);
   const dm=view("desk-admin-activity",component());assert.equal(dm.col3,"آخر استخدام وزيارات 30 يوم");assert.ok(dm.rows.length>0);assert.ok(dm.rows[0].who);
-console.log("V2 admin screens: account search, stats page, periods, devices, create/delete guards, member read-only preview of real screens/pass/log, one-time password and reset link passed.");
+console.log("V2 admin screens: account search, stats page, periods, devices, create/delete guards, account cards + filters, member «ادخل حسابه» + sections/pass/log, one-time password and reset link passed.");
 })().catch(e=>{console.error(e);process.exitCode=1});

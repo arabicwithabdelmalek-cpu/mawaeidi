@@ -29,6 +29,11 @@ func registerRoutes(e *core.ServeEvent) {
 	g.DELETE("/storage/{bucket}", handleStorageDelete)
 	g.GET("/files/{id}", handleStorageFile)
 
+	// «ادخل حسابه»: read-only view of another account for the administrator (adminview.go).
+	g.GET("/admin/view/{target}", handleAdminViewUser)
+	g.GET("/admin/view/{target}/records/{table}", handleAdminViewRecords)
+	g.POST("/admin/view/{target}/storage-sign/{bucket}", handleAdminViewSign)
+
 	// Supabase-compatible paths so the existing browser code keeps working.
 	e.Router.POST("/functions/v1/mawaeidi-push-test", handlePushTest)
 	e.Router.POST("/functions/v1/mawaeidi-admin-accounts", handleAdminAccounts)

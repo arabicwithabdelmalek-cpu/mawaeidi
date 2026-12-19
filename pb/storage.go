@@ -174,8 +174,12 @@ func handleStorageSign(e *core.RequestEvent) error {
 	if err != nil {
 		return jsonError(e, http.StatusUnauthorized, "authentication_required", nil)
 	}
-	bucket := strings.TrimSpace(e.Request.PathValue("bucket"))
+	return signStoragePaths(e, strings.TrimSpace(e.Request.PathValue("bucket")), user.Id)
+}
 
+// signStoragePaths signs the requested files of one owner (the caller, or the
+// account the administrator is viewing read-only).
+func signStoragePaths(e *core.RequestEvent, bucket, ownerID string) error {
 	var body struct {
 		Paths   []string `json:"paths"`
 		Path    string   `json:"path"`
@@ -208,7 +212,7 @@ func handleStorageSign(e *core.RequestEvent) error {
 	out := make([]entry, 0, len(paths))
 	for _, raw := range paths {
 		item := entry{Path: raw}
-		cleanPath, perr := validStoragePath(bucket, raw, user.Id)
+		cleanPath, perr := validStoragePath(bucket, raw, ownerID)
 		if perr != nil {
 			item.Error = "invalid_path"
 			out = append(out, item)
@@ -220,7 +224,7 @@ func handleStorageSign(e *core.RequestEvent) error {
 			out = append(out, item)
 			continue
 		}
-		if rec.GetString("user_id") != user.Id {
+		if rec.GetString("user_id") != ownerID {
 			item.Error = "not_owner"
 			out = append(out, item)
 			continue

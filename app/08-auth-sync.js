@@ -373,10 +373,12 @@ async function activateSession(user){
     lessons=normalizeLessons(data?.lessons||[]);
     lastCloudLessons=data?cloneBackupValue(data.lessons):null;
     lastCloudUpdatedAt=textValue(data?.updated_at)||null;
-    let needsInitialSave=!data;
+    // «ادخل حسابه» من لوحة الإدارة: للقراية بس، فمفيش حفظ أول مرة ولا نقل حصص من الجهاز.
+    const viewOnly=!!window.MawaeidiBackend?.view;
+    let needsInitialSave=!data&&!viewOnly;
 
     const migrationKey=MIGRATION_KEY_PREFIX+user.id;
-    const localLessons=loadLocalLessons();
+    const localLessons=viewOnly?null:loadLocalLessons();
     if(!lessons.length&&localLessons?.length&&!localStorage.getItem(migrationKey)){
       const importLocal=confirm(`وجدت ${localLessons.length} حصة محفوظة على هذا الجهاز، وقد تشمل بيانات تجريبية. هل تريد نقلها إلى حسابك؟`);
       localStorage.setItem(migrationKey,importLocal?"imported":"skipped");

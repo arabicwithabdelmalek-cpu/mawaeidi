@@ -14,6 +14,104 @@
   if (window.supabase && window.supabase.__mawaeidiCompat) return;
 
   const SESSION_KEY = "mawaeidi.pb.session.v1";
+
+  // ------------------------------------------------------------- view mode
+  // «ادخل حسابه»: the administrator opens index.html?view=<account id> (inside
+  // the admin page) to see the whole app exactly as that account sees it.
+  // Reads go to /api/mawaeidi/admin/view/<id>/… (the server limits them to that
+  // account's rows after an audited preview), every write is refused here, and
+  // this page keeps its own copy of localStorage in memory so nothing of that
+  // account is saved on the administrator's device.
+  const VIEW = (() => {
+    try {
+      const id = new URLSearchParams(location.search).get("view") || "";
+      return /^[A-Za-z0-9_-]{6,64}$/.test(id) ? { id, user: null, error: "", loading: null } : null;
+    } catch { return null; }
+  })();
+
+  function memoryStorage(seed) {
+    const map = new Map(seed);
+    return {
+      get length() { return map.size; },
+      key(index) { return Array.from(map.keys())[index] ?? null; },
+      getItem(key) { key = String(key); return map.has(key) ? map.get(key) : null; },
+      setItem(key, value) { map.set(String(key), String(value)); },
+      removeItem(key) { map.delete(String(key)); },
+      clear() { map.clear(); }
+    };
+  }
+
+  function copyStorage(name) {
+    const out = [];
+    try {
+      const real = window[name];
+      for (let i = 0; i < real.length; i++) {
+        const key = real.key(i);
+        if (key !== null) out.push([key, real.getItem(key)]);
+      }
+    } catch { /* storage can be unavailable */ }
+    return out;
+  }
+
+  if (VIEW) {
+    try {
+      const local = memoryStorage(copyStorage("localStorage"));
+      const session = memoryStorage(copyStorage("sessionStorage"));
+      // The account was already set up on its own devices: no onboarding here.
+      local.setItem("mawaeidi.v2.onboarded." + VIEW.id, "1");
+      local.setItem("mawaeidi.v2.seen", "1");
+      Object.defineProperty(window, "localStorage", { configurable: true, get: () => local });
+      Object.defineProperty(window, "sessionStorage", { configurable: true, get: () => session });
+      if (window.localStorage !== local) VIEW.error = "storage";
+    } catch {
+      VIEW.error = "storage";
+    }
+  }
+
+  // Tells the page (v2/host.js) what happened, so it can show the bar, a note or an error.
+  function viewTell(type, detail) {
+    try {
+      window.dispatchEvent(new CustomEvent("mawaeidi-view", { detail: { type, detail: detail || "" } }));
+    } catch { /* old browsers */ }
+  }
+
+  function viewRefused() {
+    viewTell("readonly");
+    return { message: "view_only", code: "view_only", status: 403, details: null };
+  }
+
+  // Maps a request of the viewed account to the administrator's read-only view.
+  function viewPath(method, path) {
+    if (VIEW.error) throw { message: "view_unavailable", code: "view_unavailable", status: 403, details: null };
+    const base = "/api/mawaeidi/admin/view/" + encodeURIComponent(VIEW.id);
+    const records = /^\/api\/collections\/([A-Za-z0-9_]+)\/records(\?.*)?$/.exec(path);
+    if (method === "GET" && records && records[1] !== "users") return base + "/records/" + records[1] + (records[2] || "");
+    const sign = /^\/api\/mawaeidi\/storage-sign\/([^/?]+)$/.exec(path);
+    if (method === "POST" && sign) return base + "/storage-sign/" + sign[1];
+    if (method === "POST" && path === "/api/collections/users/auth-refresh") return path;
+    if (method === "GET" && (path === "/api/mawaeidi/meta" || path.indexOf(base) === 0)) return path;
+    throw viewRefused();
+  }
+
+  async function viewUser(st) {
+    if (VIEW.user) return VIEW.user;
+    if (!VIEW.loading) {
+      VIEW.loading = request(st, "/api/mawaeidi/admin/view/" + encodeURIComponent(VIEW.id))
+        .then(data => {
+          VIEW.user = mapUser({ id: data.id, email: data.email, created: data.created, updated: data.updated,
+            user_metadata: { full_name: data.name || "" } });
+          viewTell("ready", data.name || data.email || "");
+          return VIEW.user;
+        })
+        .catch(error => {
+          VIEW.error = String((error && (error.code || error.message)) || "view_failed");
+          viewTell("error", VIEW.error);
+          return null;
+        })
+        .finally(() => { VIEW.loading = null; });
+    }
+    return VIEW.loading;
+  }
   // PocketBase ids for migrated rows are UUIDs, so any key value is parsed as a
   // plain string rather than a number.
   const NUMERIC_RE = /^-?\d+(?:\.\d+)?$/;
@@ -140,6 +238,7 @@
 
   async function request(st, path, options = {}) {
     const { method = "GET", body, form, auth = true, retry = true, headers = {} } = options;
+    if (VIEW) path = viewPath(method, path);
     const finalHeaders = Object.assign({}, headers);
     if (auth && st.token) finalHeaders.Authorization = "Bearer " + st.token;
     let payload;
@@ -601,6 +700,32 @@
   }
 
   function createAuth(st) {
+    if (VIEW) {
+      const refuse = async () => ({ data: null, error: viewRefused() });
+      return {
+        async getSession() {
+          const stored = readStoredSession();
+          if (!stored || !stored.token) return { data: { session: null }, error: null };
+          st.token = stored.token;
+          if (tokenExpired(stored.token)) await refreshToken(st).catch(() => null);
+          const user = await viewUser(st);
+          return { data: { session: user ? sessionFor(st, st.token, user) : null }, error: null };
+        },
+        async getUser() {
+          const user = await viewUser(st);
+          return user ? { data: { user }, error: null } : { data: { user: null }, error: errorFrom(403, { message: VIEW.error }) };
+        },
+        signInWithPassword: refuse,
+        updateUser: refuse,
+        resetPasswordForEmail: refuse,
+        setSession: refuse,
+        async signOut() { viewTell("exit"); return { error: null }; },
+        onAuthStateChange(callback) {
+          st.listeners.push({ callback });
+          return { data: { subscription: { unsubscribe() { st.listeners = st.listeners.filter(item => item.callback !== callback); } } } };
+        }
+      };
+    }
     return {
     async getSession() {
       try {
@@ -922,6 +1047,7 @@
       if (this.running) return;
       this.running = true;
       if (this.statusCallback) this.statusCallback("SUBSCRIBED");
+      if (VIEW) return;
       this._poll();
       this.timer = setInterval(() => this._poll(), 6000);
       if (typeof document.addEventListener === "function") {
@@ -1107,5 +1233,5 @@
   }
 
   window.supabase = { createClient, __mawaeidiCompat: true };
-  window.MawaeidiBackend = { createClient, version: 1 };
+  window.MawaeidiBackend = { createClient, version: 1, view: VIEW ? { id: VIEW.id } : null };
 })();

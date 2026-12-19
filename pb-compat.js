@@ -702,7 +702,7 @@
         if (attributes.password) {
           const data = await request(st, "/api/mawaeidi/auth/change-password", {
             method: "POST",
-            body: { password: String(attributes.password) }
+            body: { password: String(attributes.password), current_password: String(attributes.current_password || "") }
           });
           const user = mapUser(data.user);
           if (user) writeStoredSession(st, st.token, user);

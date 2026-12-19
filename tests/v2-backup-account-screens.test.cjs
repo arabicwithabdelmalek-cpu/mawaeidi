@@ -20,7 +20,7 @@ const H={ready:()=>true,params:()=>({}),go:(n,p)=>calls.go.push([n,p||{}]),back:
   restoreInspect:async(f,pw)=>{calls.inspect.push(pw);if(encrypted&&!pw)return {ok:false,needPassword:true};if(pw==="bad")return {ok:false,text:"كلمة السر غلط"};
     return {ok:true,contents:{schedule:14,students:2,photos:1,missingPhotos:0,settings:true,trash:null}}},
   restoreRun:async sp=>{calls.run.push(sp);return {ok:true,text:"1 موعد جديد"}},
-  changePassword:async p=>{calls.pw.push(p);return p==="leaked-password-1"?{ok:false,text:"الكلمة دي ظهرت في تسريبات"}:{ok:true}},
+  changePassword:async (cur,p)=>{calls.pw.push([cur,p]);return cur==="wrong-old-pass"?{ok:false,text:"كلمة المرور الحالية مش صح"}:p==="leaked-password-1"?{ok:false,text:"الكلمة دي ظهرت في تسريبات"}:{ok:true}},
   changeEmail:async m=>{calls.mail.push(m);return {ok:true}},userEmail:()=>"me@example.com",logout:()=>calls.logout++};
 const view=(name,c)=>A[name](c,{},H);
 
@@ -55,10 +55,14 @@ const view=(name,c)=>A[name](c,{},H);
   c=component();v=view("account-security",c);assert.equal(v.email,"me@example.com");
   v.pw1Set(input("abc"));v=view("account-security",c);assert.match(v.strengthText,/قصيرة/);
   v.pw1Set(input("leaked-password-1"));v=view("account-security",c);v.pw2Set(input("leaked-password-1"));v=view("account-security",c);
+  v.savePw(ev);await tick();v=view("account-security",c);assert.match(v.msg,/الحالية الأول/);assert.equal(calls.pw.length,0);
+  v.pw0Set(input("wrong-old-pass"));v=view("account-security",c);
+  v.savePw(ev);await tick();v=view("account-security",c);assert.match(v.msg,/الحالية مش صح/);
+  v.pw0Set(input("old-pass-1234"));v=view("account-security",c);
   v.savePw(ev);await tick();v=view("account-security",c);assert.match(v.msg,/تسريبات/);
   v.pw1Set(input("Better-pass-2026!"));v=view("account-security",c);v.pw2Set(input("Better-pass-2026!"));v=view("account-security",c);
   assert.equal(v.bars.filter(b=>b.bg==="var(--ink)").length,4);
-  v.savePw(ev);await tick();v=view("account-security",c);assert.match(v.msg,/اتغيّرت/);assert.equal(c.state.pw1,"");
+  v.savePw(ev);await tick();v=view("account-security",c);assert.match(v.msg,/اتغيّرت/);assert.equal(c.state.pw1,"");assert.equal(c.state.pw0,"");assert.deepEqual(calls.pw.at(-1),["old-pass-1234","Better-pass-2026!"]);
   v.tabs[1].pick(ev);v=view("account-security",c);v.mailSet(input("new@example.com"));v=view("account-security",c);
   v.sendMail(ev);await tick();assert.equal(calls.mail.pop(),"new@example.com");
   v=view("account-security",c);v.logout(ev);assert.equal(calls.logout,0);view("account-security",c).logout(ev);assert.equal(calls.logout,1);clearTimeout(c.__oa);

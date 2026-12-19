@@ -235,14 +235,16 @@
     if(!p)return 0;let n=p.length>=10?1:0;if(p.length>=14)n++;if(/[a-z]/i.test(p)&&/\d/.test(p))n++;if(/[^a-z0-9]/i.test(p)||p.length>=18)n++;return Math.min(4,n)}
   function securityModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
-    const tab=st.secTab||"pw",pw1=st.pw1||"",pw2=st.pw2||"";
+    const tab=st.secTab||"pw",pw0=st.pw0||"",pw1=st.pw1||"",pw2=st.pw2||"";
     const lvl=strength(pw1),WORD=["","ضعيفة","مقبولة","كويسة","قوية"];
     const savePw=act(()=>{
       if(st.busy)return;
+      if(!pw0){set({msg:"اكتب كلمة المرور الحالية الأول.",msgBad:true});return}
       if(pw1.length<10){set({msg:"كلمة المرور لازم 10 حروف أو أكتر.",msgBad:true});return}
+      if(pw1===pw0){set({msg:"الكلمة الجديدة زي الحالية، اختار كلمة تانية.",msgBad:true});return}
       if(pw1!==pw2){set({msg:"الكلمتين مش زي بعض.",msgBad:true});return}
       set({busy:true,msg:""});
-      H.changePassword(pw1).then(r=>{set({busy:false});if(r&&r.ok){set({pw1:"",pw2:"",msg:"✓ اتغيّرت كلمة المرور.",msgBad:false});return}set({msg:(r&&r.text)||"ما اتغيّرش حاجة.",msgBad:true})});
+      H.changePassword(pw0,pw1).then(r=>{set({busy:false});if(r&&r.ok){set({pw0:"",pw1:"",pw2:"",msg:"✓ اتغيّرت كلمة المرور.",msgBad:false});return}set({msg:(r&&r.text)||"ما اتغيّرش حاجة.",msgBad:true})});
     });
     const sendMail=act(()=>{
       if(st.busy)return;
@@ -256,7 +258,7 @@
     return {back:act(()=>H.back()),
       tabs:[["pw","كلمة المرور"],["mail","البريد"]].map(([k,l])=>({l,sel:String(tab===k),st:SEG(tab===k),pick:act(()=>set({secTab:k,msg:""}))})),
       tabPw:tab==="pw",tabMail:tab==="mail",
-      pw1,pw2,pw1Set:e=>set({pw1:val(e),msg:""}),pw2Set:e=>set({pw2:val(e),msg:""}),
+      pw0,pw0Set:e=>set({pw0:val(e),msg:""}),pw1,pw2,pw1Set:e=>set({pw1:val(e),msg:""}),pw2Set:e=>set({pw2:val(e),msg:""}),
       bars:[1,2,3,4].map(i=>({bg:i<=lvl?(lvl<=1?"var(--bad)":"var(--ink)"):"var(--soft)"})),
       strengthAria:"قوة كلمة المرور: "+(WORD[lvl]||"لسه"),strengthText:"10 حروف أو أكتر"+(pw1?" · "+(pw1.length<10?"قصيرة":WORD[lvl]):""),
       savePw,pwLabel:st.busy&&tab==="pw"?"بنتأكد وبنغيّر…":"تغيير كلمة المرور",busy:String(!!st.busy),

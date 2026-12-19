@@ -1,9 +1,9 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v162";
+const CACHE_NAME=CACHE_PREFIX+"v163";
 const APP_SHELL=[
   "./",
   "./index.html",
-  "./pb-compat.js?v=2",
+  "./pb-compat.js?v=3",
   "./v2/host.js?v=26",
   "./v2/tools.js?v=3",
   "./v2/tools.css?v=3",
@@ -49,9 +49,9 @@ const APP_SHELL=[
   "./ipad-pwa.css?v=1",
   "./students/student-workspace-upgrade.js?v=3",
   "./students/student-registry.js?v=24",
-  "./account.js?v=3",
+  "./account.js?v=4",
   "./activity-tracker.js?v=4",
-  "./account-page.js?v=6",
+  "./account-page.js?v=7",
   "./day-order.js?v=3",
   "./header-refinement.css?v=4",
   "./styles/base.css?v=1",

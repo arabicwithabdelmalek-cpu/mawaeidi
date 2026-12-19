@@ -828,17 +828,33 @@ func handleChangePassword(e *core.RequestEvent) error {
 		return jsonError(e, http.StatusUnauthorized, "sign_in_required", nil)
 	}
 	var body struct {
-		Password string `json:"password"`
+		CurrentPassword string `json:"current_password"`
+		Password        string `json:"password"`
 	}
 	if err := e.BindBody(&body); err != nil {
 		return jsonError(e, http.StatusBadRequest, "invalid_request", nil)
 	}
-	if len(body.Password) < 8 || len(body.Password) > 128 {
-		return jsonError(e, http.StatusBadRequest, "weak_password", nil)
-	}
 	rec, err := e.App.FindRecordById("users", user.Id)
 	if err != nil {
 		return jsonError(e, http.StatusNotFound, "user_not_found", nil)
+	}
+	// Someone holding an open session (a shared or stolen device) must not be
+	// able to take the account over: the current password is required, and
+	// wrong guesses count toward the same lock as the sign-in form.
+	if wait := signInLimiter.lockedFor(rec.Email()); wait > 0 {
+		return tooManyAttempts(e, wait)
+	}
+	if body.CurrentPassword == "" {
+		return jsonError(e, http.StatusBadRequest, "current_password_required", nil)
+	}
+	if !rec.ValidatePassword(body.CurrentPassword) {
+		if wait := signInLimiter.failed(rec.Email()); wait > 0 {
+			return tooManyAttempts(e, wait)
+		}
+		return jsonError(e, http.StatusBadRequest, "wrong_current_password", nil)
+	}
+	if len(body.Password) < 8 || len(body.Password) > 128 {
+		return jsonError(e, http.StatusBadRequest, "weak_password", nil)
 	}
 	rec.SetPassword(body.Password)
 	if err := e.App.Save(rec); err != nil {

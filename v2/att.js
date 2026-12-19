@@ -19,7 +19,9 @@
   const studentsAr=n=>n===0?"مفيش طلاب":n===1?"طالب واحد":n===2?"طالبين":n<=10?n+" طلاب":n+" طالبًا";
   const timesAr=n=>n===1?"مرة واحدة":n===2?"مرتين":n<=10?n+" مرات":n+" مرة";
   const sheetsAr=n=>n===1?"كشف واحد محفوظ":n===2?"كشفين محفوظين":n<=10?n+" كشوف محفوظة":n+" كشف محفوظ";
-  const waitAr=n=>n===1?"حصة مستنية تسجيل":n===2?"حصتين مستنيين تسجيل":n+" حصص مستنية تسجيل";
+  // العدد بالعربي: 3 لـ10 «حصص»، و11 وفوق «حصة»
+  const hw=n=>n>=3&&n<=10?"حصص":"حصة";
+  const waitAr=n=>n===1?"حصة مستنية تسجيل":n===2?"حصتين مستنيين تسجيل":n+" "+hw(n)+" مستنية تسجيل";
   const pctText=r=>r==null?"—":r+"%";
   const prevent=e=>{try{e&&e.preventDefault&&e.preventDefault()}catch{}};
   const ON_SEG="background: var(--card); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.12)",OFF_SEG="background: transparent; color: var(--muted)";
@@ -143,11 +145,11 @@
       // وهي بتحمّل نعرض «…» بدل صفر، عشان ما يبانش إن مفيش مجموعات
       waitText:data.rows?String(waits.length):"…",activeCount:data.rows?String(active.length):"…",cancelled:data.rows?String(cancelled):"…",
       waitLabel:"حصص مجموعات مستنية الشهر ده",
-      solo:solo.slice(0,8),hasSolo:!!solo.length,soloTitle:solo.length===1?"حصة فردية مستنية تأكيد":solo.length+" حصص فردية مستنية تأكيد",
-      soloMore:solo.length>8?(solo.length-8===1?"وفيه حصة كمان تلاقيها في الصفحة الرئيسية":"وفيه "+(solo.length-8)+" حصص كمان تلاقيها في الصفحة الرئيسية"):"",hasSoloMore:solo.length>8,
+      solo:solo.slice(0,8),hasSolo:!!solo.length,soloTitle:solo.length===1?"حصة فردية مستنية تأكيد":(solo.length===2?"حصتين فرديتين مستنيين تأكيد":solo.length+" "+hw(solo.length)+" فردية مستنية تأكيد"),
+      soloMore:solo.length>8?(solo.length-8===1?"وفيه حصة كمان تلاقيها في الصفحة الرئيسية":(solo.length-8===2?"وفيه حصتين كمان تلاقيهم في الصفحة الرئيسية":"وفيه "+(solo.length-8)+" "+hw(solo.length-8)+" كمان تلاقيها في الصفحة الرئيسية")):"",hasSoloMore:solo.length>8,
       off,hasOff:!!off.length&&tab==="active",offTitle:off.length===1?"مجموعة لسه ما اتفعّلش لها الحضور":off.length+" مجموعات لسه ما اتفعّلش لها الحضور",
       hasWait:!!waits.length,waitKicker:Number(H.nowTime().slice(0,2))>=18?"قبل ما تنام":"لما تفضى",
-      waitTitle:waits.length===1?"حصة مجموعة واحدة مستنية تسجيل الحضور":waits.length+" حصص مجموعات مستنية تسجيل الحضور",
+      waitTitle:waits.length===1?"حصة مجموعة واحدة مستنية تسجيل الحضور":(waits.length===2?"حصتين مجموعات مستنيين تسجيل الحضور":waits.length+" "+hw(waits.length)+" مجموعات مستنية تسجيل الحضور"),
       waitLine:parts.length?(parts.length>1?parts.slice(0,-1).join("، ")+"، و"+parts[parts.length-1]:parts[0])+". كل كشف بياخد أقل من دقيقة.":"",
       openFirstWait:e=>{prevent(e);if(!first)return;H.attState.l=first.g.lessonId;H.attState.ym=first.s.date.slice(0,7);
         H.go("att-session",{l:first.g.lessonId,sd:first.s.sourceDate,st:first.s.sourceTime,ym:first.s.date.slice(0,7)})}

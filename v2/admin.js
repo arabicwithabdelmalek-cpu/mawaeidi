@@ -15,7 +15,7 @@
   const durAr=sec=>{const m=Math.floor(Math.max(0,Number(sec)||0)/60);if(!m)return Number(sec)>0?"أقل من دقيقة":"0 د";const h=Math.floor(m/60),r=m%60;return h?h+" س"+(r?" "+r+" د":""):m+" د"};
   const agoAr=ms=>{if(!ms)return "مفيش زيارة";const e=Math.max(0,Date.now()-ms);
     if(e<300000)return "نشط الآن";if(e<3600000)return "من "+Math.ceil(e/60000)+" دقيقة";
-    if(e<86400000){const h=Math.floor(e/3600000);return h===1?"من ساعة":h===2?"من ساعتين":"من "+h+" ساعات"}
+    if(e<86400000){const h=Math.floor(e/3600000);return h===1?"من ساعة":h===2?"من ساعتين":"من "+h+(h<=10?" ساعات":" ساعة")}
     const d=Math.floor(e/86400000);if(d===1)return "أمس";if(d===2)return "من يومين";if(d<=10)return "من "+d+" أيام";if(d<30)return "من "+d+" يوم";
     return fmtDay(cairoKey(ms),{day:"numeric",month:"long"})};
   const whenAr=ms=>{if(!ms)return "—";const k=cairoKey(ms),today=cairoKey(Date.now()),y=cairoKey(Date.now()-86400000);
@@ -381,7 +381,7 @@
       saveWith:st.saveWith!==false,flipSave:()=>set({saveWith:st.saveWith===false}),savedAlready:String(!!st.savedAlready),
       saveWithLabel:"احفظها مع الحساب",saveWithHint:"مشفّرة، وتلاقيها في «كلمة المرور المحفوظة»",finish,
       hasLinkErr:!!st.linkErr,linkErr:st.linkErr||"",
-      linkHelp:"صاحب الحساب هو اللي بيختار كلمته بنفسه. الرابط بيشتغل مرة واحدة"+(L&&L.exp?" ولمدة "+(L.exp>=86400?(Math.round(L.exp/86400)===1?"يوم واحد":Math.round(L.exp/86400)+" أيام"):Math.max(1,Math.round(L.exp/3600))+" ساعة"):"")+".",
+      linkHelp:"صاحب الحساب هو اللي بيختار كلمته بنفسه. الرابط بيشتغل مرة واحدة"+(L&&L.exp?" ولمدة "+(L.exp>=86400?(Math.round(L.exp/86400)===1?"يوم واحد":Math.round(L.exp/86400)+(Math.round(L.exp/86400)<=10?" أيام":" يوم")):Math.max(1,Math.round(L.exp/3600))+" ساعة"):"")+".",
       link:L?L.link:"بنجهّز الرابط…",copyLink:act(()=>{if(L)H.copyText(L.link).then(ok=>toast(ok?"✓ اتنسخ الرابط، ابعته له بنفسك":"مقدرناش ننسخ"))}),
       copyLinkLabel:"نسخ الرابط",expires:exp?"بينتهي "+whenAr(exp):"",linkState:"",linkClose:"تمام، اقفل",
       toastOn:!!st.x_toast,toast:st.x_toast||""};

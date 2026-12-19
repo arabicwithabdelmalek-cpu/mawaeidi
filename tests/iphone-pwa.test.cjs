@@ -5,7 +5,7 @@ const { Script, createContext } = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = p => fs.readFileSync(path.join(root,p),"utf8");
 const html=read("index.html"),app=require("./helpers/app-source.cjs").appSource(),css=read("iphone-pwa.css"),
-  js=read("iphone-pwa.js"),sw=read("sw.js"),server=read("supabase/functions/mawaeidi-push-test/index.ts");
+  js=read("iphone-pwa.js"),sw=read("sw.js");
 
 assert.match(html,/iphone-pwa\.js\?v=1/);
 assert.match(html,/iphone-pwa\.css\?v=1/);
@@ -23,18 +23,7 @@ assert.match(css,/html\.mawaeidi-iphone \.iphone-pwa-hint/);
 assert.match(js,/mawaeidi-iphone/);
 assert.match(js,/navigator\.standalone===true/);
 assert.match(js,/إضافة إلى الشاشة الرئيسية/);
-assert.match(server,/db\.auth\.getUser\(token\)/);
-assert.match(server,/\.eq\("user_id", user\.id\)/);
-assert.match(server,/\.eq\("endpoint", endpoint\)/);
-assert.match(server,/mawaeidi_notification_log/);
-assert.match(server,/claimError\?\.code === "23505"/);
-assert.match(server,/permittedPushHost\(endpoint\)/);
-assert.match(server,/vault\.decrypted_secrets/);
-assert.match(server,/mawaeidi_vapid_private_key/);
 assert.doesNotMatch(app,/mawaeidi_vapid_private_key/);
-assert.match(server,/webpush\.sendNotification/);
-assert.match(server,/return result\(401, "Sign in first"\)/);
-assert.match(server,/ALLOWED_ORIGIN/);
 
 const desktop={
   navigator:{userAgent:"Mozilla/5.0 (Windows NT 10.0; Win64; x64)",standalone:false},

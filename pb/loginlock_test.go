@@ -180,3 +180,62 @@ func TestPasswordResetClearsSignInLock(t *testing.T) {
 		t.Fatal("a completed password reset should clear the lock")
 	}
 }
+
+func TestSignInLockSurvivesRestart(t *testing.T) {
+	signInLimiter = newLoginLimiter()
+	t.Cleanup(func() { signInLimiter = newLoginLimiter() })
+	app := loginLockTestApp(t)
+	defer app.Cleanup()
+
+	for i := 0; i < loginMaxFailures; i++ {
+		signInLimiter.failed("Lock@Example.com")
+	}
+	if signInLimiter.lockedFor("lock@example.com") == 0 {
+		t.Fatal("should be locked before the restart")
+	}
+
+	// A fresh limiter is what the server has after a restart.
+	restarted := newLoginLimiter()
+	if err := attachLoginStore(app, restarted); err != nil {
+		t.Fatal(err)
+	}
+	if restarted.lockedFor("lock@example.com") == 0 {
+		t.Fatal("the lock should come back after a restart")
+	}
+
+	restarted.clear("lock@example.com")
+	again := newLoginLimiter()
+	if err := attachLoginStore(app, again); err != nil {
+		t.Fatal(err)
+	}
+	if again.lockedFor("lock@example.com") != 0 {
+		t.Fatal("a cleared lock must stay cleared after a restart")
+	}
+}
+
+func TestExpiredSavedLocksAreDropped(t *testing.T) {
+	signInLimiter = newLoginLimiter()
+	t.Cleanup(func() { signInLimiter = newLoginLimiter() })
+	app := loginLockTestApp(t)
+	defer app.Cleanup()
+
+	past := time.Now().Add(-2 * loginLockDuration)
+	signInLimiter.now = func() time.Time { return past }
+	for i := 0; i < loginMaxFailures; i++ {
+		signInLimiter.failed("old@example.com")
+	}
+	restarted := newLoginLimiter()
+	if err := attachLoginStore(app, restarted); err != nil {
+		t.Fatal(err)
+	}
+	if restarted.lockedFor("old@example.com") != 0 {
+		t.Fatal("a lock that already ended should not come back")
+	}
+	var n int
+	if err := app.DB().NewQuery("SELECT COUNT(*) FROM " + loginLockTable).Row(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("expired rows should be removed, found %d", n)
+	}
+}

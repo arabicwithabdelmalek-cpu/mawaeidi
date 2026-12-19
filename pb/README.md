@@ -37,7 +37,9 @@ On first start the server creates every collection, index and access rule
 Sign-in lock: after 5 wrong passwords for the same e-mail within 15 minutes, sign-in
 for that e-mail answers `429 too_many_attempts` for 15 minutes (`pb/loginlock.go`). A
 correct sign-in clears the count, and a completed password reset or password change
-clears the lock. The count lives in memory, so a server restart also clears it.
+clears the lock. The counts are also saved in a private SQLite table
+(`_mawaeidi_login_locks`, not reachable through the API), so a lock survives a
+server restart.
 
 Backups are ZIP snapshots of the SQLite database plus uploaded files, written to
 `<data dir>/backups` and downloadable from `api.mawaeidi.online/_/` → **Settings →

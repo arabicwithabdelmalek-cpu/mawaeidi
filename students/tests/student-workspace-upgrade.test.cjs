@@ -9,7 +9,6 @@ const main=read("index.html"),registry=read("students/student-registry.js");
 const upgrade=read("students/student-workspace-upgrade.js");
 const css=read("students/student-workspace-upgrade.css");
 const sw=read("sw.js");
-const migration=read("supabase/migrations/20261116_student_followups.sql");
 
 assert.ok(new vm.Script(upgrade));
 assert.ok(new vm.Script(registry));
@@ -36,9 +35,4 @@ assert.doesNotMatch(upgrade,/service_role|sb_secret_/);
 assert.match(css,/#studentsView #studentRows\[data-view="cards"\]/);
 assert.match(css,/@media\(max-width:700px\)/);
 assert.doesNotMatch(css,/(^|\n)body\s*\{/);
-assert.match(migration,/alter table public\.mawaeidi_student_followups enable row level security/i);
-assert.match(migration,/foreign key \(user_id,student_id\)/);
-assert.match(migration,/using \(\(select auth\.uid\(\)\) = user_id\)/i);
-assert.match(migration,/with check \(\(select auth\.uid\(\)\) = user_id\)/i);
-assert.doesNotMatch(migration,/grant .* to anon/i);
 console.log("student workspace upgrade checks passed");

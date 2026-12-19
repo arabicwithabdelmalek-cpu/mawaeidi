@@ -829,9 +829,11 @@
   const A=window.V2A,U=window.V2U;
   const {toMin,h12,fmtDay,lessonTitle}=U;
   // The fourth value is the existing billing status. Persist the distinct reason too.
-  const OPTS=[["done","تمت","اتحسبت في الحضور","completed"],["absent","غاب الطالب","تتسجل غياب","cancelled_counted"],
-    ["excused","غاب بعذر","غياب بعذر مقبول","cancelled_unpaid"],["paid","اتلغت مدفوعة","الطالب اعتذر متأخر","cancelled_counted"],["unpaid","اتلغت من غير دفع","اعتذار مقبول","cancelled_unpaid"],
-    ["free","مجانية","حصة تجربة أو هدية","free"],["move","اتأجلت","اختار ميعاد جديد","rescheduled"]];
+  // تلات اختيارات كبيرة: اتدرست / ماحصلتش / انقلها. «ماحصلتش» بتفتح السبب، وكل سبب مكتوب جنبه بيتحسب ولا لأ
+  const OPTS=[["done","اتدرست ✓","تتحسب حصة","completed"],["absent","غاب","تتحسب عليه","cancelled_counted"],
+    ["excused","غاب بعذر","ما تتحسبش","cancelled_unpaid"],["paid","اتلغت وتتحسب","اعتذر متأخر مثلًا","cancelled_counted"],["unpaid","اتلغت وما تتحسبش","تتعوّض بعدين","cancelled_unpaid"],
+    ["free","مجانية","حصة تجربة أو هدية، ما تتحسبش","free"],["move","انقلها لوقت تاني","المرة دي أو كل أسبوع","rescheduled"]];
+  const MISS=["absent","excused","paid","unpaid","free"];
   const RAW_TO_KEY={completed:"done",cancelled_counted:"absent",cancelled_unpaid:"unpaid",free:"free",rescheduled:"move"};
   const NAMES={completed:"تمت",free:"مجانية",rescheduled:"اتأجلت",default:""};
   function statusModel(c,H){
@@ -845,9 +847,16 @@
     let sel=st.v2s||(["move","unpaid"].includes(p.initialAction)?p.initialAction:"");
     if(!sel)sel=o.record?.attendanceKind||RAW_TO_KEY[raw]||(H.ended(o)?"done":"");
     const showAuto=raw!=="default";
-    const list=(showAuto?[["auto","تلقائي حسب الموعد","تتشال الحالة اللي اتحطت","automatic"]]:[]).concat(OPTS);
-    const opts=list.map(([k,l,d])=>({l,d,sel:String(sel===k),pick:()=>c.setState({v2s:k,v2err:""}),
-      st:sel===k?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--card);color:var(--text)"}));
+    const list=(showAuto?[["auto","رجّعها زي ما كانت","تتشال الحالة اللي اتحطت","automatic"]]:[]).concat(OPTS);
+    const missOpen=sel==="_miss"||MISS.includes(sel);
+    const ON="border:0;background:var(--ink);color:var(--on-ink)",OFF="border:1px solid var(--line);background:var(--card);color:var(--text)";
+    const mk=([k,l,d])=>({l,d,sel:String(sel===k),pick:()=>c.setState({v2s:k,v2err:""}),st:sel===k?ON:OFF});
+    const top=list.filter(x=>!MISS.includes(x[0])).map(mk);
+    // «ماحصلتش» بعد «اتدرست»، وتحتها الأسباب لما تتفتح
+    const missBtn={l:"ماحصلتش ✕",d:missOpen?"اختار السبب تحت":"غاب، اتلغت، أو مجانية",sel:String(missOpen),
+      pick:()=>c.setState({v2s:sel==="_miss"?"":MISS.includes(sel)?sel:"_miss",v2err:""}),st:missOpen&&!MISS.includes(sel)?ON:missOpen?"border:2px solid var(--ink);background:var(--card);color:var(--text)":OFF};
+    const at=top.findIndex(x=>x.l===OPTS[0][1])+1;
+    const opts=top.slice(0,at).concat([missBtn]).concat(missOpen?list.filter(x=>MISS.includes(x[0])).map(x=>Object.assign(mk(x),{st:(sel===x[0]?ON:OFF)+";border-style:"+(sel===x[0]?"none":"dashed")})):[]).concat(top.slice(at));
     const isMove=sel==="move";
     // الميعاد البديل لو الحصة متأجلة قبل كده
     const tomorrow=H.addDays(o.date,1);
@@ -871,7 +880,7 @@
       title:"حصة "+lessonTitle(L),canEdit:true,
       editSeries:()=>{if(!st.v2busy)H.go("lesson-form",{l:L.id,fromStatus:true})},
       moveOnce:()=>c.setState({v2s:"move",v2scope:"once"}),
-      sub:fmtDay(o.date,{weekday:"long"})+" "+Number(o.date.slice(8))+" "+fmtDay(o.date,{month:"long"})+" · "+h12(start,false)+"–"+h12(end)+(zone?" · "+zone.time+" في "+zone.label:""),
+      sub:fmtDay(o.date,{weekday:"long"})+" "+Number(o.date.slice(8))+" "+fmtDay(o.date,{month:"long"})+" · "+h12(start,Math.floor(start/720)%2!==Math.floor(end/720)%2)+"–"+h12(end)+(zone?" · "+zone.time+" في "+zone.label:""),
       hasCurrent:raw!=="default",current:raw!=="default"?"الحالة دلوقتي: "+(raw.startsWith("cancelled_")?U.labelFor(H,o):NAMES[raw]):"",
       opts,isMove,newDate,newTime,setDate:e=>c.setState({v2date:e.target.value}),setTime:e=>c.setState({v2time:e.target.value}),
       xMoveScopes:scopes,xMoveNote:L.singleSession?"اختار الموعد الجديد للحصة.":scope==="once"?"هتتنقل الحصة دي بس، والجدول الأسبوعي يفضل زي ما هو.":"الميعاد هيتغيّر في كل الأسابيع الجاية.",
@@ -1235,7 +1244,19 @@
       nextColor:next&&next.date===H.today()&&!e.paused?"var(--ink)":e.paused?"var(--bad)":"var(--muted)",
       radius:e.k==="grp"&&e.group?"12px":"50%",
       avatar:e.group?"background:var(--ink);color:var(--on-ink)":e.k==="ctr"?"background:var(--learn-bg);color:var(--learn)":"background:var(--soft);color:var(--brand)",
-      pct:pct==null?"—":pct+"%",bar:(pct||0)+"%",pctColor:pctColor(pct),opacity:e.paused?"0.7":"1"};
+      pct:pct==null?"—":pct+"%",bar:(pct||0)+"%",pctColor:pctColor(pct),opacity:e.paused?"0.62":"1",
+      cardMeta:(e.group?[e.typeText,e.count?studentsCount(e.count):""]:[e.typeText.replace(/^خاص · /,""),e.country]).filter(Boolean).join(" · "),
+      cardShadow:next&&next.date===H.today()&&!e.paused?"inset 0 3px 0 var(--gold)":"none",
+      activeOn:String(!e.paused),activeLabel:e.paused?"○ واقف":"● بيدرس",
+      activeStyle:e.paused?"border:1px dashed var(--line);background:transparent;color:var(--muted)":"border:0;background:var(--learn-bg);color:var(--ink)"};
+  }
+  // «بيدرس / واقف» على الكارت: حالي ⇄ متوقف مؤقتًا (نفس حالة الطالب في ملفه)
+  function activeBits(H,c,e,shown){
+    const i=shown.indexOf(e);
+    return {splitBefore:!!e.paused&&i>0&&!shown[i-1].paused,
+      toggleActive:act(()=>{if(e.group||c.__actBusy)return;c.__actBusy=true;
+        Promise.resolve(H.studentSave(e.id,{status:e.paused?"حالي":"متوقف مؤقتًا"})).catch(()=>null)
+          .then(r=>{c.__actBusy=false;if(!r||!r.ok)c.setState({x_actErr:r&&r.message||"مقدرناش نغيّر الحالة، جرّب تاني"});else c.setState({x_actErr:""})})})};
   }
   function openEntry(H,e){return act(()=>{if(e.group)H.go("lesson-form",{l:e.lesson.id});else H.go("student-profile",{id:e.id})})}
   window.V2U.studentEntries=(H,c)=>studentEntries(H,c);
@@ -1267,6 +1288,8 @@
     const sorters={new:(a,b)=>String(b.created).localeCompare(String(a.created)),abc:(a,b)=>a.name.localeCompare(b.name,"ar"),
       att:(a,b)=>(b.agg.pct==null?-1:b.agg.pct)-(a.agg.pct==null?-1:a.agg.pct)};
     shown=shown.slice().sort(sorters[fo]||((a,b)=>nextKey(a)<nextKey(b)?-1:nextKey(a)>nextKey(b)?1:a.name.localeCompare(b.name,"ar")));
+    // اللي مش بيدرسوا دلوقتي دايمًا في الآخر
+    shown=shown.filter(e=>!e.paused).concat(shown.filter(e=>e.paused));
     const sortText={new:"مرتبين بالأحدث",abc:"مرتبين أبجديًا",att:"مرتبين بالحضور"}[fo]||"مرتبين بالحصة الأقرب";
     const ready=H.studentsReady();
     const none=ready&&!entries.length;
@@ -1307,46 +1330,54 @@
     };
   }
   // «راجع الربط»: اسم في حصة بيطابق أكتر من طالب، فتختار هو مين
-  function linkReviewModel(H,c){
-    const list=H.linkReview?H.linkReview():[];
+  // «لمين الحصة دي؟»: حصة مش عارفين هي لأنهي طالب. مقفول في سطر واحد، ويتفتح بدوسة.
+  function linkQuestions(H,c,list){
     const st=c.state||{},busy=st.x_linkBusy;
     const run=fn=>act(()=>{if(busy)return;c.setState({x_linkBusy:true});
       Promise.resolve().then(fn).catch(()=>false).then(()=>c.setState({x_linkBusy:false}))});
     const describe=s=>[fullName(s),known(s.study_group),known(s.country)].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(" · ");
-    const solo=r=>r.lesson.studentType!=="group";
-    const Q={many:r=>solo(r)?"حصة «"+r.lesson.name+"»: لمين فيهم؟":"«"+r.name+"» في "+lessonTitle(r.lesson)+": مين فيهم؟",
-      maybe:r=>solo(r)?"حصة «"+r.lesson.name+"»: هي لحد من دول؟":"«"+r.name+"» في "+lessonTitle(r.lesson)+": هو حد من دول؟",
-      none:r=>lessonTitle(r.lesson)+": مش مربوطة بطالب"};
-    const FRESH={many:"+ طالب تاني بنفس الاسم",maybe:"+ لا، طالب جديد",none:r=>"+ اعمل «"+r.name+"» طالب"};
+    const Q=r=>r.lesson.studentType==="group"
+      ?"في "+lessonTitle(r.lesson)+" فيه «"+r.name+"»: "+(r.kind==="none"?"مش لاقيينه في طلابك.":"مين فيهم؟")
+      :"حصة «"+r.lesson.name+"»: "+(r.kind==="none"?"مش مربوطة بأي طالب.":r.kind==="many"?"لأنهي طالب فيهم؟":"هي لحد من دول؟");
+    return list.map(r=>({q:Q(r),
+      cands:r.candidates.slice(0,4).map(s=>({label:describe(s),pick:run(()=>H.linkPick(r.lessonId,r.name,s.id))})),
+      fresh:run(()=>H.linkPick(r.lessonId,r.name,"new")),
+      freshLabel:r.kind==="none"?"+ ضيف «"+r.name+"» لطلابي":r.kind==="many"?"+ طالب تالت بنفس الاسم":"+ لا، ده طالب جديد",
+      canSkip:r.kind!=="many",skipLabel:r.kind==="none"?"دي مش لطالب":"سيبها",skip:run(()=>H.linkSkip&&H.linkSkip(r.lessonId,r.name))}));
+  }
+  function linkReviewModel(H,c){
+    const list=H.linkReview?H.linkReview():[];
+    const st=c.state||{};
+    const run=fn=>act(()=>{c.setState({x_linkBusy:true});Promise.resolve().then(fn).catch(()=>false).then(()=>c.setState({x_linkBusy:false}))});
     const ls=H.linkStatus?H.linkStatus():{};
-    if(ls.error)return {hasLinkRev:true,linkRevSub:"مقدرناش نربط حصصك بطلابك: "+ls.error,
+    if(ls.error)return {hasLinkRev:true,linkOpen:true,linkToggle:()=>{},linkArrow:"",linkRevTitle:"مقدرناش نربط حصصك بطلابك",linkRevSub:ls.error,
       linkRev:[{q:"حصصك زي ما هي، مفيش حاجة اتغيّرت فيها.",cands:[],fresh:run(()=>H.linkRetry()),freshLabel:"حاول تاني",canSkip:false,skip:()=>{},skipLabel:""}]};
-    return {hasLinkRev:list.length>0,
-      linkRevSub:list.length===1?"اختار عشان الحصة وحضورها يروحوا لملف الطالب الصح.":"فيه "+list.length+" حاجات محتاجة تختار. كل واحدة بتربط الحصة وحضورها بملف الطالب الصح.",
-      linkRev:list.slice(0,4).map(r=>({q:Q[r.kind](r),
-        cands:r.candidates.slice(0,4).map(s=>({label:describe(s),pick:run(()=>H.linkPick(r.lessonId,r.name,s.id))})),
-        fresh:run(()=>H.linkPick(r.lessonId,r.name,"new")),freshLabel:typeof FRESH[r.kind]==="function"?FRESH[r.kind](r):FRESH[r.kind],
-        canSkip:r.kind!=="many",skipLabel:r.kind==="none"?"مش طالب":"سيبها كده",skip:run(()=>H.linkSkip&&H.linkSkip(r.lessonId,r.name))}))};
+    const n=list.length,open=!!st.x_linkOpen;
+    return {hasLinkRev:n>0,linkOpen:open,linkArrow:open?"إخفاء":"اختار",linkToggle:act(()=>c.setState({x_linkOpen:!open})),
+      linkRevTitle:n===1?"حصة مش عارفين هي لأنهي طالب":(n===2?"حصتين":n+" حصص")+" مش عارفين هي لأنهي طالب",
+      linkRevSub:"اختار الطالب الصح عشان حضوره يروح لملفه.",
+      linkRev:open?linkQuestions(H,c,list.slice(0,6)):[]};
   }
   // أزرار الفلترة والملخص وشكل العرض (قائمة/بطاقات) من الفلتر المحفوظ في الجلسة
   function listExtras(H,m,c){
-    const F=m.F,view=F.view==="cards"?"cards":"list";
+    // الكروت هي الشكل الأساسي، والقايمة من «أدوات»
+    const F=m.F,view=F.view==="rows"?"list":"cards";
     const SEGS=on=>on?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.12)":"background:transparent;color:var(--muted)";
     return {xFiltToggle:act(()=>H.go("students-filter")),xFiltOpen:false,openSummary:act(()=>H.go("students-summary")),
       filtLabel:m.filtered?"فلترة ●":"فلترة",
-      xViews:[["list","قائمة"],["cards","بطاقات"]].map(([k,l])=>({l,sel:String(view===k),st:SEGS(view===k),pick:act(()=>{H.setStudentFilter({...H.studentFilter(),view:k});c.setState({})})})),
+      xViews:[["list","قائمة"],["cards","بطاقات"]].map(([k,l])=>({l,sel:String(view===k),st:SEGS(view===k),pick:act(()=>{H.setStudentFilter({...H.studentFilter(),view:k==="list"?"rows":"cards"});c.setState({})})})),
       xCards:view==="cards",xList:view!=="cards"};
   }
   A.students=(c,d,H)=>{
     if(!H.ready())return null;
     const st=c.state||{};
     const m=listModel(c,H,"q");
-    const rows=m.shown.map(e=>Object.assign(entryLook(H,e),{open:openEntry(H,e)}));
+    const rows=m.shown.map(e=>Object.assign(entryLook(H,e),{open:openEntry(H,e)},activeBits(H,c,e,m.shown)));
     return Object.assign({
-      headCount:m.head.join(" · ")||"الطلاب",filters:m.filters,showSrcs:m.showSrcs,srcs:m.srcs,kinds:m.kinds,rows,
+      headCount:m.head.join(" · ")||"الطلاب",filters:m.filters,countErr:st.x_actErr||"",showSrcs:m.showSrcs,srcs:m.srcs,kinds:m.kinds,rows,
       xToolsOpen:!!st.x_tools,xTools:()=>c.setState({x_tools:!st.x_tools}),xToolsLabel:st.x_tools?"إخفاء الأدوات":"أدوات",
       noStudents:m.none,noResults:!m.none&&m.ready&&!m.shown.length,hasRows:m.shown.length>0,
-      showNudge:!!m.flagged&&st.nudge!==false,countText:m.countText,
+      showNudge:!!m.flagged&&st.nudge!==false,countText:st.x_actErr||m.countText,
       ...selectionModel(c,H,m.shown,rows),...listExtras(H,m,c),...linkReviewModel(H,c)
     },m.nudge);
   };
@@ -1355,7 +1386,7 @@
     const st=c.state||{};
     const m=listModel(c,H,"x_q");
     const sel=Math.min(Math.max(0,st.sel||0),Math.max(0,m.shown.length-1));
-    const rows=m.shown.map((e,i)=>Object.assign(entryLook(H,e),{rowStyle:sel===i?"background:var(--line2);box-shadow:inset -3px 0 0 var(--ink)":(e.paused?"opacity:.7":""),
+    const rows=m.shown.map((e,i)=>Object.assign(entryLook(H,e),activeBits(H,c,e,m.shown),sel===i?{cardShadow:"0 0 0 2px var(--ink)"}:{},{rowStyle:sel===i?"background:var(--line2);box-shadow:inset -3px 0 0 var(--ink)":(e.paused?"opacity:.7":""),
       pick:()=>c.setState({sel:i})}));
     const e=m.shown[sel];
     let selVals={name:"",initial:"",kind:"",level:"",pct:"—",time:"—",next:"",dots:[],book:"—",last:"—",note:"",hasNote:false,open:()=>{},edit:()=>{},radius:"50%",avatar:"",pctColor:"var(--muted)"};
@@ -1782,6 +1813,8 @@
       types,srcs,kinds,isTeach:!isLearn,kindHint:curSrc==="center"?"حصة تبع مركز أو معهد":"حصة خاصة بيك",
       isGroup,isSingle:!isGroup,isCenter:f.ty===2||(isGroup&&curSrc==="center"),
       whoTitle:["الطالب","طلاب المجموعة","الطالب والجهة","اسم الدرس"][f.ty],
+      // سؤال «لمين الحصة دي؟» جوه الحصة نفسها
+      ...(()=>{const list=orig&&H.linkReview?H.linkReview().filter(r=>r.lessonId===orig.id):[];return {hasLfLink:list.length>0,lfLink:linkQuestions(H,c,list)}})(),
       who:f.name,whoType:e=>upd({name:e.target.value}),whoHint:isLearn?"اسم الدرس":"اسم الطالب",
       members:f.members.map((n,i)=>({n,a:0,del:()=>upd({members:f.members.filter((_,k)=>k!==i)})})),
       memberAdding:!!st.lfAdd,memberOpen:()=>set({lfAdd:true}),memberName:st.lfMem||"",memberType:e=>set({lfMem:e.target.value}),

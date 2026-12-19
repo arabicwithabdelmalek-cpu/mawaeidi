@@ -55,7 +55,7 @@
     finally{if(timer)clearTimeout(timer)}
     checking=false;
     if(!enabled())document.body.classList.add("classic-start");
-    if(cloudReady)sync();
+    if(cloudReady){sync();Promise.resolve().then(maybeLinkStudents)}
     else document.body.classList.remove("checking-view");
   }
   const enabled=()=>{
@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=40";
+    frame.src="./v2/D-"+name+".dc.html?v=41";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=40&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=41&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -388,10 +388,20 @@
       return {state:session?"ok":"nosession",lesson,group,session,sessions,prevTopic:(prev&&prev[0]&&prev[0].topic)||"",userId};
     }catch(error){console.error("[v2] attendance load",error);return {state:"error"}}
   }
+  // كل سطر في الكشف بياخد رقم الطالب (من طلاب الحصة المربوطين بيها) عشان يظهر في ملفه
+  function withStudentIds(lessonId,students){
+    try{
+      const L=lessons.find(x=>x.id===lessonId),S=SL();
+      if(!S||!L||!Array.isArray(L.studentIds)||!L.studentIds.length||!Array.isArray(students))return students;
+      const linked=studentsList().filter(s=>L.studentIds.includes(s.id)),resolve=S.resolver(linked);
+      return students.map(x=>{if(!x||x.student_id)return x;const r=resolve(x.name);return r&&r.student?Object.assign({},x,{student_id:r.student.id}):x});
+    }catch{return students}
+  }
   async function attendanceSave(ctx,students,topic){
     const userId=cloudReady?currentUser?.id:null;
     if(!ctx||!ctx.session||userId!==ctx.userId)return {ok:false,reason:"account"};
     const session=ctx.session;
+    students=withStudentIds(ctx.lesson.id,students);
     const values={session_date:session.date,session_time:session.time,topic:String(topic||"").slice(0,2000),students,revision:session.revision+1};
     try{
       const table=cloud.from(ATT_SESSIONS);
@@ -415,7 +425,7 @@
       const uid=currentUser.id;
       studentsLoading=Promise.resolve().then(()=>studentsWorkspace.activate(currentUser))
         .catch(error=>console.error("[v2] students",error))
-        .finally(()=>{studentsLoading=null;studentsLoadedFor=uid;notify()});
+        .finally(()=>{studentsLoading=null;studentsLoadedFor=uid;notify();Promise.resolve().then(maybeLinkStudents)});
     }
     try{return studentsWorkspace.list().filter(s=>s&&!s.deleted_at)}catch{return []}
   }
@@ -450,6 +460,81 @@
     const result=await r.saveDraft(id||null,draft,options||{});notify();return result;
   }
   async function studentTrash(id){const r=registry();if(!r)return false;const ok=await r.trash(id);notify();return ok}
+  // ربط الحصص بالطلاب بالرقم: مرة واحدة على حسابك بس (مش وانت جوه حساب حد).
+  // الأسامي اللي مالهاش طالب بتتعمل طلاب جداد، وبعدين كل حصة بتاخد أرقام طلابها في حفظة واحدة
+  // (السجل بيحتفظ بالنسخة اللي قبلها، ونسخة كمان على الجهاز ده).
+  const SL=()=>window.MawaeidiStudentLink||null;
+  let linking=null;
+  function maybeLinkStudents(){
+    const uid=currentUser?.id;
+    if(linking||VIEWING||!SL()||!uid||!isAdmin||adminFor!==uid||!cloudReady||studentsLoadedFor!==uid||!registry())return;
+    if(!lessons.some(L=>SL().pending(L)))return;
+    // من غير أي رسالة: لو فيه تعارض أو حفظ شغال بنستنى المرة الجاية
+    const busy=()=>{try{return !!pendingScheduleConflict||!!saveInFlight}catch{return true}};
+    if(busy())return;
+    linking=(async()=>{
+      try{
+        const before=lessons;
+        try{localStorage.setItem("mawaeidi.v2.prelink."+uid,JSON.stringify({at:new Date().toISOString(),lessons:before}))}catch{}
+        for(const draft of SL().plan(lessons,studentsList())){
+          const res=await registry().saveDraft(null,draft,{});
+          if(!res||!res.ok){console.warn("[v2] link: student",res&&res.message);return}
+          if(currentUser?.id!==uid)return;
+        }
+        if(currentUser?.id!==uid)return;
+        for(let i=0;i<20&&busy();i++)await new Promise(ok=>setTimeout(ok,500));
+        if(busy())return;
+        // الحصص ممكن تكون اتغيّرت وإحنا بنعمل الطلاب: بنربط آخر نسخة
+        const fresh=SL().link(lessons,studentsList());
+        if(fresh.changed)await commit(fresh.lessons);
+      }catch(error){console.error("[v2] link students",error)}
+      finally{linking=null;notify()}
+    })();
+  }
+  // الأسامي اللي محتاجة تختار هي مين (اسم مكرر عند أكتر من طالب)
+  const SKIP_KEY=()=>"mawaeidi.v2.linkskip."+(currentUser?.id||"");
+  const linkSkips=()=>{try{const v=JSON.parse(localStorage.getItem(SKIP_KEY())||"[]");return Array.isArray(v)?v:[]}catch{return []}};
+  function linkReview(){
+    if(VIEWING||!SL()||!currentUser||studentsLoadedFor!==currentUser.id)return [];
+    try{return SL().review(lessons,studentsList(),linkSkips())}catch{return []}
+  }
+  // «مش طالب»: الاسم ده مايتسألش عنه تاني على الجهاز ده
+  function linkSkip(lessonId,name){
+    try{localStorage.setItem(SKIP_KEY(),JSON.stringify(linkSkips().concat(lessonId+"|"+name).slice(-300)))}catch{}
+    notify();return true;
+  }
+  async function linkPick(lessonId,name,studentId){
+    if(VIEWING||!scheduleWriteAllowed())return false;
+    const L=lessons.find(x=>x.id===lessonId);if(!L||!Array.isArray(L.studentIds))return false;
+    let id=studentId;
+    if(id==="new"){
+      const res=await studentSave(null,{first_name:String(name||"").trim(),status:"حالي",study_type:L.studentType==="group"?"مجموعة":"فردي"},{});
+      if(!res||!res.ok)return false;
+      id=res.student.id;
+    }
+    if(!id)return false;
+    const cur=lessons.find(x=>x.id===lessonId);if(!cur)return false;
+    const ids=(cur.studentIds||[]).includes(id)?cur.studentIds:(cur.studentIds||[]).concat(id);
+    return saveLesson(Object.assign({},cur,{studentIds:ids}));
+  }
+  // طلاب الحصة من شاشة الإضافة/التعديل: [{id} أو {name}] -> أرقام، والجديد بيتعمل طالب
+  async function studentsFor(list,ctx){
+    const ids=[],extra=ctx||{};
+    for(const item of list||[]){
+      let id=item&&item.id;
+      if(!id){
+        const name=String(item&&item.name||"").trim();if(!name)continue;
+        const draft={first_name:name,status:"حالي",study_type:extra.group?"مجموعة":"فردي"};
+        if(extra.group&&extra.groupName)draft.study_group=String(extra.groupName).trim();
+        if(extra.center)draft.institute=String(extra.center).trim();
+        const res=await studentSave(null,draft,{});
+        if(!res||!res.ok)return null;
+        id=res.student.id;
+      }
+      if(!ids.includes(id))ids.push(id);
+    }
+    return ids;
+  }
   async function studentCommitImport(){const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};const res=await r.commitImport();notify();return res}
 
   // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
@@ -1066,7 +1151,7 @@
     buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
-    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,
+    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,studentsFor,linking:()=>!!linking,
     studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),
     studentPlanImport:file=>registry()?registry().planImport(file):Promise.resolve({ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."}),
     studentCsvTemplate:()=>registry()?registry().csvTemplate():"",
@@ -1128,7 +1213,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

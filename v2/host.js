@@ -65,7 +65,7 @@
   };
 
   // فلتر قائمة الطلاب: الحالي بيفضل طول الجلسة، والمحفوظ على الجهاز ده لكل حساب
-  const SF_EMPTY={status:"all",group:"",inst:"",level:"",sort:"",view:"list"};
+  const SF_EMPTY={status:"all",src:"all",kind:"all",group:"",inst:"",level:"",sort:"",view:"list"};
   const SF_KEYS=Object.keys(SF_EMPTY);
   const cleanFilter=f=>{const o={...SF_EMPTY};if(f&&typeof f==="object")SF_KEYS.forEach(k=>{if(typeof f[k]==="string")o[k]=f[k].slice(0,160)});return o};
   const sfKey=saved=>"mawaeidi.v2.sfilter"+(saved?".saved.":".")+(currentUser?.id||"anon");
@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=38";
+    frame.src="./v2/D-"+name+".dc.html?v=39";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=38&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=39&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }

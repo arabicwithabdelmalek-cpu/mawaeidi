@@ -78,6 +78,8 @@ function normalizeLesson(item){
     lessonSource:item.lessonSource==="center"?"center":"private",
     name:textValue(item.name),
     groupStudents:Array.isArray(item.groupStudents)?item.groupStudents.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[],
+    // أرقام الطلاب المربوطين بالحصة (من سجل الطلاب). مش موجودة = الحصة لسه ما اتربطتش.
+    ...(Array.isArray(item.studentIds)?{studentIds:[...new Set(item.studentIds.filter(x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0,60)}:{}),
     studentTimeZone:validTimeZone(item.studentTimeZone)?textValue(item.studentTimeZone).trim():"",
     centerName:textValue(item.centerName),
     subject:textValue(item.subject),

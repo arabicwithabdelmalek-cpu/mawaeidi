@@ -14,8 +14,8 @@
   const weekday=d=>fmtDay(d,{weekday:"long"});
   // أسماء الطلاب في المجموعات القديمة ممكن تبدأ بشرطة أو نقطة من القائمة، نشيلها في العرض بس
   const nm=x=>String(x||"").replace(/^[\s\-–—•*·.]+/,"").trim()||String(x||"").trim();
-  const title=name=>{name=String(name||"").trim();return !name?"مجموعة":/^مجموع/.test(name)?name:"مجموعة «"+name+"»"};
-  const quoted=name=>{name=String(name||"").trim().replace(/^مجموعة\s*/,"");return /^«/.test(name)?name:"«"+name+"»"};
+  const title=name=>{name=String(name||"").trim();return !name?"مجموعة":/^مجموع/.test(name)?name:/["«»“”]/.test(name)?"مجموعة "+name:"مجموعة «"+name+"»"};
+  const quoted=name=>{name=String(name||"").trim().replace(/^مجموعة\s*/,"");const bare=name.replace(/^["“«]+|["”»]+$/g,"");return /["«»“”]/.test(bare)?bare:"«"+bare+"»"};
   const studentsAr=n=>n===0?"مفيش طلاب":n===1?"طالب واحد":n===2?"طالبين":n<=10?n+" طلاب":n+" طالبًا";
   const timesAr=n=>n===1?"مرة واحدة":n===2?"مرتين":n<=10?n+" مرات":n+" مرة";
   const sheetsAr=n=>n===1?"كشف واحد محفوظ":n===2?"كشفين محفوظين":n<=10?n+" كشوف محفوظة":n+" كشف محفوظ";
@@ -145,7 +145,7 @@
       // وهي بتحمّل نعرض «…» بدل صفر، عشان ما يبانش إن مفيش مجموعات
       waitText:data.rows?String(waits.length):"…",activeCount:data.rows?String(active.length):"…",cancelled:data.rows?String(cancelled):"…",
       waitLabel:"حصص مجموعات مستنية الشهر ده",
-      solo:solo.slice(0,8),hasSolo:!!solo.length,soloTitle:solo.length===1?"حصة فردية مستنية تأكيد":(solo.length===2?"حصتين فرديتين مستنيين تأكيد":solo.length+" "+hw(solo.length)+" فردية مستنية تأكيد"),
+      solo:solo.slice(0,8),hasSolo:!!solo.length,soloTitle:(solo.length===1?"حصة فردية مستنية":(solo.length===2?"حصتين فرديتين مستنيين":solo.length+" "+hw(solo.length)+" فردية مستنية"))+" تسجيل الحضور · آخر أسبوع",
       soloMore:solo.length>8?(solo.length-8===1?"وفيه حصة كمان تلاقيها في الصفحة الرئيسية":(solo.length-8===2?"وفيه حصتين كمان تلاقيهم في الصفحة الرئيسية":"وفيه "+(solo.length-8)+" "+hw(solo.length-8)+" كمان تلاقيها في الصفحة الرئيسية")):"",hasSoloMore:solo.length>8,
       off,hasOff:!!off.length&&tab==="active",offTitle:off.length===1?"مجموعة لسه ما اتفعّلش لها الحضور":off.length+" مجموعات لسه ما اتفعّلش لها الحضور",
       hasWait:!!waits.length,waitKicker:Number(H.nowTime().slice(0,2))>=18?"قبل ما تنام":"لما تفضى",

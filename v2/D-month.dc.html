@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الشهر</title>
-<script src="./bridge.js?v=36"></script>
+<script src="./bridge.js?v=41"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -71,10 +71,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <a href="D-week.dc.html" style="min-height:38px;display:grid;place-items:center;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);text-decoration:none">اليوم</a>
 <a href="D-week.dc.html" style="min-height:38px;display:grid;place-items:center;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);text-decoration:none">الأسبوع</a>
 <span aria-current="page" style="min-height:38px;display:grid;place-items:center;border-radius:9px;font-size:13px;font-weight:700;background:var(--card);color:var(--brand)">الشهر</span></div>
-<div class="rise" style="margin:12px 20px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px"><div style="font-size:20px;font-weight:700;color:var(--brand)">{{mCount}}</div><div style="font-size:12px;color:var(--muted)">حصة الشهر ده</div></div>
-<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px"><div style="font-size:20px;font-weight:700;color:var(--brand)">{{mHours}}</div><div style="font-size:12px;color:var(--muted)">ساعات تدريس</div></div>
-<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px"><div style="font-size:20px;font-weight:700;color:var(--learn)">{{mCancel}}</div><div style="font-size:12px;color:var(--muted)">اتلغت</div></div></div>
+<p class="rise" style="margin:12px 20px 0;font-size:14px;color:var(--muted);line-height:1.9"><span style="display:inline-block"><b style="font-size:17px;color:var(--brand);font-weight:700">{{mCount}}</b> حصة</span> <span aria-hidden="true" style="color:var(--line)">·</span> <span style="display:inline-block"><b style="font-size:17px;color:var(--brand);font-weight:700">{{mHours}}</b> تدريس</span> <span aria-hidden="true" style="color:var(--line)">·</span> <span style="display:inline-block"><b style="font-size:17px;color:var(--learn);font-weight:700">{{mCancel}}</b> اتلغت</span></p>
 <div style="margin:12px 20px 0;display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)">أقل<i style="width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,var(--card))"></i><i style="width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink) 35%,var(--card))"></i><i style="width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink) 65%,var(--card))"></i>أكتر</span>
 <div role="group" aria-label="شكل الشهر" style="display:flex;background:var(--soft);border-radius:10px;padding:3px"><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button onClick="{{v.pick}}" aria-pressed="{{v.sel}}" style="min-height:34px;padding:0 12px;border:0;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;{{v.st}}">{{v.l}}</button></sc-for></div></div>
 <div style="margin:10px 20px 0;width:auto"><div role="tablist" style="display:grid;grid-template-columns:repeat(2,1fr);background:var(--soft);border-radius:12px;padding:4px"><sc-for list="{{xMf}}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="min-height:38px;border:0;border-radius:9px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;{{t.st}}">{{t.l}}</button></sc-for></div></div>

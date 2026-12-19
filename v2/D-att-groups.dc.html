@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — مجموعات الحضور · موبايل</title>
-<script src="./bridge.js?v=36"></script>
+<script src="./bridge.js?v=41"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -26,10 +26,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 22px; color: var(--brand)">الحضور والغياب</h1><span style="font-size: 13px; color: var(--muted)">اختار مجموعة عشان تفتح كشف الشهر</span></div>
 </header>
 <div style="position: absolute; top: 84px; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 12px">
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-<div style="padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 12.5px; color: var(--muted)">{{rateLabel}}</div><div style="font: 700 24px 'Reem Kufi', sans-serif; color: var(--brand)">{{rate}}</div></div>
-<div style="padding: 12px 14px; border-radius: 16px; background: var(--learn-bg); border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card))"><div style="font-size: 12.5px; color: var(--learn); font-weight: 700">{{waitLabel}}</div><div style="font: 700 24px 'Reem Kufi', sans-serif; color: var(--learn)">{{waitText}}</div></div>
-</div>
+<p class="" style="margin:0;font-size:14px;color:var(--muted);line-height:1.9"><span style="display:inline-block">{{rateLabel}} <b style="font-size:17px;color:var(--brand);font-weight:700">{{rate}}</b></span> <span aria-hidden="true" style="color:var(--line)">·</span> <span style="display:inline-block"><span style="color:var(--learn);font-weight:700">{{waitLabel}}</span> <b style="font-size:17px;color:var(--learn);font-weight:700">{{waitText}}</b></span></p>
 <sc-if value="{{hasSolo}}" hint-placeholder-val="{{ false }}"><section aria-label="{{soloTitle}}" style="padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px"><b style="font-size: 15px; color: var(--brand)">{{soloTitle}}</b><span style="font-size: 12.5px; color: var(--muted)">دوس على الحصة وقول حضرت ولا لأ</span><sc-for list="{{solo}}" as="x" hint-placeholder-count="2"><a href="#" onClick="{{x.open}}" style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); text-decoration: none; font-size: 14px"><b>{{x.name}}</b><span style="font-size: 12.5px">{{x.when}}</span></a></sc-for><sc-if value="{{hasSoloMore}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: var(--muted)">{{soloMore}}</span></sc-if></section></sc-if>
 <div role="tablist" aria-label="نوع المجموعات" style="display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--soft)"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="flex: 1; min-height: 42px; border: 0; border-radius: 9px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; {{t.st}}">{{t.l}}</button></sc-for></div>
 <sc-if value="{{hasTabNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: var(--muted)">{{tabNote}}</p></sc-if><sc-if value="{{loadFailed}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{retryLoad}}" class="press" style="align-self:flex-start;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">حاول تاني</button></sc-if>

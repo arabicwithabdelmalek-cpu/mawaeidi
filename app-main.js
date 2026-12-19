@@ -389,6 +389,11 @@ async function initializeWorldClockForUser(user,sequence){
   .select("user_id,base_zone,zones,version").eq("user_id",userId).maybeSingle();
  if(error)throw error;
  if(sequence!==sessionSequence||load!==worldClockLoadSequence||currentUser?.id!==userId)return;
+ // «ادخل حسابه» من لوحة الإدارة: نعرض ساعة الحساب زي ما هي (أو الافتراضي)، من غير حفظ ولا دمج مدن الجهاز.
+ if(window.MawaeidiBackend?.view){
+  setWorldClockServerRow(data||{user_id:userId,base_zone:SCHEDULE_TIMEZONE,zones:["Asia/Baku"],version:1},userId);
+  return;
+ }
  const legacy=legacyWorldClockSnapshot();
  let legacyOwner="";
  try{legacyOwner=localStorage.getItem(WORLD_CLOCK_LEGACY_OWNER_KEY)||""}catch{}
@@ -873,6 +878,7 @@ function subscriptionUsesCurrentKey(subscription){
   }
 }
 async function enableNotifications(){
+  if(window.MawaeidiBackend?.view)return;
   if(notificationBusy||!currentUser||!cloudReady)return;
   if(nativeAlarmAvailable()){
     notificationBusy=true;
@@ -1033,6 +1039,8 @@ async function testNotificationNow(){
   }
 }
 async function disableNotifications(silent=false){
+  // «ادخل حسابه» من لوحة الإدارة: الجهاز ده بتاع المدير، فمنلمسش اشتراك التنبيهات بتاعه.
+  if(window.MawaeidiBackend?.view)return false;
   if(notificationBusy)return false;
   if(nativeAlarmAvailable()){
     notificationBusy=true;
@@ -2110,10 +2118,12 @@ async function activateSession(user){
     lessons=normalizeLessons(data?.lessons||[]);
     lastCloudLessons=data?cloneBackupValue(data.lessons):null;
     lastCloudUpdatedAt=textValue(data?.updated_at)||null;
-    let needsInitialSave=!data;
+    // «ادخل حسابه» من لوحة الإدارة: للقراية بس، فمفيش حفظ أول مرة ولا نقل حصص من الجهاز.
+    const viewOnly=!!window.MawaeidiBackend?.view;
+    let needsInitialSave=!data&&!viewOnly;
 
     const migrationKey=MIGRATION_KEY_PREFIX+user.id;
-    const localLessons=loadLocalLessons();
+    const localLessons=viewOnly?null:loadLocalLessons();
     if(!lessons.length&&localLessons?.length&&!localStorage.getItem(migrationKey)){
       const importLocal=confirm(`وجدت ${localLessons.length} حصة محفوظة على هذا الجهاز، وقد تشمل بيانات تجريبية. هل تريد نقلها إلى حسابك؟`);
       localStorage.setItem(migrationKey,importLocal?"imported":"skipped");

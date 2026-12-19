@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=46";
+    frame.src="./v2/D-"+name+".dc.html?v=47";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=46&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=47&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -417,6 +417,17 @@
     }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
   }
 
+  // حذف مجموعة من أرشيف الحضور نهائي: كشوفها وبعدين المجموعة نفسها (المعلم أكّد بدوستين)
+  async function attendanceGroupDelete(lessonId){
+    const userId=cloudReady?currentUser?.id:null;
+    if(!userId||typeof cloud==="undefined"||!cloud||!lessonId)return false;
+    try{
+      let r=await cloud.from(ATT_SESSIONS).delete().eq("user_id",userId).eq("lesson_id",lessonId);if(r&&r.error)throw r.error;
+      r=await cloud.from(ATT_GROUPS).delete().eq("user_id",userId).eq("lesson_id",lessonId);if(r&&r.error)throw r.error;
+      try{attendanceWorkspace?.reset()}catch{}
+      return true;
+    }catch(error){console.error("[v2] attendance group delete",error);return false}
+  }
   // الطلاب: نفس سجل الطلاب بتاع التطبيق القديم (جدول mawaeidi_students)
   let studentsLoading=null,studentsLoadedFor=null;
   function studentsList(){
@@ -1166,7 +1177,7 @@
 
   window.MawaeidiV2={
     attendanceMonth,downloadFile,
-    attendanceGroups,attendanceGroup,attendanceSaveSession,attState,attModel:()=>window.MawaeidiAttendanceModel,
+    attendanceGroups,attendanceGroup,attendanceSaveSession,attendanceGroupDelete,attState,attModel:()=>window.MawaeidiAttendanceModel,
     saveName,
     pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},
     removeAvatar:()=>accountRemoveAvatar(),
@@ -1249,7 +1260,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

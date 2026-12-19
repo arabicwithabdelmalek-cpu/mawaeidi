@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — مجموعات الحضور · موبايل</title>
-<script src="./bridge.js?v=46"></script>
+<script src="./bridge.js?v=47"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -36,6 +36,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <div style="display: flex; align-items: center; gap: 10px"><img src="assets/icon-group.webp" alt="" aria-hidden="true" style="width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--soft); padding: 3px; box-sizing: border-box; object-fit: contain"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><b style="font-family: 'Reem Kufi', sans-serif; font-size: 18px; color: var(--brand)">{{g.name}}</b><span style="font-size: 12.5px; color: var(--muted)">{{g.meta}}</span></div><b style="font-size: 15px; color: var(--brand)">{{g.pct}}</b></div>
 <span style="height: 6px; border-radius: 6px; background: var(--soft); overflow: hidden; display: flex"><span style="width: {{g.pct}}; height: 100%; border-radius: 6px; background: var(--ink)"></span></span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px"><span style="padding: 4px 9px; border-radius: 9px; background: var(--paper)">{{g.done}}</span><sc-if value="{{g.hasWait}}" hint-placeholder-val="{{ true }}"><span style="padding: 4px 9px; border-radius: 9px; background: var(--learn-bg); color: var(--learn); font-weight: 700">{{g.wait}}</span></sc-if></div>
+<sc-if value="{{g.canDelete}}" hint-placeholder-val="{{ false }}"><button type="button" class="press" onClick="{{g.del}}" style="align-self:flex-start;min-height:40px;padding:0 14px;border:1px solid #EBB8B2;border-radius:11px;background:var(--card);color:var(--bad);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;{{g.delSt}}">{{g.delLabel}}</button></sc-if>
 </a>
 </sc-for>
 <sc-if value="{{hasOff}}" hint-placeholder-val="{{ false }}"><section aria-label="{{offTitle}}" style="padding: 14px; border-radius: 18px; background: var(--paper); border: 1px dashed var(--line); display: flex; flex-direction: column; gap: 8px"><b style="font-size: 15px; color: var(--brand)">{{offTitle}}</b><span style="font-size: 12.5px; color: var(--muted)">افتح الحصة وفعّل «تسجيل الحضور» عشان تظهر هنا</span><sc-for list="{{off}}" as="o" hint-placeholder-count="1"><a href="#" onClick="{{o.open}}" style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none"><span style="display: flex; flex-direction: column"><b style="font-size: 14px; color: var(--brand)">{{o.name}}</b><span style="font-size: 12px; color: var(--muted)">{{o.meta}}</span></span><span style="font-size: 13px; font-weight: 700; color: var(--brand)">تفعيل</span></a></sc-for></section></sc-if>

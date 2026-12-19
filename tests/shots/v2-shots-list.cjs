@@ -38,6 +38,8 @@ module.exports=[
   {name:"month",go:"month"},
   {name:"add",go:"add"},
   {name:"lesson-new",go:"lesson-form"},
+  {name:"lesson-edit-center",go:"lesson-form",params:{l:"p1"}},
+  {name:"lesson-edit-group",go:"lesson-form",params:{l:"p4"}},
   {name:"att-groups",go:"att-groups"},
   {name:"att-report",go:"att-report"},
   {name:"world",go:"world"},

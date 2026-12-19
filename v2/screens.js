@@ -1669,15 +1669,20 @@
     const first=f.rows[0];
     const info=f.zone&&first&&/^\d\d:\d\d$/.test(first.time)?H.studentTime({lesson:{studentTimeZone:f.zone},date:nextDateFor(H,first.day),time:first.time}):null;
     const weekMin=f.rows.length*(Number(f.dur)||60);
-    const tyBtn=i=>({sel:String(f.ty===i),pick:()=>upd({ty:i}),
-      st:f.ty===i?"border:0;background:var(--ink);color:var(--on-ink)":"border:1px solid var(--line);background:var(--paper);color:var(--brand)"});
+    // نوع الحصة بنفس خطوات شاشة الإضافة: أدرّس/أتعلّم، وبعدين خاص/مركز، وبعدين فردي/مجموعة
+    const curSrc=f.ty===2?"center":f.ty===0?"private":(f.source==="center"?"center":"private");
+    const curKind=f.ty===1?"group":"individual";
+    const segOf=(list,cur,pick)=>list.map(([k,label])=>({label,on:String(cur===k),style:cur===k?SEG_ON:SEG_OFF,pick:()=>pick(k)}));
+    const types=segOf([["teach","أُدرِّس"],["learn","أتعلّم أنا"]],isLearn?"learn":"teach",k=>{if(k==="learn")upd({ty:3});else if(isLearn)upd({ty:curKind==="group"?1:curSrc==="center"?2:0})});
+    const srcs=segOf([["private","خاص"],["center","مركز"]],curSrc,k=>upd({source:k,ty:f.ty===1?1:k==="center"?2:0}));
+    const kinds=segOf([["individual","فردي"],["group","مجموعة"]],curKind,k=>upd(k==="group"?{ty:1,source:curSrc}:{ty:curSrc==="center"?2:0}));
     // «إضافة رابط» بيفتح الفورم والمؤشر في خانة الرابط على طول
     if(p.focus==="link"&&!c.__focLink){c.__focLink=true;setTimeout(()=>{const el=document.getElementById("v2link");if(el){el.scrollIntoView({block:"center"});el.focus()}},350)}
     window.v2Dirty=()=>!!(c.state&&c.state.lf)&&!c.state.lfBusy&&!c.__lfSaved;
     const v={
       title:orig?"تعديل الحصة":src?"نسخ الحصة":"حصة جديدة",goBack:e=>{if(e&&e.preventDefault)e.preventDefault();H.back()},
-      t0:tyBtn(0),t1:tyBtn(1),t2:tyBtn(2),t3:tyBtn(3),
-      isGroup,isSingle:!isGroup,isCenter:f.ty===2,
+      types,srcs,kinds,isTeach:!isLearn,kindHint:curSrc==="center"?"حصة تبع مركز أو معهد":"حصة خاصة بيك",
+      isGroup,isSingle:!isGroup,isCenter:f.ty===2||(isGroup&&curSrc==="center"),
       whoTitle:["الطالب","طلاب المجموعة","الطالب والجهة","اسم الدرس"][f.ty],
       who:f.name,whoType:e=>upd({name:e.target.value}),whoHint:isLearn?"اسم الدرس":"اسم الطالب",
       members:f.members.map((n,i)=>({n,a:0,del:()=>upd({members:f.members.filter((_,k)=>k!==i)})})),

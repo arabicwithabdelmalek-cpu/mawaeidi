@@ -28,7 +28,7 @@ const shots=require("./v2-shots-list.cjs");
     for(const [kind,w,h] of [["phone",390,844],["desktop",1440,900]]){
       const file=shot.name+"-"+kind;
       if(only&&!only.test(file))continue;
-      const page=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1,locale:"ar-EG",timezoneId:"Africa/Cairo"});
+      const page=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:+(process.env.DPR||1),locale:"ar-EG",timezoneId:"Africa/Cairo"});
       page.on("pageerror",e=>problems.push(file+": "+e.message));
       // Only the local copy and the Google fonts load; every other outside request is blocked.
       await page.route(/^https?:\/\/(?!127\.0\.0\.1|fonts\.googleapis\.com|fonts\.gstatic\.com)/,r=>r.abort());

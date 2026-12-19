@@ -197,8 +197,45 @@
       const remove=form.querySelector(".ev-delete");
       if(remove)remove.onclick=()=>{if(root.confirm("تحذف الموعد وتذكيراته؟"))void mutate(true)};
     }
+    // حفظ وحذف من غير نافذة (للتصميم الجديد): نفس التحقق ونفس حماية التعديل من جهاز تاني
+    async function persist(existing,input,remove=false){
+      const user=account();
+      if(!user||!cloud)return {ok:false,text:"سجّل الدخول الأول."};
+      let data=null;
+      if(!remove){
+        const date=String(input.date||""),time=String(input.time||"");
+        const start=/^\d{4}-\d{2}-\d{2}$/.test(date)&&/^\d{2}:\d{2}$/.test(time)?wallTime(date,time):null;
+        const local=start?localParts(start.getTime()):null;
+        data={title:String(input.title||"").trim().slice(0,140),starts_at:local&&local.date===date&&local.time===time?start.toISOString():undefined,
+          location:String(input.location||"").trim().slice(0,180),meeting_url:String(input.meeting_url||"").trim(),
+          notes:String(input.notes||"").trim().slice(0,1200),reminder_leads:LEADS.map(([lead])=>lead).filter(lead=>(input.reminder_leads||[]).includes(lead))};
+        if(!data.title||!data.starts_at)return {ok:false,text:"اكتب عنوان واختار تاريخ ووقت صح."};
+        const normalized=meetingUrl(data.meeting_url);
+        if(data.meeting_url&&!normalized)return {ok:false,text:"الرابط لازم يبدأ بـ https:// أو http://."};
+        if(normalized.length>1000)return {ok:false,text:"الرابط أطول من المسموح."};
+        data.meeting_url=normalized;
+      }
+      const id=existing?existing.id:root.crypto.randomUUID();
+      try{
+        const table=cloud.from(TABLE);
+        const query=!existing?table.upsert({...data,id,user_id:user},{onConflict:"id",ignoreDuplicates:true})
+          :(remove?table.delete():table.update(data)).eq("id",id).eq("user_id",user).eq("revision",existing.revision);
+        const {data:row,error}=await query.select(fields).maybeSingle();
+        if(error)throw error;
+        if(account()!==user)return {ok:false,text:"الحساب اتغيّر."};
+        if(pending)await pending;
+        if(!row&&existing){await refresh(true);return {ok:false,stale:true,text:"الموعد اتغيّر من جهاز تاني. افتحه تاني من الجدول."}}
+        if(row&&owner===user)publish([...rows.filter(item=>item.id!==id),...(remove?[]:[row])]);
+        await refresh(true);
+        return {ok:true,id};
+      }catch(error){
+        console.warn("تعذّر حفظ الموعد.",error);
+        return {ok:false,text:remove?"مقدرناش نحذف الموعد، جرّب تاني.":"مقدرناش نحفظ الموعد، اتأكد من النت وجرّب تاني."};
+      }
+    }
     return {
       reset,refresh,renderHome,chooser,card,editor,
+      save:(existing,input)=>persist(existing,input,false),remove:existing=>persist(existing,null,true),
       list:()=>owner===account()?rows.slice():[],
       forDate:date=>owner===account()?byDate.get(date)||[]:[],
       ready:()=>owner===account()&&ready,

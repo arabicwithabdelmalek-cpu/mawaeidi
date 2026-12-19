@@ -20,7 +20,7 @@ const MAX_SESSION_NOTE_LENGTH=1000;
 const AUTO_REFRESH_THROTTLE_MS=15000;
 const HISTORY_TABLE="mawaeidi_history";
 const PUSH_SUBSCRIPTIONS_TABLE="mawaeidi_push_subscriptions";
-const VAPID_PUBLIC_KEY="BCV1YqoeembJvO664BNkaJbrK_wMZGl5I1EQv1EgjeJO30kWIdEtQswrebKG7qt1jSKVQ0GtqLPipzHI1XGzFc8";
+const VAPID_PUBLIC_KEY="BBhhe9O5YwkL-52RHeEEZiTAG2mj3ME8P6cn5ypj46AWq5DsI_qEcVEqrzcfPYG9HbG7mGfg9gzbJlDLtrwIVXY";
 const DEFAULT_NOTIFICATION_LEAD=15;
 const DEFAULT_NOTIFICATION_LEADS=[60,15];
 const NOTIFICATION_LEAD_OPTIONS=[5,10,15,30,60];
@@ -858,6 +858,19 @@ async function storePushSubscription(subscription,leads){
   const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).insert(payload);
   if(error)throw error;
   return true;
+}
+function subscriptionUsesCurrentKey(subscription){
+  try{
+    const raw=subscription&&subscription.options&&subscription.options.applicationServerKey;
+    if(!raw)return true;
+    const current=urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    const existing=new Uint8Array(raw);
+    if(existing.length!==current.length)return false;
+    for(let i=0;i<current.length;i+=1)if(existing[i]!==current[i])return false;
+    return true;
+  }catch(error){
+    return true;
+  }
 }
 async function enableNotifications(){
   if(notificationBusy||!currentUser||!cloudReady)return;
@@ -1952,6 +1965,7 @@ function requestAutoRefresh(){
 function finishAuthBootstrap(){document.body.classList.remove("auth-pending")}
 function showAuth(){
   document.getElementById("authGate").classList.remove("hidden");
+  document.body.classList.remove("checking-view");
   finishAuthBootstrap();
   const target=authMode==="update"?document.getElementById("authPassword"):document.getElementById("authEmail");
   target.focus();
@@ -1983,7 +1997,30 @@ function setAuthMode(mode){
   setAuthMessage("");
 }
 function handleAuthSwitch(){setAuthMode("signin");showAuth()}
-function startPasswordRecovery(){setAuthMode("recover");showAuth()}
+let resetMailReady=null;
+async function passwordResetMailReady(){
+  if(resetMailReady!==null)return resetMailReady;
+  try{
+    const meta=cloud&&typeof cloud.meta==="function"?await cloud.meta():null;
+    resetMailReady=Boolean(meta&&meta.mail_ready);
+  }catch{
+    resetMailReady=false;
+  }
+  return resetMailReady;
+}
+const resetMailUnavailable="استعادة كلمة المرور بالإيميل غير مفعّلة على السيرفر حاليًا. اطلب من المعلم إعادة تعيين كلمة المرور من لوحة الحسابات ثم سجّل الدخول بالكلمة الجديدة.";
+function signInLockedText(error){
+  const minutes=Math.max(1,Math.min(60,Number(error?.details?.retry_minutes)||15));
+  return "محاولات دخول خاطئة كثيرة لهذا البريد. انتظر "+minutes+" دقيقة ثم حاول مرة أخرى، أو استخدم «نسيت كلمة المرور؟» لتعيين كلمة جديدة.";
+}
+function startPasswordRecovery(){
+  setAuthMode("recover");
+  showAuth();
+  passwordResetMailReady().then(ready=>{
+    if(ready||authMode!=="recover")return;
+    document.getElementById("authIntro").textContent=resetMailUnavailable;
+  });
+}
 function enterPasswordUpdate(user){
   recoveryUser=user||null;
   recoveryLinkDetected=false;
@@ -2018,6 +2055,10 @@ async function submitAuth(){
       if(error)throw error;
       await activateSession(data.user);
     }else if(mode==="recover"){
+      if(!await passwordResetMailReady()){
+        setAuthMessage(resetMailUnavailable,true);
+        return;
+      }
       const redirect=authRedirectUrl();
       const options=redirect?{redirectTo:redirect}:undefined;
       const {error}=await cloud.auth.resetPasswordForEmail(email,options);
@@ -2034,7 +2075,8 @@ async function submitAuth(){
     }
   }catch(error){
     console.error("تعذّر إكمال عملية الحساب.",error);
-    const errorMessage=mode==="signin"?"البريد أو كلمة المرور غير صحيحين.":mode==="recover"?"تعذّر إرسال رابط الاستعادة الآن. انتظر قليلًا ثم حاول مرة أخرى.":"تعذّر تغيير كلمة المرور. اطلب رابط استعادة جديدًا ثم حاول مرة أخرى.";
+    const locked=mode==="signin"&&(error?.status===429||error?.code==="too_many_attempts");
+    const errorMessage=locked?signInLockedText(error):mode==="signin"?"البريد أو كلمة المرور غير صحيحين.":mode==="recover"?"تعذّر إرسال رابط الاستعادة الآن. انتظر قليلًا ثم حاول مرة أخرى.":"تعذّر تغيير كلمة المرور. اطلب رابط استعادة جديدًا ثم حاول مرة أخرى.";
     setAuthMessage(errorMessage,true);
   }finally{
     setAuthBusy(false);
@@ -2054,6 +2096,7 @@ async function activateSession(user){
   resetWorldClockSync();
   currentUser=user;
   cloudReady=false;
+  window.MawaeidiV2?.prepareSession();
   setAuthMessage("جارٍ تحميل جدولك…");
   setSync("saving","جارٍ التحميل");
   try{
@@ -2304,6 +2347,8 @@ function findSessionOccurrence(lessonId,date,time,kind="base",recordId=""){
     const record=replacementSessionRecord(lesson,recordId);
     return record?{lesson,date:record.date,day:dayNameForDateKey(record.date),time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime}:null;
   }
+  const single=lesson.singleSession;
+  if(single&&(single.date!==date||single.time!==time))return null;
   const record=baseSessionRecord(lesson,date,time);
   return {lesson,date,day:dayNameForDateKey(date),time,kind:"base",record,recordId:record?.id||""};
 }
@@ -2609,9 +2654,10 @@ function dailyOverviewModel(items,now){
   const next=active.filter(x=>!x.finished&&x.end>now).sort((a,b)=>a.start-b.start)[0]||null;
   return {total:active.length,completed,remaining:active.length-completed,teachCount,learnCount,teachMinutes,learnMinutes,gap,next};
 }
-function dailyDurationText(value){
+const formatStudyNumber=new Intl.NumberFormat("ar-EG-u-nu-arab",{useGrouping:false}).format;
+function dailyDurationText(value,formatNumber=String){
   const minutes=Math.max(0,Math.round(value)),hours=Math.floor(minutes/60),rest=minutes%60;
-  return hours?hours+" س"+(rest?" "+rest+" د":""):rest+" د";
+  return hours?formatNumber(hours)+" س"+(rest?" "+formatNumber(rest)+" د":""):formatNumber(rest)+" د";
 }
 function dailyMinuteLabel(value){
   const minute=Math.max(0,Math.min(1439,value));
@@ -2622,7 +2668,7 @@ function renderDailyDashboard(model){
   put("dailyTotal",model.total);
   put("dailyRemaining",model.remaining+" حصة متبقية");
   put("dailyTeach",dailyDurationText(model.teachMinutes));put("dailyTeachCount",model.teachCount+" حصة تدريس");
-  put("dailyLearn",dailyDurationText(model.learnMinutes));put("dailyLearnCount",model.learnCount+" حصة دراسة");
+  put("dailyLearn",dailyDurationText(model.learnMinutes,formatStudyNumber));put("dailyLearnCount",formatStudyNumber(model.learnCount)+" حصة دراسة");
   put("dailyGap",model.gap?dailyDurationText(model.gap.minutes):"—");
   put("dailyGapRange",model.gap?dailyMinuteLabel(model.gap.start)+" – "+dailyMinuteLabel(model.gap.end):"لا يوجد فراغ بين الحصص المتبقية");
   put("dailyProgressText",model.total?model.completed+" من "+model.total+" حصة منتهية حسب الجدول":"لا توجد حصص في هذا التصنيف");
@@ -3075,28 +3121,52 @@ function renderWeek(){
   });
 }
 
-function scheduleRowHTML(day="الاثنين",time="18:00"){
+function scheduleRowHTML(day="الاثنين",time="18:00",sequence=0){
   const safeDay=days.includes(day)?day:"الاثنين";
   const safeTime=TIME_RE.test(String(time))?String(time):"18:00";
+  const safeSequence=Number.isInteger(Number(sequence))&&Number(sequence)>=0?Number(sequence):0;
   const opts=days.map(d=>`<option ${d===safeDay?"selected":""}>${d}</option>`).join("");
-  return `<div class="row">
+  return `<div class="row" data-schedule-order="${safeSequence}">
     <select class="schedule-day" aria-label="يوم الحصة" onchange="updateStudentTimeZoneHint()">${opts}</select>
     <input class="schedule-time" type="time" value="${safeTime}" aria-label="وقت الحصة" required oninput="updateStudentTimeZoneHint()">
     <button type="button" class="small-btn remove" onclick="removeScheduleRow(this)">حذف</button>
   </div>`;
 }
-function setScheduleRows(schedules){
+function setScheduleRows(schedules,single=null){
   const box=document.getElementById("scheduleRows");box.innerHTML="";
-  (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach(s=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time)));
+  const add=box.parentElement?.querySelector(".add-time"),hint=box.nextElementSibling;
+  if(add)add.hidden=!!single;
+  if(hint)hint.hidden=!!single;
+  if(single){box.textContent="مرة واحدة · "+single.date+" · "+single.time+" — لتغيير الموعد افتح حالة الحصة.";return}
+  (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach((s,index)=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time,index)));
 }
-function addScheduleRow(){document.getElementById("scheduleRows").insertAdjacentHTML("beforeend",scheduleRowHTML())}
+function nextScheduleDay(day){
+  const index=days.indexOf(day);
+  return index<0?"الاثنين":days[(index+1)%days.length];
+}
+function scheduleRowsInLogicalOrder(box=document.getElementById("scheduleRows")){
+  return [...box.querySelectorAll(".row")].map((row,index)=>{
+    const stored=Number(row.dataset.scheduleOrder);
+    return {row,index,order:Number.isFinite(stored)?stored:index};
+  }).sort((a,b)=>a.order-b.order||a.index-b.index).map(item=>item.row);
+}
+function addScheduleRow(){
+  const box=document.getElementById("scheduleRows");
+  const rows=scheduleRowsInLogicalOrder(box),previousRow=rows[rows.length-1];
+  const previousDay=previousRow?.querySelector(".schedule-day")?.value;
+  const nextOrder=rows.reduce((max,row,index)=>{
+    const stored=Number(row.dataset.scheduleOrder);
+    return Math.max(max,Number.isFinite(stored)?stored:index);
+  },-1)+1;
+  box.insertAdjacentHTML("beforeend",scheduleRowHTML(nextScheduleDay(previousDay),"18:00",nextOrder));
+}
 function removeScheduleRow(btn){
-  const rows=document.querySelectorAll(".row");
+  const rows=document.querySelectorAll("#scheduleRows .row");
   if(rows.length<=1){alert("يجب أن يكون للحصة موعد واحد على الأقل.");return}
   btn.closest(".row").remove();
 }
 function readSchedules(){
-  return [...document.querySelectorAll(".row")].map(r=>({
+  return scheduleRowsInLogicalOrder().map(r=>({
     day:r.querySelector(".schedule-day").value,
     time:r.querySelector(".schedule-time").value
   }));
@@ -3419,7 +3489,7 @@ function updateWeekMoveConflict(){
 function openWeekMoveDialog(context,presetDay,presetTime){
   if(!context)return;activeWeekMoveContext={...context};
   const targetDay=days.includes(presetDay)?presetDay:context.day,targetTime=TIME_RE.test(String(presetTime))?String(presetTime):context.time,lesson=lessons.find(item=>item.id===context.lessonId);if(!lesson)return;
-  const weeklyDisabled=context.kind==="replacement";
+  const weeklyDisabled=context.kind==="replacement"||!!lesson.singleSession;
   const content=`<div class="week-move-form">
     <div class="week-move-grid"><div class="field"><label for="weekMoveDay">اليوم الجديد</label><select id="weekMoveDay" onchange="updateWeekMoveConflict()">${days.map(item=>`<option value="${item}" ${item===targetDay?"selected":""}>${item}</option>`).join("")}</select></div><div class="field"><label for="weekMoveTime">الوقت الجديد</label><input id="weekMoveTime" type="time" value="${targetTime}" oninput="updateWeekMoveConflict()"></div></div>
     <div class="move-scope"><label><input type="radio" name="weekMoveScope" value="single" checked onchange="updateWeekMoveConflict()"><span><strong>هذه الحصة فقط</strong><br>ينقل موعد هذا الأسبوع دون تغيير الجدول الأساسي.</span></label><label><input type="radio" name="weekMoveScope" value="weekly" ${weeklyDisabled?"disabled":""} onchange="updateWeekMoveConflict()"><span><strong>الموعد الأسبوعي</strong><br>يغيّر هذا الموعد في الأسابيع القادمة كلها.</span></label></div>
@@ -3464,7 +3534,7 @@ function openEdit(id){
   document.getElementById("platform").value=l.platform||"";
   document.getElementById("notes").value=l.notes||"";
   document.getElementById("conflictBox").style.display="none";
-  setScheduleRows(l.schedules||[]);
+  setScheduleRows(l.schedules||[],l.singleSession);
   setLessonReminderFields(l.reminderMode,l.reminderLeads);
   toggleFields();openDrawer();
 }
@@ -3479,10 +3549,30 @@ function conflicts(candidate){
       if(a1<b2&&a2>b1)out.push({day:own[i].day,time:own[i].time,name:"موعد آخر في الحصة نفسها",exTime:own[j].time});
     }
   }
-  for(const s of candidate.schedules||[]){
+  // Check an individual date against active occurrences, including moves.
+  const checkDate=(date,time,list)=>{
+    const a=mins(time);
+    for(const o of datedOccurrencesForDate(date,list)){
+      if(o.lesson.id===candidate.id||occurrenceIsInactive(o))continue;
+      const b=mins(o.time);
+      if(a<b+Number(o.lesson.duration||60)&&a+dur>b)out.push({day:o.day,time,name:o.lesson.name,exTime:o.time});
+    }
+  };
+  if(candidate.singleSession){
+    checkDate(candidate.singleSession.date,candidate.singleSession.time,lessons);
+    return out;
+  }
+  for(const s of own){
     const a1=mins(s.time),a2=a1+dur;
     for(const ex of lessons){
       if(ex.id===candidate.id)continue;
+      if(ex.singleSession){
+        const dates=[ex.singleSession.date,...(ex.sessionRecords||[]).filter(r=>r.kind==="replacement").map(r=>r.date)];
+        for(const date of new Set(dates)){
+          if(date>=currentDateKey()&&dayNameForDateKey(date)===s.day)checkDate(date,s.time,[ex]);
+        }
+        continue;
+      }
       const ed=Number(ex.duration||60);
       for(const es of ex.schedules||[]){
         if(es.day!==s.day)continue;
@@ -3519,18 +3609,18 @@ async function saveLesson(){
     subject:document.getElementById("subject").value.trim(),
     duration,
     platform:document.getElementById("platform").value.trim(),
-    repeat:"أسبوعيًا",
+    repeat:existingLesson?.singleSession?"مرة واحدة":"أسبوعيًا",
     reminderMode,
     reminderLeads:normalizeNotificationLeads(reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     sessionRecords:existingLesson?.sessionRecords||[],
-    schedules:readSchedules(),
+    ...(existingLesson?.singleSession?{schedules:[],singleSession:existingLesson.singleSession}:{schedules:readSchedules()}),
     notes:document.getElementById("notes").value.trim()
   };
   if(document.getElementById("studentTimeZoneInput").value.trim()&&!lesson.studentTimeZone){alert("اختر بلد/منطقة الطالب من الاقتراحات. وإذا كانت الدولة فيها أكثر من توقيت، اختر المدينة أو المنطقة.");return}
   if(!Number.isFinite(duration)||duration<15||duration>720){alert("اكتب مدة صحيحة بين 15 و720 دقيقة.");return}
   if(reminderMode==="custom"&&!reminderLeads.length){alert("اختر موعد تنبيه واحدًا على الأقل لهذه الحصة.");return}
   if(reminderMode==="custom"&&reminderLeads.length>MAX_NOTIFICATION_LEADS){alert("يمكن اختيار ثلاثة تنبيهات بحد أقصى للحصة.");return}
-  if(!lesson.schedules.length||lesson.schedules.some(s=>!days.includes(s.day)||!TIME_RE.test(s.time))){alert("اختر يومًا ووقتًا صحيحين لكل موعد.");return}
+  if((!lesson.schedules.length&&!lesson.singleSession)||lesson.schedules.some(s=>!days.includes(s.day)||!TIME_RE.test(s.time))){alert("اختر يومًا ووقتًا صحيحين لكل موعد.");return}
   if(st==="individual"&&!lesson.name){alert("اكتب اسم الطالب أو عنوان الدرس.");return}
   if(st==="group"&&!groupStudents.length){alert("أضف اسم طالب واحد على الأقل في المجموعة.");return}
   if(st==="group"&&!lesson.name)lesson.name="مجموعة "+groupStudents.slice(0,2).join(" و");
@@ -3760,6 +3850,3 @@ async function initApp(){
     showAuth();setAuthMessage("سجّل الدخول إلى حسابك.");
   }
 }
-initApp();
-
-

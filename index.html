@@ -863,8 +863,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 #scheduleWorkspace[hidden],
 #worldClockView[hidden]{display:none!important}
 </style>
-<link rel="preload" as="style" href="./students/student-registry.css?v=13" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="./students/student-registry.css?v=13"></noscript>
+<link rel="preload" as="style" href="./students/student-registry.css?v=14" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="./students/student-registry.css?v=14"></noscript>
+<link rel="stylesheet" href="./students/student-workspace-upgrade.css?v=1">
+<link rel="stylesheet" href="./v2/tools.css?v=3">
 <link rel="stylesheet" href="./mobile-app.css?v=6">
 
 <style id="mawaeidi-unified-trash-style">
@@ -2808,24 +2810,28 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
     </div>
   </section>
 </div>
-<script src="./pb-compat.js?v=2" defer></script>
+<script src="./pb-compat.js?v=3" defer></script>
 <script src="./backup-manager.js?v=3" defer></script>
-<script src="./students/student-registry.js?v=19" defer></script>
+<script src="./students/student-workspace-upgrade.js?v=3" defer></script>
+<script src="./students/student-registry.js?v=24" defer></script>
 <script src="./native-bridge.js?v=5" defer></script>
 <script src="./schedule-concurrency.js?v=1" defer></script>
 <script src="./schedule-time.js?v=1" defer></script>
-<script src="./lesson-model.js?v=1" defer></script>
-<script src="./session-state.js?v=1" defer></script>
+<script src="./lesson-model.js?v=3" defer></script>
+<script src="./session-state.js?v=3" defer></script>
 <script src="./world-clock-model.js?v=1" defer></script>
 <script src="./attendance-model.js?v=4" defer></script>
 <script src="./attendance.js?v=4" defer></script>
-<script src="./events.js?v=2" defer></script>
-<script src="./app-main.js?v=26" defer></script>
-<script src="./account.js?v=1" defer></script>
-<script src="./account-page.js?v=6" defer></script>
+<script src="./events.js?v=3" defer></script>
+<script src="./app-main.js?v=27" defer></script>
+<!-- The new screens hook in before the app starts, like on the site. -->
+<script src="./v2/host.js?v=37" defer></script>
+<script src="./app-boot.js?v=1" defer></script>
+<script src="./account.js?v=4" defer></script>
+<script src="./account-page.js?v=7" defer></script>
 <script src="./activity-tracker.js?v=2" defer></script>
 <script src="./day-order.js?v=3" defer></script>
-<script src="./v2/host.js?v=4" defer></script>
+<script src="./v2/tools.js?v=3" defer></script>
 </body>
 </html>
 

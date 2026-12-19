@@ -51,6 +51,9 @@ function normalizeSessionRecords(value){
     if(kind==="base")baseKeys.add(baseKey);
     const record={id,kind,date,time,status,updatedAt:textValue(item.updatedAt)||new Date().toISOString()};
     if(note)record.note=note;
+    // Keep the scheduling/billing status compatible with older clients.
+    if((status==="cancelled_counted"&&item.attendanceKind==="paid")||
+       (status==="cancelled_unpaid"&&item.attendanceKind==="excused"))record.attendanceKind=item.attendanceKind;
     if(kind==="base"&&status==="rescheduled"&&/^[A-Za-z0-9_-]{1,120}$/.test(textValue(item.replacementId)))record.replacementId=textValue(item.replacementId);
     if(kind==="replacement"){record.sourceDate=sourceDate;record.sourceTime=sourceTime}
     records.push(record);
@@ -62,6 +65,11 @@ function normalizeSessionRecords(value){
 function normalizeLesson(item){
   const duration=Number(item.duration);
   const id=textValue(item.id);
+  // Older clients retain IDs but strip fields they do not recognize on sync.
+  // Never create a recurring schedule as a fallback for a dated lesson.
+  const encoded=/^once-(\d{4}-\d{2}-\d{2})-(\d\d)(\d\d)-[\w-]+$/.exec(id);
+  const single=item.singleSession??(encoded&&{date:encoded[1],time:encoded[2]+":"+encoded[3]});
+  const once=!item.schedules?.length&&single&&validDateKey(textValue(single.date))&&TIME_RE.test(textValue(single.time));
   const reminderMode=item.reminderMode==="off"||item.reminderMode==="custom"?item.reminderMode:"default";
   return {
     id:/^[A-Za-z0-9_-]{1,120}$/.test(id)?id:makeId(),
@@ -75,7 +83,8 @@ function normalizeLesson(item){
     subject:textValue(item.subject),
     duration:Number.isFinite(duration)&&duration>=15&&duration<=720?duration:60,
     platform:textValue(item.platform),
-    repeat:"أسبوعيًا",
+    repeat:once?"مرة واحدة":"أسبوعيًا",
+    ...(once?{singleSession:{date:single.date,time:single.time}}:{}),
     reminderMode,
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     notes:textValue(item.notes),
@@ -103,7 +112,7 @@ function parseScheduleBackupObject(obj){
   if(source.length>MAX_BACKUP_LESSONS)throw new Error("too_many_lessons");
   if(source.some(item=>!item||typeof item!=="object"||Array.isArray(item)))throw new Error("invalid_lesson");
   const normalized=normalizeLessons(source);
-  if(normalized.some(item=>!item.schedules.length))throw new Error("invalid_schedule");
+  if(normalized.some(item=>!item.schedules.length&&!item.singleSession))throw new Error("invalid_schedule");
   return normalized;
 }
 function mergeBackupLessons(current,incoming){

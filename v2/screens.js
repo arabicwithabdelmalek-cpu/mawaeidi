@@ -856,7 +856,9 @@
     const missBtn={l:"ماحصلتش ✕",d:missOpen?"اختار السبب تحت":"غاب، اتلغت، أو مجانية",sel:String(missOpen),
       pick:()=>c.setState({v2s:sel==="_miss"?"":MISS.includes(sel)?sel:"_miss",v2err:""}),st:missOpen&&!MISS.includes(sel)?ON:missOpen?"border:2px solid var(--ink);background:var(--card);color:var(--text)":OFF};
     const at=top.findIndex(x=>x.l===OPTS[0][1])+1;
-    const opts=top.slice(0,at).concat([missBtn]).concat(missOpen?list.filter(x=>MISS.includes(x[0])).map(x=>Object.assign(mk(x),{st:(sel===x[0]?ON:OFF)+";border-style:"+(sel===x[0]?"none":"dashed")})):[]).concat(top.slice(at));
+    const moveOpt=top.find(x=>x.l===OPTS.find(o=>o[0]==="move")[1]);
+    const topNoMove=top.filter(x=>x!==moveOpt);
+    const opts=topNoMove.slice(0,at).concat([missBtn]).concat(missOpen?list.filter(x=>MISS.includes(x[0])).map(x=>Object.assign(mk(x),{st:(sel===x[0]?ON:OFF)+";border-style:"+(sel===x[0]?"none":"dashed")})):[]).concat(topNoMove.slice(at));
     const isMove=sel==="move";
     // الميعاد البديل لو الحصة متأجلة قبل كده
     const tomorrow=H.addDays(o.date,1);
@@ -879,6 +881,14 @@
     return {
       title:"حصة "+lessonTitle(L),canEdit:true,
       editSeries:()=>{if(!st.v2busy)H.go("lesson-form",{l:L.id,fromStatus:true})},
+      // تلات زراير فوق: تعديل، نقل الميعاد، حذف (الحذف بدوستين، والحصة بتروح سلة المحذوفات)
+      moveTile:()=>{if(!st.v2busy)c.setState({v2s:isMove?"":"move",v2err:""})},
+      moveTileSt:isMove?"background:var(--ink);color:var(--on-ink);border-color:var(--ink)":"",
+      delLabel:st.v2del?"دوس تاني":"حذف",delSub:st.v2del?"وتروح المحذوفات":"الحصة كلها",
+      delTile:()=>{if(st.v2busy)return;
+        if(!st.v2del){c.setState({v2del:true});clearTimeout(c.__delT);c.__delT=setTimeout(()=>c.setState({v2del:false}),4000);return}
+        c.setState({v2busy:true});Promise.resolve(H.trashLesson(L.id)).then(ok=>{c.setState({v2busy:false,v2del:false});if(ok)H.back();else c.setState({v2err:"مقدرناش نحذف الحصة، جرّب تاني"})})},
+      delTileSt:st.v2del?"background:var(--bad);color:var(--on-ink);border-color:var(--bad)":"",
       moveOnce:()=>c.setState({v2s:"move",v2scope:"once"}),
       sub:fmtDay(o.date,{weekday:"long"})+" "+Number(o.date.slice(8))+" "+fmtDay(o.date,{month:"long"})+" · "+h12(start,Math.floor(start/720)%2!==Math.floor(end/720)%2)+"–"+h12(end)+(zone?" · "+zone.time+" في "+zone.label:"")+(()=>{const P=window.parent&&window.parent.MawaeidiPackage,i=H.pkg?H.pkg(L):null;if(!i)return "";
         const n=P?P.sessionNumber(i,o.date,o.time):0;

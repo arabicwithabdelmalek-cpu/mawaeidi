@@ -1802,14 +1802,20 @@
         names,off:rel(z),saved:saved.includes(z)&&!people.has(z)}});
     const baseSec=((now.getUTCHours()*60+now.getUTCMinutes()+baseOff)%1440+1440)%1440*60+now.getUTCSeconds();
     const nowH=Math.floor(baseSec/3600);
-    const span=st.span||(desk?24:12);
-    const startH=span===24?0:nowH-2;
+    // الكمبيوتر: بيبدأ بساعات شغلك (8 الصبح لـ 12 بالليل)، والموبايل بالـ 12 ساعة حوالين دلوقتي
+    const span=st.span||(desk?16:12);
+    const startH=span===24?0:span===16?8:nowH-2;
     const hrs=Array.from({length:span},(_,i)=>startH+i);
     const md=h=>((h%24)+24)%24;
     const selected=st.wPick!=null?st.wPick:Math.floor(baseSec/60);
     const pick=Math.floor(selected/60);
-    const lanes=places.slice(0,6).map(pl=>({name:pl.name,sub:pl.sub,chips:hrs.map(h=>{const lm=((h*60+pl.off)%1440+1440)%1440,lh=Math.floor(lm/60),sel=md(h)===md(pick),isNow=md(h)===md(nowH);
-      return {label:h12(lm),short:h12(lm).replace(":00",""),pick:()=>set({wPick:h*60}),style:isNow&&sel?"background:var(--gold2);color:var(--brand)":sel?"background:var(--ink);color:var(--on-ink)":(isNow?"background:var(--card);color:var(--brand);box-shadow:inset 0 0 0 2px var(--gold)":"background:var(--soft);color:var(--brand)"+(kindOf(lh)==="night"?";color:var(--muted)":""))}})}));
+    const nowIdx=hrs.findIndex(h=>md(h)===md(nowH)),nowPos=nowIdx<0?"":(((nowIdx+(baseSec%3600)/3600)/span)*100).toFixed(2)+"%";
+    const DAY={ok:"background:#F6EFDD;color:var(--brand)",eve:"background:color-mix(in srgb,var(--gold2) 45%,var(--card));color:var(--learn)",night:"background:color-mix(in srgb,var(--ink) 82%,var(--card));color:var(--on-ink-soft)"};
+    const lanes=places.slice(0,6).map(pl=>({name:pl.name,sub:pl.sub,nowOn:nowIdx>=0,nowPos,chips:hrs.map(h=>{const lm=((h*60+pl.off)%1440+1440)%1440,lh=Math.floor(lm/60),sel=md(h)===md(pick),isNow=md(h)===md(nowH);
+      const who=pl.z===base?"":(pl.names[0]||pl.name);
+      return {label:h12(lm),num:String(lh%12||12),mer:lh===0?"ص":lh===12?"م":"",hasMer:lh===0||lh===12,
+        tip:who?"عندك "+h12(md(h)*60)+" = عند "+who+" "+h12(lm):h12(lm),
+        dstyle:(isNow?"background:var(--gold);color:#fff;":DAY[kindOf(lh)]+";")+(sel?"box-shadow:inset 0 0 0 2.5px var(--ink),inset 0 0 0 4px var(--card);":""),short:h12(lm).replace(":00",""),pick:()=>set({wPick:h*60}),style:isNow&&sel?"background:var(--gold2);color:var(--brand)":sel?"background:var(--ink);color:var(--on-ink)":(isNow?"background:var(--card);color:var(--brand);box-shadow:inset 0 0 0 2px var(--gold)":"background:var(--soft);color:var(--brand)"+(kindOf(lh)==="night"?";color:var(--muted)":""))}})}));
     const others=places.filter(pl=>pl.z!==base);
     const baseName=entry(base).country||base;
     const cities=others.map(pl=>{const sec=baseSec+pl.off*60,lh=Math.floor(((sec/3600)%24+24)%24),k=kindOf(lh),night=k==="night";
@@ -1846,8 +1852,9 @@
     const pinsSrc=others.filter(pl=>pl.names.length).slice(0,5);
     const selI=Math.min(st.pin||0,Math.max(0,pinsSrc.length-1));
     const pins=pinsSrc.map((pl,i)=>{const [lat,lon]=geoOf(H,pl.z);
-      const x=Math.max(6,Math.min(94,44-(lon-29)*0.667)),y=Math.max(30,Math.min(86,66+(41-lat)*0.8));
-      return {name:pl.names[0],city:pl.city||pl.name,x:x.toFixed(1)+"%",y:y.toFixed(1)+"%",av:avatarFor(pl.z),sel:String(i===selI),cls:i===selI?"on":"",
+      // مكان البلد على صورة الأرض (أوروبا والشرق الأوسط وأفريقيا بس؛ اللي بره الصورة أو تحت الكلام ما يظهرش)
+      const px=(318+(lon-12.5)*6.4)/8,py=(190+(41.9-lat)*4.8)/3.43,onMap=px>12&&px<70&&py>36&&py<97;
+      return {name:pl.names[0],city:pl.city||pl.name,x:px.toFixed(1)+"%",y:py.toFixed(1)+"%",onMap,av:avatarFor(pl.z),sel:String(i===selI),cls:i===selI?"on":"",
         pick:()=>set({pin:i}),time:h12(Math.floor((baseSec+pl.off*60)/60))}});
     const zoneOpts=places.map(pl=>({v:pl.z,l:pl.name+(pl.city?" · "+pl.city:"")}));
     // التحويل: خانة وقت واحدة، وكل البلاد تحتها مرة واحدة
@@ -1860,11 +1867,20 @@
       return {name:pl.name,city:isBase?"توقيتك":[pl.city,pl.names.slice(0,2).join(" و")].filter(Boolean).join(" · "),time:h12(t),
         note:nt,hasNote:!!nt,
         st:isBase?"background:var(--ink);color:var(--on-ink)":"background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)"}});
+    // عقارب الساعة بتتحرك كل ثانية من غير ما الشاشة كلها تترسم تاني
+    if(desk&&!window.__wclk)window.__wclk=setInterval(()=>{
+      const hs=document.querySelector(".wclk-s");if(!hs)return;
+      try{const n=new Date(),off=H.zoneOffset(H.worldInfo().base,n);
+        const sec=((n.getUTCHours()*60+n.getUTCMinutes()+off)%1440+1440)%1440*60+n.getUTCSeconds();
+        const rot=(sel,deg)=>{const el=document.querySelector(sel);if(el)el.style.transform="rotate("+deg+"deg)"};
+        rot(".wclk-h",((sec/3600)%12)*30);rot(".wclk-m",((sec/60)%60)*6);rot(".wclk-s",(sec%60)*6);
+      }catch{}
+    },1000);
     return {timeVal,setTime,convAll,nowText:h12(Math.floor(baseSec/60)),hDeg:((baseSec/3600)%12)*30,mDeg:((baseSec/60)%60)*6,sDeg:(baseSec%60)*6,
       dateText,dateLine,nextIn,nextLine,nextTheir,baseName,
       changeBase:act(()=>H.worldPicker("base")),goBack:act(()=>H.back()),addPlace:act(()=>H.worldPicker("add")),
       lanes,count:span,cities,places:zoneOpts,
-      spans:[[12,"12 ساعة"],[24,"اليوم كله"]].map(([k,label])=>({label,sel:String(span===k),pick:()=>set({span:k}),
+      spans:(desk?[[16,"ساعات شغلك"],[24,"اليوم كله"]]:[[12,"12 ساعة"],[24,"اليوم كله"]]).map(([k,label])=>({label,sel:String(span===k),pick:()=>set({span:k}),
         style:span===k?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)":"background:transparent;color:var(--muted)"})),
       pickText:h12(selected),pickDate:dateLabel(selected),fromKey:a,toKey:b,fromSet:e=>set(st.swap?{wTo:e.target.value}:{wFrom:e.target.value}),toSet:e=>set(st.swap?{wFrom:e.target.value}:{wTo:e.target.value}),
       fromName:pa.name,toName:pb.name,fromTime:convertedTime(tFrom),toTime:convertedTime(tTo),

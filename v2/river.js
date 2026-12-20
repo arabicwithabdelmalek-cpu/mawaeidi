@@ -19,7 +19,15 @@
       }
     }
   };
-  try{root.classList.toggle("rail-small",localStorage.getItem(railKey)==="1")}catch{}
+  function syncRail(){
+    try{
+      const choice=localStorage.getItem(railKey);
+      root.classList.toggle("rail-small",choice===null?innerWidth<1200:choice==="1");
+      labelRail();
+    }catch{}
+  }
+  syncRail();
+  window.addEventListener("resize",syncRail);
   function element(tag,text,cls){
     const node=document.createElement(tag);
     if(text)node.textContent=text;

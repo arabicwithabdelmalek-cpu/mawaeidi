@@ -1,17 +1,22 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const source=fs.readFileSync(path.join(__dirname,"../sw.js"),"utf8");
+const bridge=fs.readFileSync(path.join(__dirname,"../v2/bridge.js"),"utf8");
+for(const asset of ["river.js","river.css"]){
+ const request=bridge.split('"').find(s=>s.startsWith("./"+asset+"?v="));
+ assert.ok(request&&source.includes('"./v2/'+request.slice(2)+'"'),asset+" cache version must match the browser request");
+}
 const scope="https://example.test/mawaeidi/";
 const handlers={},stored=new Map(),oldCache=new Map();
 let calls=[],fail=false,cacheFailure=false;
 const result=label=>({ok:true,label,clone(){return result(label)}});
 const key=request=>new URL(typeof request==="string"?request:request.url,scope).href;
 const cache={async match(r){if(cacheFailure)throw Error("cache error");return stored.get(key(r))},async put(r,v){stored.set(key(r),v)}};
-const sandbox={URL,Response:{error:()=>({ok:false})},caches:{async open(name){assert.equal(name,"mawaeidi-shell-v175");return cache},async match(r){return stored.get(key(r))||oldCache.get(key(r))}},fetch:async(r)=>{calls.push(r.url);if(fail)throw Error("offline");return result("network")},self:{location:{origin:"https://example.test"},registration:{scope},addEventListener(name,fn){handlers[name]=fn}}};
+const sandbox={URL,Response:{error:()=>({ok:false})},caches:{async open(name){assert.equal(name,"mawaeidi-shell-v176");return cache},async match(r){return stored.get(key(r))||oldCache.get(key(r))}},fetch:async(r)=>{calls.push(r.url);if(fail)throw Error("offline");return result("network")},self:{location:{origin:"https://example.test"},registration:{scope},addEventListener(name,fn){handlers[name]=fn}}};
 vm.runInNewContext(source,sandbox);
 const ask=(p,mode="cors",method="GET")=>{let response;handlers.fetch({request:{url:new URL(p,scope).href,mode,method},respondWith(p){response=p}});return response};
 (async()=>{
- const asset="./app/14-boot.js?v=43";
+ const asset="./app/14-boot.js?v=44";
  stored.set(key(asset),result("current cache"));
  assert.equal((await ask(asset)).label,"current cache");assert.equal(calls.length,0);
  stored.delete(key(asset));oldCache.set(key(asset),result("old cache"));

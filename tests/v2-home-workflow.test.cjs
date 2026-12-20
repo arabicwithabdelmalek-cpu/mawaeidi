@@ -234,6 +234,8 @@ async function test(){
     const dates=fixture([]),draft=component(),modelForDay=()=>A[screen](draft,{},dates);
     let saved;
     const modelApi=global.MawaeidiLessonModel;
+    dates.buildLesson=raw=>modelApi.normalizeLesson(raw);
+    dates.lessonConflicts=lesson=>lesson.singleSession?.time==="08:15"?[{}]:[];
     dates.addLesson=async raw=>{
       saved=modelApi.normalizeLesson({...raw,id:"once-2026-12-10-0800-sample"});return saved;
     };
@@ -246,6 +248,10 @@ async function test(){
     assert.equal(modelForDay().weeklySelected,"true");
     modelForDay().pickOnce();
     modelForDay().quickNameSet({target:{value:"حصة منفردة"}});
+    modelForDay().quickTimeSet({target:{value:"08:15"}});
+    await modelForDay().xQaSave();
+    assert.match(draft.state.quickError,/تعارض/);
+    assert.equal(saved,undefined);
     modelForDay().quickTimeSet({target:{value:"08:00"}});
     await modelForDay().xQaSave();
     assert.deepEqual(saved.singleSession,{date:today,time:"08:00"});

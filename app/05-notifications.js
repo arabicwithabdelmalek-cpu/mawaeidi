@@ -392,8 +392,9 @@ async function disableNotifications(silent=false){
   notificationBusy=true;
   const button=document.getElementById("notificationToggle");if(button)button.disabled=true;
   try{
-    const registration=await getAppWorker();
-    const subscription=await registration?.pushManager.getSubscription();
+    // Logging out needs only an existing subscription, never a new registration.
+    const registration=silent?(serviceWorkerRegistration||await navigator.serviceWorker?.getRegistration?.()):await getAppWorker();
+    const subscription=await registration?.pushManager?.getSubscription();
     if(subscription&&cloud&&currentUser){
       const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).delete().eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint);
       if(error&&!silent)throw error;

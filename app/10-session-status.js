@@ -71,14 +71,50 @@ function toggleSessionRescheduleFields(){
   const selected=document.querySelector('input[name="sessionStatusChoice"]:checked')?.value;
   document.getElementById("sessionRescheduleFields")?.classList.toggle("show",selected==="rescheduled");
 }
+// A complete group roll confirms one lesson, independently of the students'
+// individual marks. Never override an explicit cancellation or a free lesson.
+async function saveAttendanceRoll(userId,lessonId,session,students,topic){
+  if(!cloudReady||!userId||currentUser?.id!==userId||!scheduleWriteAllowed())return {ok:false,reason:"account"};
+  const seq=sessionSequence;
+  const o=datedOccurrencesForDate(session.date,lessons).find(o=>o.lesson.id===lessonId&&o.time===session.time&&
+    (o.sourceDate||o.date)===session.sourceDate&&(o.sourceTime||o.time)===session.sourceTime);
+  const complete=students.length>0&&students.every(s=>["present","absent","excused"].includes(s.status));
+  const roll={lesson_id:lessonId,source_date:session.sourceDate,source_time:session.sourceTime,
+    session_date:session.date,session_time:session.time,topic:String(topic||"").slice(0,2000),students,revision:session.revision+1};
+  let next=null;
+  if(o&&o.lesson.studentType==="group"&&occurrenceHasStarted(o)&&
+    (complete&&occurrenceRawStatus(o)==="default"||!complete&&o.record?.viaRoll)){
+    const context={date:o.date,time:o.time,kind:o.kind,recordId:o.recordId};
+    const updated=lessonWithSessionStatus(o.lesson,context,complete?"completed":"automatic","","",o.record?.note||"");
+    const mark=updated.sessionRecords.find(r=>r.kind===o.kind&&r.date===o.date&&r.time===o.time);
+    if(complete&&mark)mark.viaRoll=true;
+    next=lessons.map(l=>l.id===lessonId?updated:l);
+  }
+  saveInFlight=true;
+  try{
+    const {data,error}=await cloud.rpc("mawaeidi_save_attendance_roll",{p_roll:roll,
+      ...(next?{p_lessons:next,p_expected_lessons:lastCloudLessons}:{})});
+    if(currentUser?.id!==userId||sessionSequence!==seq)return {ok:false,reason:"account"};
+    if(error)throw error;
+    if(data?.status!=="saved")return {ok:false,reason:"changed"};
+    if(next){
+      lessons=next;
+      lastCloudLessons=cloneBackupValue(next);
+      lastCloudUpdatedAt=data.updated_at;
+    }
+    session.revision=data.revision;session.students=students;session.topic=roll.topic;
+    if(next)session.status=complete?"completed":"default";
+    return {ok:true};
+  }finally{saveInFlight=false}
+}
 function rescheduleConflict(context,newDate,newTime){
   const lesson=lessons.find(item=>item.id===context.lessonId);if(!lesson)return null;
   const start=mins(newTime),end=start+Number(lesson.duration||60);
-  return datedOccurrencesForDate(newDate,lessons).find(item=>{
+  return [-1,0,1].flatMap(offset=>datedOccurrencesForDate(addDaysToDateKey(newDate,offset),lessons)).find(item=>{
     if(context.kind==="base"&&item.kind==="base"&&item.lesson.id===context.lessonId&&item.date===context.date&&item.time===context.time)return false;
     if(context.kind==="replacement"&&item.kind==="replacement"&&item.lesson.id===context.lessonId&&item.recordId===context.recordId)return false;
     if(occurrenceIsInactive(item))return false;
-    const otherStart=mins(item.time),otherEnd=otherStart+Number(item.lesson.duration||60);
+    const otherStart=mins(item.time)+(item.date<newDate?-1440:item.date>newDate?1440:0),otherEnd=otherStart+Number(item.lesson.duration||60);
     return start<otherEnd&&end>otherStart;
   })||null;
 }

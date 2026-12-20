@@ -53,6 +53,101 @@ function fullBackupFilename(prefix="mawaeidi-full-backup"){
   const stamp=new Date().toISOString().replace(/[:.]/g,"-").slice(0,19);
   return `${prefix}-${stamp}.zip`;
 }
+// Store portable application fields only. Destination IDs and ownership are local.
+const backupSections={
+  groups:{table:"mawaeidi_attendance_groups",fields:"lesson_id,name,active_since",key:["lesson_id"]},
+  sessions:{table:"mawaeidi_attendance_sessions",fields:"lesson_id,source_date,source_time,session_date,session_time,topic,students,revision",key:["lesson_id","source_date","source_time"]},
+  events:{table:"mawaeidi_events",fields:"title,starts_at,meeting_url,location,notes,reminder_leads,updated_at",key:["title","starts_at","meeting_url","location","notes","reminder_leads"]},
+  followups:{table:"mawaeidi_student_followups",fields:"student_id,kind,body,due_on,done_at,created_at",key:["student_id","created_at","kind","body","due_on"]}
+};
+async function backupSectionRows(section,owner){
+  const {data,error}=await cloud.from(section.table).select(section.fields).eq("user_id",owner).order("id");
+  if(error)throw error;
+  if(currentUser?.id!==owner||!cloudReady)throw new Error("backup_account_changed");
+  if(data?.length>=20000)throw new Error("backup_section_limit");
+  return data||[];
+}
+function portableRow(section,row){
+  return Object.fromEntries(section.fields.split(",").map(k=>[k,row[k]]));
+}
+function inspectRelatedBackup(raw,counts,students){
+  if(raw?.version!==1||!counts)throw new Error("invalid_related_backup");
+  const checked={};
+  const id=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,120}$/.test(v);
+  const time=v=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d(:00)?$/.test(v);
+  const text=(v,n)=>typeof v==="string"&&v.trim().length&&v.length<=n;
+  const userIds=new Set(students.items.map(x=>x.student.id));
+  if(userIds.size!==students.items.length)throw new Error("duplicate_student_id");
+  for(const [name,section] of Object.entries(backupSections)){
+    const rows=raw[name];
+    if(!Array.isArray(rows)||rows.length!==counts[name]||rows.length>100000)throw new Error("invalid_related_count");
+    checked[name]=rows.map(item=>{
+      if(!item||Array.isArray(item)||typeof item!=="object")throw new Error("invalid_related_row");
+      const row=portableRow(section,item);
+      if(name==="groups"&&(!id(row.lesson_id)||row.active_since&&!validDateKey(row.active_since)))throw new Error("invalid_group");
+      if(name==="sessions"){
+        if(!id(row.lesson_id)||!validDateKey(row.source_date)||!validDateKey(row.session_date)||
+           !time(row.source_time)||!time(row.session_time)||!Array.isArray(row.students)||
+           !row.students.every(x=>x&&text(x.name,300)&&["","present","absent","excused"].includes(x.status||"")))throw new Error("invalid_roll");
+        row.source_time=row.source_time.slice(0,5);
+        row.session_time=row.session_time.slice(0,5);
+        row.revision=Number.isSafeInteger(row.revision)&&row.revision>0?row.revision:1;
+      }
+      if(name==="events"&&(!text(row.title,140)||!Number.isFinite(Date.parse(row.starts_at))||
+        row.meeting_url&&!/^https?:\/\//i.test(row.meeting_url)||row.reminder_leads!=null&&!Array.isArray(row.reminder_leads)))throw new Error("invalid_event");
+      if(name==="followups"&&(!userIds.has(row.student_id)||!text(row.body,2000)))throw new Error("invalid_followup");
+      return row;
+    });
+  }
+  return checked;
+}
+async function createRelatedBackup(owner,studentRecords){
+  const related={version:1},counts={};
+  const ids=new Set(studentRecords.map(s=>s.id));
+  for(const [name,section] of Object.entries(backupSections)){
+    const rows=await backupSectionRows(section,owner);
+    related[name]=rows.filter(row=>name!=="followups"||ids.has(row.student_id)).map(row=>portableRow(section,row));
+    counts[name]=related[name].length;
+  }
+  const json=JSON.stringify(related);
+  if(new TextEncoder().encode(json).length>64*1024*1024)throw new Error("related_backup_too_large");
+  inspectRelatedBackup(related,counts,{items:studentRecords.map(student=>({student}))});
+  return {json,counts};
+}
+function linkedBackupLesson(lesson,ids){
+  if(!ids||!Array.isArray(lesson.studentIds))return lesson;
+  return {...lesson,studentIds:lesson.studentIds.map(id=>ids.get(id)||id)};
+}
+async function mergeRelatedBackup(related,ids,owner,checkAccount){
+  const added={};
+  for(const [name,section] of Object.entries(backupSections)){
+    checkAccount();
+    const current=await backupSectionRows(section,owner);
+    const key=r=>JSON.stringify(section.key.map(k=>k==="source_time"?r[k].slice(0,5):r[k]??""));
+    const remaining=new Map();
+    for(const r of current)remaining.set(key(r),(remaining.get(key(r))||0)+1);
+    added[name]=0;
+    for(const item of related[name]){
+      const row={...item,user_id:owner};
+      if(name==="followups"){
+        row.student_id=ids.get(item.student_id);
+        if(!row.student_id)throw new Error("missing_restored_student");
+      }
+      if(name==="sessions")row.students=item.students.map(x=>x.student_id?{...x,student_id:ids.get(x.student_id)||x.student_id}:x);
+      // Preserve existing records and multiplicity, including a retry after a partial restore.
+      const k=key(row);
+      if(remaining.get(k)){remaining.set(k,remaining.get(k)-1);continue}
+      checkAccount();
+      const {error}=await cloud.from(section.table).insert(row);
+      if(error)throw error;
+      added[name]++;
+    }
+  }
+  checkAccount();
+  attendanceWorkspace?.reset();
+  await eventsWorkspace?.refresh(true);
+  return added;
+}
 async function createFullBackupPackage(){
   if(!window.MawaeidiBackup)throw new Error("backup_tools_unavailable");
   if(!cloudReady||!currentUser)throw new Error("backup_account_required");
@@ -60,6 +155,7 @@ async function createFullBackupPackage(){
   if(!worldClockSettings||worldClockSettings.userId!==operationUserId)throw new Error("clock_sync_required_for_backup");
   const scheduleSnapshot=cloneBackupValue(lessons);
   const studentSnapshot=await studentsWorkspace.createBackupSnapshot(currentUser);
+  const related=await createRelatedBackup(operationUserId,studentSnapshot.manifest.students);
   const trashResponse=await cloud.from("mawaeidi_trash")
     .select("entity_kind,item_key,label,payload,deleted_at")
     .eq("user_id",operationUserId).gt("deleted_at",trashCutoff())
@@ -92,6 +188,7 @@ async function createFullBackupPackage(){
         photo_count:studentsPayload.photo_count,
         missing_photo_count:studentsPayload.missing_photo_count
       },
+      related:{file:"related.json",counts:related.counts},
       settings:{file:"settings.json"},
       trash:{file:"trash.json",count:archivedItems.length}
     }
@@ -104,7 +201,7 @@ async function createFullBackupPackage(){
     `عدد صور الطلاب: ${studentsPayload.photo_count}`,
     `عدد العناصر في السلة (المواعيد والمدن): ${archivedItems.length}`,
     "",
-    "تحتوي النسخة على المواعيد، وسجل الطلاب، وصورهم الاختيارية، وإعدادات عرض الجدول والساعة العالمية، والعناصر المحذوفة التي لم تنته مدة الاحتفاظ بها.",
+    "تحتوي النسخة على كشوف الحضور والمجموعات والمتابعات والمواعيد الشخصية، وسجل الطلاب، وصورهم الاختيارية، وإعدادات عرض الجدول والساعة العالمية، والعناصر المحذوفة التي لم تنته مدة الاحتفاظ بها.",
     "لا تحتوي النسخة على كلمة مرور حساب مواعيدي أو جلسة تسجيل الدخول أو معرّف الحساب.",
     "تنبيه أمني: قد تحتوي النسخة على كلمات سر الطلاب المحفوظة، والملف ZIP غير مشفّر. لا تشاركه أو ترفعه لخدمات غير موثوقة.",
     "لاستعادتها: سجّل الدخول إلى مواعيدي، ثم افتح الأدوات واختر «استعادة نسخة احتياطية».",
@@ -113,6 +210,7 @@ async function createFullBackupPackage(){
     "احتفظ بالملف في مكان آمن لأنه قد يتضمن بيانات تواصل وملاحظات خاصة."
   ].join("\r\n");
   const files=[
+    {name:"related.json",data:related.json},
     {name:"manifest.json",data:JSON.stringify(manifest,null,2)},
     {name:"schedule.json",data:JSON.stringify(schedulePayload,null,2)},
     {name:"students.json",data:JSON.stringify(studentsPayload,null,2)},
@@ -126,6 +224,7 @@ async function createFullBackupPackage(){
   return {
     blob,
     counts:{
+      ...related.counts,
       lessons:scheduleSnapshot.length,
       students:studentsPayload.student_count,
       photos:studentsPayload.photo_count,
@@ -269,7 +368,9 @@ async function parseFullBackupFile(file){
     if(Number(manifest.contents?.schedule?.count)!==scheduleLessons.length)throw new Error("schedule_count_mismatch");
     if(Number(manifest.contents?.students?.count)!==studentPlan.studentCount)throw new Error("student_count_mismatch");
     if(Number(manifest.contents?.students?.photo_count)!==studentPlan.photoCount||studentPlan.missingPhotoCount)throw new Error("photo_count_mismatch");
-    return {source:"full",scheduleLessons,studentPlan,settings,trashItems};
+    const related=manifest.contents?.related||entries.has("related.json")
+      ?inspectRelatedBackup(window.MawaeidiBackup.readJson(entries,"related.json",64*1024*1024),manifest.contents?.related?.counts,studentPlan):null;
+    return {source:"full",scheduleLessons,studentPlan,settings,trashItems,related};
   }
 
   if(entries.has("students.json")){
@@ -291,6 +392,8 @@ function backupRestorePreviewMarkup(plan){
   const rows=[];
   if(plan.scheduleLessons)rows.push(`<p><strong>المواعيد:</strong> ${scheduleCount}</p>`);
   if(plan.studentPlan)rows.push(`<p><strong>الطلاب:</strong> ${studentCount} · <strong>الصور:</strong> ${photoCount}</p>`);
+  if(plan.related)rows.push(`<p>المجموعات ${plan.related.groups.length} · الكشوف ${plan.related.sessions.length} · المواعيد الشخصية ${plan.related.events.length} · المتابعات ${plan.related.followups.length}</p><p>الكشوف الموجودة في الحساب هتفضل زي ما هي.</p>`);
+  else if(plan.source==="full")rows.push("<p>نسخة قديمة لا تحتوي على كشوف المجموعات أو المتابعات أو المواعيد الشخصية.</p>");
   if(plan.settings)rows.push("<p><strong>الإعدادات:</strong> عرض الجدول والساعة العالمية</p>");
   if(plan.trashItems)rows.push(`<p><strong>سلة المحذوفات:</strong> ${plan.trashItems.length} عنصر لم تنته مدة الاحتفاظ به</p>`);
   const warning=missingPhotos?`<div class="tool-status error">هناك ${missingPhotos} صورة مفقودة داخل الملف؛ ستُستعاد بيانات الطلاب من دونها.</div>`:"";
@@ -375,7 +478,7 @@ async function confirmBackupRestore(){
     }
     if(plan.scheduleLessons){
       const previous=lessons;
-      scheduleResult=mergeBackupLessons(lessons,plan.scheduleLessons);
+      scheduleResult=mergeBackupLessons(lessons,plan.scheduleLessons.map(L=>linkedBackupLesson(L,studentResult?.idMap)));
       lessons=scheduleResult.lessons;
       mergeStarted=true;
       const saved=await persist(true);
@@ -385,6 +488,8 @@ async function confirmBackupRestore(){
         throw new Error("schedule_restore_failed");
       }
     }
+    const counts=plan.related?await mergeRelatedBackup(plan.related,studentResult.idMap,plan.owner,checkAccount):null;
+    checkAccount();
     if(plan.settings){
       mergeStarted=true;
       await applyBackupSettings(plan.settings);
@@ -393,7 +498,7 @@ async function confirmBackupRestore(){
     }
     if(plan.trashItems){
       mergeStarted=true;
-      trashAdded=await mergeTrashBackupRows(plan.trashItems);
+      trashAdded=await mergeTrashBackupRows(plan.trashItems.map(r=>r.entity_kind==="lesson"?{...r,payload:linkedBackupLesson(r.payload,studentResult?.idMap)}:r));
       checkAccount();
     }
     render();
@@ -403,6 +508,7 @@ async function confirmBackupRestore(){
     if(scheduleResult)summary.push(`${scheduleResult.added} موعد جديد و${scheduleResult.updated} موعد محدّث`);
     if(studentResult)summary.push(`${studentResult.inserted} طالب جديد و${studentResult.updated} طالب محدّث`);
     if(studentResult)summary.push(`${studentResult.restoredPhotos} صورة مستعادة`);
+    if(counts)summary.push(`تمت إضافة ${counts.groups} مجموعة و${counts.sessions} كشف و${counts.events} موعد شخصي و${counts.followups} متابعة`);
     if(settingsApplied)summary.push("تم استعادة إعدادات العرض");
     if(plan.trashItems)summary.push(`${trashAdded} عنصر جديد في سلة المحذوفات`);
     const photoWarning=studentResult?.photoFailures?.length?`\nتعذّر رفع ${studentResult.photoFailures.length} صورة، وبقيت البيانات الحالية دون حذف.`:"";

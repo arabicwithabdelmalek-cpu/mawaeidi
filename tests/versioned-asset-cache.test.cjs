@@ -1,6 +1,11 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const source=fs.readFileSync(path.join(__dirname,"../sw.js"),"utf8");
+const bridge=fs.readFileSync(path.join(__dirname,"../v2/bridge.js"),"utf8");
+for(const asset of ["river.js","river.css"]){
+ const request=bridge.split('"').find(s=>s.startsWith("./"+asset+"?v="));
+ assert.ok(request&&source.includes('"./v2/'+request.slice(2)+'"'),asset+" cache version must match the browser request");
+}
 const scope="https://example.test/mawaeidi/";
 const handlers={},stored=new Map(),oldCache=new Map();
 let calls=[],fail=false,cacheFailure=false;

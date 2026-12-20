@@ -12,22 +12,20 @@
 <link rel="icon" href="./icons/favicon-32.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2">
 <title>مواعيدي — الوقت أمانة</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Noto+Kufi+Arabic:wght@700;800&amp;display=swap">
+<link rel="stylesheet" href="./v2/type.css?v=1">
 <link rel="stylesheet" href="./styles/base.css?v=1">
 <link rel="preload" as="style" href="./students/student-registry.css?v=14" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="./students/student-registry.css?v=14"></noscript>
 <link rel="stylesheet" href="./students/student-workspace-upgrade.css?v=1">
 
-<link rel="stylesheet" href="./styles/theme.css?v=1">
+<link rel="stylesheet" href="./styles/theme.css?v=2">
 <link rel="stylesheet" href="./ipad-pwa.css?v=1">
 <link rel="stylesheet" href="./iphone-pwa.css?v=1">
 <link rel="stylesheet" href="./header-refinement.css?v=4">
 <link rel="stylesheet" href="./attendance.css?v=4">
 
-<link rel="stylesheet" href="./styles/today-and-month.css?v=1">
+<link rel="stylesheet" href="./styles/today-and-month.css?v=2">
 
 <link rel="stylesheet" href="./events.css?v=1">
 <link rel="stylesheet" href="./styles/android-download.css?v=1">
@@ -69,7 +67,7 @@
     <button type="button" class="auth-forgot" id="authForgot" onclick="startPasswordRecovery()">نسيت كلمة المرور؟</button>
     <button type="button" class="auth-primary" id="authSubmit" onclick="submitAuth()">تسجيل الدخول</button>
     <button type="button" class="auth-switch" id="authSwitch" onclick="handleAuthSwitch()" hidden>العودة إلى تسجيل الدخول</button>
-    <p style="color:var(--muted);font-size:11px;line-height:1.65;margin:7px 0">تنويه: تُسجَّل أوقات استخدام الحساب لتحسين إدارة مواعيدي، دون تسجيل محتوى دروسك أو عناوين IP.</p>
+    <p class="auth-privacy">تنويه: تُسجَّل أوقات استخدام الحساب لتحسين إدارة مواعيدي، دون تسجيل محتوى دروسك أو عناوين IP.</p>
     <div class="auth-message" id="authMessage" role="status" aria-live="polite">جارٍ الاتصال بالحساب…</div>
   </div>
 </div>
@@ -700,7 +698,7 @@
 <script src="./app/12-week-view.js?v=44" defer></script>
 <script src="./app/13-lesson-editor.js?v=44" defer></script>
 <script src="./v2/student-link.js?v=1" defer></script>
-<script src="./v2/host.js?v=50" defer></script>
+<script src="./v2/host.js?v=51" defer></script>
 <script src="./app/14-boot.js?v=44" defer></script>
 <script src="./account.js?v=4" defer></script>
 <script src="./account-page.js?v=7" defer></script>

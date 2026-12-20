@@ -1113,3 +1113,44 @@ input:focus,select:focus,textarea:focus,#studentsView .control:focus{border-colo
   .header .site-logo-image{width:46px;height:46px}
   .auth-brand-lockup .site-logo-image{width:62px;height:62px}
 }
+
+/* Keep the sign-in form reachable with the keyboard open on smaller phones. */
+.auth-gate{overflow-y:auto;align-items:safe center;overscroll-behavior:contain}
+.auth-card{
+  min-width:0;border-radius:18px;
+  box-shadow:0 4px 10px #16395708,0 16px 44px #16395715;
+}
+.auth-card .auth-brand-lockup{gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.auth-card .site-logo-image{border-radius:14px;box-shadow:0 2px 9px #16395716}
+.auth-card h2{line-height:1.5;margin:15px 0 3px}
+.auth-card #authIntro{font-size:14px;line-height:1.8;margin-bottom:16px;text-wrap:pretty}
+.auth-fields,.auth-field{min-width:0;grid-template-columns:minmax(0,1fr)}
+.auth-card .auth-field label{color:var(--ink);line-height:1.55}
+.auth-card .auth-field input{
+  min-width:0;width:100%;border-radius:10px;font-size:16px;min-height:48px;
+  padding:10px 13px;background:var(--paper-2);line-height:1.55;
+}
+.auth-card .auth-field input::placeholder{color:var(--muted);opacity:1}
+.auth-card input[type=password]:placeholder-shown{text-align:right;direction:rtl}
+.auth-card input:focus{outline:3px solid #2f5d7c1f;border-color:var(--primary);background:#fff}
+.auth-card .auth-forgot{min-height:40px;margin-block:2px}
+.auth-card .auth-primary{margin-top:5px;border-radius:10px;font-size:15px;line-height:1.5}
+.auth-card .auth-privacy{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.8;text-wrap:pretty}
+.auth-card .auth-message{margin-top:10px;font-weight:600}
+.app .header .add-btn{box-shadow:0 3px 8px #234b661a}
+.app :is(.workspace-switch,.tabs,.filters){border-radius:13px}
+.app :is(.workspace-switch button,.filter,.tab){border-radius:9px}
+.app :is(.workspace-switch button,.filter,.tab).active{box-shadow:0 2px 6px #234b661c}
+.app :is(.workspace-switch,.tabs,.filters,.header) :focus-visible,
+.auth-card button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:760px){
+  .app>.header{padding-bottom:12px;gap:10px}
+  .app>.workspace-toolbar{margin-top:10px;gap:6px}
+  .auth-gate{padding:16px}
+  .auth-gate .auth-card{padding:20px}
+}
+@media(max-width:359px){
+  .auth-gate{padding:10px}
+  .auth-gate .auth-card{padding:16px}
+  .auth-card .auth-name{font-size:22px}
+}

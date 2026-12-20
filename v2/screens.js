@@ -676,8 +676,8 @@
       pendingList,pendingEmpty:!pendingList.length&&!allDone,hasRate:total>0,rateText:total?"الحصص الفردية اللي اتدرست الشهر ده · "+Math.round(present/total*100)+"%":"",
       ...window.V2Day?.model({c,H,today,sel,nowMin,isToday,events,active,occ,uid,view,metrics,studentFor,days,monday,pickDay,dayFinished}),
       ...pkgEnd,...firstSteps,
-      // الحساب الفاضي: الخطوات بس، من غير شريط الأسبوع وأيام الراحة السبعة
-      ...(obOn?{weekVisible:"false",agendaVisible:"false",pendingVisible:"false",briefVisible:"false",
+      // الحساب الفاضي (لسه مفيش ولا حصة): الخطوات بس، من غير شريط الأسبوع وأيام الراحة السبعة
+      ...(obOn&&!allLessons.length?{weekVisible:"false",agendaVisible:"false",pendingVisible:"false",briefVisible:"false",
         emptyTitle:"جدولك لسه فاضي",emptyAdvice:"ابدأ بالخطوات اللي فوق، وحصصك هتظهر هنا.",hasClosest:false}:{}),
       restWeek,pendingCount,hasPending:pendingCount>0,pendingAria:pendingCount+" حصة فردية مستنية تسجيل",
       hasManyPending:pendingCount>1,allPresent,allPresentLabel:"كلهم اتدرسوا ("+pendingCount+")",allPresentAria:"تسجيل «اتدرست» لكل الحصص المستنية، "+countAr(pendingCount)

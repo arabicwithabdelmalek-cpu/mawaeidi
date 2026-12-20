@@ -191,6 +191,7 @@ const CSV_KEY_BY_HEADER=Object.fromEntries(STUDENT_FIELDS.map(field=>[field.labe
 const CSV_EXPORT_FIELDS=STUDENT_FIELDS.filter(field=>field.key!=="login_password");
 const CSV_EXPORT_HEADERS=CSV_EXPORT_FIELDS.map(field=>field.label);
 
+let upgrade=null;
 let mode="gate";
 let accountSequence=0;
 let currentUser=null;
@@ -400,6 +401,7 @@ function currentFilters(){
 function filterAndSortStudents(source=students){
   const filters=currentFilters();
   const list=source.filter(student=>{
+    if(upgrade&&!upgrade.filterStudent(student))return false;
     if((filters.status&&student.status!==filters.status)
       ||(filters.level&&student.current_level!==filters.level)
       ||(filters.type&&student.study_type!==filters.type)
@@ -503,7 +505,7 @@ function blobDataUrl(blob){
     reader.readAsDataURL(blob);
   });
 }
-async function prepareStudentPhoto(file){
+async function prepareStudentPhoto(file,{zoom=1}={}){
   const validation=validateStudentPhotoFile(file);
   if(validation)throw new Error(validation);
   const decoded=await decodeStudentPhoto(file);
@@ -514,7 +516,8 @@ async function prepareStudentPhoto(file){
     canvas.height=STUDENT_PHOTO_SIZE;
     const context=canvas.getContext("2d",{alpha:false});
     if(!context)throw new Error("تعذّرت معالجة الصورة في هذا المتصفح.");
-    const side=Math.min(decoded.width,decoded.height);
+    // zoom>1 crops tighter around the centre (the V2 form's zoom slider); 1 keeps the full square.
+    const side=Math.min(decoded.width,decoded.height)/Math.min(3,Math.max(1,Number(zoom)||1));
     const sourceX=(decoded.width-side)/2;
     const sourceY=(decoded.height-side)/2;
     context.fillStyle="#eef3f5";
@@ -698,18 +701,19 @@ function renderStudents(){
         flag.textContent=country.flag;
         const countryName=document.createElement("span");
         countryName.textContent=country.name;
+        countryName.title=country.name;
         countryItem.append(flag,countryName);
         details.append(countryItem);
       }
       if(student.current_level&&student.current_level!=="غير محدد"){
         const level=document.createElement("span");
-        level.className="student-meta-item";
+        level.className="student-meta-item level";
         level.textContent=student.current_level;
         details.append(level);
       }
       if(student.study_type&&student.study_type!=="غير محدد"){
         const type=document.createElement("span");
-        type.className="student-meta-item subtle";
+        type.className="student-meta-item subtle study-type";
         type.textContent=student.study_type;
         details.append(type);
       }
@@ -726,14 +730,16 @@ function renderStudents(){
     const status=document.createElement("span");status.className=`chip ${statusChipClass(student.status)}`;status.textContent=student.status||"غير محدد";
     const actionWrap=document.createElement("div");actionWrap.className="row-actions";
     if(listMode==="trash"){
-      open.append(status);
-      actionWrap.append(makeButton("استعادة","restore",student.id),makeButton("حذف نهائي","purge",student.id,true));
+      actionWrap.classList.add("trash-actions");
+      actionWrap.append(status,makeButton("استعادة","restore",student.id),makeButton("حذف نهائي","purge",student.id,true));
     }else{
       actionWrap.append(status);
+      const contactWrap=document.createElement("span");contactWrap.className="student-row-contacts";
       const wa=whatsappUrl(student.whatsapp);
       const tg=telegramUrl(student.telegram);
-      if(wa)actionWrap.append(makeQuickContact("واتساب",wa,"whatsapp",student));
-      if(tg)actionWrap.append(makeQuickContact("تيليجرام",tg,"telegram",student));
+      if(wa)contactWrap.append(makeQuickContact("واتساب",wa,"whatsapp",student));
+      if(tg)contactWrap.append(makeQuickContact("تيليجرام",tg,"telegram",student));
+      actionWrap.append(contactWrap);
       const edit=makeButton("تعديل","edit",student.id);edit.classList.add("edit-student");
       actionWrap.append(edit);
     }
@@ -743,6 +749,7 @@ function renderStudents(){
   const empty=!filteredStudents.length;
   byId("tableWrap").hidden=empty;
   byId("emptyState").hidden=!empty;
+  upgrade?.afterRowsRendered(filteredStudents);
 }
 function renderAll(){renderStudents();renderStudentSummary()}
 
@@ -879,6 +886,7 @@ function renderProfile(){
         <div class="detail-grid">${profileDetails(notes)}</div>
       </section>
     </div>`;
+  upgrade?.renderProfile(student);
 }
 function openProfile(id){
   const student=students.find(item=>item.id===id);
@@ -905,8 +913,9 @@ function openStudentEditor(student=null){
   updateStudentPhotoEditor();
   setMessage("studentFormMessage","");
   closeDialog("studentProfile");
+  upgrade?.prepareEditor(Boolean(student));
   openDialog("studentEditor");
-  setTimeout(()=>byId("student_username").focus(),0);
+  setTimeout(()=>byId("student_first_name").focus(),0);
 }
 function readStudentForm(){
   const result={};
@@ -1201,6 +1210,7 @@ async function loadCloudData(showSuccess=false){
     summaryLoaded=true;
     refreshCountryFilter();
     renderAll();
+    void upgrade?.onCloudLoaded();
     applyInitialRoute();
     await purgeExpiredTrash();
     if(currentUser?.id===userId&&sequence===cloudLoadSequence)await cleanupDeletedStudentPhotos();
@@ -1268,11 +1278,25 @@ async function submitAuth(event){
     await enterCloud(data.user);
   }catch(error){
     console.error("Auth failed.",error);
-    setMessage("authMessage","البريد أو كلمة المرور غير صحيحين.");
+    const locked=error?.status===429||error?.code==="too_many_attempts";
+    const minutes=Math.max(1,Math.min(60,Number(error?.details?.retry_minutes)||15));
+    setMessage("authMessage",locked?"محاولات دخول خاطئة كثيرة لهذا البريد. انتظر "+minutes+" دقيقة ثم حاول مرة أخرى.":"البريد أو كلمة المرور غير صحيحين.");
   }finally{setBusy(button,false)}
 }
+let resetMailReady=null;
+async function passwordResetMailReady(){
+  if(resetMailReady!==null)return resetMailReady;
+  try{
+    const meta=cloud&&typeof cloud.meta==="function"?await cloud.meta():null;
+    resetMailReady=Boolean(meta&&meta.mail_ready);
+  }catch{
+    resetMailReady=false;
+  }
+  return resetMailReady;
+}
 async function resetPassword(){
-  if(!cloud){setMessage("authMessage","تعذّر تحميل اتصال Supabase.",true);return}
+  if(!cloud){setMessage("authMessage","تعذّر تحميل اتصال السيرفر.",true);return}
+  if(!await passwordResetMailReady()){setMessage("authMessage","استعادة كلمة المرور بالإيميل غير مفعّلة حاليًا. اطلب من المعلم إعادة تعيين كلمة المرور من لوحة الحسابات.");return}
   const email=byId("authEmail").value.trim();
   if(!email||!email.includes("@")){setMessage("authMessage","اكتب بريدك أولًا لإرسال رابط الاستعادة.");return}
   const button=byId("passwordReset");
@@ -1308,8 +1332,8 @@ function downloadBlob(blob,filename){
   link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-function exportFilteredCsv(){
-  const list=filteredStudents.length?filteredStudents:[];
+function exportFilteredCsv(){exportStudentList(filteredStudents)}
+function exportStudentList(list){
   if(!list.length){showToast("لا توجد نتائج لتصديرها.",true);return}
   const blob=new Blob([buildStudentsCsv(list)],{type:"text/csv;charset=utf-8"});
   downloadBlob(blob,`mawaeidi-students-${todayKey()}.csv`);
@@ -1638,6 +1662,7 @@ async function confirmCsvImport(){
 function clearFilters(){
   for(const id of ["search","statusFilter","levelFilter","typeFilter","countryFilter"])byId(id).value="";
   byId("sortStudents").value="newest";
+  upgrade?.clearFilters();
   renderStudents();
 }
 function handleRowAction(event){
@@ -1680,6 +1705,7 @@ function deactivate(){
 }
 
 function reset(){
+  upgrade?.reset();
   accountSequence++;
   cloudLoadSequence++;
   photoSelectionSequence++;
@@ -1711,6 +1737,163 @@ function reset(){
   setLoading(false);
 }
 
+// ===== واجهة الشكل الجديد (v2): نفس قواعد الحفظ والصورة والسلة والاستيراد، من غير نوافذ الصفحة القديمة =====
+function draftFrom(input,previous){
+  const draft={};
+  for(const field of STUDENT_FIELDS){
+    const value=input&&Object.prototype.hasOwnProperty.call(input,field.key)?input[field.key]:(previous?.[field.key]??"");
+    draft[field.key]=clean(value,field.max||20000);
+  }
+  draft.status=STATUS_OPTIONS.includes(draft.status)?draft.status:"غير محدد";
+  draft.current_level=LEVEL_OPTIONS.includes(draft.current_level)?draft.current_level:"غير محدد";
+  draft.study_type=STUDY_TYPE_OPTIONS.includes(draft.study_type)?draft.study_type:"غير محدد";
+  return draft;
+}
+async function saveDraft(id,input,{photoFile=null,photoZoom=1,removePhoto=false}={}){
+  if(!cloud||!currentUser||mode!=="cloud")return {ok:false,message:"سجل الطلاب لسه بيتحمّل، استنى ثانية وجرّب تاني."};
+  const previousStudent=id?students.find(item=>item.id===id)||null:null;
+  if(id&&!previousStudent)return {ok:false,message:"الطالب ده مش موجود، يمكن اتنقل للسلة."};
+  const draft=draftFrom(input,previousStudent);
+  editingStudentId=previousStudent?.id||null;
+  const validation=validateStudent(draft);
+  if(validation)return {ok:false,message:validation};
+  let photo=null;
+  if(photoFile){
+    try{photo=await prepareStudentPhoto(photoFile,{zoom:photoZoom})}
+    catch(error){return {ok:false,message:error?.message||"تعذّر تجهيز الصورة."}}
+  }
+  const operationAccountSequence=accountSequence,operationUserId=currentUser.id;
+  try{
+    const payload={...draft,user_id:currentUser.id,username:draft.username||null,joined_on:draft.joined_on||null};
+    const response=previousStudent
+      ?await cloud.from(STUDENTS_TABLE).update(payload).eq("id",previousStudent.id).select("*").single()
+      :await cloud.from(STUDENTS_TABLE).insert(payload).select("*").single();
+    if(response.error)throw response.error;
+    if(operationAccountSequence!==accountSequence||currentUser?.id!==operationUserId)return {ok:false,message:"الحساب اتغيّر أثناء الحفظ."};
+    let saved=normalizeStudent({...response.data,photo_url:previousStudent?.photo_url||""}),cleanupWarning=false,photoFailed=false;
+    // Same photo pipeline as the editor: upload, attach, then clean the old file.
+    pendingStudentPhoto=photo;
+    removeStudentPhotoRequested=!photo&&Boolean(removePhoto);
+    originalStudentPhotoPath=clean(previousStudent?.photo_path,1024);
+    try{const result=await applyCloudStudentPhoto(saved,previousStudent);saved=result.saved;cleanupWarning=result.cleanupWarning}
+    catch(photoError){console.error("Student photo save failed.",photoError);photoFailed=true}
+    finally{pendingStudentPhoto=null;removeStudentPhotoRequested=false;originalStudentPhotoPath=""}
+    if(operationAccountSequence!==accountSequence||currentUser?.id!==operationUserId)return {ok:false,message:"الحساب اتغيّر أثناء الحفظ."};
+    const index=students.findIndex(item=>item.id===saved.id);
+    if(index>=0)students[index]=saved;else students.unshift(saved);
+    refreshCountryFilter();renderAll();
+    return {ok:true,student:clone(saved),photoFailed,cleanupWarning,created:!previousStudent};
+  }catch(error){
+    console.error("Student save failed.",error);
+    return {ok:false,message:error?.code==="23505"?"اسم المستخدم موجود بالفعل في هذا الحساب.":"تعذّر حفظ ملف الطالب في حسابك."};
+  }
+}
+async function trashStudent(id){
+  const student=students.find(item=>item.id===id);
+  if(!student||!currentUser||mode!=="cloud")return false;
+  const operationAccountSequence=accountSequence,operationUserId=currentUser.id;
+  try{
+    const {data,error}=await cloud.from(STUDENTS_TABLE).update({deleted_at:new Date().toISOString()}).eq("id",student.id).is("deleted_at",null).select("*").single();
+    if(error)throw error;
+    if(operationAccountSequence!==accountSequence||currentUser?.id!==operationUserId)return false;
+    students=students.filter(item=>item.id!==student.id);
+    trashedStudents.unshift(normalizeStudent({...data,photo_url:student.photo_url}));
+    if(activeStudentId===student.id)activeStudentId=null;
+    renderAll();
+    return true;
+  }catch(error){console.error("Student move to trash failed.",error);return false}
+}
+async function studentHistory(studentId){
+  if(!currentUser||mode!=="cloud")return [];
+  let query=cloud.from(STUDENT_HISTORY_TABLE).select("student_id,student_name,action,changes,changed_at").order("changed_at",{ascending:false}).limit(100);
+  if(studentId)query=query.eq("student_id",studentId);
+  const {data,error}=await query;
+  if(error)throw error;
+  return (data||[]).map(entry=>({action:HISTORY_ACTION_LABELS[entry.action]||"تغيير",at:entry.changed_at,name:entry.student_name||"",
+    changes:Object.entries(entry.changes&&typeof entry.changes==="object"?entry.changes:{}).filter(([key])=>key!=="login_password").map(([key,values])=>{
+      if(key==="photo_path")return "غيّرت صورة الطالب";
+      if(key==="credential_updated")return "غيّرت كلمة السر من غير ما تظهر قيمتها";
+      return (HISTORY_FIELD_LABELS[key]||key)+": "+humanHistoryValue(values?.before,key)+" ← "+humanHistoryValue(values?.after,key);
+    })}));
+}
+// V2 import: same parser and row checks as the CSV dialog. Only new students are added;
+// rows with a problem and usernames that already exist are skipped, so nothing is overwritten.
+const V2_IMPORT_REQUIRED=["first_name","country","status"];
+async function planCsvImport(file){
+  importPlan=null;
+  if(!file)return {ok:false,message:"اختار ملف CSV الأول."};
+  if(file.size>MAX_IMPORT_BYTES)return {ok:false,message:"الملف أكبر من 2 ميجا."};
+  let rows;
+  try{rows=parseCsv(await file.text())}catch{return {ok:false,message:"مقدرناش نقرا الملف. اتأكد إنه CSV محفوظ بترميز UTF-8."}}
+  if(rows.length<2)return {ok:false,message:"الملف فاضي."};
+  const headers=rows[0].map(value=>clean(value.replace(/^'/,""),200));
+  const labelOf=key=>STUDENT_FIELDS.find(field=>field.key===key).label;
+  const missing=V2_IMPORT_REQUIRED.map(labelOf).filter(label=>!headers.includes(label));
+  if(missing.length)return {ok:false,message:"أعمدة ناقصة في الملف: "+missing.join("، ")+".",missing};
+  const indexByKey=Object.fromEntries(STUDENT_FIELDS.map(field=>[field.key,headers.indexOf(field.label)]));
+  const existing=new Set(students.concat(trashedStudents).map(item=>normalizeKey(item.username)).filter(Boolean));
+  const seen=new Set(),preview=[],items=[];
+  let tooMany=false;
+  for(let index=1;index<rows.length;index++){
+    const row=rows[index];
+    if(row.every(value=>!clean(value)))continue;
+    if(preview.length>=MAX_IMPORT_ROWS){tooMany=true;break}
+    const raw={};
+    for(const field of STUDENT_FIELDS){
+      if(field.key==="login_password"){raw[field.key]="";continue} // Passwords are never imported here.
+      let value=indexByKey[field.key]<0?"":text(row[indexByKey[field.key]]).trim();
+      if(/^'[=+\-@]/.test(value))value=value.slice(1);
+      raw[field.key]=value;
+    }
+    if(!raw.status)raw.status="غير محدد";
+    const item=normalizeStudent(raw),rowNumber=index+1;
+    const problems=validateImportedStudent(item,rowNumber).map(message=>message.replace(/^الصف \d+: /,""));
+    if(!item.country)problems.push("الدولة ناقصة.");
+    const usernameKey=normalizeKey(item.username);
+    let result="create";
+    if(problems.length)result="problem";
+    else if(usernameKey&&existing.has(usernameKey))result="exists";
+    else if(usernameKey&&seen.has(usernameKey)){result="problem";problems.push("اسم المستخدم متكرر في الملف.")}
+    if(usernameKey)seen.add(usernameKey);
+    preview.push({row:rowNumber,name:studentName(item),country:item.country,status:item.status,result,problem:problems[0]||""});
+    if(result==="create")items.push(item);
+  }
+  importPlan={items,v2:true};
+  return {ok:true,fileName:clean(file.name,180),rows:preview.length,tooMany,
+    creates:items.length,exists:preview.filter(x=>x.result==="exists").length,problems:preview.filter(x=>x.result==="problem").length,preview};
+}
+async function commitCsvImport(){
+  if(!importPlan||!importPlan.v2||!importPlan.items.length)return {ok:false,message:"مفيش طلاب جداد يتضافوا من الملف ده."};
+  if(!cloud||!currentUser||mode!=="cloud")return {ok:false,message:"سجل الطلاب لسه بيتحمّل، جرّب تاني."};
+  const count=importPlan.items.length,operationAccountSequence=accountSequence,operationUserId=currentUser.id;
+  try{
+    const now=new Date().toISOString();
+    const cloudPayload=importPlan.items.map(item=>{
+      const row=normalizeStudent({...item,id:makeId(),created_at:now,updated_at:now});
+      const data={user_id:currentUser.id,id:row.id};
+      for(const field of STUDENT_FIELDS){
+        if(field.key==="login_password")continue;
+        data[field.key]=(field.key==="joined_on"||field.key==="username")?(row[field.key]||null):row[field.key];
+      }
+      return data;
+    });
+    const {error}=await cloud.from(STUDENTS_TABLE).insert(cloudPayload).select("id");
+    if(error)throw error;
+    if(operationAccountSequence!==accountSequence||currentUser?.id!==operationUserId)return {ok:false,message:"الحساب اتغيّر أثناء الاستيراد."};
+    await loadCloudData();
+    importPlan=null;refreshCountryFilter();renderAll();
+    return {ok:true,count};
+  }catch(error){
+    console.error("CSV import failed.",error);
+    // Rows go in one by one; refresh so the list shows any that were added before the failure.
+    const before=students.length;
+    try{if(operationAccountSequence===accountSequence&&currentUser?.id===operationUserId){await loadCloudData();renderAll()}}catch{}
+    const added=Math.max(0,students.length-before);importPlan=null;
+    return {ok:false,added,message:(added?"اتضاف "+added+" بس، والباقي ما اتضافش. ":"")+(error?.code==="23505"?"في اسم مستخدم اتضاف قبل كده، اختار الملف تاني.":"تعذّر استيراد البيانات. اتأكد من النت وجرّب تاني.")};
+  }
+}
+function csvTemplate(){return "\uFEFF"+CSV_EXPORT_HEADERS.map(csvEscape).join(",")+"\r\n"+CSV_EXPORT_FIELDS.map(field=>csvEscape({first_name:"أحمد",last_name:"علي",country:"مصر",status:"حالي",current_level:"مبتدئ",study_type:"فردي"}[field.key]||"")).join(",")+"\r\n"}
+
 async function activate(user){
   if(!cloud||!user?.id)return false;
   if(currentUser?.id!==user.id){
@@ -1732,6 +1915,15 @@ function initialize(){
   buildStudentForm();
   populateStaticOptions();
   bindEvents();
+  upgrade=window.MawaeidiStudentWorkspace?.create({
+    root,cloud,
+    getStudents:()=>students,
+    getUser:()=>currentUser,
+    getActiveStudentId:()=>activeStudentId,
+    getTrashMode:()=>listMode==="trash",
+    refresh:()=>loadCloudData(true),
+    openProfile
+  })||null;
   renderAll();
 }
 
@@ -1742,9 +1934,18 @@ return Object.freeze({
   reset,
   refresh:()=>loadCloudData(),
   openNew,
+  exportByIds(ids){
+    const selected=new Set(ids);
+    exportStudentList(students.filter(s=>!s.deleted_at&&selected.has(s.id)));
+  },
+  bulkChange:(ids,field,value)=>upgrade?.bulkChange(field,value,ids),
   openProfile,
   openEdit:id=>{const student=students.find(item=>item.id===id);if(student)openStudentEditor(student)},
   list:()=>students.slice(),
+  saveDraft,trash:trashStudent,history:studentHistory,planImport:planCsvImport,commitImport:commitCsvImport,csvTemplate,
+  summary:()=>summarizeStudents(students),
+  options:()=>({statuses:STATUS_OPTIONS.slice(),levels:LEVEL_OPTIONS.slice(),studyTypes:STUDY_TYPE_OPTIONS.slice(),
+    countries:COUNTRY_OPTIONS.map(item=>({...item})),flag:countryFlag}),
   createBackupSnapshot,
   inspectBackupSnapshot,
   restoreBackupSnapshot

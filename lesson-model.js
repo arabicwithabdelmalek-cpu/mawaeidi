@@ -51,6 +51,9 @@ function normalizeSessionRecords(value){
     if(kind==="base")baseKeys.add(baseKey);
     const record={id,kind,date,time,status,updatedAt:textValue(item.updatedAt)||new Date().toISOString()};
     if(note)record.note=note;
+    // Keep the scheduling/billing status compatible with older clients.
+    if((status==="cancelled_counted"&&item.attendanceKind==="paid")||
+       (status==="cancelled_unpaid"&&item.attendanceKind==="excused"))record.attendanceKind=item.attendanceKind;
     if(kind==="base"&&status==="rescheduled"&&/^[A-Za-z0-9_-]{1,120}$/.test(textValue(item.replacementId)))record.replacementId=textValue(item.replacementId);
     if(kind==="replacement"){record.sourceDate=sourceDate;record.sourceTime=sourceTime}
     records.push(record);
@@ -59,9 +62,37 @@ function normalizeSessionRecords(value){
   const linkedReplacementIds=new Set(records.filter(item=>item.kind==="base"&&item.status==="rescheduled"&&replacementIds.has(item.replacementId)).map(item=>item.replacementId));
   return records.filter(item=>item.kind==="base"?(item.status!=="rescheduled"||linkedReplacementIds.has(item.replacementId)):linkedReplacementIds.has(item.id));
 }
+// الحساب: شهري، أو باقة عدد حصص من تاريخ معيّن (الباقة للحصة كلها، والمجموعة بتشاركها)
+const DATE_KEY_RE=/^\d{4}-\d{2}-\d{2}$/;
+function normalizeBilling(value){
+  if(!value||typeof value!=="object")return null;
+  if(value.mode==="monthly")return {mode:"monthly"};
+  if(value.mode!=="package")return null;
+  const size=Math.round(Number(value.size)),start=textValue(value.start);
+  if(!(size>=1&&size<=100)||!DATE_KEY_RE.test(start)||!validDateKey(start))return null;
+  const out={mode:"package",size,start};
+  const history=(Array.isArray(value.history)?value.history:[]).filter(h=>h&&DATE_KEY_RE.test(textValue(h.start))&&DATE_KEY_RE.test(textValue(h.end))&&Number(h.size)>=1&&Number(h.size)<=100)
+    .slice(-24).map(h=>({start:h.start,end:h.end,size:Math.round(Number(h.size))}));
+  if(history.length)out.history=history;
+  return out;
+}
+// إيقاف الحصة (الطالب «واقف»): فترات من/لحد. «لحد» فاضية = لسه واقفة.
+// الحصة في الفترة دي ما بتظهرش في الجدول ولا التنبيهات، والباقة بتتجمد.
+function normalizePauses(value){
+  if(!Array.isArray(value))return [];
+  const out=value.filter(p=>p&&DATE_KEY_RE.test(textValue(p.from))&&validDateKey(p.from)&&(textValue(p.to)===""||(DATE_KEY_RE.test(textValue(p.to))&&validDateKey(p.to)&&p.to>=p.from)))
+    .map(p=>({from:p.from,to:textValue(p.to)})).sort((a,b)=>a.from.localeCompare(b.from)).slice(-24);
+  // فترة واحدة بس مفتوحة (الأخيرة)
+  return out.filter((p,i)=>p.to!==""||i===out.length-1);
+}
 function normalizeLesson(item){
   const duration=Number(item.duration);
   const id=textValue(item.id);
+  // Older clients retain IDs but strip fields they do not recognize on sync.
+  // Never create a recurring schedule as a fallback for a dated lesson.
+  const encoded=/^once-(\d{4}-\d{2}-\d{2})-(\d\d)(\d\d)-[\w-]+$/.exec(id);
+  const single=item.singleSession??(encoded&&{date:encoded[1],time:encoded[2]+":"+encoded[3]});
+  const once=!item.schedules?.length&&single&&validDateKey(textValue(single.date))&&TIME_RE.test(textValue(single.time));
   const reminderMode=item.reminderMode==="off"||item.reminderMode==="custom"?item.reminderMode:"default";
   return {
     id:/^[A-Za-z0-9_-]{1,120}$/.test(id)?id:makeId(),
@@ -70,13 +101,18 @@ function normalizeLesson(item){
     lessonSource:item.lessonSource==="center"?"center":"private",
     name:textValue(item.name),
     groupStudents:Array.isArray(item.groupStudents)?item.groupStudents.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[],
+    // أرقام الطلاب المربوطين بالحصة (من سجل الطلاب). مش موجودة = الحصة لسه ما اتربطتش.
+    ...(Array.isArray(item.studentIds)?{studentIds:[...new Set(item.studentIds.filter(x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0,60)}:{}),
     studentTimeZone:validTimeZone(item.studentTimeZone)?textValue(item.studentTimeZone).trim():"",
     centerName:textValue(item.centerName),
     subject:textValue(item.subject),
     duration:Number.isFinite(duration)&&duration>=15&&duration<=720?duration:60,
     platform:textValue(item.platform),
-    repeat:"أسبوعيًا",
+    repeat:once?"مرة واحدة":"أسبوعيًا",
+    ...(once?{singleSession:{date:single.date,time:single.time}}:{}),
     reminderMode,
+    ...(normalizeBilling(item.billing)?{billing:normalizeBilling(item.billing)}:{}),
+    ...(normalizePauses(item.pauses).length?{pauses:normalizePauses(item.pauses)}:{}),
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     notes:textValue(item.notes),
     sessionRecords:normalizeSessionRecords(item.sessionRecords),
@@ -103,7 +139,7 @@ function parseScheduleBackupObject(obj){
   if(source.length>MAX_BACKUP_LESSONS)throw new Error("too_many_lessons");
   if(source.some(item=>!item||typeof item!=="object"||Array.isArray(item)))throw new Error("invalid_lesson");
   const normalized=normalizeLessons(source);
-  if(normalized.some(item=>!item.schedules.length))throw new Error("invalid_schedule");
+  if(normalized.some(item=>!item.schedules.length&&!item.singleSession))throw new Error("invalid_schedule");
   return normalized;
 }
 function mergeBackupLessons(current,incoming){

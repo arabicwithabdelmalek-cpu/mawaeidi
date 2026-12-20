@@ -216,6 +216,9 @@
     const contents=[p.schedule!=null?["المواعيد",nAr(p.schedule,"حصة واحدة","حصتين","حصص","حصة")]:null,
       p.students!=null?["الطلاب",nAr(p.students,"طالب واحد","طالبين","طلاب","طالب")]:null,
       p.photos!=null?["الصور",nAr(p.photos,"صورة واحدة","صورتين","صور","صورة")+(p.missingPhotos?" (ناقص "+p.missingPhotos+")":"")]:null,
+      p.related?["المجموعات والكشوف",p.related.groups+" مجموعة · "+p.related.sessions+" كشف، والموجود محفوظ"]:null,
+      p.related?["المواعيد الشخصية والمتابعات",p.related.events+" موعد · "+p.related.followups+" متابعة"]:null,
+      p.legacyFull?["نسخة قديمة","من غير كشوف أو متابعات أو مواعيد شخصية"]:null,
       p.settings?["الإعدادات","عرض الجدول والساعة"]:null,
       p.trash!=null?["سلة المحذوفات",nAr(p.trash,"عنصر واحد","عنصرين","عناصر","عنصر")]:null].filter(Boolean).map(([l,v])=>({l,v}));
     return {close,steps:["الملف","المراجعة","تم"].map((l,i)=>({l,st:i+1<=step?"background: var(--ink)":"background: var(--soft)"})),

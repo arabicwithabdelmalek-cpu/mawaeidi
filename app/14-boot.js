@@ -16,7 +16,7 @@ const studentsWorkspace=window.MawaeidiStudents.create({
   cloud
 });
 const attendanceWorkspace=window.MawaeidiAttendance?.create({
-  view:document.getElementById("attendanceView"), cloud,
+  view:document.getElementById("attendanceView"), cloud, saveRoll:saveAttendanceRoll,
   account:()=>cloudReady?currentUser?.id||null:null,
   lessons:()=>lessons, today:()=>currentDateKey(), bounds:monthBounds, monthLabel,
   dateLabel:formatSessionDate, timeLabel:fmt, openDialog:openToolDialog, closeDialog:closeToolDialog,

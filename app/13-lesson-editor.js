@@ -240,7 +240,7 @@ async function saveQuickAdd(button){
   if(!name){alert("اكتب اسم الطالب أو عنوان الحصة.");document.getElementById("quickName")?.focus();return}
   if(!Number.isFinite(candidate.duration)||candidate.duration<15||candidate.duration>720){alert("اختر مدة صحيحة.");return}
   const list=quickAddConflictList();if(list.length){updateQuickAddConflict();return}
-  const lesson=normalizeLesson({...candidate,id:makeId(),name});
+  const lesson=reviseSchedule(null,{...candidate,id:makeId(),name});
   const previous=lessons;button.disabled=true;lessons=[...lessons,lesson];
   if(!await persist()){lessons=previous;button.disabled=false;return}
   render();closeToolDialog();
@@ -249,11 +249,11 @@ function expandQuickAddToDrawer(){
   const name=document.getElementById("quickName")?.value.trim()||"",type=document.getElementById("quickType")?.value||"teach",duration=Number(document.getElementById("quickDuration")?.value||60),day=document.getElementById("quickDay")?.value||"الاثنين",time=document.getElementById("quickTime")?.value||"18:00";
   closeToolDialog();openNew();document.getElementById("name").value=name;document.getElementById("type").value=type;document.getElementById("duration").value=duration;setScheduleRows([{day,time}]);
 }
-function weeklyMoveCandidate(context,targetDay,targetTime){
+function weeklyMoveCandidate(context,targetDay,targetTime,targetDate=weekDateForDay(targetDay)){
   const lesson=lessons.find(item=>item.id===context.lessonId);if(!lesson)return null;
   const schedules=(lesson.schedules||[]).map(item=>item.day===context.day&&item.time===context.time?{day:targetDay,time:targetTime}:{...item});
-  if(!schedules.some(item=>item.day===targetDay&&item.time===targetTime)&&!(lesson.schedules||[]).some(item=>item.day===context.day&&item.time===context.time))return null;
-  return normalizeLesson({...lesson,schedules});
+  if(!(lesson.schedules||[]).some(item=>item.day===context.day&&item.time===context.time))return null;
+  return reviseSchedule(lesson,{...lesson,schedules},{start:targetDate,stop:context.date});
 }
 function weekMoveConflict(context,targetDay,targetTime,scope){
   if(!context||!days.includes(targetDay)||!TIME_RE.test(targetTime))return {message:"اختر يومًا ووقتًا صحيحين."};
@@ -265,7 +265,7 @@ function weekMoveConflict(context,targetDay,targetTime,scope){
   if(context.kind==="replacement")return {message:"الموعد البديل يمكن نقله لهذه الحصة فقط."};
   if(targetDay===context.day&&targetTime===context.time)return {message:"هذا هو الموعد الأسبوعي الحالي بالفعل."};
   const candidate=weeklyMoveCandidate(context,targetDay,targetTime);if(!candidate)return {message:"تعذّر العثور على الموعد الأسبوعي الأصلي."};
-  const recurring=conflicts(candidate)[0];if(recurring)return {message:`يتعارض أسبوعيًا مع ${recurring.name} · ${fmt(recurring.exTime)}`};
+  const recurring=conflicts(candidate)[0];if(recurring)return {message:`يتعارض ${recurring.date||"أسبوعيًا"} مع ${recurring.name} · ${fmt(recurring.exTime)}`};
   const dated=rescheduleConflict(context,targetDate,targetTime);return dated?{message:`يتعارض في هذا الأسبوع مع ${dated.lesson.name||"حصة أخرى"} · ${fmt(dated.time)}`} : null;
 }
 function updateWeekMoveConflict(){
@@ -326,45 +326,50 @@ function openEdit(id){
   toggleFields();openDrawer();
 }
 
+// Compare weekly slots on a circular week, and dated exceptions on their actual
+// calendar days (including the adjacent day for sessions across midnight).
 function conflicts(candidate){
-  const out=[],dur=Number(candidate.duration||60);
-  const own=Array.isArray(candidate.schedules)?candidate.schedules:[];
-  for(let i=0;i<own.length;i++){
-    for(let j=i+1;j<own.length;j++){
-      if(own[i].day!==own[j].day)continue;
-      const a1=mins(own[i].time),a2=a1+dur,b1=mins(own[j].time),b2=b1+dur;
-      if(a1<b2&&a2>b1)out.push({day:own[i].day,time:own[i].time,name:"موعد آخر في الحصة نفسها",exTime:own[j].time});
-    }
-  }
-  // Check an individual date against active occurrences, including moves.
+  const out=[],dur=Number(candidate.duration||60),own=candidate.schedules||[];
+  const today=currentDateKey(),week=7*1440;
+  const openPause=L=>L.pauses?.some(p=>!p.to&&p.from<=today);
+  const weeklyStart=s=>days.indexOf(s.day)*1440+mins(s.time);
+  const weeklyOverlap=(a,b,len)=>{
+    const delta=weeklyStart(b)-weeklyStart(a);
+    return [delta,delta-week,delta+week].some(d=>d<dur&&d+len>0);
+  };
+  const hit=(slot,name,time,date="")=>out.push({day:slot.day,time:slot.time,name,exTime:time,...(date?{date}:{})});
   const checkDate=(date,time,list)=>{
-    const a=mins(time);
-    for(const o of datedOccurrencesForDate(date,list)){
-      if(o.lesson.id===candidate.id||occurrenceIsInactive(o))continue;
-      const b=mins(o.time);
-      if(a<b+Number(o.lesson.duration||60)&&a+dur>b)out.push({day:o.day,time,name:o.lesson.name,exTime:o.time});
+    const start=mins(time);
+    for(const offset of [-1,0,1]){
+      const day=addDaysToDateKey(date,offset);
+      for(const o of datedOccurrencesForDate(day,list)){
+        if((o.lesson.id===candidate.id&&o.kind!=="replacement")||occurrenceIsInactive(o))continue;
+        const other=mins(o.time)+offset*1440;
+        if(start<other+Number(o.lesson.duration||60)&&other<start+dur)
+          hit({day:dayNameForDateKey(date),time},o.lesson.name,o.time,date);
+      }
     }
   };
   if(candidate.singleSession){
     checkDate(candidate.singleSession.date,candidate.singleSession.time,lessons);
     return out;
   }
-  for(const s of own){
-    const a1=mins(s.time),a2=a1+dur;
+  for(const [i,s] of own.entries()){
+    for(const other of own.slice(i+1)){
+      if(weeklyOverlap(s,other,dur))hit(s,"موعد آخر في الحصة نفسها",other.time);
+    }
+    if(openPause(candidate))continue;
     for(const ex of lessons){
-      if(ex.id===candidate.id)continue;
-      if(ex.singleSession){
-        const dates=[ex.singleSession.date,...(ex.sessionRecords||[]).filter(r=>r.kind==="replacement").map(r=>r.date)];
-        for(const date of new Set(dates)){
-          if(date>=currentDateKey()&&dayNameForDateKey(date)===s.day)checkDate(date,s.time,[ex]);
-        }
-        continue;
+      if(ex.id!==candidate.id&&!openPause(ex))for(const es of ex.schedules||[]){
+        if(weeklyOverlap(s,es,Number(ex.duration||60)))hit(s,ex.name||"حصة أخرى",es.time);
       }
-      const ed=Number(ex.duration||60);
-      for(const es of ex.schedules||[]){
-        if(es.day!==s.day)continue;
-        const b1=mins(es.time),b2=b1+ed;
-        if(a1<b2&&a2>b1)out.push({day:s.day,time:s.time,name:ex.name||"حصة أخرى",exTime:es.time});
+      const dates=new Set((ex.sessionRecords||[]).filter(r=>r.kind==="replacement").map(r=>r.date));
+      if(ex.singleSession)dates.add(ex.singleSession.date);
+      for(const actual of dates)for(const offset of [-1,0,1]){
+        const date=addDaysToDateKey(actual,offset);
+        if(date<today||date<s.from||dayNameForDateKey(date)!==s.day||
+          window.MawaeidiSessionState.lessonPausedOn(candidate,date,s.time))continue;
+        checkDate(date,s.time,[ex]);
       }
     }
   }
@@ -383,6 +388,7 @@ async function saveLesson(){
     [...document.querySelectorAll("#groupStudents input")].map(input=>input.value)
   ):[];
   const lesson={
+    ...existingLesson,
     id:editingId||makeId(),
     type:document.getElementById("type").value,
     studentType:st,lessonSource:src,
@@ -410,7 +416,15 @@ async function saveLesson(){
   if(st==="group"&&!groupStudents.length){alert("أضف اسم طالب واحد على الأقل في المجموعة.");return}
   if(st==="group"&&!lesson.name)lesson.name="مجموعة "+groupStudents.slice(0,2).join(" و");
   if(src==="center"&&!lesson.centerName){alert("اكتب اسم المركز.");return}
-  const c=conflicts(lesson),box=document.getElementById("conflictBox");
+  if(existingLesson?.studentIds&&(st!==existingLesson.studentType||lesson.type!==existingLesson.type||
+    (st==="group"?JSON.stringify(groupStudents)!==JSON.stringify(existingLesson.groupStudents):lesson.name!==existingLesson.name))){
+    // The classic form has no ID picker. Keep only links that still refer to the same student.
+    const linked=studentsWorkspace.list().filter(s=>existingLesson.studentIds.includes(s.id));
+    const names=st==="group"?groupStudents:[lesson.name];
+    lesson.studentIds=lesson.type==="teach"?linked.filter(s=>names.includes([s.first_name,s.last_name].filter(Boolean).join(" "))||names.includes(s.first_name)).map(s=>s.id):[];
+  }
+  const revised=reviseSchedule(existingLesson,lesson);
+  const c=conflicts(revised),box=document.getElementById("conflictBox");
   if(c.length){
     box.innerHTML="<strong>يوجد تعارض:</strong><br>"+c.map(x=>`${x.day} ${fmt(x.time)} مع ${esc(x.name)} (${fmt(x.exTime)})`).join("<br>");
     box.style.display="block";return;
@@ -426,7 +440,7 @@ async function saveLesson(){
   lessonSaveInFlight=true;
   if(saveButton){saveButton.disabled=true;saveButton.textContent="جارٍ الحفظ…";}
   try{
-    lessons=editingId?lessons.map(l=>l.id===editingId?lesson:l):[...lessons,lesson];
+    lessons=editingId?lessons.map(l=>l.id===editingId?revised:l):[...lessons,revised];
     if(!await persist(false,attendanceChange)){lessons=old;return}
     render();closeDrawer();
   }catch(error){

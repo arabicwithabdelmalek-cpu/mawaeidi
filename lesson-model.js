@@ -51,6 +51,7 @@ function normalizeSessionRecords(value){
     if(kind==="base")baseKeys.add(baseKey);
     const record={id,kind,date,time,status,updatedAt:textValue(item.updatedAt)||new Date().toISOString()};
     if(note)record.note=note;
+    if(status==="completed"&&item.viaRoll===true)record.viaRoll=true;
     // Keep the scheduling/billing status compatible with older clients.
     if((status==="cancelled_counted"&&item.attendanceKind==="paid")||
        (status==="cancelled_unpaid"&&item.attendanceKind==="excused"))record.attendanceKind=item.attendanceKind;
@@ -71,6 +72,7 @@ function normalizeBilling(value){
   const size=Math.round(Number(value.size)),start=textValue(value.start);
   if(!(size>=1&&size<=100)||!DATE_KEY_RE.test(start)||!validDateKey(start))return null;
   const out={mode:"package",size,start};
+  if(TIME_RE.test(value.startTime))out.startTime=value.startTime;
   const history=(Array.isArray(value.history)?value.history:[]).filter(h=>h&&DATE_KEY_RE.test(textValue(h.start))&&DATE_KEY_RE.test(textValue(h.end))&&Number(h.size)>=1&&Number(h.size)<=100)
     .slice(-24).map(h=>({start:h.start,end:h.end,size:Math.round(Number(h.size))}));
   if(history.length)out.history=history;
@@ -81,9 +83,42 @@ function normalizeBilling(value){
 function normalizePauses(value){
   if(!Array.isArray(value))return [];
   const out=value.filter(p=>p&&DATE_KEY_RE.test(textValue(p.from))&&validDateKey(p.from)&&(textValue(p.to)===""||(DATE_KEY_RE.test(textValue(p.to))&&validDateKey(p.to)&&p.to>=p.from)))
-    .map(p=>({from:p.from,to:textValue(p.to)})).sort((a,b)=>a.from.localeCompare(b.from)).slice(-24);
+    .map(p=>({from:p.from,to:textValue(p.to),...(TIME_RE.test(p.fromTime)?{fromTime:p.fromTime}:{}),...(p.to&&TIME_RE.test(p.toTime)?{toTime:p.toTime}:{})})).sort((a,b)=>a.from.localeCompare(b.from)).slice(-24);
   // فترة واحدة بس مفتوحة (الأخيرة)
   return out.filter((p,i)=>p.to!==""||i===out.length-1);
+}
+// Keep old slots outside the editable weekly list. "until" is exclusive.
+// Undated legacy slots retain their original range until explicitly changed.
+function cleanSlots(slots,history=false){
+  return (Array.isArray(slots)?slots:[]).filter(s=>s&&days.includes(s.day)&&TIME_RE.test(textValue(s.time))
+    &&(!history||validDateKey(s.until))).map(s=>({day:s.day,time:s.time,
+      ...(validDateKey(s.from)?{from:s.from}:{}),...(history?{until:s.until}:{})}));
+}
+function reviseSchedule(previous,draft,{today=root.MawaeidiScheduleTime.currentDateKey(),now=root.MawaeidiScheduleTime.currentTimeKey(),start="",stop=""}={}){
+  const next=normalizeLesson(draft);
+  if(next.singleSession)return next;
+  const old=previous?.schedules||[],history=cleanSlots(previous?.pastSchedules,true);
+  const same=(a,b)=>a.day===b.day&&a.time===b.time;
+  const tomorrow=root.MawaeidiScheduleTime.addDaysToDateKey(today,1);
+  const passed=s=>s.day===root.MawaeidiScheduleTime.dayNameForDateKey(today)&&s.time<now;
+  for(const slot of old){
+    if(next.schedules.some(s=>same(s,slot)))continue;
+    const until=[today,stop,passed(slot)?tomorrow:today].sort().pop();
+    if(!slot.from||slot.from<until)history.push({...slot,until});
+  }
+  next.schedules=next.schedules.map(s=>{
+    const kept=old.find(o=>same(s,o));
+    if(kept)return {...kept};
+    const since=validDateKey(start)?start:validDateKey(s.from)?s.from:today;
+    const from=[today,since,previous&&passed(s)?tomorrow:today].sort().pop();
+    return {day:s.day,time:s.time,from};
+  });
+  if(history.length)next.pastSchedules=history;
+  if(previous?.billing?.mode==="package"&&next.billing?.mode==="package"){
+    if(previous.billing.start===next.billing.start&&previous.billing.startTime&&!next.billing.startTime)next.billing.startTime=previous.billing.startTime;
+    if(previous.billing.history&&!next.billing.history)next.billing.history=previous.billing.history;
+  }
+  return next;
 }
 function normalizeLesson(item){
   const duration=Number(item.duration);
@@ -116,9 +151,8 @@ function normalizeLesson(item){
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     notes:textValue(item.notes),
     sessionRecords:normalizeSessionRecords(item.sessionRecords),
-    schedules:Array.isArray(item.schedules)?item.schedules
-      .filter(s=>s&&days.includes(s.day)&&TIME_RE.test(textValue(s.time)))
-      .map(s=>({day:s.day,time:s.time})):[]
+    ...(Array.isArray(item.pastSchedules)&&item.pastSchedules.length?{pastSchedules:cleanSlots(item.pastSchedules,true)}:{}),
+    schedules:cleanSlots(item.schedules)
   };
 }
 function normalizeLessons(list){
@@ -159,5 +193,5 @@ function mergeBackupLessons(current,incoming){
   }
   return {lessons:normalizeLessons(merged),added,updated};
 }
-root.MawaeidiLessonModel=Object.freeze({normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
+root.MawaeidiLessonModel=Object.freeze({reviseSchedule,normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
 })(typeof window!=="undefined"?window:globalThis);

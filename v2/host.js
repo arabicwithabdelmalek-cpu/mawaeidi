@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=48";
+    frame.src="./v2/D-"+name+".dc.html?v=49";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=48&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=49&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -339,9 +339,9 @@
       if(o.kind==="replacement")return "الموعد البديل ينفع يتنقل للمرة دي بس.";
       const day=dayNameForDateKey(date);
       if(day===context.day&&time===context.time)return "ده نفس الميعاد الأسبوعي الحالي.";
-      const candidate=weeklyMoveCandidate(context,day,time);if(!candidate)return "مش لاقي الميعاد الأسبوعي الأصلي.";
+      const candidate=weeklyMoveCandidate(context,day,time,date);if(!candidate)return "مش لاقي الميعاد الأسبوعي الأصلي.";
       if(duplicateTime(candidate))return "الميعاد مكرر في نفس الحصة.";
-      const weekly=conflicts(candidate)[0];if(weekly)return "هيتداخل كل أسبوع مع "+(weekly.name||"حصة تانية")+" "+fmt(weekly.exTime);
+      const weekly=conflicts(candidate)[0];if(weekly)return "هيتداخل "+(weekly.date||"كل أسبوع")+" مع "+(weekly.name||"حصة تانية")+" "+fmt(weekly.exTime);
       return null;
     }
     if(date===o.date&&time===o.time)return "ده نفس الميعاد الحالي.";
@@ -356,7 +356,7 @@
     try{
       if(status==="rescheduled"&&scope==="weekly"){
         if(lessons[index].singleSession)return false;
-        updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time);if(!updated||duplicateTime(updated))return false;
+        updated=weeklyMoveCandidate(context,dayNameForDateKey(date),time,date);if(!updated||duplicateTime(updated))return false;
       }else updated=lessonWithSessionStatus(lessons[index],context,status,date,time,note,attendanceKind);
     }catch(error){console.error(error);return false}
     return commit(lessons.map((item,i)=>i===index?updated:item));
@@ -402,28 +402,20 @@
     if(!ctx||!ctx.session||userId!==ctx.userId)return {ok:false,reason:"account"};
     const session=ctx.session;
     students=withStudentIds(ctx.lesson.id,students);
-    const values={session_date:session.date,session_time:session.time,topic:String(topic||"").slice(0,2000),students,revision:session.revision+1};
     try{
-      const table=cloud.from(ATT_SESSIONS);
-      const query=session.revision
-        ?table.update(values).eq("user_id",userId).eq("lesson_id",ctx.lesson.id).eq("source_date",session.sourceDate).eq("source_time",session.sourceTime).eq("revision",session.revision)
-        :table.insert({...values,user_id:userId,lesson_id:ctx.lesson.id,source_date:session.sourceDate,source_time:session.sourceTime});
-      const {data,error}=await query.select("revision").maybeSingle();
-      if(error?.code==="23505"||(!error&&!data))return {ok:false,reason:"changed"};
-      if(error)throw error;
-      session.revision=data.revision;session.students=students;session.topic=values.topic;
-      try{attendanceWorkspace?.reset()}catch{}
-      return {ok:true};
+      const result=await saveAttendanceRoll(userId,ctx.lesson.id,session,students,topic);
+      if(result.ok){attendanceWorkspace?.reset();notify()}
+      return result;
     }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
   }
 
-  // حذف مجموعة من أرشيف الحضور نهائي: كشوفها وبعدين المجموعة نفسها (المعلم أكّد بدوستين)
+  // حذف الأرشيف والكشوف معًا بعد التأكد أن المجموعة لم تُفعّل من جديد
   async function attendanceGroupDelete(lessonId){
     const userId=cloudReady?currentUser?.id:null;
     if(!userId||typeof cloud==="undefined"||!cloud||!lessonId)return false;
     try{
-      let r=await cloud.from(ATT_SESSIONS).delete().eq("user_id",userId).eq("lesson_id",lessonId);if(r&&r.error)throw r.error;
-      r=await cloud.from(ATT_GROUPS).delete().eq("user_id",userId).eq("lesson_id",lessonId);if(r&&r.error)throw r.error;
+      const {data,error}=await cloud.rpc("mawaeidi_delete_attendance_archive",{p_lesson_id:lessonId});
+      if(error||!data?.ok)return false;
       try{attendanceWorkspace?.reset()}catch{}
       return true;
     }catch(error){console.error("[v2] attendance group delete",error);return false}
@@ -578,7 +570,7 @@
 
   // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
   function buildLesson(raw){
-    const lesson=normalizeLesson({...raw,id:makeId()});
+    const lesson=window.MawaeidiLessonModel.reviseSchedule(null,{...raw,id:makeId()});
     const single=lesson.singleSession;
     if(single)lesson.id="once-"+single.date+"-"+single.time.replace(":","")+"-"+lesson.id;
     return lesson;
@@ -602,9 +594,11 @@
     try{return currentUser&&attendanceWorkspace?!!await attendanceWorkspace.configuration(currentUser.id,lessonId):false}
     catch(error){console.warn("[v2] attendance config",error);return null}
   }
-  async function saveLesson(lesson,attendanceChange){
+  async function saveLesson(lesson,attendanceChange,resume=false){
     if(!scheduleWriteAllowed()||duplicateTime(lesson))return false;
     const previous=lessons,exists=lessons.some(l=>l.id===lesson.id);
+    if(resume){lesson=changePause(lesson,false);if(conflicts(lesson).length)return false}
+    lesson=window.MawaeidiLessonModel.reviseSchedule(previous.find(l=>l.id===lesson.id),lesson);
     lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
     try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
@@ -620,12 +614,12 @@
     return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
   }
   function awaiting(o){return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o)}
-  // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة، وبتتجدد كل 5 دقايق)
+  // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة، وبتتجدد كل دقيقة)
   const pkgCache=new WeakMap();
   function pkg(lesson){
     const P=window.MawaeidiPackage;
     if(!P||!lesson||!lesson.billing||lesson.billing.mode!=="package")return null;
-    const today=currentDateKey(),slot=today+"|"+Math.floor(Date.now()/300000),hit=pkgCache.get(lesson);
+    const today=currentDateKey(),slot=today+"|"+Math.floor(Date.now()/60000),hit=pkgCache.get(lesson);
     if(hit&&hit.slot===slot)return hit.info;
     const info=P.packageInfo(lesson,today,{occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>autoDone(o),waiting:o=>awaiting(o)});
     pkgCache.set(lesson,{slot,info});return info;
@@ -638,28 +632,28 @@
     for(let i=0;i<120;i++){const d=addDaysToDateKey(t,i);if(datedOccurrencesForDate(d,[L]).some(o=>!occurrenceHasEnded(o)&&occurrenceRawStatus(o)==="default"))return d}
     return t;
   }
-  // إيقاف/رجوع حصص (لما الطالب يبقى «واقف»): الفترة بتبدأ النهارده، والرجوع بيقفلها لحد إمبارح
-  const lessonPaused=L=>!!(L&&Array.isArray(L.pauses)&&L.pauses.some(p=>p&&!p.to));
+  const lessonPaused=L=>!!L?.pauses?.some(p=>!p.to);
+  function changePause(L,on){
+    if(on===lessonPaused(L))return L;
+    const date=currentDateKey(),time=currentTimeKey();
+    const pauses=(L.pauses||[]).map(p=>({...p}));
+    if(on)pauses.push({from:date,fromTime:time,to:""});
+    else Object.assign(pauses[pauses.length-1],{to:date,toTime:time});
+    return normalizeLesson({...L,pauses});
+  }
   async function pauseLessons(ids,on){
     if(!Array.isArray(ids)||!ids.length)return true;
     if(!scheduleWriteAllowed())return false;
-    const t=currentDateKey(),y=addDaysToDateKey(t,-1);
-    let changed=false;
-    const next=lessons.map(L=>{
-      if(!ids.includes(L.id))return L;
-      const ps=(L.pauses||[]).map(p=>({from:p.from,to:p.to||""}));
-      const open=ps.length&&!ps[ps.length-1].to?ps[ps.length-1]:null;
-      if(on){if(open)return L;ps.push({from:t,to:""})}
-      else{if(!open)return L;if(open.from>y)ps.pop();else open.to=y}
-      changed=true;
-      return normalizeLesson(Object.assign({},L,{pauses:ps}));
-    });
-    return changed?commit(next):true;
+    const next=lessons.map(L=>ids.includes(L.id)?changePause(L,on):L);
+    if(!on&&next.some((L,i)=>L!==lessons[i]&&conflicts(L).length))return false;
+    return next.every((L,i)=>L===lessons[i])||commit(next);
   }
   async function pkgRenew(id,size){
     const cur=lessons.find(l=>l.id===id),P=window.MawaeidiPackage;
-    if(!cur||!P||!cur.billing||cur.billing.mode!=="package")return false;
-    return saveLesson(normalizeLesson(Object.assign({},cur,{billing:P.renewBilling(cur,pkg(cur),size,currentDateKey())})));
+    if(!cur||!P||!pkg(cur)?.finished)return false;
+    const active=changePause(cur,false);
+    if(active!==cur&&conflicts(active).length)return false;
+    return saveLesson({...active,billing:P.renewBilling(active,pkg(cur),size,currentDateKey())});
   }
   async function trashLesson(id){
     if(!scheduleWriteAllowed()||!lessons.some(l=>l.id===id))return false;
@@ -971,7 +965,7 @@
       const {value:plan}=await withPrompts(password||null,()=>parseFullBackupFile(file));
       if(currentUser?.id!==owner||sessionSequence!==sequence)return {ok:false,text:"الحساب اتغيّر."};
       pendingBackupRestorePlan={...plan,owner,sequence};
-      return {ok:true,encrypted,contents:{schedule:plan.scheduleLessons?plan.scheduleLessons.length:null,students:plan.studentPlan?plan.studentPlan.studentCount:null,
+      return {ok:true,encrypted,contents:{related:plan.related?Object.fromEntries(Object.entries(plan.related).map(([k,v])=>[k,v.length])):null,legacyFull:plan.source==="full"&&!plan.related,schedule:plan.scheduleLessons?plan.scheduleLessons.length:null,students:plan.studentPlan?plan.studentPlan.studentCount:null,
         photos:plan.studentPlan?plan.studentPlan.photoCount:null,missingPhotos:plan.studentPlan?plan.studentPlan.missingPhotoCount||0:0,settings:!!plan.settings,trash:plan.trashItems?plan.trashItems.length:null}};
     }catch(error){
       pendingBackupRestorePlan=null;
@@ -1241,7 +1235,7 @@
     zoneEntry:z=>{try{return timeZoneEntry(z)}catch{return null}},
     zoneOffset:(z,d)=>{try{return zoneOffsetMinutes(d||new Date(),z)}catch{return 0}},
     attendanceConfig,saveLesson,trashLesson,zones,normalizeLesson:l=>normalizeLesson(l),
-    buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
+    reviseSchedule:(previous,draft)=>window.MawaeidiLessonModel.reviseSchedule(previous,draft),buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
     followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,

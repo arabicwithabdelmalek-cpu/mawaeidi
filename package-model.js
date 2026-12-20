@@ -14,9 +14,10 @@ function packageInfo(lesson,today,opts){
   const occurrences=opts&&opts.occurrences,ended=(opts&&opts.ended)||(o=>o.date<today);
   if(typeof occurrences!=="function")return null;
   const sessions=[];let skipped=0;
-  const hasSlots=(lesson.schedules||[]).length||lesson.singleSession||(lesson.sessionRecords||[]).some(r=>r.kind==="replacement");
+  const hasSlots=(lesson.schedules||[]).length||lesson.pastSchedules?.length||lesson.singleSession||(lesson.sessionRecords||[]).some(r=>r.kind==="replacement");
   for(let i=0,d=b.start;hasSlots&&i<MAX_DAYS&&sessions.length<b.size;i++,d=addDays(d,1)){
     for(const o of occurrences(d,[lesson])){
+      if(d===b.start&&b.startTime&&o.time<b.startTime)continue;
       const s=statusOf(o);
       if(SKIP.includes(s)){if(s!=="rescheduled")skipped++;continue}
       if(sessions.length<b.size)sessions.push(o);
@@ -36,12 +37,17 @@ function sessionNumber(info,date,time){
   const i=info.sessions.findIndex(s=>s.date===date&&s.time===time);
   return i<0?0:i+1;
 }
-// تجديد: الباقة الجديدة بتبدأ اليوم اللي بعد آخر حصة في القديمة، والقديمة بتتحفظ في السجل
+// تجديد الباقة يبدأ بعد آخر حصة في القديمة، حتى لو فيه ميعاد تاني في نفس اليوم.
 function renewBilling(lesson,info,size,today){
   const b=lesson.billing;
   const end=info&&info.end?info.end:today;
   const history=(b.history||[]).concat([{start:b.start,end,size:b.size}]).slice(-24);
-  return {mode:"package",size:Math.round(Number(size))||b.size,start:addDays(end,1),history};
+  // Two appointments can share the boundary day. Never consume the old slot twice.
+  const state=root.MawaeidiSessionState;
+  const next=info?.endTime&&state?.datedOccurrencesForDate(end,[lesson])
+    .find(o=>o.time>info.endTime&&!SKIP.includes(statusOf(o)));
+  return {mode:"package",size:Math.round(Number(size))||b.size,
+    ...(next?{start:end,startTime:next.time}:{start:addDays(end,1)}),history};
 }
 root.MawaeidiPackage=Object.freeze({packageInfo,sessionNumber,renewBilling,addDays});
 })(typeof window!=="undefined"?window:globalThis);

@@ -24,7 +24,7 @@ function host(lessonsIn,studentsIn){
   const autoDone=o=>S.occurrenceRawStatus(o)==="default"&&ended(o)&&absMin(o.date,o.time)+(o.lesson.duration||60)+48*60<=nowAbs;
   const awaiting=o=>S.occurrenceRawStatus(o)==="default"&&ended(o)&&!autoDone(o);
   const H={
-    ready:()=>true,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
+    ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
     lessons:()=>lessons,occurrences:d=>S.datedOccurrencesForDate(d,lessons),
     rawStatus:S.occurrenceRawStatus,status:o=>S.occurrenceRawStatus(o)!=="default"?S.occurrenceRawStatus(o):ended(o)?"completed":absMin(o.date,o.time)<=nowAbs?"ongoing":"upcoming",
     started:o=>absMin(o.date,o.time)<=nowAbs,ended,inactive:S.occurrenceIsInactive,studentTime:()=>null,eventsList:()=>[],
@@ -63,6 +63,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
   // 2 + 6: الباقة واليوم
   {
     const H=host([yas,sara,omar],studs);
+    assert.equal(window.V2C(H).pendingCount,"1");
     const i=H.pkg(H.lessons()[0]);
     assert.equal(i.used,4,"3 marked + 1 counted by itself after two days");
     assert.equal(i.waiting,1);assert.equal(i.end,today);
@@ -91,7 +92,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     const H=host([yas,sara,omar],studs),v=A["att-groups"](component(),{},H);
     assert.equal(v.solo.length,1,"only the lesson inside the two days");
     const yasCard=v.packages.find(k=>k.name==="ياسين");
-    assert.match(yasCard.line,/اتدرس 4 · حصة مستنية تسجيل · فاضل حصتين/);
+    assert.match(yasCard.line,/اتخصم 4 · حصة مستنية تسجيل · فاضل حصتين/);
     // 7: الشهري
     const om=v.packages.find(k=>k.name==="عمر");
     assert.ok(om,"monthly card");assert.match(om.line,/الشهر ده: .* اتدرست · 1 اتلغت/);
@@ -118,6 +119,19 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     // حصة منفصلة
     const c2=component({a_who:"s:st-yas",a_join:"separate",a_days:{4:true},a_time:toMin("12:00")});
     v=A.add(c2,{},H);assert.equal(v.notJoin,true);assert.equal(v.saveLabel,"حفظ الحصة");
+  }
+  {
+    const H=host([yas,{...yas,id:"other",subject:"تجويد",schedules:[{day:dn(0),time:"20:00"}]}],studs);
+    H._params={studentId:"st-yas"};
+    const c=component({a_days:{4:true},a_time:toMin("11:00")});
+    const v=A.add(c,{},H);
+    assert.equal(v.chooseSeries,true);
+    assert.equal(v.series.length,2);
+    v.series[1].pick();
+    A.add(c,{},H).save();
+    await new Promise(r=>setImmediate(r));
+    assert.equal(H.saved.id,"l-yas");
+    assert.equal(H.lessons()[1].schedules.length,1);
   }
   // 5: «توقف حصصه كمان؟»
   {

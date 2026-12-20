@@ -251,6 +251,15 @@ function safePhotoUrl(value){
 function escapeHtml(value){
   return text(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[char]));
 }
+// The server requires a username even if the teacher only supplied a name.
+function availableUsername(draft,extra=new Set()){
+  const taken=new Set([...students,...trashedStudents].map(s=>normalizeKey(s.username)));
+  const base=clean(draft.first_name,100)||"طالب";
+  let name=base;
+  for(let n=2;taken.has(normalizeKey(name))||extra.has(normalizeKey(name));n++)name=base+" "+n;
+  extra.add(normalizeKey(name));
+  return name;
+}
 function normalizeKey(value){return clean(value,240).toLocaleLowerCase("ar").replace(/\s+/g," ")}
 function studentName(student){return [student.first_name,student.last_name].filter(Boolean).join(" ")||"دون اسم"}
 function normalizeStudent(value={}){
@@ -1010,7 +1019,7 @@ async function saveStudentRecord(event){
   try{
     let saved,cleanupWarning=false;
       if(!cloud||!currentUser)throw new Error("missing_session");
-      const payload={...draft,user_id:currentUser.id,username:draft.username||null,joined_on:draft.joined_on||null};
+      const payload={...draft,user_id:currentUser.id,username:draft.username||availableUsername(draft),joined_on:draft.joined_on||null};
       let response;
       if(editingStudentId)response=await cloud.from(STUDENTS_TABLE).update(payload).eq("id",editingStudentId).select("*").single();
       else response=await cloud.from(STUDENTS_TABLE).insert(payload).select("*").single();
@@ -1473,6 +1482,7 @@ async function restoreBackupSnapshot(plan,user){
   const operation=await ensureBackupAccount(user,true);
   const existingByName=new Map([...students,...trashedStudents].filter(student=>normalizeKey(student.username)).map(student=>[normalizeKey(student.username),student]));
   const now=new Date().toISOString();
+  const reserved=new Set(plan.items.map(i=>normalizeKey(i.student.username)));
   const prepared=plan.items.map(item=>{
     const student=normalizeStudent(item.student);
     if(validateImportedStudent(student,0).length)throw new Error("invalid_student");
@@ -1481,6 +1491,7 @@ async function restoreBackupSnapshot(plan,user){
     const id=existing?.id||makeId();
     const payload={user_id:operation.userId,id};
     for(const field of STUDENT_FIELDS)payload[field.key]=(field.key==="joined_on"||field.key==="username")?(student[field.key]||null):student[field.key];
+    if(!payload.username)payload.username=availableUsername(student,reserved);
     payload.created_at=existing?.created_at||(Number.isFinite(Date.parse(student.created_at))?student.created_at:now);
     payload.updated_at=now;
     payload.photo_path=existing?.photo_path||null;
@@ -1522,6 +1533,7 @@ async function restoreBackupSnapshot(plan,user){
   const refreshed=await loadCloudData();
   if(operation.accountSequence!==accountSequence||currentUser?.id!==operation.userId)throw new Error("backup_account_changed");
   return {
+    idMap:new Map(prepared.map(item=>[item.student.id,item.id])),
     inserted:prepared.filter(item=>!item.existing).length,
     updated:prepared.filter(item=>item.existing&&!item.existing.deleted_at).length,
     skippedTrashed:prepared.filter(item=>item.existing?.deleted_at).length,
@@ -1634,12 +1646,14 @@ async function confirmCsvImport(){
       const loginPassword=importPlan.includesLoginPassword?item.login_password:(existing?.login_password||"");
       return normalizeStudent({...item,login_password:loginPassword,id:existing?.id||makeId(),created_at:existing?.created_at||now,updated_at:now});
     });
+      const reserved=new Set(payload.map(item=>normalizeKey(item.username)));
       const cloudPayload=payload.map(item=>{
         const data={user_id:currentUser.id,id:item.id};
         for(const field of STUDENT_FIELDS){
           if(field.key==="login_password"&&!importPlan.includesLoginPassword)continue;
           data[field.key]=(field.key==="joined_on"||field.key==="username")?(item[field.key]||null):item[field.key];
         }
+        if(!data.username)data.username=availableUsername(item,reserved);
         return data;
       });
       const {data,error}=await cloud.from(STUDENTS_TABLE).upsert(cloudPayload,{onConflict:"id",defaultToNull:false}).select("*");
@@ -1764,7 +1778,7 @@ async function saveDraft(id,input,{photoFile=null,photoZoom=1,removePhoto=false}
   }
   const operationAccountSequence=accountSequence,operationUserId=currentUser.id;
   try{
-    const payload={...draft,user_id:currentUser.id,username:draft.username||null,joined_on:draft.joined_on||null};
+    const payload={...draft,user_id:currentUser.id,username:draft.username||availableUsername(draft),joined_on:draft.joined_on||null};
     const response=previousStudent
       ?await cloud.from(STUDENTS_TABLE).update(payload).eq("id",previousStudent.id).select("*").single()
       :await cloud.from(STUDENTS_TABLE).insert(payload).select("*").single();
@@ -1868,6 +1882,7 @@ async function commitCsvImport(){
   const count=importPlan.items.length,operationAccountSequence=accountSequence,operationUserId=currentUser.id;
   try{
     const now=new Date().toISOString();
+    const reserved=new Set(importPlan.items.map(item=>normalizeKey(item.username)));
     const cloudPayload=importPlan.items.map(item=>{
       const row=normalizeStudent({...item,id:makeId(),created_at:now,updated_at:now});
       const data={user_id:currentUser.id,id:row.id};
@@ -1875,6 +1890,7 @@ async function commitCsvImport(){
         if(field.key==="login_password")continue;
         data[field.key]=(field.key==="joined_on"||field.key==="username")?(row[field.key]||null):row[field.key];
       }
+      if(!data.username)data.username=availableUsername(row,reserved);
       return data;
     });
     const {error}=await cloud.from(STUDENTS_TABLE).insert(cloudPayload).select("id");

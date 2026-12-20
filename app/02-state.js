@@ -15,6 +15,7 @@ function textValue(value){return typeof value==="string"?value:""}
 function validTimeZone(...args){return window.MawaeidiScheduleTime.validTimeZone(...args)}
 function normalizeNotificationLeads(...args){return window.MawaeidiLessonModel.normalizeNotificationLeads(...args)}
 function normalizeSessionRecords(...args){return window.MawaeidiLessonModel.normalizeSessionRecords(...args)}
+function reviseSchedule(...args){return window.MawaeidiLessonModel.reviseSchedule(...args)}
 function normalizeLesson(...args){return window.MawaeidiLessonModel.normalizeLesson(...args)}
 function normalizeLessons(...args){return window.MawaeidiLessonModel.normalizeLessons(...args)}
 function validDateKey(...args){return window.MawaeidiScheduleTime.validDateKey(...args)}

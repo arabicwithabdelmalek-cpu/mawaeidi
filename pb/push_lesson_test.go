@@ -31,3 +31,16 @@ func TestReminderSelectionForDatedLessons(t *testing.T) {
 	check("new date", single, next, "10:00", 1)
 	check("new date does not recur", single, "2026-12-27", "10:00", 0)
 }
+
+func TestReminderSkipsPausedLessons(t *testing.T) {
+	const day = "الأحد"
+	lesson := map[string]any{
+		"schedules": []any{map[string]any{"day": day, "time": "09:00"}},
+		"pauses":    []any{map[string]any{"from": "2026-12-01", "to": "2026-12-14"}, map[string]any{"from": "2026-12-27", "to": ""}},
+	}
+	for date, want := range map[string]int{"2026-11-29": 1, "2026-12-13": 0, "2026-12-20": 1, "2026-12-27": 0, "2027-01-03": 0} {
+		if got := len(matchingLessonsForReminder([]map[string]any{lesson}, day, "09:00", date)); got != want {
+			t.Fatalf("%s: %d matches, want %d", date, got, want)
+		}
+	}
+}

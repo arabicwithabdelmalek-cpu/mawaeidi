@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=47";
+    frame.src="./v2/D-"+name+".dc.html?v=48";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=47&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=48&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -468,7 +468,15 @@
   const registry=()=>typeof studentsWorkspace!=="undefined"&&studentsWorkspace&&studentsWorkspace.saveDraft?studentsWorkspace:null;
   async function studentSave(id,draft,options){
     const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
-    const result=await r.saveDraft(id||null,draft,options||{});notify();return result;
+    const result=await r.saveDraft(id||null,draft,options||{});
+    // الطالب رجع «بيدرس»: حصصه اللي كانت واقفة معاه بترجع زي ما كانت
+    try{
+      if(result&&result.ok&&id&&draft&&typeof draft.status==="string"&&!["متوقف مؤقتًا","سابق"].includes(draft.status)){
+        const mine=lessons.filter(L=>L.studentType!=="group"&&Array.isArray(L.studentIds)&&L.studentIds.includes(id)&&lessonPaused(L)).map(L=>L.id);
+        if(mine.length)await pauseLessons(mine,false);
+      }
+    }catch(error){console.warn("[v2] resume lessons",error)}
+    notify();return result;
   }
   async function studentTrash(id){const r=registry();if(!r)return false;const ok=await r.trash(id);notify();return ok}
   // ربط الحصص بالطلاب بالرقم: مرة واحدة على حسابك بس (مش وانت جوه حساب حد).
@@ -583,6 +591,9 @@
   async function addLesson(raw){
     const lesson=buildLesson(raw);
     if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
+    // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها على طول (والإيقاف من تعديل الحصة)
+    if(lesson.type==="teach"&&lesson.studentType==="group")
+      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false})?lesson:null;
     return await commit([...lessons,lesson])?lesson:null;
   }
 
@@ -599,15 +610,51 @@
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
     render();return true;
   }
-  // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة)
+  // الحصة اللي عدّت ولسه ما اتسجلتش «مستنية تسجيل» لمدة يومين من آخرها،
+  // وبعدها بتتحسب «اتدرست» لوحدها (في الباقة والأرقام) وبتختفي من «محتاج تسجّله».
+  const AUTO_DONE_MS=48*3600000;
+  function autoDone(o){
+    if(!o||occurrenceRawStatus(o)!=="default"||!occurrenceHasEnded(o))return false;
+    let start=null;try{start=wallTimeToInstant(o.date,o.time,SCHEDULE_TIMEZONE)}catch{}
+    if(!start)return o.date<=addDaysToDateKey(currentDateKey(),-2);
+    return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
+  }
+  function awaiting(o){return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o)}
+  // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة، وبتتجدد كل 5 دقايق)
   const pkgCache=new WeakMap();
   function pkg(lesson){
     const P=window.MawaeidiPackage;
     if(!P||!lesson||!lesson.billing||lesson.billing.mode!=="package")return null;
-    const today=currentDateKey(),hit=pkgCache.get(lesson);
-    if(hit&&hit.today===today)return hit.info;
-    const info=P.packageInfo(lesson,today,{occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>occurrenceHasEnded(o)});
-    pkgCache.set(lesson,{today,info});return info;
+    const today=currentDateKey(),slot=today+"|"+Math.floor(Date.now()/300000),hit=pkgCache.get(lesson);
+    if(hit&&hit.slot===slot)return hit.info;
+    const info=P.packageInfo(lesson,today,{occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>autoDone(o),waiting:o=>awaiting(o)});
+    pkgCache.set(lesson,{slot,info});return info;
+  }
+  // أول يوم في الباقة تلقائي: ميعاد أول حصة جاية للحصة دي (ولو مفيش مواعيد: النهارده)
+  function firstUpcoming(raw){
+    const t=currentDateKey();
+    let L;try{L=normalizeLesson(Object.assign({},raw,{id:raw&&raw.id&&raw.id!=="new"?raw.id:"v2-probe",name:raw&&raw.name||"x",pauses:[]}))}catch{return t}
+    if(!L.schedules.length&&!L.singleSession)return t;
+    for(let i=0;i<120;i++){const d=addDaysToDateKey(t,i);if(datedOccurrencesForDate(d,[L]).some(o=>!occurrenceHasEnded(o)&&occurrenceRawStatus(o)==="default"))return d}
+    return t;
+  }
+  // إيقاف/رجوع حصص (لما الطالب يبقى «واقف»): الفترة بتبدأ النهارده، والرجوع بيقفلها لحد إمبارح
+  const lessonPaused=L=>!!(L&&Array.isArray(L.pauses)&&L.pauses.some(p=>p&&!p.to));
+  async function pauseLessons(ids,on){
+    if(!Array.isArray(ids)||!ids.length)return true;
+    if(!scheduleWriteAllowed())return false;
+    const t=currentDateKey(),y=addDaysToDateKey(t,-1);
+    let changed=false;
+    const next=lessons.map(L=>{
+      if(!ids.includes(L.id))return L;
+      const ps=(L.pauses||[]).map(p=>({from:p.from,to:p.to||""}));
+      const open=ps.length&&!ps[ps.length-1].to?ps[ps.length-1]:null;
+      if(on){if(open)return L;ps.push({from:t,to:""})}
+      else{if(!open)return L;if(open.from>y)ps.pop();else open.to=y}
+      changed=true;
+      return normalizeLesson(Object.assign({},L,{pauses:ps}));
+    });
+    return changed?commit(next):true;
   }
   async function pkgRenew(id,size){
     const cur=lessons.find(l=>l.id===id),P=window.MawaeidiPackage;
@@ -1216,7 +1263,7 @@
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
-    pkg,pkgRenew,
+    pkg,pkgRenew,autoDone,awaiting,firstUpcoming,pauseLessons,lessonPaused,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
     rawStatus:o=>occurrenceRawStatus(o),
@@ -1260,7 +1307,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

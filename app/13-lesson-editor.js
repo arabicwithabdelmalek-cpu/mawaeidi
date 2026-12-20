@@ -397,6 +397,7 @@ async function saveLesson(){
     reminderMode,
     reminderLeads:normalizeNotificationLeads(reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     sessionRecords:existingLesson?.sessionRecords||[],
+    ...(existingLesson?.pauses?{pauses:existingLesson.pauses}:{}),
     ...(existingLesson?.singleSession?{schedules:[],singleSession:existingLesson.singleSession}:{schedules:readSchedules()}),
     notes:document.getElementById("notes").value.trim()
   };

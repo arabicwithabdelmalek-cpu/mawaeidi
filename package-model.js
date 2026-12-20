@@ -22,9 +22,12 @@ function packageInfo(lesson,today,opts){
       if(sessions.length<b.size)sessions.push(o);
     }
   }
+  // الحصة اللي عدّت ولسه ما اتسجلتش «مستنية تسجيل»: ما بتتحسبش لحد ما تتسجل، أو لحد ما يعدّي عليها يومين (opts.ended)
+  const waitingFn=opts&&opts.waiting;
   const used=sessions.filter(o=>USED.includes(statusOf(o))||(statusOf(o)==="default"&&ended(o))).length;
+  const waiting=typeof waitingFn==="function"?sessions.filter(o=>statusOf(o)==="default"&&!ended(o)&&waitingFn(o)).length:0;
   const last=sessions[sessions.length-1]||null;
-  return {size:b.size,start:b.start,used,left:Math.max(0,b.size-used),skipped,
+  return {size:b.size,start:b.start,used,waiting,left:Math.max(0,b.size-used),skipped,
     end:last&&sessions.length===b.size?last.date:"",endTime:last&&sessions.length===b.size?last.time:"",
     finished:used>=b.size,sessions:sessions.map(o=>({date:o.date,time:o.time}))};
 }

@@ -34,17 +34,23 @@ function sessionStatusInfo(status){
   })[status]||{short:"قادمة",full:"قادمة",className:"upcoming"};
 }
 function occurrenceIsInactive(occurrence){return ["cancelled_unpaid","cancelled_counted","rescheduled"].includes(occurrenceStatus(occurrence))}
+function lessonPausedOn(lesson,date){
+  return Array.isArray(lesson?.pauses)&&lesson.pauses.some(p=>p&&p.from<=date&&(!p.to||date<=p.to));
+}
 function datedOccurrencesForDate(date,list=[]){
   if(!validDateKey(date))return [];
   const day=dayNameForDateKey(date),occurrences=[];
   (Array.isArray(list)?list:[]).forEach(lesson=>{
+    // الحصة الواقفة: بتختفي في فترة الإيقاف، إلا لو الحصة متسجلة قبل كده (السجل بيفضل)
+    const paused=lessonPausedOn(lesson,date);
     const single=lesson.singleSession;
     const slots=single?(single.date===date?[single]:[]):(lesson.schedules||[]).filter(schedule=>schedule.day===day);
     slots.forEach(schedule=>{
       const record=baseSessionRecord(lesson,date,schedule.time);
+      if(paused&&(!record||record.status==="default"))return;
       occurrences.push({lesson,date,day,time:schedule.time,kind:"base",record,recordId:record?.id||""});
     });
-    (lesson.sessionRecords||[]).filter(record=>record.kind==="replacement"&&record.date===date).forEach(record=>{
+    (lesson.sessionRecords||[]).filter(record=>record.kind==="replacement"&&record.date===date&&(!paused||record.status!=="default")).forEach(record=>{
       occurrences.push({lesson,date,day,time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime});
     });
   });

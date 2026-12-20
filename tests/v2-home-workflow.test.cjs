@@ -83,7 +83,7 @@ async function test(){
       A[screen](end,{},marked);
       await new Promise(done=>setImmediate(done));
       const recap=A[screen](end,{},marked);
-      assert.match(recap.recapRoll,/حضور 2 · غياب 2 · بعذر 1/);
+      assert.match(recap.recapRoll,/اتدرست 1 · ماحصلتش 1 · المجموعات: حضور 1 · غياب 1 · بعذر 1/);
       assert.equal(recap.previousCount,3);
       assert.equal(recap.dayFinished,true);
       assert.match(recap.recapTomorrow,/راحة/);

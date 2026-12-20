@@ -26,6 +26,7 @@ const rootFiles = [
   "schedule-time.js",
   "lesson-model.js",
   "session-state.js",
+  "package-model.js",
   "world-clock-model.js",
   "sw.js"
 ];

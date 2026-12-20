@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="./today.css?v=6">
 <link rel="stylesheet" href="./day-tools.css?v=2">
 <script src="./day-tools.js?v=2"></script>
-<script src="./bridge.js?v=41"></script>
+<script src="./bridge.js?v=48"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -158,6 +158,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div aria-hidden="true" style="position: relative; height: 5px; border-radius: 5px; background: color-mix(in srgb,var(--on-ink) 16%,transparent); overflow: hidden"><div style="position: absolute; top: 0; bottom: 0; right: 0; width: {{waitPct}}; border-radius: 5px; background: var(--gold2); transition: width 1s linear"></div></div>
 </section>
 </sc-if>
+<sc-if value="{{hasFirstSteps}}" hint-placeholder-val="{{ false }}"><section class="rise d2" aria-label="أول خطوات" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line)"><b style="font-size: 16px; color: var(--brand)">أهلًا بيك في مواعيدي</b><span style="font-size: 13px; color: var(--muted); line-height: 1.6">{{firstStepsText}}</span><ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{firstSteps}}" as="f" hint-placeholder-count="3"><li><button class="press" onClick="{{f.go}}" aria-current="{{f.current}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 13px; font-family: inherit; font-size: 14.5px; font-weight: 700; text-align: start; cursor: pointer; {{f.st}}"><span aria-hidden="true" style="width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 13px">{{f.n}}</span><span style="flex: 1">{{f.label}}</span></button></li></sc-for></ol></section></sc-if>
+<sc-if value="{{hasPkgEnd}}" hint-placeholder-val="{{ false }}"><section class="rise d2" role="status" aria-label="باقة خلصت" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: inset 0 3px 0 var(--gold)"><b style="font-size: 15px; line-height: 1.5; color: var(--brand)">{{pkgEndTitle}}</b><span style="font-size: 13px; line-height: 1.6; color: var(--muted)">{{pkgEndText}}</span><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="press" onClick="{{pkgEndRenew}}" style="flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{pkgEndRenewLabel}}</button><button class="press" onClick="{{pkgEndPause}}" style="flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--bad); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">وقّف الحصص</button><button class="press" onClick="{{pkgEndLater}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer">بعدين</button></div><sc-if value="{{hasPkgEndErr}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12.5px; color: var(--bad); font-weight: 600">{{pkgEndErr}}</span></sc-if></section></sc-if>
 <sc-if value="{{dayFinished}}" hint-placeholder-val="{{ false }}"><section class="day-finale today-panel"><svg class="river-art" aria-hidden="true" viewBox="0 0 220 120"><use href="./assets/river-days.svg?v=1#sail"/></svg><div>
 <h2>خلصت حصص النهارده</h2>
 <p>{{recapHours}}</p>
@@ -197,9 +199,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <button type="button" class="slot-open" onClick="{{r.open}}"><span class="slot-copy"><bdi>{{r.name}}</bdi><small>{{r.metaDesk}}</small><sc-if value="{{r.live}}" hint-placeholder-val="{{ false }}"><span class="time-left"><i></i>{{r.remaining}}</span></sc-if><sc-if value="{{r.warning}}" hint-placeholder-val="{{ false }}"><span class="time-conflict"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z"/></svg>{{r.warning}}</span></sc-if><sc-if value="{{r.absence}}" hint-placeholder-val="{{ false }}"><span class="absence-hint"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z"/></svg>{{r.absence}}</span></sc-if></span></button></div>
 <div class="slot-actions">
 <sc-if value="{{r.showAsk}}" hint-placeholder-val="{{ false }}"><div role="group" class="mark-actions" aria-label="{{r.actionLabel}}">
-<button class="mark-present" onClick="{{r.present}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>حاضر</button>
-<button class="mark-absent" title="غياب محسوب" onClick="{{r.absent}}">غائب</button>
-<button title="غياب بعذر غير محسوب" onClick="{{r.excused}}">بعذر</button>
+<button class="mark-present" onClick="{{r.present}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>اتدرست</button>
+<button class="mark-absent" title="هتختار السبب، وتقرر تتحسب من الباقة ولا لأ" onClick="{{r.miss}}">ماحصلتش</button>
 </div></sc-if>
 <sc-if value="{{r.showChipDesk}}" hint-placeholder-val="{{ false }}"><button class="slot-chip" style="{{r.chip}}" onClick="{{r.open}}">{{r.chipText}}</button></sc-if>
 <sc-if value="{{r.showNext}}" hint-placeholder-val="{{ false }}"><span>{{r.nextText}}</span></sc-if>
@@ -226,9 +227,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="pending-one">
 <button class="pending-who" aria-label="{{p.aria}}" onClick="{{p.go}}"><span class="river-face" aria-hidden="true" data-color="{{p.face.color}}" data-group="{{p.face.group}}"><sc-if value="{{p.face.isGroup}}" hint-placeholder-val="{{ false }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-3a4 4 0 0 1 0 7m2 4q3 1 3 5"/></svg></sc-if><sc-if value="{{p.face.letter}}" hint-placeholder-val="{{ false }}"><span>{{p.face.letter}}</span></sc-if><sc-if value="{{p.face.photo}}" hint-placeholder-val="{{ false }}"><img loading="lazy" referrerpolicy="no-referrer" data-portrait="{{p.face.photo}}" alt=""></sc-if></span><span class="pending-name"><bdi>{{p.name}}</bdi><small title="{{p.when}}">{{p.ago}}</small></span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
 <div role="group" class="mark-actions" aria-label="{{p.actionLabel}}">
-<button class="mark-present" onClick="{{p.present}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>حاضر</button>
-<button class="mark-absent" title="غياب محسوب" onClick="{{p.absent}}">غائب</button>
-<button title="غياب بعذر غير محسوب" onClick="{{p.excused}}">بعذر</button>
+<button class="mark-present" onClick="{{p.present}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>اتدرست</button>
+<button class="mark-absent" title="هتختار السبب، وتقرر تتحسب من الباقة ولا لأ" onClick="{{p.miss}}">ماحصلتش</button>
 </div>
 </div>
 </sc-if>
@@ -239,9 +239,8 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <sc-for list="{{p.sessions}}" as="session" hint-placeholder-count="2">
 <div class="pending-session"><button aria-label="{{session.aria}}" onClick="{{session.go}}">{{session.when}}</button>
 <div role="group" class="mark-actions" aria-label="{{session.actionLabel}}">
-<button class="mark-present" onClick="{{session.present}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>حاضر</button>
-<button class="mark-absent" title="غياب محسوب" onClick="{{session.absent}}">غائب</button>
-<button title="غياب بعذر غير محسوب" onClick="{{session.excused}}">بعذر</button>
+<button class="mark-present" onClick="{{session.present}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>اتدرست</button>
+<button class="mark-absent" title="هتختار السبب، وتقرر تتحسب من الباقة ولا لأ" onClick="{{session.miss}}">ماحصلتش</button>
 </div>
 </div>
 </sc-for>
@@ -469,7 +468,7 @@ window.MW_SND = window.MW_SND || (() => {
 })();
 var last=0;function P(n,d){var now=Date.now();if(now-last<220&&!d)return;last=now;var go=function(){try{MW_SND.play(n,1)}catch(e){}};d?setTimeout(go,d):go();if(navigator.vibrate&&(n==='present'||n==='absent'))try{navigator.vibrate(n==='absent'?[30,40,30]:18)}catch(e){}}
 function kind(t){var tx=(t.textContent||'').replace(/\s+/g,' ').trim(),al=t.getAttribute('aria-label')||'',s=al+' '+tx;
-if(/^(حضر|حاضر|الكل حاضر|إعادة الكل حاضر|تمت)/.test(tx))return'present';
+if(/^(حضر|حاضر|اتدرست|كلهم اتدرسوا|الكل حاضر|إعادة الكل حاضر|تمت)/.test(tx))return'present';
 if(/^(غاب|غائب)/.test(tx))return'absent';
 if(/^(بعذر|معتذر|اتلغت من غير دفع)/.test(tx))return'excused';
 if(/^تراجع/.test(tx))return'undo';

@@ -76,6 +76,15 @@ function normalizeBilling(value){
   if(history.length)out.history=history;
   return out;
 }
+// إيقاف الحصة (الطالب «واقف»): فترات من/لحد. «لحد» فاضية = لسه واقفة.
+// الحصة في الفترة دي ما بتظهرش في الجدول ولا التنبيهات، والباقة بتتجمد.
+function normalizePauses(value){
+  if(!Array.isArray(value))return [];
+  const out=value.filter(p=>p&&DATE_KEY_RE.test(textValue(p.from))&&validDateKey(p.from)&&(textValue(p.to)===""||(DATE_KEY_RE.test(textValue(p.to))&&validDateKey(p.to)&&p.to>=p.from)))
+    .map(p=>({from:p.from,to:textValue(p.to)})).sort((a,b)=>a.from.localeCompare(b.from)).slice(-24);
+  // فترة واحدة بس مفتوحة (الأخيرة)
+  return out.filter((p,i)=>p.to!==""||i===out.length-1);
+}
 function normalizeLesson(item){
   const duration=Number(item.duration);
   const id=textValue(item.id);
@@ -103,6 +112,7 @@ function normalizeLesson(item){
     ...(once?{singleSession:{date:single.date,time:single.time}}:{}),
     reminderMode,
     ...(normalizeBilling(item.billing)?{billing:normalizeBilling(item.billing)}:{}),
+    ...(normalizePauses(item.pauses).length?{pauses:normalizePauses(item.pauses)}:{}),
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     notes:textValue(item.notes),
     sessionRecords:normalizeSessionRecords(item.sessionRecords),

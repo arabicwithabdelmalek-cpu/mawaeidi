@@ -1,5 +1,12 @@
 // الشاشات اللي بتتصوّر للمراجعة: اسم الصورة، الشاشة، والمعطيات، وضغطات اختيارية.
 module.exports=[
+  // تظبيط اللوجيك (PR 181): بيانات فيها باقة آخر حصتها النهارده، وباقة خلصت، وحصة شهري، وحساب فاضي
+  {name:"logic-home",go:"home",setup:"logic"},
+  {name:"logic-att",go:"att-groups",setup:"logic"},
+  {name:"logic-students-ask",go:"students",setup:"logic",click:['button:has-text("بيدرس")']},
+  {name:"logic-students-paused",go:"students",setup:"logic",click:['button:has-text("بيدرس")','button:has-text("آه، وقّفها")']},
+  {name:"logic-add-join",go:"add",setup:"logic",click:['button:has-text("ياسين")']},
+  {name:"logic-empty",go:"home",setup:"empty"},
   {name:"admin",go:"admin"},
   {name:"admin-mobile-list",go:"admin-m"},
   {name:"admin-stats",go:"admin-stats"},

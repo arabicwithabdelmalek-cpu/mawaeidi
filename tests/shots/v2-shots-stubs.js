@@ -55,5 +55,27 @@
   window.__shotGo=(name,params,state)=>{
     if(/^preview:/.test(name)){H.go("admin-member",{id:"u-sara"});setTimeout(()=>H.previewStart("u-sara",name.slice(8)),400);return}
     H.go(name,params)};
+  // تظبيط اللوجيك: باقة ياسين (آخر حصة النهارده، وحصة إمبارح مستنية تسجيل)، باقة سارة خلصت، عمر شهري، وحساب فاضي
+  window.__shotSetup=kind=>{
+    if(kind==="empty"){lessons=[];H.students=()=>[];render();H.notify();return}
+    const t=currentDateKey(),D=k=>addDaysToDateKey(t,k),dn=k=>dayNameForDateKey(D(k));
+    const [hh,mm]=currentTimeKey().split(":").map(Number),pad=n=>String(n).padStart(2,"0");
+    const m=Math.min(23*60,Math.round((hh*60+mm+120)/15)*15),later=pad(Math.floor(m/60))+":"+pad(m%60);
+    const yas={id:"l-yas",name:"ياسين",type:"teach",duration:60,platform:"Zoom",studentIds:["st-yas"],
+      schedules:[{day:dn(-3),time:"10:00"},{day:dn(-1),time:"18:00"},{day:dn(0),time:later}],billing:{mode:"package",size:6,start:D(-10)},sessionRecords:[]};
+    for(const k of [-10,-9,-8,-7,-6,-5,-4]){const d=D(k);for(const x of yas.schedules)if(x.day===dayNameForDateKey(d))yas.sessionRecords.push({kind:"base",date:d,time:x.time,status:"completed"})}
+    const sara={id:"l-sara",name:"سارة",type:"teach",duration:60,platform:"Meet",studentIds:["st-sara"],schedules:[{day:dn(-2),time:"12:00"}],billing:{mode:"package",size:2,start:D(-9)},
+      sessionRecords:[{kind:"base",date:D(-9),time:"12:00",status:"completed"},{kind:"base",date:D(-2),time:"12:00",status:"completed"}]};
+    const omar={id:"l-omar",name:"عمر",type:"teach",duration:45,platform:"Zoom",studentIds:["st-omar"],schedules:[{day:dn(-4),time:"09:00"},{day:dn(1),time:"09:00"}],billing:{mode:"monthly"},sessionRecords:[]};
+    let first=true;for(let k=-19;k<0;k++){const d=D(k);if(d.slice(0,7)!==t.slice(0,7))continue;for(const x of omar.schedules)if(x.day===dayNameForDateKey(d)){omar.sessionRecords.push({kind:"base",date:d,time:x.time,status:first?"cancelled_unpaid":"completed",attendanceKind:first?"excused":""});first=false}}
+    const grp={id:"l-grp",name:"المستوى الأول",type:"teach",studentType:"group",groupStudents:["ليلى","كريم","نور"],duration:90,platform:"حضوري",schedules:[{day:dn(1),time:"19:00"}]};
+    lessons=normalizeLessons([yas,sara,omar,grp]);
+    const list=[{id:"st-yas",first_name:"ياسين",status:"حالي",study_type:"فردي",country:"مصر",created_at:"2026-12-01T10:00:00Z"},
+      {id:"st-sara",first_name:"سارة",status:"حالي",study_type:"فردي",country:"ألمانيا",created_at:"2026-11-01T10:00:00Z"},
+      {id:"st-omar",first_name:"عمر",status:"حالي",study_type:"فردي",country:"الكويت",created_at:"2026-10-01T10:00:00Z"}];
+    H.students=()=>list;
+    H.studentSave=async(id,draft)=>{const s=list.find(x=>x.id===id);if(s)Object.assign(s,draft);H.notify();return {ok:true,student:s}};
+    render();H.notify();
+  };
   H.notify();
 })();

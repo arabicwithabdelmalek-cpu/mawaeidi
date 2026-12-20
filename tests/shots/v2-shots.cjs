@@ -36,6 +36,7 @@ const shots=require("./v2-shots-list.cjs");
       await page.waitForFunction(()=>window.MawaeidiV2&&document.getElementById("v2Frame"),null,{timeout:20000});
       await page.addScriptTag({url:base+"/admin-device-report.js?v=1"});
       await page.addScriptTag({url:base+"/tests/shots/v2-shots-stubs.js"});
+      if(shot.setup)await page.evaluate(kind=>window.__shotSetup(kind),shot.setup);
       await page.evaluate(([name,params,state])=>window.__shotGo(name,params,state),[shot.go,shot.params||{},shot.state||null]);
       const frame=page.frameLocator("#v2Frame");
       await page.waitForTimeout(1800);

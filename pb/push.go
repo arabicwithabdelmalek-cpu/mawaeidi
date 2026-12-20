@@ -480,9 +480,33 @@ func reminderStatusIsActive(status any) bool {
 	return s != "completed" && s != "cancelled_unpaid" && s != "cancelled_counted" && s != "rescheduled"
 }
 
+// lessonPausedOn: the lesson is paused (its student is «واقف») on this date.
+// pauses = [{from, to}], an empty "to" means still paused.
+func lessonPausedOn(lesson map[string]any, date string) bool {
+	if date == "" {
+		return false
+	}
+	pauses, _ := lesson["pauses"].([]any)
+	for _, p := range pauses {
+		pm, ok := p.(map[string]any)
+		if !ok {
+			continue
+		}
+		from, _ := pm["from"].(string)
+		to, _ := pm["to"].(string)
+		if from != "" && from <= date && (to == "" || date <= to) {
+			return true
+		}
+	}
+	return false
+}
+
 func matchingLessonsForReminder(lessons []map[string]any, day, hhmm, date string) []map[string]any {
 	var out []map[string]any
 	for _, lesson := range lessons {
+		if lessonPausedOn(lesson, date) {
+			continue
+		}
 		schedules, _ := lesson["schedules"].([]any)
 		records, _ := lesson["sessionRecords"].([]any)
 

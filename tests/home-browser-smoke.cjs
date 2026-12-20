@@ -129,6 +129,11 @@ async function ownerRefresh(browser,origin){
     });
     assert.deepEqual(layout,{week:true,scene:true,date:true},"Today alignment at "+width);
   }
+  // الحساب الفاضي: 3 خطوات بس، وأيام الأسبوع الجاي مستخبية لحد أول حصة
+  await frame.locator('section[aria-label="أول خطوات"]').waitFor();
+  assert.equal(await frame.locator(".agenda-day").last().isVisible(),false,"empty account shows only the first steps");
+  await page.evaluate(()=>window.__homeFixture([{id:"first",name:"أول طالب",type:"teach",duration:60,schedules:[{day:"الخميس",time:"09:00"}]}]));
+  await frame.locator(".agenda-day").last().waitFor({state:"visible"});
   await frame.locator(".day-clock").waitFor();
   await frame.locator(".agenda-day").last().click();
   assert.equal(await frame.locator(".day-clock").count(),0);

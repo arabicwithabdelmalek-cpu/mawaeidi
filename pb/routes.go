@@ -48,7 +48,10 @@ func registerRoutes(e *core.ServeEvent) {
 // to check their inbox. PocketBase answers password-reset requests with 204
 // even when no mail server is configured, so the client cannot infer it.
 func handleMeta(e *core.RequestEvent) error {
-	return e.JSON(http.StatusOK, map[string]any{"mail_ready": mailConfigured(e.App.Settings())})
+	return e.JSON(http.StatusOK, map[string]any{
+		"mail_ready":            mailConfigured(e.App.Settings()),
+		"attendance_roll_ready": true,
+	})
 }
 
 // mailConfigured mirrors ensureMailerFromEnv: mail only works when a host is set.

@@ -44,3 +44,23 @@ func TestReminderSkipsPausedLessons(t *testing.T) {
 		}
 	}
 }
+
+func TestReminderUsesScheduleAndPauseBoundaries(t *testing.T) {
+	const day = "الأحد"
+	const date = "2026-12-20"
+	lesson := map[string]any{
+		"schedules":     []any{map[string]any{"day": day, "time": "10:00", "from": date}, map[string]any{"day": day, "time": "11:00", "from": date}, map[string]any{"day": day, "time": "12:00", "from": date}},
+		"pastSchedules": []any{map[string]any{"day": day, "time": "09:00", "until": date}},
+		"pauses":        []any{map[string]any{"from": date, "fromTime": "11:00", "to": date, "toTime": "12:00"}},
+	}
+	for _, tc := range []struct {
+		date, at string
+		want     int
+	}{
+		{"2026-12-13", "09:00", 1}, {"2026-12-13", "10:00", 0}, {date, "09:00", 0}, {date, "10:00", 1}, {date, "11:00", 0}, {date, "12:00", 1},
+	} {
+		if got := len(matchingLessonsForReminder([]map[string]any{lesson}, day, tc.at, tc.date)); got != tc.want {
+			t.Fatalf("%s %s: got %d, want %d", tc.date, tc.at, got, tc.want)
+		}
+	}
+}

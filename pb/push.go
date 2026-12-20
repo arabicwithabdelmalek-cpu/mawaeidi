@@ -482,7 +482,7 @@ func reminderStatusIsActive(status any) bool {
 
 // lessonPausedOn: the lesson is paused (its student is «واقف») on this date.
 // pauses = [{from, to}], an empty "to" means still paused.
-func lessonPausedOn(lesson map[string]any, date string) bool {
+func lessonPausedOn(lesson map[string]any, date, hhmm string) bool {
 	if date == "" {
 		return false
 	}
@@ -494,7 +494,9 @@ func lessonPausedOn(lesson map[string]any, date string) bool {
 		}
 		from, _ := pm["from"].(string)
 		to, _ := pm["to"].(string)
-		if from != "" && from <= date && (to == "" || date <= to) {
+		start, _ := pm["fromTime"].(string)
+		end, _ := pm["toTime"].(string)
+		if from != "" && (from < date || from == date && hhmm >= start) && (to == "" || date < to || date == to && (end == "" || hhmm < end)) {
 			return true
 		}
 	}
@@ -504,10 +506,12 @@ func lessonPausedOn(lesson map[string]any, date string) bool {
 func matchingLessonsForReminder(lessons []map[string]any, day, hhmm, date string) []map[string]any {
 	var out []map[string]any
 	for _, lesson := range lessons {
-		if lessonPausedOn(lesson, date) {
+		if lessonPausedOn(lesson, date, hhmm) {
 			continue
 		}
 		schedules, _ := lesson["schedules"].([]any)
+		previous, _ := lesson["pastSchedules"].([]any)
+		schedules = append(schedules, previous...)
 		records, _ := lesson["sessionRecords"].([]any)
 
 		scheduled := false
@@ -516,7 +520,9 @@ func matchingLessonsForReminder(lessons []map[string]any, day, hhmm, date string
 		} else {
 			for _, s := range schedules {
 				sm, ok := s.(map[string]any)
-				if ok && sm["day"] == day && sm["time"] == hhmm {
+				from, _ := sm["from"].(string)
+				until, _ := sm["until"].(string)
+				if ok && sm["day"] == day && sm["time"] == hhmm && (from == "" || from <= date) && (until == "" || date < until) {
 					scheduled = true
 					break
 				}

@@ -179,6 +179,10 @@ func handleRPC(e *core.RequestEvent) error {
 
 	var result any
 	switch name {
+	case "mawaeidi_save_attendance_roll":
+		result, err = saveAttendanceRoll(e.App, user.Id, args)
+	case "mawaeidi_delete_attendance_archive":
+		result, err = deleteAttendanceArchive(e.App, user.Id, argString(args, "p_lesson_id"))
 	case "mawaeidi_save_schedule_if_unchanged":
 		result, err = saveSchedule(e.App, user.Id, args["p_expected_lessons"], args["p_lessons"])
 	case "mawaeidi_save_schedule_with_attendance":
@@ -321,6 +325,16 @@ func saveSchedule(app core.App, userID string, expectedAny any, lessonsAny any) 
 }
 
 func saveScheduleWithAttendance(app core.App, userID string, args map[string]any) (any, error) {
+	var result any
+	err := app.RunInTransaction(func(tx core.App) error {
+		var saveErr error
+		result, saveErr = writeScheduleWithAttendance(tx, userID, args)
+		return saveErr
+	})
+	return result, err
+}
+
+func writeScheduleWithAttendance(app core.App, userID string, args map[string]any) (any, error) {
 	result, err := saveSchedule(app, userID, args["p_expected_lessons"], args["p_lessons"])
 	if err != nil {
 		return nil, err
@@ -348,7 +362,7 @@ func saveScheduleWithAttendance(app core.App, userID string, args map[string]any
 
 	col, colErr := app.FindCollectionByNameOrId("mawaeidi_attendance_groups")
 	if colErr != nil {
-		return result, nil
+		return nil, errors.New("attendance_unavailable")
 	}
 	group, _ := app.FindFirstRecordByFilter(
 		"mawaeidi_attendance_groups",
@@ -371,7 +385,7 @@ func saveScheduleWithAttendance(app core.App, userID string, args map[string]any
 		}
 		group.Set("name", name)
 		if err := app.Save(group); err != nil {
-			return result, nil
+			return nil, errors.New("attendance_save_failed")
 		}
 		return result, nil
 	}
@@ -379,7 +393,9 @@ func saveScheduleWithAttendance(app core.App, userID string, args map[string]any
 	if group != nil {
 		group.Set("active_since", "")
 		group.Set("name", name)
-		_ = app.Save(group)
+		if err := app.Save(group); err != nil {
+			return nil, errors.New("attendance_save_failed")
+		}
 	}
 	return result, nil
 }

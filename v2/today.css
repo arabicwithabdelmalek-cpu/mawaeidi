@@ -541,3 +541,99 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 .day-table-head h2 svg :last-child,.panel-heading h2 svg :last-child{stroke:var(--learn)}
 .day-table :is(.previous-toggle,.free-break,.lesson-more):focus-visible,.day-now button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .agenda-day[data-picked=true] .agenda-date small{background:var(--ink);color:var(--on-ink)}
+
+/* Refine the existing two-column day and keep all custom density settings. */
+.river-page :is(.day-table,.today-panel,.day-strip){
+ border-color:var(--panel-line);box-shadow:var(--panel-shadow)
+}
+.river-page .day-table-head h2,.river-page .panel-heading h2{letter-spacing:normal}
+.river-page .day-table-head>div:first-child{align-items:baseline}
+.river-page .day-table-head button:not([aria-pressed=true]){
+ background:var(--card);border-color:var(--panel-line)
+}
+.river-page .day-greeting{font-size:15px}
+.river-page .day-intro h1{margin-top:2px;line-height:1.4}
+.river-page .day-intro,.river-page .day-metrics,.river-page .day-date{z-index:1}
+.river-page .today-welcome .day-clock{
+ display:inline-flex;align-items:baseline;gap:3px;border-radius:12px;
+ padding:3px 10px;background:color-mix(in srgb,var(--card) 76%,transparent);
+ color:var(--brand);font-size:14px;text-shadow:none
+}
+.river-page .today-welcome .day-metrics{padding-block-end:6px;margin-block-start:7px}
+.river-page .week-range .calendar-launch{font-weight:600}
+.river-page .day-tabs button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--gold)}
+.river-page .day-tabs button[aria-selected=true] .day-load i{background:var(--gold2)}
+.river-page .day-strip .week-rail .day-tabs{gap:2px}
+.river-page .week-rail :is(.week-next,.week-prev){color:var(--brand)}
+.river-page .pending-one,.river-page .pending-many{background:var(--soft-fill)}
+.river-page .mark-actions button{font-weight:600;line-height:1.45}
+.river-page .mark-actions .mark-absent{border-color:color-mix(in srgb,var(--bad) 16%,var(--card))}
+.river-page .day-side .pending-name small,.river-page .slot-copy small{line-height:1.55}
+.river-page .pending-name bdi,.river-page .slot-copy bdi{line-height:1.5;overflow-wrap:anywhere}
+.river-page .lesson-info{min-width:0}
+.river-page .today-slot[data-phase=next]:not([data-conflict=true]){
+ box-shadow:inset -3px 0 var(--gold)
+}
+.river-page .day-table .slot-hours :is(.slot-time,small){font-variant-numeric:tabular-nums;line-height:1.45}
+.river-page .today-slot .slot-copy{min-width:0}
+.river-page .today-slot .slot-copy small{overflow-wrap:anywhere;text-wrap:pretty}
+.river-page .day-now{font-weight:600}
+.river-page .day-table-head small{line-height:1.5}
+.river-page .day-mobile .day-table-head{align-items:center}
+
+/* A short countdown belongs with its label and never wraps at a unit. */
+.river-page .upcoming{
+ isolation:isolate;background:linear-gradient(112deg,var(--ink),color-mix(in srgb,var(--ink) 74%,#14233c))!important;
+ box-shadow:0 5px 16px color-mix(in srgb,var(--ink) 12%,transparent)!important
+}
+.upcoming>span[aria-hidden]{opacity:.5!important}
+.upcoming .shine{animation-iteration-count:1;animation-fill-mode:both;pointer-events:none;opacity:.55}
+@media(prefers-reduced-motion:reduce){.upcoming .shine{display:none}}
+.upcoming .next-clock{
+ display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ font-size:13px;line-height:1.5;color:#e5ebf3;text-align:center;white-space:nowrap
+}
+.upcoming .count-value{display:inline-flex;align-items:baseline;gap:4px;letter-spacing:0!important;line-height:1.17!important}
+.upcoming .count-value small{font-size:.54em;font-weight:600}
+.upcoming .count-value small+bdi{margin-inline-end:3px}
+.upcoming .count-value bdi{font-family:"Manrope Clock","IBM Plex Sans Arabic",sans-serif;font-weight:640;font-variant-numeric:tabular-nums}
+.upcoming .next-student{font-weight:600!important;line-height:1.4!important}
+.upcoming .next-info{min-width:0;overflow-wrap:anywhere;flex:1 1 210px}
+.upcoming .next-info .next-student{font-size:32px!important;line-height:1.55!important}
+.upcoming .next-info>span:first-child{flex-wrap:wrap}
+.upcoming .wait-track{height:4px!important}
+.upcoming button{line-height:1.45}
+.upcoming button:focus-visible{outline:2px solid white!important;outline-offset:2px}
+@media(hover:hover){
+ .river-page .day-table-head button:not([aria-pressed=true]):hover{background:var(--wash)}
+ .upcoming button:hover{filter:brightness(1.055)}
+}
+@media(min-width:1024px){
+ .river-page .upcoming{padding:20px 24px!important;gap:18px!important}
+ .upcoming .count-value{font-size:36px!important}
+ .upcoming .next-clock{gap:4px}
+ .river-page .today-header{align-items:stretch}
+}
+@media(max-width:1023px){
+ .river-page .mobile-head .day-greeting{font-size:14px}
+ .river-page .mobile-head .day-intro h1{font-size:19px}
+ .river-page .mobile-head .day-clock{font-size:12px}
+ .river-page .mobile-tools :is(button,a){box-shadow:0 1px 5px #1b2c4114}
+ .river-page .mobile-tools .user-portrait{background:color-mix(in srgb,var(--card) 90%,transparent)}
+ .river-page .upcoming{padding:14px 16px!important;gap:9px!important}
+ .upcoming .next-content{align-items:center!important}
+ .upcoming .next-student{font-size:23px!important}
+ .upcoming .next-label>span{font-weight:600!important}
+ .upcoming .next-clock{gap:2px;font-size:12.5px}
+ .upcoming .count-value{font-size:clamp(22px,6.7vw,29px)!important}
+ .upcoming .wait-track{margin:2px 0 3px}
+ .river-page .scroll{scroll-padding-block-end:36px}
+ .river-page .mobile-extra{padding-block-end:20px}
+ .river-page .day-mobile .head-tools{align-self:center}
+}
+@media(max-width:359px){
+ .river-page .upcoming{padding:12px!important;gap:8px!important}
+ .upcoming .next-clock{font-size:12px}
+ .upcoming .count-value{gap:2px}
+ .river-page .mobile-head .day-intro h1{font-size:17px}
+}

@@ -11,6 +11,7 @@ window.__mwSfx=1;
   window.H=host;
   const screen=(location.pathname.split("/").pop()||"").replace(/^D-/,"").replace(/\.dc\.html$/,"");
   window.V2_SCREEN=screen;
+  if(document.documentElement)document.documentElement.dataset.screen=screen;
   const splash=/^(desk-)?splash$/.test(screen);
   const opening=host&&(splash||!!window.parent.document.getElementById("v2Splash"));
   if(opening)document.documentElement.classList.add("preparing");
@@ -302,5 +303,5 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./river.css?v=3"><script src="./river.js?v=4"><\/script><script src="./screens.js?v=45"><\/script><script src="./att.js?v=10"><\/script><script src="./admin.js?v=7"><\/script><script src="./students2.js?v=4"><\/script><script src="./rest.js?v=6"><\/script>');
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=4"><script src="./river.js?v=4"><\/script><script src="./screens.js?v=46"><\/script><script src="./att.js?v=10"><\/script><script src="./admin.js?v=7"><\/script><script src="./students2.js?v=4"><\/script><script src="./rest.js?v=6"><\/script>');
 })();

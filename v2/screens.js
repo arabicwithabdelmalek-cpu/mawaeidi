@@ -208,6 +208,7 @@
         nextMeta:h12(start,false)+" – "+h12(end)+(place?" · "+place:"")+(pkgTag(next)?" · "+pkgTag(next):""),
         nextMetaDesk:[place,durText(L.duration||60),zone?zone.time+" في "+zone.label:"",pkgTag(next)].filter(Boolean).join(" · "),
         hasNextZone:!!zone,nextZone:zone?zone.time+" في "+zone.label:"",
+        countHours:h>=1,countSeconds:h<1,hoursLeft:String(h),minutesLeft:pad(m),
         countdown:h>=1?h+" س "+pad(m)+" د":pad(m)+":"+pad(sx),
         countAria:(nextOngoing?"تنتهي بعد ":"تبدأ بعد ")+h+" ساعة و"+m+" دقيقة",
         // وقت الحصة الشغالة: الشريط بيتملي مع الحصة نفسها من بدايتها لنهايتها. قبل ما تبدأ: آخر 3 ساعات قبلها.
@@ -704,13 +705,13 @@
   const statusOf=(H,o,isNext)=>{
     const raw=H.rawStatus(o),L=o.lesson,group=L.studentType==="group";
     if(isNext)return["القادمة","var(--gold2)"];
-    if(raw==="completed")return[group||L.type==="learn"?"تمت":"حضر","var(--ink)"];
+    if(raw==="completed")return[group||L.type==="learn"?"تمت":"حضر","var(--brand)"];
     if(raw==="cancelled_counted"||raw==="cancelled_unpaid")return[U.labelFor(H,o),"var(--bad)"];
-    if(raw==="free")return["مجانية","var(--ink)"];
+    if(raw==="free")return["مجانية","var(--brand)"];
     if(raw==="rescheduled")return["اتأجلت","var(--muted)"];
-    if(H.autoDone?.(o))return["محسوبة تلقائيًا","var(--ink)"];
-    if(H.ended(o))return L.type==="teach"&&!group?["سجّل؟","#6F521C"]:["تمت","var(--ink)"];
-    if(H.status(o)==="ongoing")return["دلوقتي","var(--gold2)"];
+    if(H.autoDone?.(o))return["محسوبة تلقائيًا","var(--brand)"];
+    if(H.ended(o))return L.type==="teach"&&!group?["سجّل؟","var(--learn)"]:["تمت","var(--brand)"];
+    if(H.status(o)==="ongoing")return["دلوقتي","var(--learn)"];
     return["قادمة","var(--muted)"];
   };
   function weekBase(c,H){
@@ -748,11 +749,11 @@
       return {isLesson:true,isGap:false,isNow:false,
         time:prefs.time==="compact"?h12(start).replace(":00",""):h12(start).split(" ")[0]+"–"+h12(start+dur),name:lessonTitle(L),
         meta:dur+" دقيقة"+(platform?"، "+platform:""),local:zone?zone.time+" · "+zone.label:"",hasLocal:!!zone,
-        src:center?L.centerName:"خاص",srcColor:center?"var(--ink)":"#8A6420",status,stColor:next?"var(--gold2)":stColor,
-        tag:learn?"أتعلّم":"أدرّس",tagBg:next?"color-mix(in srgb,var(--on-ink) 16%,transparent)":(learn?"var(--gold2)":"var(--soft)"),
-        bg:next?"var(--ink)":(learn?"var(--learn-bg)":"var(--soft)"),fg:next?"var(--paper)":(learn?"#5E4415":"#1F2937"),
-        sub:next?"color-mix(in srgb,var(--on-ink) 80%,transparent)":(learn?"#8A6420":"#4A5568"),
-        op:past||H.inactive(o)?".62":"1",ring:next?"0 10px 22px color-mix(in srgb,var(--ink) 22%,transparent)":"none",more:true,pos:"",
+        src:center?L.centerName:"خاص",srcColor:next?"var(--gold2)":center?"var(--brand)":"var(--learn)",status,stColor:next?"var(--gold2)":stColor,
+        tag:learn?"أتعلّم":"أدرّس",tagBg:next?"color-mix(in srgb,var(--on-ink) 16%,transparent)":(learn?"color-mix(in srgb,var(--gold) 24%,var(--card))":"var(--soft)"),
+        bg:next?"var(--ink)":learn?"var(--learn-bg)":past||H.inactive(o)?"color-mix(in srgb,var(--soft) 42%,var(--card))":"var(--soft)",fg:next?"var(--on-ink)":"var(--brand)",
+        sub:next?"color-mix(in srgb,var(--on-ink) 80%,transparent)":(learn?"var(--learn)":"var(--muted)"),
+        op:"1",ring:next?"0 10px 22px color-mix(in srgb,var(--ink) 22%,transparent)":"none",more:true,pos:"",
         open:openStatus(H,o),start,dur};
     };
     const addAt=(min)=>()=>H.go("add",{d:sel,t:pad(Math.floor(min/60)%24)+":"+pad(min%60)});
@@ -775,7 +776,7 @@
     const shorts=["اثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت","أحد"];
     const days=keys.map((key,i)=>{
       const n=H.occurrences(key).filter(o=>vis(o)&&!H.inactive(o)).length,picked=i===dayIdx,isT=key===today;
-      return {short:shorts[i],num:String(Number(key.slice(8))),count:n?String(n):"–",selected:String(picked),pick:()=>c.setState({v2d:i}),countColor:n?"#8A6420":"#667085",
+      return {short:shorts[i],num:String(Number(key.slice(8))),count:n?String(n):"–",selected:String(picked),pick:()=>c.setState({v2d:i}),countColor:n?"var(--learn)":"var(--muted)",
         labelStyle:isT?"color:var(--brand);font-weight:700":"color:var(--muted)",
         style:picked?"background:var(--ink);color:var(--on-ink)":(isT?"color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)":(key<today?"color:var(--muted)":"color:var(--text)"))};
     });
@@ -790,7 +791,7 @@
       days,items,blocks,empty:!occAll.length,
       dayTitle:(isToday?"النهارده، ":"")+fmtDay(sel,{weekday:"long"})+" "+Number(sel.slice(8))+" "+fmtDay(sel,{month:"long"}),
       daySum:active.length?U.countAr(active.length)+"، "+Math.floor(mins/60)+" س"+(mins%60?" و"+(mins%60)+" د":""):appts.hasAppointments?"مواعيد شخصية":"راحة",
-      axis:Array.from({length:H1-H0},(_,k)=>({label:lab(H0+k),top:(k*PX)+"px",color:isToday&&H0+k===Math.floor(NOW)?"#8A6420":"#5B6472",w:isToday&&H0+k===Math.floor(NOW)?"700":"400",add:addAt((H0+k)*60)})),
+      axis:Array.from({length:H1-H0},(_,k)=>({label:lab(H0+k),top:(k*PX)+"px",color:isToday&&H0+k===Math.floor(NOW)?"var(--learn)":"var(--muted)",w:isToday&&H0+k===Math.floor(NOW)?"700":"400",add:addAt((H0+k)*60)})),
       slot:PX+"px",fullH:((H1-H0)*PX)+"px",nowOn:isToday&&NOW>=H0&&NOW<=H1,nowTop:((NOW-H0)*PX)+"px",nowClock:h12(nowMin),
       addDay:()=>H.go("add",{d:sel})};
   };
@@ -825,7 +826,7 @@
     const gapRow=h=>{if(h<0||h>23)return;rows.push({isGap:true,isHour:false,label:lab(h),open:()=>c.setState({v2extra:(c.state.v2extra||[]).concat(h)})})};
     if(!full&&shown.length)gapRow(shown[0]-1);
     shown.forEach((h,idx)=>{
-      rows.push({isGap:false,isHour:true,label:lab(h),color:keys.includes(today)&&h===Math.floor(NOW)?"#8A6420":"var(--ink)",
+      rows.push({isGap:false,isHour:true,label:lab(h),color:keys.includes(today)&&h===Math.floor(NOW)?"var(--learn)":"var(--brand)",
         cells:keys.map((key,i)=>{
           const here=shownByDay[i].filter(o=>Math.floor(toMin(o.time)/60)===h);
           const isT=key===today,past=key<today||(isT&&h+1<=NOW);
@@ -835,22 +836,22 @@
             const raw=H.rawStatus(o);
             let status="",stColor="";
             if(next){status="القادمة";stColor="var(--gold2)"}
-            else if(raw==="completed"){status=L.studentType==="group"||learn?"تمت":"حضر";stColor="var(--ink)"}
+            else if(raw==="completed"){status=L.studentType==="group"||learn?"تمت":"حضر";stColor="var(--brand)"}
             else if(raw==="cancelled_counted"||raw==="cancelled_unpaid"){status=U.labelFor(H,o);stColor="var(--bad)"}
-            else if(raw==="free"){status="مجانية";stColor="var(--ink)"}
+            else if(raw==="free"){status="مجانية";stColor="var(--brand)"}
             else if(raw==="rescheduled"){status="اتأجلت";stColor="var(--muted)"}
-            else if(H.ended(o)){status=L.type==="teach"&&L.studentType!=="group"?"سجّل؟":"تمت";stColor=status==="تمت"?"var(--ink)":"#6F521C"}
+            else if(H.ended(o)){status=L.type==="teach"&&L.studentType!=="group"?"سجّل؟":"تمت";stColor=status==="تمت"?"var(--brand)":"var(--learn)"}
             else{status="قادمة";stColor="var(--muted)"}
             const zone=H.studentTime(o);
             const start=toMin(o.time),dur=L.duration||60;
             const platform=L&&L.platform&&!/^https?:/i.test(L.platform)?L.platform:(L&&L.platform?"رابط":"");
             return {name:lessonTitle(L),
               time:h12(start).split(" ")[0]+"–"+h12(start+dur),meta:dur+" دقيقة"+(platform?"، "+platform:""),
-              local:zone?zone.time+" · "+zone.label:"",hasLocal:!!zone,src:srcKey(o),srcColor:srcKey(o)==="خاص"?"#8A6420":"var(--ink)",
-              status,stColor,tag:learn?"أتعلّم":"أدرّس",tagBg:next?"color-mix(in srgb,var(--on-ink) 16%,transparent)":(learn?"var(--gold2)":"var(--soft)"),
-              bg2:next?"var(--ink)":(learn?"var(--learn-bg)":"var(--soft)"),fg:next?"var(--paper)":(learn?"#5E4415":"#1F2937"),
-              sub:next?"color-mix(in srgb,var(--on-ink) 78%,transparent)":(learn?"#8A6420":"#4A5568"),
-              op:past||H.inactive(o)?".6":"1",ring:next?"0 8px 20px color-mix(in srgb,var(--ink) 22%,transparent)":"none",
+              local:zone?zone.time+" · "+zone.label:"",hasLocal:!!zone,src:srcKey(o),srcColor:next?"var(--gold2)":srcKey(o)==="خاص"?"var(--learn)":"var(--brand)",
+              status,stColor,tag:learn?"أتعلّم":"أدرّس",tagBg:next?"color-mix(in srgb,var(--on-ink) 16%,transparent)":(learn?"color-mix(in srgb,var(--gold) 24%,var(--card))":"var(--soft)"),
+              bg2:next?"var(--ink)":learn?"var(--learn-bg)":past||H.inactive(o)?"color-mix(in srgb,var(--soft) 42%,var(--card))":"var(--soft)",fg:next?"var(--on-ink)":"var(--brand)",
+              sub:next?"color-mix(in srgb,var(--on-ink) 78%,transparent)":(learn?"var(--learn)":"var(--muted)"),
+              op:"1",ring:next?"0 8px 20px color-mix(in srgb,var(--ink) 22%,transparent)":"none",
               open:openStatus(H,o)};
           });
           return {cards,empty:!cards.length,now:isT&&h===Math.floor(NOW),nowTop:((NOW-h)*100)+"%",
@@ -862,7 +863,7 @@
     const days=keys.map((key,i)=>{const n=onlyCancelled?shownByDay[i].length:shownByDay[i].filter(o=>!H.inactive(o)).length,isT=key===today;
       return {name:fmtDay(key,{weekday:"long"}),date:Number(key.slice(8))+" "+fmtDay(key,{month:"long"}),count:String(n),
         style:isT?"background:var(--ink);color:var(--on-ink)":(key<today?"color:var(--muted)":"color:var(--text)"),
-        badge:isT?"background:var(--gold2);color:var(--brand)":"background:var(--soft);color:var(--brand)"}});
+        badge:isT?"background:var(--gold2);color:#1d2b3e":"background:var(--soft);color:var(--brand)"}});
     const srcNames=[...new Set(byDay.flat().map(srcKey))];
     if(!srcNames.includes("خاص"))srcNames.unshift("خاص");
     const srcs=srcNames.map((k,i)=>({label:k,dot:k==="خاص"?"var(--gold)":"var(--ink)",sel:String(srcOn[k]!==false),
@@ -1219,7 +1220,7 @@
     r.pct=r.counted?Math.round(r.held*100/r.counted):null;
     return r;
   }
-  const pctColor=p=>p==null?"var(--muted)":p>=90?"var(--ink)":p>=80?"#8A6420":"var(--bad)";
+  const pctColor=p=>p==null?"var(--muted)":p>=90?"var(--brand)":p>=80?"var(--learn)":"var(--bad)";
   // The monthly ledger is fetched once per mounted view and month. A late
   // response (including an earlier request for the same month) cannot win.
   function groupMonth(c,H,ym){
@@ -1339,7 +1340,7 @@
       level:e.level||"—",time:e.zone?zoneNow(e.zone):"—",
       next:e.paused?(e.status||"متوقف")+((e.lessons||[]).some(L=>H.lessonPaused&&H.lessonPaused(L))?" · حصصه واقفة":""):next?nextLabel(H,next):"مفيش حصة في الجدول",
       today:!!next&&next.date===H.today()&&!e.paused,
-      nextColor:next&&next.date===H.today()&&!e.paused?"var(--ink)":e.paused?"var(--bad)":"var(--muted)",
+      nextColor:next&&next.date===H.today()&&!e.paused?"var(--brand)":e.paused?"var(--bad)":"var(--muted)",
       radius:e.k==="grp"&&e.group?"12px":"50%",
       avatar:e.group?"background:var(--ink);color:var(--on-ink)":e.k==="ctr"?"background:var(--learn-bg);color:var(--learn)":"background:var(--soft);color:var(--brand)",
       pct:pct==null?"—":pct+"%",bar:(pct||0)+"%",pctColor:pctColor(pct),opacity:e.paused?"0.62":"1",
@@ -1347,7 +1348,7 @@
       cardShadow:next&&next.date===H.today()&&!e.paused?"inset 0 3px 0 var(--gold)":"none",
       ...pkgPill(H,e),
       activeOn:String(!e.paused),activeLabel:e.paused?"○ واقف":"● بيدرس",
-      activeStyle:e.paused?"border:1px dashed var(--line);background:transparent;color:var(--muted)":"border:0;background:var(--learn-bg);color:var(--ink)"};
+      activeStyle:e.paused?"border:1px dashed var(--line);background:transparent;color:var(--muted)":"border:0;background:var(--learn-bg);color:var(--brand)"};
   }
   // الباقة على كارت الطالب: أقرب باقة للخلاص من حصصه
   function pkgPill(H,e){
@@ -1357,7 +1358,7 @@
     if(!i){const m=window.V2U.monthLine(H,e.lessons);return m?{hasPkg:true,pkgPill:m.text,pkgStyle:"background:var(--line2);color:var(--muted)"}:{hasPkg:false,pkgPill:"",pkgStyle:""}}
     const low=i.finished||i.left<=2;
     return {hasPkg:true,pkgPill:i.finished?"الباقة خلصت · جدّدها":"فاضل "+sessWord(i.left)+" من "+i.size,
-      pkgStyle:i.finished?"background:#FDE7E5;color:var(--bad)":low?"background:color-mix(in srgb,var(--gold2) 40%,var(--card));color:var(--brand)":"background:var(--soft);color:var(--muted)"};
+      pkgStyle:i.finished?"background:var(--bad-bg);color:var(--bad)":low?"background:color-mix(in srgb,var(--gold2) 40%,var(--card));color:var(--brand)":"background:var(--soft);color:var(--muted)"};
   }
   // «بيدرس / واقف» على الكارت: حالي ⇄ متوقف مؤقتًا (نفس حالة الطالب في ملفه)
   function activeBits(H,c,e,shown){

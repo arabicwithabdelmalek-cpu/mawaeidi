@@ -4,7 +4,7 @@
 .sidebar .brand-row,.mobile-tools,.river-account,.sidebar .open-finder,.river-dialog header{display:flex;align-items:center;gap:8px}
 .sidebar .brand-row{justify-content:space-between}
 .sidebar a.sidebar-brand{flex:1;gap:7px;font-size:24px}
-.sidebar .brand-row .sidebar-brand svg{width:36px}
+.sidebar .brand-row .sidebar-brand svg{width:36px;color:var(--brand)}
 .sidebar{transition:flex-basis .24s,padding .24s}
 .sidebar button,.mobile-tools button,.river-dialog button,.river-close{cursor:pointer;border:0;background:none;padding:0;color:inherit;font:inherit}
 .sidebar button,.mobile-tools button,.river-close{display:grid;place-items:center;min-height:34px;min-width:32px;border-radius:10px}
@@ -66,7 +66,6 @@
 @media(prefers-reduced-motion:reduce){.sidebar,.river-page *{transition:none!important;animation:none!important}}
 
 .sidebar button:focus-visible,.river-dialog button:focus-visible{outline-offset:-2px}
-:root[data-color-scheme=dark] .sidebar-brand svg{color:var(--brand)}
 :root[data-color-scheme=dark] .river-face{background:color-mix(in srgb,var(--accent) 22%,var(--card));color:var(--text)}
 :root[data-color-scheme=dark] .river-face[data-group=true]{color:var(--gold2)}
 @media(prefers-reduced-motion:no-preference){
@@ -97,3 +96,134 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 
 .river-page[data-setup=true] :is(.day-rest,.day-table-head){display:none}
+
+/* Consistent edges and focus states across the existing light and dark palettes. */
+:root{
+  --panel-line:color-mix(in srgb,var(--line) 53%,var(--card));
+  --panel-shadow:0 2px 4px color-mix(in srgb,var(--brand) 2%,transparent),0 7px 20px color-mix(in srgb,var(--brand) 4%,transparent);
+  --soft-fill:color-mix(in srgb,var(--ink) 4%,var(--card));
+  --muted-copy:color-mix(in srgb,var(--muted) 80%,var(--brand))
+}
+#v2root{font-variant-numeric:tabular-nums}
+#v2root :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#v2root :where(header,.student-card,.solo-panel,.day-table,.today-panel) :where(button,a){touch-action:manipulation}
+#v2root header:not(.today-header) h1{line-height:1.55;text-wrap:balance}
+#v2root :where(header,main) :where(h1,h2,bdi){overflow-wrap:anywhere}
+.sidebar{border-inline-end-color:var(--panel-line);box-shadow:-4px 0 18px color-mix(in srgb,var(--ink) 2%,transparent)}
+.sidebar .sidebar-brand small{font-size:12px}
+.sidebar .open-finder,.sidebar .river-account{border-color:var(--panel-line);background:var(--soft-fill)}
+.sidebar .open-finder{color:var(--muted-copy)}
+.sidebar .open-finder kbd{border-color:var(--panel-line);color:var(--muted)}
+.sidebar nav a.navl{font-weight:500;line-height:1.6}
+.sidebar nav a[aria-current]{box-shadow:0 4px 10px color-mix(in srgb,var(--ink) 12%,transparent)}
+.sidebar nav a[aria-current] svg{color:var(--gold2)}
+.sidebar .river-account .user-portrait{background:color-mix(in srgb,var(--gold2) 24%,var(--card))}
+@media(hover:hover){
+ .sidebar nav a.navl:not([aria-current]):hover{background:var(--soft-fill)}
+ .sidebar .open-finder:hover,.sidebar .river-account:hover{border-color:var(--gold)}
+}
+#v2root>nav[aria-label="التنقل الرئيسي"]{
+ border-color:var(--panel-line)!important;
+ box-shadow:0 -5px 20px color-mix(in srgb,var(--brand) 5%,transparent)
+}
+#v2root>nav>a{position:relative;line-height:1.45;font-size:12.5px!important;justify-content:center}
+#v2root>nav>a[aria-current=page]::before{
+ content:"";position:absolute;top:-11px;width:34px;height:3px;border-radius:0 0 4px 4px;background:var(--gold)
+}
+#v2root>nav>div>a[href="D-add.dc.html"]{
+ box-shadow:0 0 0 4px var(--card),0 5px 13px color-mix(in srgb,var(--ink) 18%,transparent)!important
+}
+
+/* Keep the name, credit, attendance and controls on common baselines. */
+.student-card,.student-pane>aside{
+ border-color:var(--panel-line)!important;
+ filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--brand) 4%,transparent))
+}
+.student-card{min-width:0;line-height:1.45;overflow-wrap:anywhere}
+.student-card>b{font-size:16px!important;line-height:1.5!important;color:var(--brand)}
+.student-card>.student-meta{font-size:12.5px!important}
+.student-card>.student-next{font-size:13px!important;line-height:1.5!important}
+.student-card>.student-credit{
+ display:flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;text-wrap:balance;
+ font-size:12px!important;font-weight:600!important;line-height:1.55;border-radius:10px!important;padding:5px 9px!important
+}
+.student-card .student-rate{gap:6px!important;min-height:22px;white-space:nowrap;margin-block-start:auto!important;padding-top:4px}
+.student-card>.student-open:focus-visible{outline-offset:-3px!important}
+.student-card>button[aria-pressed]{min-height:38px!important;font-size:13px!important}
+.student-card>.river-face{box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--panel-line);margin-block:4px}
+[aria-label="بطاقات الطلاب"]{gap:14px!important}
+@media(hover:hover){
+ .student-card:hover{border-color:color-mix(in srgb,var(--gold) 70%,var(--line))!important}
+}
+@media(max-width:479px){
+ [aria-label="بطاقات الطلاب"]{gap:10px!important}
+ .student-card{padding-inline:10px!important}
+ .student-card>.river-face{--size:44px!important}
+}
+@media(min-width:371px){
+ [aria-label="بطاقات الطلاب"]:has(button[aria-pressed]) .student-rate:last-child{margin-block-end:48px}
+}
+@media(min-width:371px) and (max-width:767px){
+ .student-card>.student-next{font-size:12.5px!important}
+ .student-card .student-rate b{font-size:11.5px!important}
+}
+@media(min-width:600px) and (max-width:1023px){
+ [data-screen=students] [aria-label="بطاقات الطلاب"]{grid-template-columns:repeat(auto-fit,minmax(166px,1fr))!important}
+}
+
+/* Keep weekly times legible, even for past lessons and narrow day columns. */
+.week-grid,.solo-panel .solo-entry,.package-list>div>div:has(.river-face){
+ border-color:var(--panel-line)!important
+}
+.week-grid{box-shadow:var(--panel-shadow)}
+.week-grid .week-slot{line-height:1.5;font-size:14px!important;min-width:0}
+.week-grid .week-slot>div{flex-wrap:wrap;row-gap:3px!important}
+.week-grid .week-slot>div:first-child>span:last-child{font-weight:600}
+.week-grid .week-slot>b{max-width:100%;line-height:1.5;white-space:normal!important}
+.week-grid .week-slot>span{line-height:1.55}
+.week-grid .week-slot>div,.week-grid .week-slot>span{width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.week-grid .week-slot>div:first-child>span:last-child,.week-lesson>div:first-child>span:first-child{white-space:nowrap}
+.week-lesson{line-height:1.55}
+.week-lesson>b{font-size:17px!important;overflow-wrap:anywhere}
+:is([data-screen=week],[data-screen=desk-week]) [role=tablist]:not([aria-label]){
+ background:color-mix(in srgb,var(--soft) 72%,var(--card))!important
+}
+[data-screen=week] #v2root .scroll>header>div{min-width:0}
+[data-screen=week] .scroll>header>div:last-child{flex:none}
+[data-screen=week] .scroll>header>div:first-child{line-height:1.5}
+[data-screen=week] .scroll>[role=tablist]{
+ margin:6px 20px 2px;padding:9px 5px!important;border:1px solid var(--panel-line);border-radius:18px;
+ background:var(--card);box-shadow:var(--panel-shadow)
+}
+[data-screen=week] [role=tablist] button{font-variant-numeric:tabular-nums;line-height:1.5}
+.week-day-title{gap:3px 12px;flex-wrap:wrap;line-height:1.55}
+.week-day-title>h2{font-size:clamp(17px,4.9vw,20px)!important}
+.week-day-title>span{white-space:nowrap}
+@media(max-width:450px){
+ [data-screen=week] .scroll>header{flex-wrap:wrap;gap:8px!important}
+ [data-screen=week] .scroll>header>div:last-child{flex-wrap:wrap}
+}
+@media(max-width:369px){
+ [data-screen=week] .scroll>[role=tablist]{margin-inline:12px}
+ [data-screen=week] [role=tablist] button{padding-inline:3px!important;font-size:12px!important}
+}
+
+/* Roll call has two equal actions for each name. On phones they sit beneath the time. */
+.solo-panel .solo-entry{background:var(--soft-fill)!important}
+.solo-entry>a{overflow-wrap:anywhere;line-height:1.5}
+.solo-entry>a b{font-size:15px!important}
+.solo-entry>a span{line-height:1.55;text-wrap:pretty}
+.solo-entry>button{min-height:40px!important}
+.solo-panel .solo-lead>div>span{line-height:1.55!important}
+.package-list>div>div:has(.river-face){box-shadow:var(--panel-shadow)}
+@media(max-width:529px){
+ .solo-panel .solo-lead{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px!important;align-items:center!important
+ }
+ .solo-lead>div{display:contents!important}
+ .solo-lead>div>span{grid-row:2;grid-column:1/-1}
+ .solo-lead>div>b{line-height:1.55}
+ .solo-panel .solo-entry{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;position:relative}
+ .solo-entry>.river-face{position:absolute;inset-inline-start:10px;top:10px}
+ .solo-entry>a{grid-column:1/-1;padding-inline-start:48px;min-height:42px}
+}

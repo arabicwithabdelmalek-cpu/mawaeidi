@@ -3,16 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — اليوم</title>
-<link rel="stylesheet" href="./today.css?v=6">
+<link rel="stylesheet" href="./today.css?v=7">
 <link rel="stylesheet" href="./day-tools.css?v=2">
 <script src="./day-tools.js?v=2"></script>
-<script src="./bridge.js?v=49"></script>
+<script src="./bridge.js?v=50"></script>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap">
 <style>
 body{margin:0}
 a{color:var(--brand)}a:hover{color:#1D2B3E}
@@ -63,7 +62,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </helmet>
 <div dir="rtl" class="river-page" data-setup="{{firstSetup}}" data-focus="{{focused}}" data-daysize="{{fontSize}}" data-spacing="{{space}}" data-motion="{{motion}}" data-order="{{cardOrder}}" data-sidebar="{{hasSide}}" data-long="{{longDay}}" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: var(--paper); font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--text)">
 
-<div class="scroll" style="position: absolute; top: 0; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; overflow-y: auto; padding-bottom: 20px">
+<div class="scroll" style="position: absolute; top: 0; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; overflow-y: auto; padding-bottom: 20px">
 
 <header class="today-header"><div class="mobile-head">
 <div class="nile-scene" data-light="{{light}}" style="--dusk:{{twilight}}" data-sky="{{riverSky}}" aria-hidden="true">
@@ -112,21 +111,21 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div>
 
 <sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}">
-<section class="rise d2" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; margin: 12px 20px 0; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 3px 9px -3px color-mix(in srgb,var(--ink) 16%,transparent)">
+<section class="rise d2 upcoming" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; margin: 12px 20px 0; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 3px 9px -3px color-mix(in srgb,var(--ink) 16%,transparent)">
 <span aria-hidden="true" style="position: absolute; inset: 0; background-image: {{heroImg}}; background-size: cover; background-position: center; mix-blend-mode: overlay; opacity: .75; pointer-events: none"></span>
-<div style="display: flex; justify-content: space-between; align-items: center">
+<div class="next-label" style="display: flex; justify-content: space-between; align-items: center">
 <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb,var(--on-ink) 14%,transparent); padding: 2px 8px; border-radius: 999px"><span class="ping" style="width: 7px; height: 7px; border-radius: 50%; background: var(--gold2)"></span>{{nextLabel}}</span>
-<span style="font-size: 12.5px; color: #E1E7EF">{{nextWhen}}</span>
+
 </div>
-<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div class="next-content" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
 <div style="display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; gap: 1px">
-<span style="font-family: 'Reem Kufi', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.15">{{nextName}}</span>
+<span class="next-student" style="font-family: 'Reem Kufi', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.15">{{nextName}}</span>
 <span style="font-size: 13px; color: #E1E7EF">{{nextMeta}}</span>
 <sc-if value="{{hasNextZone}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12.5px; color: #E1E7EF">{{nextZone}}</span></sc-if>
 </div>
-<span dir="rtl" aria-label="{{countAria}}" style="font-size: clamp(22px,7vw,28px); font-weight: 700; line-height: 1; color: var(--gold2); font-variant-numeric: tabular-nums; letter-spacing: .5px">{{countdown}}</span>
+<div class="next-clock"><span>{{nextWhen}}</span><span dir="rtl" aria-label="{{countAria}}" class="count-value" style="font-size: clamp(22px,7vw,28px); font-weight: 700; line-height: 1; color: var(--gold2); font-variant-numeric: tabular-nums; letter-spacing: .5px"><sc-if value="{{countHours}}" hint-placeholder-val="{{ true }}"><bdi dir="ltr">{{hoursLeft}}</bdi><small>س</small><bdi dir="ltr">{{minutesLeft}}</bdi><small>د</small></sc-if><sc-if value="{{countSeconds}}" hint-placeholder-val="{{ false }}"><bdi dir="ltr">{{countdown}}</bdi></sc-if></span></div>
 </div>
-<div aria-hidden="true" style="position: relative; height: 5px; border-radius: 5px; background: color-mix(in srgb,var(--on-ink) 16%,transparent); overflow: hidden">
+<div class="wait-track" aria-hidden="true" style="position: relative; height: 5px; border-radius: 5px; background: color-mix(in srgb,var(--on-ink) 16%,transparent); overflow: hidden">
 <div style="position: absolute; top: 0; bottom: 0; right: 0; width: {{waitPct}}; border-radius: 5px; background: var(--gold2); transition: width 1s linear"></div>
 </div>
 <div style="display: flex; gap: 8px">
@@ -524,6 +523,7 @@ const chips = { present: 'background:var(--soft);color:var(--brand)', absent: 'b
 const mark = (k) => () => this.setState({ mark: k });
 return {
 days, clock,
+countSeconds: true,
 countdown: pad(h) + ':' + pad(m) + ':' + pad(s),
 countAria: 'تبدأ بعد ' + h + ' ساعة و' + m + ' دقيقة',
 waitPct: (100 - st.left / 5400 * 100).toFixed(2) + '%',

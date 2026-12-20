@@ -3,16 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الكمبيوتر</title>
-<link rel="stylesheet" href="./today.css?v=6">
+<link rel="stylesheet" href="./today.css?v=7">
 <link rel="stylesheet" href="./day-tools.css?v=2">
 <script src="./day-tools.js?v=2"></script>
-<script src="./bridge.js?v=49"></script>
+<script src="./bridge.js?v=50"></script>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap">
 <style>
 body{margin:0}
 a{color:var(--brand)}a:hover{color:#1D2B3E}
@@ -142,20 +141,20 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="day-primary" style="flex: 2 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
 
 <sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}">
-<section class="rise d1" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 24px 26px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 3px 9px -3px color-mix(in srgb,var(--ink) 16%,transparent)">
+<section class="rise d1 upcoming" aria-label="الحصة القادمة" style="position: relative; overflow: hidden; border-radius: 20px; background: var(--ink); color: var(--on-ink); padding: 24px 26px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 3px 9px -3px color-mix(in srgb,var(--ink) 16%,transparent)">
 <span aria-hidden="true" style="position: absolute; inset: 0; background-image: {{heroImgDesk}}; background-size: cover; background-position: center; mix-blend-mode: overlay; opacity: .75; pointer-events: none"></span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
-<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="next-info" style="display: flex; flex-direction: column; gap: 6px">
 <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--gold2)"><span class="ping" style="width: 8px; height: 8px; border-radius: 50%; background: var(--gold2)"></span>{{nextLabel}} · {{nextRange}}</span>
-<span style="font-family: 'Reem Kufi', sans-serif; font-size: 38px; font-weight: 700; line-height: 1.15">{{nextName}}</span>
+<span class="next-student" style="font-family: 'Reem Kufi', sans-serif; font-size: 38px; font-weight: 700; line-height: 1.15">{{nextName}}</span>
 <span style="font-size: 14px; color: #E1E7EF">{{nextMetaDesk}}</span>
 </div>
 <div style="display: flex; align-items: center; gap: 22px">
-<div style="display: flex; flex-direction: column; align-items: flex-start"><span style="font-size: 13px; color: #E1E7EF">{{nextWhen}}</span><span dir="rtl" aria-label="{{countAria}}" style="font-size: 42px; font-weight: 700; line-height: 1.05; color: var(--gold2); font-variant-numeric: tabular-nums">{{countdown}}</span></div>
+<div class="next-clock"><span style="font-size: 13px; color: #E1E7EF">{{nextWhen}}</span><span dir="rtl" aria-label="{{countAria}}" class="count-value" style="font-size: 42px; font-weight: 700; line-height: 1.05; color: var(--gold2); font-variant-numeric: tabular-nums"><sc-if value="{{countHours}}" hint-placeholder-val="{{ true }}"><bdi dir="ltr">{{hoursLeft}}</bdi><small>س</small><bdi dir="ltr">{{minutesLeft}}</bdi><small>د</small></sc-if><sc-if value="{{countSeconds}}" hint-placeholder-val="{{ false }}"><bdi dir="ltr">{{countdown}}</bdi></sc-if></span></div>
 <button class="press" onClick="{{enter}}" style="position: relative; overflow: hidden; height: 52px; padding: 0 26px; border: 0; border-radius: 12px; background: var(--gold2); color: #1E242C; font-family: inherit; font-size: 15.5px; font-weight: 700"><span class="shine" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)"></span>{{enterLabel}}</button>
 </div>
 </div>
-<div aria-hidden="true" style="position: relative; height: 5px; border-radius: 5px; background: color-mix(in srgb,var(--on-ink) 16%,transparent); overflow: hidden"><div style="position: absolute; top: 0; bottom: 0; right: 0; width: {{waitPct}}; border-radius: 5px; background: var(--gold2); transition: width 1s linear"></div></div>
+<div class="wait-track" aria-hidden="true" style="position: relative; height: 5px; border-radius: 5px; background: color-mix(in srgb,var(--on-ink) 16%,transparent); overflow: hidden"><div style="position: absolute; top: 0; bottom: 0; right: 0; width: {{waitPct}}; border-radius: 5px; background: var(--gold2); transition: width 1s linear"></div></div>
 </section>
 </sc-if>
 <sc-if value="{{hasFirstSteps}}" hint-placeholder-val="{{ false }}"><section class="rise d2" aria-label="أول خطوات" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line)"><b style="font-size: 16px; color: var(--brand)">أهلًا بيك في مواعيدي</b><span style="font-size: 13px; color: var(--muted); line-height: 1.6">{{firstStepsText}}</span><ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{firstSteps}}" as="f" hint-placeholder-count="3"><li><button class="press" onClick="{{f.go}}" aria-current="{{f.current}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 13px; font-family: inherit; font-size: 14.5px; font-weight: 700; text-align: start; cursor: pointer; {{f.st}}"><span aria-hidden="true" style="width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 13px">{{f.n}}</span><span style="flex: 1">{{f.label}}</span></button></li></sc-for></ol></section></sc-if>
@@ -537,6 +536,7 @@ const chips = { present: 'background:var(--soft);color:var(--brand)', absent: 'b
 const mark = (k) => () => this.setState({ mark: k });
 return {
 days, clock,
+countSeconds: true,
 countdown: pad(h) + ':' + pad(m) + ':' + pad(s),
 countAria: 'تبدأ بعد ' + h + ' ساعة و' + m + ' دقيقة',
 waitPct: (100 - st.left / 5400 * 100).toFixed(2) + '%',

@@ -182,6 +182,8 @@ func handleRPC(e *core.RequestEvent) error {
 
 	var result any
 	switch name {
+	case "mawaeidi_save_lesson_recap":
+		result, err = saveLessonRecap(e.App, user.Id, args)
 	case "mawaeidi_save_attendance_roll":
 		result, err = saveAttendanceRoll(e.App, user.Id, args)
 	case "mawaeidi_delete_attendance_archive":

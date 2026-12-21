@@ -301,6 +301,10 @@ function renderHeader(model,today,d){
   document.getElementById("todayCount").textContent=`${model.total} حصة`;
   dailyOverviewNext=model.next;
   renderNextLessonCard(model,mins(currentTimeKey(d))+d.getUTCSeconds()/60);
+  if(typeof lessonRecaps!=="undefined"){
+    const target=document.getElementById("lessonRecap");
+    lessonRecaps?.mount(target,document.getElementById("v2Frame")?null:model.next?.item);
+  }
 }
 function renderNextLessonCard(model,now){
   const card=document.getElementById("nextCard"),next=model.next?.item,state=nextLessonCardState(model.next,now);
@@ -403,6 +407,12 @@ function renderTimeline(items=datedOccurrencesForDate(currentDateKey(),filtered(
     const card=row.querySelector(".lesson");
     card.addEventListener("click",event=>{if(!event.target.closest("button"))openEdit(l.id)});
     row.querySelector(".daily-lesson-title").addEventListener("click",()=>openEdit(l.id));
+    if(typeof lessonRecaps!=="undefined"&&lessonRecaps?.eligible(o)){
+      const recap=document.createElement("button");
+      recap.type="button";recap.className="rc-row-link";recap.textContent="وقفنا فين؟";
+      recap.onclick=()=>lessonRecaps.open(o,recap);
+      row.querySelector(".daily-lesson-main").append(recap);
+    }
     row.querySelector(".daily-copy").addEventListener("click",()=>copyLessonById(l.id));
     row.querySelector(".daily-edit").addEventListener("click",()=>openEdit(l.id));
     fragment.append(row);

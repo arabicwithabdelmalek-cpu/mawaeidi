@@ -220,6 +220,25 @@ func ensureSchema(app core.App) error {
 		return err
 	}
 
+	// Teacher-only lesson notes stay out of schedule exports and support previews.
+	// A replacement and its original slot share a single recap.
+	if err := ensureBaseCollection(app, "mawaeidi_lesson_recaps", []core.Field{
+		&core.TextField{Name: "user_id", Required: true, Max: 64},
+		&core.TextField{Name: "lesson_id", Required: true, Max: 120},
+		&core.TextField{Name: "student_id", Max: 64},
+		&core.TextField{Name: "source_slot", Required: true, Max: 16},
+		&core.TextField{Name: "session_slot", Required: true, Max: 16},
+		&core.TextField{Name: "topic", Required: true, Max: 180},
+		&core.TextField{Name: "homework", Max: 600},
+		&core.TextField{Name: "next_step", Max: 1000},
+		&core.NumberField{Name: "revision", OnlyInt: true},
+	}, []string{
+		"CREATE UNIQUE INDEX idx_recap_source ON mawaeidi_lesson_recaps (user_id, lesson_id, source_slot)",
+		"CREATE INDEX idx_recap_student ON mawaeidi_lesson_recaps (user_id, student_id, session_slot)",
+	}, own, own, nil, nil, nil); err != nil {
+		return err
+	}
+
 	// 8. mawaeidi_world_clock_settings
 	if err := ensureBaseCollection(app, "mawaeidi_world_clock_settings", []core.Field{
 		&core.TextField{Name: "user_id", Required: true, Max: 64},

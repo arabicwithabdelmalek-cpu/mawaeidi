@@ -6,7 +6,8 @@
 <link rel="stylesheet" href="./today.css?v=8">
 <link rel="stylesheet" href="./day-tools.css?v=3">
 <script src="./day-tools.js?v=2"></script>
-<script src="./bridge.js?v=51"></script>
+<link rel="stylesheet" href="../styles/lesson-recap.css?v=1">
+<script src="./bridge.js?v=52"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -133,6 +134,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <button class="press" onClick="{{details}}" style="height: 44px; padding: 0 18px; border: 1px solid color-mix(in srgb,var(--on-ink) 35%,transparent); border-radius: 12px; background: transparent; color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 600">التفاصيل</button>
 </div>
 </section>
+<div class="rc-target"></div>
 </sc-if>
 
 <sc-if value="{{hasFirstSteps}}" hint-placeholder-val="{{ false }}"><section class="rise d2" aria-label="أول خطوات" style="margin: 12px 20px 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line)"><b style="font-size: 16px; color: var(--brand)">أهلًا بيك في مواعيدي</b><span style="font-size: 13px; color: var(--muted); line-height: 1.6">{{firstStepsText}}</span><ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{firstSteps}}" as="f" hint-placeholder-count="3"><li><button class="press" onClick="{{f.go}}" aria-current="{{f.current}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 13px; font-family: inherit; font-size: 14.5px; font-weight: 700; text-align: start; cursor: pointer; {{f.st}}"><span aria-hidden="true" style="width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 13px">{{f.n}}</span><span style="flex: 1">{{f.label}}</span></button></li></sc-for></ol></section></sc-if>
@@ -266,6 +268,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <sc-if value="{{showLessonMenu}}" hint-placeholder-val="{{ false }}"><dialog dir="rtl" class="river-dialog lesson-menu" aria-labelledby="lesson-options">
 <header><h2 id="lesson-options">{{menuTitle}}</h2><button class="river-close" aria-label="إغلاق" onClick="{{closeDayPanel}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></header>
 <small>{{menuTime}}</small>
+<sc-if value="{{menuHasRecap}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{menuRecap}}"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14"/></svg>وقفنا فين؟</button></sc-if>
 <button onClick="{{menuEdit}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z"/></svg>{{editName}}</button>
 <button onClick="{{menuMove}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M2 4v6h6m4-3v6l3 2"/></svg>تأجيل الحصة</button>
 <button class="stop-lesson" onClick="{{menuCancel}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM6 6l12 12"/></svg>إلغاء الحصة</button>
@@ -304,7 +307,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </dialog>
 </sc-if>
 <sc-if value="{{hasMarkError}}" hint-placeholder-val="{{ false }}"><div role="alert" class="day-notice mark-error">{{markError}}<button aria-label="إغلاق" onClick="{{dismissMark}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div></sc-if>
-<sc-if value="{{showUndo}}" hint-placeholder-val="{{ false }}"><div class="day-notice" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>{{doneText}}</span><button class="mark-undo" onClick="{{undo}}">تراجع</button><button aria-label="إغلاق" onClick="{{dismissMark}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div></sc-if>
+<sc-if value="{{showUndo}}" hint-placeholder-val="{{ false }}"><div class="day-notice" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>{{doneText}}</span><sc-if value="{{markHasRecap}}" hint-placeholder-val="{{ false }}"><button class="mark-undo mark-recap" onClick="{{markRecap}}">وقفنا فين؟</button></sc-if><button class="mark-undo" onClick="{{undo}}">تراجع</button><button aria-label="إغلاق" onClick="{{dismissMark}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div></sc-if>
 <sc-if value="{{hasNotice}}" hint-placeholder-val="{{ false }}"><div class="day-notice" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>{{notice}}</div></sc-if>
 <sc-if value="{{xToastOn}}" hint-placeholder-val="{{ false }}"><div class="swap" role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:50;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 30%,transparent);white-space:nowrap">{{xToast}}</div></sc-if>
 </div>

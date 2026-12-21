@@ -802,6 +802,7 @@ func purgeUserData(app core.App, userID string) {
 	ownerCollections := []string{
 		"mawaeidi_student_history",
 		"mawaeidi_student_followups",
+		"mawaeidi_lesson_recaps",
 		"mawaeidi_student_photo_cleanup",
 		"mawaeidi_students",
 		"mawaeidi_attendance_sessions",

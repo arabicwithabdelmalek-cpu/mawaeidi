@@ -66,6 +66,12 @@ function openSessionStatus(lessonId,date,time,kind="base",recordId="",choice="")
   </div>`;
   openToolDialog("حالة الحصة","تعديل سريع لا يغيّر موعدك الأسبوعي الأساسي.",content);
   activeSessionContext={lessonId,date:occurrence.date,time:occurrence.time,kind,recordId:occurrence.recordId||""};
+  if(lessonRecaps?.eligible(occurrence)){
+    const recap=document.createElement("button");
+    recap.type="button";recap.className="rc-link";recap.textContent="وقفنا فين؟";
+    recap.onclick=()=>lessonRecaps.open(occurrence,recap);
+    document.querySelector(".session-status-form .session-note-field")?.before(recap);
+  }
 }
 function toggleSessionRescheduleFields(){
   const selected=document.querySelector('input[name="sessionStatusChoice"]:checked')?.value;

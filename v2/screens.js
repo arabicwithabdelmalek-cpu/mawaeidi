@@ -235,6 +235,11 @@
       next=active.find(o=>H.status(o)==="ongoing");
       if(next)nextOngoing=true;else next=active.find(o=>H.status(o)==="upcoming");
     }
+    // Mount the shared card only after the current lesson has been committed.
+    if(H.recaps&&typeof requestAnimationFrame==="function"){
+      cancelAnimationFrame(c.__recapFrame);
+      c.__recapFrame=requestAnimationFrame(()=>H.recaps?.mount(document.querySelector(".rc-target"),next));
+    }
     const tod=hour>=4&&hour<10?"dawn":hour<15?"noon":hour<19?"sunset":"night";
     c.__countdown=null;
     const nextVals={hasNext:!!next,noNext:!next&&!!occ.length};
@@ -468,7 +473,13 @@
       c.setState({menuId:null});
       H.go("status",{l:menu.lesson.id,d:menu.date,t:menu.time,kind:menu.kind,recordId:menu.recordId||"",initialAction});
     };
+    const markedLesson=mark?.c?.expectedStatus==="completed"&&H.recaps?
+      H.occurrences(mark.c.date).find(o=>matches(mark.c,o)):null;
     const actions={
+      menuHasRecap:!!H.recaps?.eligible(menu),
+      menuRecap:()=>{c.setState({menuId:null});H.recaps.open(menu,document.body)},
+      markHasRecap:!!H.recaps?.eligible(markedLesson),
+      markRecap:()=>{c.setState({v2mark:null});H.recaps.open(markedLesson,document.body)},
       showLessonMenu:!!menu,menuTitle:menu?lessonTitle(menu.lesson):"",menuTime:menu?dateLabel+" · "+h12(toMin(menu.time)):"",
       editName:menu?.lesson.singleSession?"تعديل الحصة":"تعديل الحصة الأسبوعية",
       menuEdit:()=>{if(menu){c.setState({menuId:null});H.go("lesson-form",{l:menu.lesson.id})}},
@@ -1010,6 +1021,7 @@
     const dayRows=H.occurrences(o.date).slice(0,3).map(x=>({t:lessonTitle(x.lesson)+" · "+h12(toMin(x.time)),m:(x.lesson.studentType==="group"?"مجموعة":"فردي")+" · "+(x.lesson.duration||60)+" دقيقة"}));
     return {
       title:"حصة "+lessonTitle(L),canEdit:true,
+      statusHasRecap:!!H.recaps?.eligible(o),openRecap:()=>H.recaps.open(o,document.body),
       editSeries:()=>{if(!st.v2busy)H.go("lesson-form",{l:L.id,fromStatus:true})},
       // تلات زراير فوق: تعديل، نقل الميعاد، حذف (الحذف بدوستين، والحصة بتروح سلة المحذوفات)
       moveTile:()=>{if(!st.v2busy)c.setState({v2s:isMove?"":"move",v2err:""})},

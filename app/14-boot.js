@@ -4,6 +4,11 @@
 const cloud=window.supabase?.createClient
   ?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
   :null;
+const lessonRecaps=window.MawaeidiRecaps?.create({
+  cloud, account:()=>cloudReady&&!window.MawaeidiBackend?.view?currentUser?.id:null,
+  lessons:()=>lessons, occurrences:datedOccurrencesForDate, inactive:occurrenceIsInactive,
+  started:occurrenceHasStarted, timeLabel:fmt
+});
 const eventsWorkspace=window.MawaeidiEvents?.create({
   cloud, account:()=>cloudReady?currentUser?.id||null:null,
   wallTime:(date,time)=>wallTimeToInstant(date,time,SCHEDULE_TIMEZONE),
@@ -46,7 +51,7 @@ function keepToolDialogKeyboardFocus(event){
 }
 window.addEventListener("beforeunload",event=>{if(saveInFlight||(pendingScheduleConflict&&!pendingScheduleConflict.downloaded)){event.preventDefault();event.returnValue="";}});
 document.addEventListener("keydown",e=>{
-  if(document.getElementById("backupPasswordDialog")?.open)return;
+  if(document.getElementById("backupPasswordDialog")?.open||document.querySelector("dialog.rc-dialog[open]"))return;
   const conflictLayer=document.getElementById("scheduleConflictLayer");
   if(conflictLayer&&!conflictLayer.hidden){
     if(e.key==="Escape"){e.preventDefault();dismissScheduleConflict();return}
@@ -101,6 +106,8 @@ function refreshDailyOverviewClock(){
 setInterval(()=>{refreshDailyOverviewClock();eventsWorkspace?.renderHome()},1000);
 if(eventsWorkspace)setInterval(syncOneTimeEvents,60000);
 window.addEventListener("online",requestAutoRefresh);
+window.addEventListener("online",()=>lessonRecaps?.refresh());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)lessonRecaps?.refresh()});
 window.addEventListener("online",syncOneTimeEvents);
 window.addEventListener("focus",syncOneTimeEvents);
 document.addEventListener("visibilitychange",syncOneTimeEvents);

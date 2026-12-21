@@ -110,9 +110,11 @@ function kind(t){
   if(/^جرّب إشعار/.test(tx))return'remind';
   if(/^(حفظ|إضافة الطالب)/.test(tx))return'save';
   return null}
-document.addEventListener('pointerdown',function(){if(!on())return;try{MW_SND.ctx();MW_SND.preload()}catch(e){}},{capture:true,once:true});
+// play() requests just the selected sound on the first meaningful interaction.
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,a,[role=button]');if(!t||t.disabled)return;var k=kind(t);if(k)P(k)},true);
 var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){
-  if(n.nodeType===1&&(n.outerHTML||'').indexOf('all-done.webp')>=0)P('allDone',380)})})});
+  if(n.nodeType!==1)return;
+  const art='[src*="all-done.webp"],[style*="all-done.webp"]';
+  if(n.matches(art)||n.querySelector(art))P('allDone',380)})})});
 function obs(){if(document.body)mo.observe(document.body,{childList:true,subtree:true});else setTimeout(obs,50)}obs();
 })();

@@ -1,10 +1,4 @@
 /* Shared Today layout. The lesson hero keeps its existing design tokens. */
-/* Only the clock's ten digits and colon, with equal-width numerals. */
-@font-face{
-  font-family:"Manrope Clock";
-  src:url("./assets/fonts/manrope-clock.woff2?v=1") format("woff2");
-  font-weight:640;font-display:swap;unicode-range:U+0030-003A
-}
 .today-header,.day-table,.day-table-head,.today-panel{
   --edge:color-mix(in srgb,var(--line) 60%,var(--card));
   --wash:color-mix(in srgb,var(--ink) 4%,var(--card));
@@ -31,7 +25,7 @@
 .day-clock{font-size:16px;font-weight:600;color:var(--text);white-space:nowrap;text-shadow:0 0 6px var(--paper)}
 :root[data-color-scheme="dark"] .day-clock{text-shadow:none}
 .day-clock bdi{
-  font-family:"Manrope Clock","IBM Plex Sans Arabic",sans-serif;font-weight:640;font-size:26px;
+  font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:500;font-size:26px;
   font-variant-numeric:tabular-nums;letter-spacing:-.018em;line-height:1.25;margin-inline-end:2px
 }
 .day-date button{display:inline-flex;align-items:center;gap:5px;min-height:36px;border:1px solid var(--edge);
@@ -430,7 +424,7 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 .river-page::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--brand);opacity:.025;mask:url(assets/sidebar-ornament.webp) left bottom/420px auto no-repeat,url(assets/sidebar-ornament.webp) right top/520px auto no-repeat}
 .day-strip,.today-panel,.day-table{border-color:color-mix(in srgb,var(--line) 44%,var(--card));border-radius:18px;box-shadow:0 4px 15px color-mix(in srgb,var(--text) 3%,transparent)}
 .day-table-head h2,.panel-heading h2,.day-finale h2,.day-rest h3{font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:700;line-height:1.5}
-.day-table :is(.slot-time,.slot-copy small,.day-now),.day-metrics b,.day-strip b,.agenda-date small,.agenda-name,.week-range,.pending-name small,.day-finale p,.week-total,.free-break{font-family:"Manrope Clock","IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums}
+.day-table :is(.slot-time,.slot-copy small,.day-now),.day-metrics b,.day-strip b,.agenda-date small,.agenda-name,.week-range,.pending-name small,.day-finale p,.week-total,.free-break{font-family:"IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums}
 .day-strip{touch-action:pan-y pinch-zoom}
 .week-rail{grid-template-columns:40px minmax(0,1fr) 40px;grid-template-rows:30px 1fr;gap:1px}
 .week-rail .week-range{display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--brand)}
@@ -593,10 +587,14 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;
  font-size:13px;line-height:1.5;color:#e5ebf3;text-align:center;white-space:nowrap
 }
-.upcoming .count-value{display:inline-flex;align-items:baseline;gap:4px;letter-spacing:0!important;line-height:1.17!important}
-.upcoming .count-value small{font-size:.54em;font-weight:600}
-.upcoming .count-value small+bdi{margin-inline-end:3px}
-.upcoming .count-value bdi{font-family:"Manrope Clock","IBM Plex Sans Arabic",sans-serif;font-weight:640;font-variant-numeric:tabular-nums}
+.upcoming .count-value{
+ display:inline-flex;align-items:baseline;line-height:1.24!important;
+ font:inherit;font-size:30px;letter-spacing:0!important
+}
+.upcoming .count-value bdi{
+ font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:500;
+ font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate
+}
 .upcoming .next-student{font-weight:600!important;line-height:1.4!important}
 .upcoming .next-info{min-width:0;overflow-wrap:anywhere;flex:1 1 210px}
 .upcoming .next-info .next-student{font-size:32px!important;line-height:1.55!important}
@@ -625,7 +623,7 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  .upcoming .next-student{font-size:23px!important}
  .upcoming .next-label>span{font-weight:600!important}
  .upcoming .next-clock{gap:2px;font-size:12.5px}
- .upcoming .count-value{font-size:clamp(22px,6.7vw,29px)!important}
+ .upcoming .count-value{font-size:clamp(23px,7.3vw,31px)!important}
  .upcoming .wait-track{margin:2px 0 3px}
  .river-page .scroll{scroll-padding-block-end:36px}
  .river-page .mobile-extra{padding-block-end:20px}
@@ -634,6 +632,6 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 @media(max-width:359px){
  .river-page .upcoming{padding:12px!important;gap:8px!important}
  .upcoming .next-clock{font-size:12px}
- .upcoming .count-value{gap:2px}
+ .upcoming .count-value{font-size:22px!important}
  .river-page .mobile-head .day-intro h1{font-size:17px}
 }

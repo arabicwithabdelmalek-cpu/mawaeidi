@@ -6,7 +6,7 @@
  --honey:color-mix(in srgb,var(--gold2) 20%,var(--card));
  --sage:color-mix(in srgb,#2f9469 52%,var(--text));
  --foam:color-mix(in srgb,#2f9469 10%,var(--card));
- --digit:"Manrope Clock","IBM Plex Sans Arabic",sans-serif;
+ --digit:"IBM Plex Sans Arabic",sans-serif;
  --type-step:0px;
  --row-gap:14px
 }

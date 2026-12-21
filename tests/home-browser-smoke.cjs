@@ -154,6 +154,74 @@ async function ownerRefresh(browser,origin){
   await context.close();
   console.log("Owner startup, completed animation, slow home, responsive sidebar and Today link passed.");
 }
+async function rosterAndZones(browser,origin){
+  const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:"block",reducedMotion:"reduce",timezoneId:"Africa/Cairo"});
+  await context.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
+  const page=await context.newPage(),errors=[],audio=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{if(r.url().includes("/assets/sounds/"))audio.push(r.url())});
+  await page.clock.setFixedTime(new Date("2026-12-20T12:00:00Z"));
+  await page.goto(origin+"/tests/v2-preview/index.html");
+  await page.waitForFunction(()=>window.MawaeidiV2&&document.getElementById("v2Frame"));
+  await page.addScriptTag({url:origin+"/tests/shots/v2-shots-stubs.js"});
+  await page.evaluate(()=>{
+    const H=window.MawaeidiV2;
+    const rows=Array.from({length:16},(_,i)=>({id:"person-"+i,first_name:"طالب "+String(i).padStart(2,"0"),status:"حالي",country:"مصر"}));
+    H.students=()=>rows;
+    H.go("students");
+  });
+  const frame=page.frameLocator("#v2Frame");
+  const cards=frame.locator(".student-grid .student-open");
+  await cards.nth(10).waitFor({timeout:10000});
+  // Previous versions indexed the six-row demo array before drawing the real selection.
+  for(const n of [6,10,3]){
+    const name=(await cards.nth(n).getAttribute("aria-label")).replace(/^فتح /,"");
+    await cards.nth(n).click();
+    await frame.locator(".preview-name").getByText(name,{exact:true}).first().waitFor({timeout:3500});
+    assert.equal(await frame.locator(".student-open[aria-pressed=true]").count(),1);
+    assert.doesNotMatch(await frame.locator("body").innerText(),/renderVals\(|Cannot read/);
+  }
+  const chosen=await frame.locator(".preview-name").innerText();
+  const search=frame.locator('input[type=search]');
+  await search.fill("طالب ١٣");
+  await frame.locator(".preview-name").getByText("طالب 13",{exact:true}).first().waitFor({timeout:3500});
+  assert.equal(await cards.count(),1);
+  await search.fill("طالب 13");
+  await frame.locator(".preview-name").getByText("طالب 13",{exact:true}).first().waitFor({timeout:3500});
+  await search.fill("");
+  await frame.locator(".preview-name").getByText(chosen,{exact:true}).first().waitFor({timeout:3500});
+  await frame.locator(".roster-scope button").last().click();
+  await frame.getByText("مفيش نتيجة",{exact:true}).waitFor({timeout:3500});
+  await frame.locator(".roster-scope button").first().click();
+  await cards.nth(10).waitFor({timeout:3500});
+  assert.deepEqual(audio,[],"Selecting a student must not preload audio clips");
+  await page.evaluate(()=>window.MawaeidiV2.go("world"));
+  await frame.locator(".zone-row").first().waitFor({timeout:8000});
+  const hour=frame.locator(".lane-hours").first().locator("button").nth(2);
+  await hour.click();
+  assert.equal(await frame.locator('input[type="time"]').inputValue(),"10:00");
+  assert.equal(await hour.getAttribute("aria-pressed"),"true");
+  const results=frame.locator(".zone-result");
+  assert.deepEqual(await results.allInnerTexts(),["10:00 ص","12:00 م","11:00 ص","3:00 ص"]);
+  const time=frame.locator('input[type="time"]');
+  await time.fill("00:15");
+  assert.match(await results.last().innerText(),/5:15 م[\s\S]*اليوم السابق/);
+  await time.fill("23:30");
+  assert.match(await results.nth(1).innerText(),/1:30 ص[\s\S]*اليوم التالي/);
+  await frame.locator(".compare-summary button").click();
+  assert.equal(await time.inputValue(),"14:00");
+  await page.evaluate(()=>window.MawaeidiV2.go("home"));
+  const countdown=frame.locator(".upcoming .count-value bdi");
+  await countdown.waitFor({timeout:8000});
+  assert.equal(await countdown.innerText(),"1:00:00");
+  const original=await countdown.elementHandle();
+  await page.clock.setFixedTime(new Date("2026-12-20T12:00:05Z"));
+  await countdown.filter({hasText:"59:55"}).waitFor({timeout:4000});
+  assert.ok(await original.evaluate(el=>el.isConnected),"Ticking seconds should reuse the countdown element");
+  assert.deepEqual(errors,[]);
+  await context.close();
+  console.log("Desktop roster beyond six entries, search, scope filters and time comparison passed.");
+}
 (async()=>{
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const origin="http://127.0.0.1:"+server.address().port;
@@ -211,5 +279,6 @@ async function ownerRefresh(browser,origin){
       await context.close();
     }
     await ownerRefresh(browser,origin);
+    await rosterAndZones(browser,origin);
   }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -1,0 +1,74 @@
+/* Keep country labels stationary while the hours pan together. */
+.world-lanes,.world-hero,.city-clock{box-shadow:var(--panel-shadow)}
+.world-lanes{border-color:var(--panel-line)!important}
+.world-hero .wearth{animation:none}
+.world-hero .world-time,.city-clock .city-time{
+ font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:500!important;line-height:1.25!important;
+ font-variant-numeric:tabular-nums
+}
+.world-hero :is(.wclk-s,.wclk-h,.wclk-m){transition:none!important}
+.world-hero :is(path.wclk-h,path.wclk-m){fill:#f9fbff}
+.world-hero :is(g.wclk-h,g.wclk-m) line{stroke:#f9fbff}
+.city-clock>svg{flex:none}
+.city-clock .city-time{margin-top:4px;font-size:25px!important}
+.city-clock>div{min-width:0;overflow-wrap:anywhere}
+.lane-heading,.lane-controls{flex-wrap:wrap;align-items:center!important}
+.lane-controls [role=tab]{white-space:nowrap}
+.lane-key{display:flex;gap:13px;font-size:13px;color:var(--muted)}
+.lane-key>span{display:flex;align-items:center;gap:6px}
+.lane-key>span::before{content:"";width:13px;height:13px;border-radius:4px;background:var(--soft)}
+.lane-key>span:nth-child(2)::before{background:var(--learn-bg);border:1px solid color-mix(in srgb,var(--learn) 30%,transparent)}
+.lane-key>span:last-child::before{background:#45546b}
+.compare-summary{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-height:35px;border-block-start:1px solid var(--panel-line);padding-block-start:8px;color:var(--muted);font-size:13px}
+.compare-summary bdi{color:var(--brand);font-weight:700;font-size:15px}
+.compare-summary button{
+ cursor:pointer;background:var(--learn-bg);color:var(--learn);border:0;min-height:36px;
+ border-radius:10px;padding:4px 13px;font:inherit;font-weight:700;margin-inline-start:auto
+}
+.zone-row{grid-template-columns:190px minmax(0,1fr)!important}
+.zone-label{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.45}
+.zone-label>div{display:grid;min-width:0}
+.zone-label b{font-size:14px}
+.zone-label span,.zone-result small{font-size:12px;color:var(--muted);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.zone-result{flex:none;white-space:nowrap;text-align:end;font-size:14px;font-weight:600;color:var(--brand)}
+.zone-result small{color:var(--learn)}
+.lane-hours{display:flex;gap:3px}
+.lane-hours button{
+ flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:2px;min-width:0;height:44px;border:0;padding:0;cursor:pointer;border-radius:8px;
+ color:var(--brand);background:color-mix(in srgb,var(--soft) 56%,var(--card));
+ font-family:inherit;font-size:14px;line-height:1.15;font-weight:600;white-space:nowrap
+}
+.lane-hours button small{font-size:11px;line-height:1.2;opacity:.93}
+.lane-hours [data-period=eve]{background:var(--learn-bg);color:var(--learn)}
+.lane-hours [data-period=night]{background:#45546b;color:#fff}
+.lane-hours button[data-now=true]{background:var(--gold2);color:#253247}
+.lane-hours button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--brand),inset 0 0 0 4px var(--card);font-weight:700}
+.lane-hours button:focus-visible{outline-offset:-3px!important}
+@media(min-width:1024px) and (max-width:1279px){
+ .zone-row{grid-template-columns:160px minmax(0,1fr)!important}
+ .lane-hours{gap:2px}
+ .lane-hours button{font-size:12px}
+}
+@media(max-width:1023px){
+ .world-lanes{gap:9px!important}
+ .world-hero:before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(20,34,51,.38),rgba(20,34,51,.75) 65%,var(--ink)),url(assets/world-hero.webp) 40% center/cover;opacity:.75}
+ .world-hero svg[width="92"]{filter:drop-shadow(0 3px 7px #121c2b40)}
+ .world-hero>div:nth-last-child(2){flex-wrap:wrap}
+ .world-lanes>div:first-child{flex-wrap:wrap}
+ .lane-scroll{scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior-x:contain}
+ .zone-label{position:sticky;right:0;width:calc(100vw - 68px);color:var(--text)}
+ .zone-label>div:first-child{display:flex;align-items:baseline;gap:7px}
+ .zone-label b{flex:none}
+ .lane-hours{gap:5px}
+ .lane-hours button{width:43px;flex:none}
+ .world-hero h1{font-size:clamp(17px,5vw,22px)!important}
+ .world-hero .world-time{font-size:34px!important}
+}
+@media(max-width:359px){
+ .world-hero{padding:12px!important}
+ .world-hero svg[width="92"]{width:74px;height:74px}
+ .world-hero .world-time{font-size:28px!important}
+ .world-lanes h2{font-size:16px!important}
+}

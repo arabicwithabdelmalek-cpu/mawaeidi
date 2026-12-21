@@ -85,7 +85,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .student-entry :is(input,button:not(.student-open),[role=group]){position:relative;z-index:2;min-height:40px}
 .student-entry :focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 @media(max-width:370px){
-  [aria-label="بطاقات الطلاب"]{grid-template-columns:minmax(0,1fr)!important}
   .day-table-head{flex-wrap:wrap;row-gap:8px}
   .river-page [aria-label="باقة خلصت"]{margin:8px 14px 0!important;padding:9px 10px!important;gap:6px!important}
 }
@@ -132,43 +131,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 #v2root>nav>div>a[href="D-add.dc.html"]{
  box-shadow:0 0 0 4px var(--card),0 5px 13px color-mix(in srgb,var(--ink) 18%,transparent)!important
-}
-
-/* Keep the name, credit, attendance and controls on common baselines. */
-.student-card,.student-pane>aside{
- border-color:var(--panel-line)!important;
- filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--brand) 4%,transparent))
-}
-.student-card{min-width:0;line-height:1.45;overflow-wrap:anywhere}
-.student-card>b{font-size:16px!important;line-height:1.5!important;color:var(--brand)}
-.student-card>.student-meta{font-size:12.5px!important}
-.student-card>.student-next{font-size:13px!important;line-height:1.5!important}
-.student-card>.student-credit{
- display:flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;text-wrap:balance;
- font-size:12px!important;font-weight:600!important;line-height:1.55;border-radius:10px!important;padding:5px 9px!important
-}
-.student-card .student-rate{gap:6px!important;min-height:22px;white-space:nowrap;margin-block-start:auto!important;padding-top:4px}
-.student-card>.student-open:focus-visible{outline-offset:-3px!important}
-.student-card>button[aria-pressed]{min-height:38px!important;font-size:13px!important}
-.student-card>.river-face{box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--panel-line);margin-block:4px}
-[aria-label="بطاقات الطلاب"]{gap:14px!important}
-@media(hover:hover){
- .student-card:hover{border-color:color-mix(in srgb,var(--gold) 70%,var(--line))!important}
-}
-@media(max-width:479px){
- [aria-label="بطاقات الطلاب"]{gap:10px!important}
- .student-card{padding-inline:10px!important}
- .student-card>.river-face{--size:44px!important}
-}
-@media(min-width:371px){
- [aria-label="بطاقات الطلاب"]:has(button[aria-pressed]) .student-rate:last-child{margin-block-end:48px}
-}
-@media(min-width:371px) and (max-width:767px){
- .student-card>.student-next{font-size:12.5px!important}
- .student-card .student-rate b{font-size:11.5px!important}
-}
-@media(min-width:600px) and (max-width:1023px){
- [data-screen=students] [aria-label="بطاقات الطلاب"]{grid-template-columns:repeat(auto-fit,minmax(166px,1fr))!important}
 }
 
 /* Keep weekly times legible, even for past lessons and narrow day columns. */

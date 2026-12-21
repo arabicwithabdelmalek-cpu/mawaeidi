@@ -4,7 +4,7 @@ window.__resources=Object.assign(window.__resources||{},{"https://cdn.jsdelivr.n
 // كل شاشة فيها سطر واحد زيادة: renderVals بيعدّي قيم التصميم على V2X عشان يبدّلها بالبيانات الحقيقية.
 // الأصوات القديمة جوه كل شاشة بتتقفل هنا، والأصوات كلها بقت من ملف واحد (sfx.js)
 window.__mwSfx=1;
-(function(){const s=document.createElement("script");s.src="./sfx.js?v=1";(document.head||document.documentElement).appendChild(s)})();
+(function(){const s=document.createElement("script");s.src="./sfx.js?v=2";(document.head||document.documentElement).appendChild(s)})();
 (function(){
   let host=null;
   try{if(window.parent!==window)host=window.parent.MawaeidiV2||null}catch{}
@@ -288,7 +288,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
         const entries=Object.entries(c.state||{}).filter(([k])=>cursor.test(k)||(drafts&&editable.test(k)));
         return entries.length?JSON.parse(JSON.stringify(Object.fromEntries(entries))):null;
       };
-      c.__v2sub=host.subscribe(()=>{try{c.setState({__v2:Date.now()})}catch{}});
+      c.__v2sub=host.subscribe(()=>{c.__roster=null;try{c.setState({__v2:Date.now()})}catch{}});
       window.addEventListener("pagehide",()=>{c.__v2sub?.();c.__v2sub=null},{once:true});
     }
     const fn=A[screen];
@@ -303,5 +303,13 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=4"><script src="./river.js?v=4"><\/script><script src="./screens.js?v=46"><\/script><script src="./att.js?v=10"><\/script><script src="./admin.js?v=7"><\/script><script src="./students2.js?v=4"><\/script><script src="./rest.js?v=6"><\/script>');
+  // Only the current screen's adapter needs to run after the shared model.
+  const page=screen.replace(/^desk-/,"");
+  let extra="";
+  if(/^att-(groups?|session|export)$/.test(page))extra="./att.js?v=10";
+  else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
+  else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=4";
+  else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=6";
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=5"><script src="./river.js?v=4"><\/script><script src="./screens.js?v=47"><\/script>'+
+    (extra?'<script src="'+extra+'"><\/script>':''));
 })();

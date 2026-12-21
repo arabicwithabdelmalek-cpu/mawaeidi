@@ -1,15 +1,15 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v177";
+const CACHE_NAME=CACHE_PREFIX+"v178";
 const APP_SHELL=[
   "./",
   "./index.html",
   "./pb-compat.js?v=4",
   "./v2/student-link.js?v=1",
-  "./v2/host.js?v=51",
+  "./v2/host.js?v=52",
   "./v2/tools.js?v=3",
   "./v2/tools.css?v=3",
-  "./v2/today.css?v=7",
-  "./v2/day-tools.css?v=1",
+  "./v2/today.css?v=8",
+  "./v2/day-tools.css?v=3",
   "./v2/day-tools.js?v=2",
   "./v2/assets/nile.svg?v=1",
   "./v2/assets/river-days.svg?v=1",
@@ -29,8 +29,9 @@ const APP_SHELL=[
   "./v2/assets/fonts/reem-kufi-arabic-wght.woff2?v=1",
   "./v2/assets/fonts/reem-kufi-latin-wght.woff2?v=1",
   "./v2/river.js?v=4",
-  "./v2/river.css?v=4",
-  "./v2/assets/fonts/manrope-clock.woff2?v=1",
+  "./v2/river.css?v=5",
+  "./v2/roster.css?v=1",
+  "./v2/world.css?v=1",
   "./students/index.html",
   "./students/student-registry.css?v=14",
   "./students/student-workspace-upgrade.css?v=1",

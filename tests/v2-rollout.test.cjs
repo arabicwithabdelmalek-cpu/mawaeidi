@@ -10,6 +10,7 @@ async function test(){
     currentUser:{id:"regular"},cloudReady:true,render(){},setInterval(){},
     localStorage:{getItem:()=>flag,setItem:(key,v)=>{flag=v},removeItem(){}},
     document:{
+      getElementById:()=>null,
       body:{classList:{add(){},remove(){}},appendChild(){mounted=true}},
       documentElement:{style:{}},createElement:()=>({style:{},remove(){mounted=false}})
     },

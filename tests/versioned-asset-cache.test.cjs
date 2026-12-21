@@ -6,6 +6,12 @@ for(const asset of ["river.js","river.css","type.css"]){
  const request=bridge.split('"').find(s=>s.startsWith("./"+asset+"?v="));
  assert.ok(request&&source.includes('"./v2/'+request.slice(2)+'"'),asset+" cache version must match the browser request");
 }
+for(const name of ["home","desktop","world","desk-world","students","desk-students"]){
+ const html=fs.readFileSync(path.join(__dirname,"../v2/D-"+name+".dc.html"),"utf8");
+ for(const [,file] of html.matchAll(/href="\.\/([\w-]+\.css\?v=\d+)"/g)){
+  assert.ok(source.includes('"./v2/'+file+'"'),name+" uses a different stylesheet than the offline cache: "+file);
+ }
+}
 const typeCss=fs.readFileSync(path.join(__dirname,"../v2/type.css"),"utf8");
 const fonts=Array.from(typeCss.matchAll(/url\("\.\/(assets\/fonts\/[^"]+)"\)/g),match=>match[1]);
 assert.ok(fonts.length>0,"the interface fonts must be available locally");
@@ -19,7 +25,7 @@ let calls=[],fail=false,cacheFailure=false;
 const result=label=>({ok:true,label,clone(){return result(label)}});
 const key=request=>new URL(typeof request==="string"?request:request.url,scope).href;
 const cache={async match(r){if(cacheFailure)throw Error("cache error");return stored.get(key(r))},async put(r,v){stored.set(key(r),v)}};
-const sandbox={URL,Response:{error:()=>({ok:false})},caches:{async open(name){assert.equal(name,"mawaeidi-shell-v177");return cache},async match(r){return stored.get(key(r))||oldCache.get(key(r))}},fetch:async(r)=>{calls.push(r.url);if(fail)throw Error("offline");return result("network")},self:{location:{origin:"https://example.test"},registration:{scope},addEventListener(name,fn){handlers[name]=fn}}};
+const sandbox={URL,Response:{error:()=>({ok:false})},caches:{async open(name){assert.equal(name,"mawaeidi-shell-v178");return cache},async match(r){return stored.get(key(r))||oldCache.get(key(r))}},fetch:async(r)=>{calls.push(r.url);if(fail)throw Error("offline");return result("network")},self:{location:{origin:"https://example.test"},registration:{scope},addEventListener(name,fn){handlers[name]=fn}}};
 vm.runInNewContext(source,sandbox);
 const ask=(p,mode="cors",method="GET")=>{let response;handlers.fetch({request:{url:new URL(p,scope).href,mode,method},respondWith(p){response=p}});return response};
 (async()=>{

@@ -110,6 +110,7 @@ func ensureSchema(app core.App) error {
 	if err := ensureBaseCollection(app, "mawaeidi_data", []core.Field{
 		&core.TextField{Name: "user_id", Required: true, Max: 64},
 		&core.JSONField{Name: "lessons", MaxSize: 6 * 1024 * 1024},
+		&core.JSONField{Name: "attendance_policy", MaxSize: 256 * 1024},
 		&core.JSONField{Name: "finance", MaxSize: 2 * 1024 * 1024},
 		&core.TextField{Name: "updated_at", Max: 64},
 	}, []string{
@@ -230,10 +231,12 @@ func ensureSchema(app core.App) error {
 		&core.TextField{Name: "session_slot", Required: true, Max: 16},
 		&core.TextField{Name: "topic", Required: true, Max: 180},
 		&core.TextField{Name: "homework", Max: 600},
+		&core.BoolField{Name: "reviewed"},
 		&core.TextField{Name: "next_step", Max: 1000},
 		&core.NumberField{Name: "revision", OnlyInt: true},
 	}, []string{
 		"CREATE UNIQUE INDEX idx_recap_source ON mawaeidi_lesson_recaps (user_id, lesson_id, source_slot)",
+		"CREATE INDEX idx_recap_open ON mawaeidi_lesson_recaps (user_id, reviewed, source_slot) WHERE homework != ''",
 		"CREATE INDEX idx_recap_student ON mawaeidi_lesson_recaps (user_id, student_id, session_slot)",
 	}, own, own, nil, nil, nil); err != nil {
 		return err

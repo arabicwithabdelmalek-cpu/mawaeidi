@@ -12,8 +12,23 @@ function datedOccurrencesForDate(date,list=lessons){return window.MawaeidiSessio
 function currentWeekOccurrences(list=filtered(),anchor=selectedWeekAnchor()){
   return days.flatMap(day=>datedOccurrencesForDate(weekDateForDay(day,anchor),list));
 }
+function individualAbsence(o){
+  if(o.lesson.type!=="teach"||o.lesson.studentType==="group")return "";
+  return window.MawaeidiTeachingDay?.absenceKind(o.record)||"";
+}
+function teachingStatusInfo(o){
+  const day=window.teachingDay;
+  const absence=individualAbsence(o);
+  if(absence==="absent")return {short:"غاب",full:"غاب · تُحتسب الحصة",className:"counted-cancel"};
+  if(absence==="excused")return {short:"غاب بعذر",full:"غاب بعذر · لا تُحتسب",className:"cancelled"};
+  if(day&&o.lesson.type==="teach"&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)){
+    return day.awaiting(o)?{short:"مستنية تسجيل",full:day.chargeHint(o),className:"upcoming"}:
+      {short:"محسوبة تلقائيًا",full:"محسوبة تلقائيًا",className:"completed"};
+  }
+  return sessionStatusInfo(occurrenceStatus(o));
+}
 function sessionStatusButtonMarkup(occurrence){
-  const info=sessionStatusInfo(occurrenceStatus(occurrence));
+  const info=teachingStatusInfo(occurrence);
   const prefix=occurrence.kind==="replacement"?"بديل · ":"";
   const note=textValue(occurrence.record?.note).trim(),noteHint=note?` — ملاحظة: ${note}`:"";
   return `<button type="button" class="session-status-chip ${info.className}${note?" has-note":""}" title="${esc(info.full+noteHint)}" aria-label="تغيير حالة حصة ${esc(occurrence.lesson.name||"بدون اسم")}: ${esc(info.full+noteHint)}" onclick="event.stopPropagation();openSessionStatus('${occurrence.lesson.id}','${occurrence.date}','${occurrence.time}','${occurrence.kind}','${occurrence.recordId||""}')">${prefix}${esc(info.short)}${note?'<span class="session-note-mark" aria-hidden="true">✎</span>':""}</button>`;
@@ -35,18 +50,20 @@ function sessionStatusOption(value,title,detail,selected){
 }
 function openSessionStatus(lessonId,date,time,kind="base",recordId="",choice=""){
   const occurrence=findSessionOccurrence(lessonId,date,time,kind,recordId);if(!occurrence)return;
-  const raw=occurrenceRawStatus(occurrence),selected=choice||(raw==="default"?"automatic":raw);
+  const individual=occurrence.lesson.type==="teach"&&occurrence.lesson.studentType!=="group";
+  const raw=occurrenceRawStatus(occurrence),selected=choice||individualAbsence(occurrence)||(raw==="default"?"automatic":raw);
   let replacement=null;
   if(kind==="base"&&raw==="rescheduled")replacement=replacementSessionRecord(occurrence.lesson,occurrence.record?.replacementId);
   const suggestedDate=replacement?.date||occurrence.date,suggestedTime=replacement?.time||occurrence.time;
   activeSessionContext={lessonId,date:occurrence.date,time:occurrence.time,kind,recordId:occurrence.recordId||""};
-  const info=sessionStatusInfo(occurrenceStatus(occurrence));
+  const info=teachingStatusInfo(occurrence);
   const moveDetails=replacement?`<br>الموعد البديل: ${esc(formatSessionDate(replacement.date))} · ${esc(fmt(replacement.time))}`:kind==="replacement"?`<br>بديل عن: ${esc(formatSessionDate(occurrence.sourceDate))} · ${esc(fmt(occurrence.sourceTime))}`:"";
   const content=`<div class="session-status-form">
     <div class="session-status-current"><strong>${esc(occurrence.lesson.name||"بدون اسم")}</strong>${esc(formatSessionDate(occurrence.date))} · ${esc(fmt(occurrence.time))}<br>الحالة الحالية: ${esc(info.full)}${moveDetails}</div>
     <div class="session-status-options">
-      ${sessionStatusOption("automatic","تلقائي حسب الموعد","قبل الموعد: قادمة، وبعد انتهائه: تمت.",selected)}
+      ${occurrence.lesson.type==="teach"&&window.teachingDay?sessionStatusOption("automatic","حسب إعدادات الحضور",window.teachingDay.requiresConfirmation(occurrence)?"تستنى تأكيدك بعد انتهاء الحصة.":"تتحسب تلقائيًا بعد ٤٨ ساعة من نهايتها.",selected):sessionStatusOption("automatic","تلقائي حسب الموعد","قبل الموعد: قادمة، وبعد انتهائه: تمت.",selected)}
       ${sessionStatusOption("completed","تمت","تم عقد الحصة.",selected)}
+      ${individual?sessionStatusOption("absent","غاب","غاب الطالب وتُحتسب الحصة.",selected)+sessionStatusOption("excused","غاب بعذر","غاب الطالب ولا تُحتسب الحصة.",selected):""}
       ${sessionStatusOption("cancelled_unpaid","إلغاء عادي","لم تُعقد الحصة ولا تُحتسب.",selected)}
       ${sessionStatusOption("cancelled_counted","إلغاء متأخر","أُلغيت الحصة بعد الموعد المتفق عليه.",selected)}
       ${sessionStatusOption("free","حصة مجانية","لتسجيل حصة مجانية.",selected)}
@@ -127,7 +144,8 @@ function rescheduleConflict(context,newDate,newTime){
 function lessonWithSessionStatus(...args){return window.MawaeidiSessionState.lessonWithSessionStatus(...args)}
 async function saveSessionStatus(button){
   if(!scheduleWriteAllowed())return;
-  const context=activeSessionContext,status=document.querySelector('input[name="sessionStatusChoice"]:checked')?.value;
+  const context=activeSessionContext,choice=document.querySelector('input[name="sessionStatusChoice"]:checked')?.value;
+  const status=choice==="absent"?"cancelled_counted":choice==="excused"?"cancelled_unpaid":choice;
   if(!context||!["automatic","completed","cancelled_unpaid","cancelled_counted","free","rescheduled"].includes(status))return;
   let newDate="",newTime="",note=document.getElementById("sessionNote")?.value||"";
   if(status==="rescheduled"){
@@ -140,7 +158,8 @@ async function saveSessionStatus(button){
   const index=lessons.findIndex(item=>item.id===context.lessonId);if(index<0)return;
   const previous=lessons;
   try{
-    const updated=lessonWithSessionStatus(lessons[index],context,status,newDate,newTime,note);
+    const kind=choice==="cancelled_counted"?"paid":choice==="excused"?"excused":"";
+    const updated=lessonWithSessionStatus(lessons[index],context,status,newDate,newTime,note,kind);
     lessons=lessons.map((item,itemIndex)=>itemIndex===index?updated:item);
   }catch(error){console.error("تعذّر تحديث حالة الحصة.",error);alert("تعذّر تحديث هذه الحصة. حدّث الصفحة وحاول مرة أخرى.");return}
   if(button)button.disabled=true;

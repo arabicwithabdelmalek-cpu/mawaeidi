@@ -23,11 +23,14 @@ const cloud={
     assert.equal(table,"mawaeidi_lesson_recaps");
     return {
       select(){return this},eq(){return this},or(){return this},
-      async order(column,options){
-        reads++;assert.equal(column,"session_slot");assert.equal(options.ascending,false);
+      lte(k,v){assert.equal(k,"source_slot");this.bound=v;return this},
+      in(k,v){assert.equal(k,"source_slot");this.slots=v;return this},order(){return this},
+      async fetchPage(page,size){
+        reads++;
         if(delay)await delay;
         // Return even unrelated rows to test the second, in-memory boundary.
-        return {data:[...rows].sort((a,b)=>b.session_slot.localeCompare(a.session_slot))};
+        return rows.filter(r=>(!this.bound||r.source_slot<=this.bound)&&(!this.slots||this.slots.includes(r.source_slot)))
+          .sort((a,b)=>b.source_slot.localeCompare(a.source_slot)).slice((page-1)*size,page*size);
       }
     };
   },
@@ -90,6 +93,25 @@ async function test(){
   const current=(await api.load(at(list[0],date,1))).current;
   assert.equal(await api.write(at(list[0],date,1),current,fields,true),"deleted");
   assert.equal((await api.load(at(list[0],later))).previous,null);
+  const savedRows=rows;
+  list[0]=first;
+  rows=Array.from({length:50},(_,i)=>{
+    const source_slot=global.MawaeidiScheduleTime.addDaysToDateKey(date,-7*i)+" 10:00";
+    return {...original,id:"weekly"+i,source_slot,session_slot:source_slot};
+  });
+  let start=reads;
+  assert.equal((await api.load(next)).previous.row.id,"weekly0");
+  assert.equal(reads-start,1,"long histories should only need one page for the latest lesson");
+  const sourceCtx=i=>({...ctx,date:rows[i].source_slot.slice(0,10)});
+  for(let i=0;i<4;i++)list[0]=lessonWithSessionStatus(list[0],sourceCtx(i),"cancelled_unpaid","","","");
+  start=reads;
+  assert.equal((await api.load(at(list[0],later))).previous.row.id,"weekly4");
+  assert.equal(reads-start,2,"seek past a cancelled page");
+  list[0]=lessonWithSessionStatus(list[0],sourceCtx(49),"rescheduled","2026-12-22","11:30","");
+  start=reads;
+  assert.equal((await api.load(at(list[0],later))).previous.row.id,"weekly49");
+  assert.equal(reads-start,3,"one targeted lookup for the moved lesson outside both pages");
+  rows=savedRows;
   // Changing accounts must discard even reads already in flight.
   const count=reads;
   let resume;

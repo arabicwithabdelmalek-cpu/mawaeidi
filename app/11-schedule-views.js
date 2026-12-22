@@ -302,6 +302,7 @@ function renderHeader(model,today,d){
   dailyOverviewNext=model.next;
   renderNextLessonCard(model,mins(currentTimeKey(d))+d.getUTCSeconds()/60);
   if(typeof lessonRecaps!=="undefined"){
+    window.teachingDay?.mount(document.getElementById("dailyNeeds"),!document.getElementById("v2Frame")&&currentSection==="schedule"&&currentView==="today");
     const target=document.getElementById("lessonRecap");
     lessonRecaps?.mount(target,document.getElementById("v2Frame")?null:model.next?.item);
   }

@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=52";
+    frame.src="./v2/D-"+name+".dc.html?v=53";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -181,6 +181,9 @@
   function screenReady(source,name){
     if(!frame||source!==frame.contentWindow||name!==current)return;
     clearRetry();
+    if(!cover&&!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+      frame.animate?.([{opacity:.87},{opacity:1}],{duration:130,easing:"ease-out"});
+    }
     cover?.remove();cover=null;
   }
   function showPill(on){
@@ -228,7 +231,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=52&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=53&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -604,22 +607,25 @@
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
     render();return true;
   }
-  // الحصة اللي عدّت ولسه ما اتسجلتش «مستنية تسجيل» لمدة يومين من آخرها،
-  // وبعدها بتتحسب «اتدرست» لوحدها (في الباقة والأرقام) وبتختفي من «محتاج تسجّله».
+  // When the shared policy is unavailable, preserve the original 48-hour default.
   const AUTO_DONE_MS=48*3600000;
   function autoDone(o){
+    if(window.teachingDay)return window.teachingDay.autoDone(o);
     if(!o||occurrenceRawStatus(o)!=="default"||!occurrenceHasEnded(o))return false;
     let start=null;try{start=wallTimeToInstant(o.date,o.time,SCHEDULE_TIMEZONE)}catch{}
     if(!start)return o.date<=addDaysToDateKey(currentDateKey(),-2);
     return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
   }
-  function awaiting(o){return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o)}
+  function awaiting(o){
+    if(window.teachingDay)return window.teachingDay.awaiting(o);
+    return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o);
+  }
   // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة، وبتتجدد كل دقيقة)
   const pkgCache=new WeakMap();
   function pkg(lesson){
     const P=window.MawaeidiPackage;
     if(!P||!lesson||!lesson.billing||lesson.billing.mode!=="package")return null;
-    const today=currentDateKey(),slot=today+"|"+Math.floor(Date.now()/60000),hit=pkgCache.get(lesson);
+    const today=currentDateKey(),slot=today+"|"+Math.floor(Date.now()/60000)+"|"+(window.teachingDay?.revision||0),hit=pkgCache.get(lesson);
     if(hit&&hit.slot===slot)return hit.info;
     const info=P.packageInfo(lesson,today,{occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>autoDone(o),waiting:o=>awaiting(o)});
     pkgCache.set(lesson,{slot,info});return info;
@@ -1217,6 +1223,7 @@
   }
 
   window.MawaeidiV2={
+    get teachingDay(){return !VIEWING?window.teachingDay:null},
     get recaps(){return typeof lessonRecaps!=="undefined"&&!VIEWING?lessonRecaps:null},
     attendanceMonth,downloadFile,
     attendanceGroups,attendanceGroup,attendanceSaveSession,attendanceGroupDelete,attState,attModel:()=>window.MawaeidiAttendanceModel,

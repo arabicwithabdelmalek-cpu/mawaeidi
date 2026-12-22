@@ -100,3 +100,8 @@ button.rc-row-link{color:var(--rc-accent);padding:3px 0;font-size:14px;min-heigh
   .day-notice:has(.mark-recap) .mark-undo{grid-area:undo}
   .day-notice:has(.mark-recap) .mark-recap{grid-area:notes;color:var(--gold2);background:#ffffff12;border-radius:10px;text-decoration:none}
 }
+.rc-dialog .rc-review,.rc-dialog .rc-draft{display:flex;align-items:center;gap:8px}
+.rc-dialog .rc-review[hidden],.rc-draft[hidden]{display:none}
+.rc-dialog .rc-review input{width:19px;min-height:19px;height:19px;margin:0;accent-color:var(--rc-green)}
+.rc-dialog .rc-draft{flex-wrap:wrap;justify-content:space-between;padding:6px 10px;background:var(--rc-mild);border-radius:10px;font-size:14px}
+.rc-dialog .rc-draft button{padding:4px;min-height:34px}

@@ -78,7 +78,7 @@ async function reloadScheduleAfterConflict(){
   const button=document.getElementById("scheduleConflictRefresh");
   if(button)button.disabled=true;
   try{
-    const {data,error}=await cloud.from("mawaeidi_data").select("user_id,lessons,updated_at")
+    const {data,error}=await cloud.from("mawaeidi_data").select("user_id,lessons,updated_at,attendance_policy")
       .eq("user_id",pending.userId).maybeSingle();
     if(error)throw error;
     if(pending!==pendingScheduleConflict||currentUser?.id!==pending.userId)return;
@@ -87,6 +87,7 @@ async function reloadScheduleAfterConflict(){
     const normalized=normalizeLessons(remote);
     resetScheduleConflict();
     pendingRemoteRow=null;
+    window.teachingDay?.setPolicy(data?.attendance_policy);
     lessons=normalized;
     lastCloudLessons=data?cloneBackupValue(remote):null;
     lastCloudUpdatedAt=textValue(data?.updated_at)||null;
@@ -108,6 +109,7 @@ function remoteRowIsNewer(row){
 }
 function applyRemoteRow(row,message="تم تحديث المواعيد"){
   if(pendingScheduleConflict||!row||!currentUser||row.user_id!==currentUser.id||!Array.isArray(row.lessons)||!remoteRowIsNewer(row))return false;
+  window.teachingDay?.setPolicy(row.attendance_policy);
   lessons=normalizeLessons(row.lessons);
   lastCloudLessons=cloneBackupValue(row.lessons);
   lastCloudUpdatedAt=textValue(row.updated_at)||lastCloudUpdatedAt;
@@ -189,7 +191,7 @@ async function refreshFromCloud(silent=false){
   setSync("saving","جارٍ التحديث");
   try{
     const {data,error}=await cloud.from("mawaeidi_data")
-      .select("user_id,lessons,updated_at")
+      .select("user_id,lessons,updated_at,attendance_policy")
       .eq("user_id",ownerId)
       .maybeSingle();
     if(sequence!==sessionSequence||currentUser?.id!==ownerId||!cloudReady||saveInFlight||backupInFlight||pendingScheduleConflict)return false;
@@ -364,12 +366,13 @@ async function activateSession(user){
   setSync("saving","جارٍ التحميل");
   try{
     const {data,error}=await cloud.from("mawaeidi_data")
-      .select("lessons,updated_at")
+      .select("lessons,updated_at,attendance_policy")
       .eq("user_id",user.id)
       .maybeSingle();
     if(error)throw error;
     if(sequence!==sessionSequence)return;
     if(data&&!Array.isArray(data.lessons))throw new Error("invalid_remote_schedule");
+    window.teachingDay?.setPolicy(data?.attendance_policy);
     lessons=normalizeLessons(data?.lessons||[]);
     lastCloudLessons=data?cloneBackupValue(data.lessons):null;
     lastCloudUpdatedAt=textValue(data?.updated_at)||null;

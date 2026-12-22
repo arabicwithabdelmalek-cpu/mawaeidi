@@ -97,16 +97,18 @@
     });
     waits.sort((a,b)=>(a.s.date+a.s.time).localeCompare(b.s.date+b.s.time));
     const rate=marked?Math.round(present*100/marked):null;
-    // الحصص الفردية اللي خلصت ولسه حالتها ما اتأكدتش (آخر أسبوعين): «اتدرست ✓» من هنا على طول، أو «ماحصلتش» تفتح السبب
+    // الحصص الفردية اللي خلصت ولسه حالتها ما اتأكدتش: «اتدرست ✓» من هنا على طول، أو «ماحصلتش» تفتح السبب
     const solo=[],P=window.parent&&window.parent.MawaeidiPackage;
-    for(let back=0;back<7&&typeof H.occurrences==="function";back++){
-      const key=H.addDays(H.today(),-back);
-      H.occurrences(key).filter(o=>o.lesson.type==="teach"&&o.lesson.studentType!=="group"&&(H.awaiting?H.awaiting(o):H.ended(o)&&H.rawStatus(o)==="default")).reverse().forEach(o=>{
+    const waiting=H.teachingDay?.waiting();
+    const pendingDates=waiting?waiting.keys():typeof H.occurrences==="function"?Array.from({length:7},(_,i)=>H.addDays(H.today(),-i)):[];
+    for(const key of pendingDates){
+      const back=key===H.today()?0:key===H.addDays(H.today(),-1)?1:2;
+      (waiting?waiting.get(key):H.occurrences(key)).filter(o=>o.lesson.type==="teach"&&o.lesson.studentType!=="group"&&(H.awaiting?H.awaiting(o):H.ended(o)&&H.rawStatus(o)==="default")).reverse().forEach(o=>{
         const ctx={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind||"base",recordId:o.recordId||""};
         const pk=H.pkg?H.pkg(o.lesson):null,n=pk&&P?P.sessionNumber(pk,o.date,o.time):0;
         const busy=st.soloBusy===JSON.stringify(ctx);
         solo.push({ctx,name:String(o.lesson.name||"حصة").trim(),face:U.face(o.lesson.name,o.lesson.id),
-          when:(back===0?"النهارده":back===1?"إمبارح":weekday(key)+" "+dateText(key))+" · "+h12(toMin(o.time))+(n?" · الحصة "+n+" من "+pk.size:""),
+          when:(back===0?"النهارده":back===1?"إمبارح":weekday(key)+" "+dateText(key))+" · "+h12(toMin(o.time))+(n?" · الحصة "+n+" من "+pk.size:"")+(H.teachingDay?" · "+H.teachingDay.chargeHint(o):""),
           doneLabel:busy?"…":"اتدرست ✓",
           done:e=>{prevent(e);if(st.soloBusy)return;c.setState({soloBusy:JSON.stringify(ctx),soloErr:""});
             Promise.resolve(H.setStatus(ctx,"completed")).then(ok=>c.setState({soloBusy:"",soloErr:ok?"":"ما اتحفظش. اتأكد من النت وجرّب تاني."}))},
@@ -181,6 +183,8 @@
     const parts=[...per.values()].map(x=>quoted(x.g.name)+" "+[...x.days].join(" و"));
     const first=waits[0];
     return {
+      hasPolicy:!!H.teachingDay&&H.lessons().some(l=>l.type==="teach"),policyLabel:H.teachingDay?.manual()?"تأكيد يدوي":"تلقائي بعد ٤٨ ساعة",
+      showPolicy:()=>H.teachingDay?.settings(document.body),
       tabs:[["active","الشغالة · "+active.length],["archive","الأرشيف · "+archive.length]].map(([k,l])=>({l,sel:String(tab===k),st:tab===k?ON_SEG:OFF_SEG,pick:()=>c.setState({tab:k})})),
       isArchive:tab==="archive",groups,hasTabNote:!!tabNote||!!st.gErr,tabNote:st.gErr||tabNote,loadFailed:!!(data.rows&&data.failed),
       retryLoad:e=>{prevent(e);c.__aggYm=null;c.setState({v2gg:null})},
@@ -190,7 +194,7 @@
       waitLabel:"حصص مجموعات مستنية الشهر ده",
       solo:st.soloAll?solo:solo.slice(0,5),hasSolo:!!solo.length,
       soloTitle:solo.length===1?"حصة واحدة محتاج تقول اتدرست ولا لأ":solo.length===2?"حصتين محتاج تقول اتدرسوا ولا لأ":solo.length+" "+hw(solo.length)+" محتاج تقول اتدرست ولا لأ",
-      soloSub:"آخر يومين · اللي ما يتسجلش في يومين بيتحسب «اتدرست» لوحده · «ماحصلتش» بتسألك السبب",
+      soloSub:H.teachingDay?.manual()?"التأكيد اليدوي شغّال. الحصة بتفضل معلّقة لحد ما تسجّلها.":"الحصص التلقائية بتتحسب بعد ٤٨ ساعة. اختار «ماحصلتش» لتحديد السبب.",
       hasSoloMore:solo.length>5,soloMore:st.soloAll?"أقل":"عرض الكل ("+solo.length+")",soloMoreToggle:e=>{prevent(e);c.setState({soloAll:!st.soloAll})},
       soloAllDone:e=>{prevent(e);if(st.soloBusy||!solo.length)return;
         if(solo.length>5&&!st.soloAll){c.setState({soloAll:true,soloErr:"راجع كل الأسماء واضغط تاني لتسجيل الكل."});return}

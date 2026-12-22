@@ -61,6 +61,12 @@ func saveLessonRecap(app core.App, uid string, args map[string]any) (any, error)
 			result["status"] = "deleted"
 			return nil
 		}
+		homework := argString(args, "homework")
+		reviewed := rec.GetBool("reviewed") && homework == rec.GetString("homework")
+		if argHas(args, "reviewed") {
+			reviewed = argBool(args, "reviewed")
+		}
+		rec.Set("reviewed", homework != "" && reviewed)
 		for _, key := range []string{"student_id", "session_slot", "topic", "homework", "next_step"} {
 			rec.Set(key, argString(args, key))
 		}

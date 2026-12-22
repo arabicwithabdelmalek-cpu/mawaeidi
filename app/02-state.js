@@ -5,7 +5,7 @@ function openAddChooser(addLesson,date,time){
   if(eventsWorkspace)eventsWorkspace.chooser(addLesson,date,time);
   else addLesson();
 }
-function resetStudentWorkspace(){lessonRecaps?.reset();eventsWorkspace?.reset();studentsWorkspace.reset();attendanceWorkspace?.reset()}
+function resetStudentWorkspace(){window.teachingDay?.reset();lessonRecaps?.reset();eventsWorkspace?.reset();studentsWorkspace.reset();attendanceWorkspace?.reset()}
 
 function makeId(){
   if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID();

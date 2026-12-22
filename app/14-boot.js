@@ -7,7 +7,31 @@ const cloud=window.supabase?.createClient
 const lessonRecaps=window.MawaeidiRecaps?.create({
   cloud, account:()=>cloudReady&&!window.MawaeidiBackend?.view?currentUser?.id:null,
   lessons:()=>lessons, occurrences:datedOccurrencesForDate, inactive:occurrenceIsInactive,
-  started:occurrenceHasStarted, timeLabel:fmt
+  started:occurrenceHasStarted, timeLabel:fmt, onChange:()=>window.teachingDay?.refresh(true)
+});
+window.teachingDay=window.MawaeidiTeachingDay?.create({
+  cloud, account:()=>cloudReady&&!window.MawaeidiBackend?.view?currentUser?.id:null,
+  lessons:()=>lessons,recaps:lessonRecaps,notify:()=>render(),
+  navigate:(kind,{lesson:l,o,record,info})=>{
+    const H=window.MawaeidiV2,modern=!!document.getElementById("v2Frame");
+    if(kind==="absence"&&modern&&l.studentIds?.length===1&&H.students().some(s=>s.id===l.studentIds[0])){
+      H.go("student-profile",{id:l.studentIds[0]});return;
+    }
+    if(kind==="packages"){
+      if(modern){H.go("lesson-form",{l:l.id});return}
+      // The classic editor has no billing section. Open the actual uncounted
+      // session, which can precede the package end if attendance is pending.
+      for(const {date,time} of info.sessions){
+        const remaining=datedOccurrencesForDate(date,[l]).find(x=>x.time===time&&occurrenceRawStatus(x)==="default"&&!H.autoDone(x));
+        if(remaining){openSessionStatus(l.id,date,time,remaining.kind,remaining.recordId);return}
+      }
+      openEdit(l.id);
+      return;
+    }
+    const item=o||record;
+    if(modern)H.go("status",{l:l.id,d:item.date,t:item.time,kind:item.kind,recordId:item.recordId||item.id||""});
+    else openSessionStatus(l.id,item.date,item.time,item.kind,item.recordId||item.id||"");
+  }
 });
 const eventsWorkspace=window.MawaeidiEvents?.create({
   cloud, account:()=>cloudReady?currentUser?.id||null:null,
@@ -51,7 +75,7 @@ function keepToolDialogKeyboardFocus(event){
 }
 window.addEventListener("beforeunload",event=>{if(saveInFlight||(pendingScheduleConflict&&!pendingScheduleConflict.downloaded)){event.preventDefault();event.returnValue="";}});
 document.addEventListener("keydown",e=>{
-  if(document.getElementById("backupPasswordDialog")?.open||document.querySelector("dialog.rc-dialog[open]"))return;
+  if(document.getElementById("backupPasswordDialog")?.open||document.querySelector("dialog.rc-dialog[open],dialog.td-dialog[open]"))return;
   const conflictLayer=document.getElementById("scheduleConflictLayer");
   if(conflictLayer&&!conflictLayer.hidden){
     if(e.key==="Escape"){e.preventDefault();dismissScheduleConflict();return}
@@ -106,8 +130,8 @@ function refreshDailyOverviewClock(){
 setInterval(()=>{refreshDailyOverviewClock();eventsWorkspace?.renderHome()},1000);
 if(eventsWorkspace)setInterval(syncOneTimeEvents,60000);
 window.addEventListener("online",requestAutoRefresh);
-window.addEventListener("online",()=>lessonRecaps?.refresh());
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)lessonRecaps?.refresh()});
+window.addEventListener("online",()=>{lessonRecaps?.refresh();window.teachingDay?.refresh(true)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){lessonRecaps?.refresh();window.teachingDay?.refresh()}});
 window.addEventListener("online",syncOneTimeEvents);
 window.addEventListener("focus",syncOneTimeEvents);
 document.addEventListener("visibilitychange",syncOneTimeEvents);

@@ -20,7 +20,7 @@ func TestLessonRecapOwnershipAndEdits(t *testing.T) {
 	}
 	args := map[string]any{"user_id": "other", "lesson_id": "L", "student_id": "s", "revision": 0,
 		"source_slot": "2026-12-20 10:00", "session_slot": "2026-12-21 19:30",
-		"topic": "حوار", "homework": "خمس جمل", "next_step": "ابدأ بالمراجعة"}
+		"topic": "حوار", "homework": "خمس جمل", "reviewed": true, "next_step": "ابدأ بالمراجعة"}
 	save := func(owner, expected string) map[string]any {
 		t.Helper()
 		got, err := saveLessonRecap(app, owner, args)
@@ -30,6 +30,9 @@ func TestLessonRecapOwnershipAndEdits(t *testing.T) {
 		return got.(map[string]any)
 	}
 	first := save("teacher", "saved")
+	if rec, err := app.FindRecordById(recapCollection, first["id"].(string)); err != nil || !rec.GetBool("reviewed") {
+		t.Fatal("homework review was not saved", err)
+	}
 	save("teacher", "changed")
 	save("other", "saved")
 	args["id"], args["revision"] = first["id"], first["revision"]
@@ -38,7 +41,7 @@ func TestLessonRecapOwnershipAndEdits(t *testing.T) {
 	save("teacher", "saved")
 	save("teacher", "changed")
 	rec, err := app.FindRecordById(recapCollection, first["id"].(string))
-	if err != nil || rec.GetString("user_id") != "teacher" || rec.GetString("homework") != "" || rec.GetString("next_step") != "ابدأ بالمراجعة" {
+	if err != nil || rec.GetString("user_id") != "teacher" || rec.GetString("homework") != "" || rec.GetBool("reviewed") || rec.GetString("next_step") != "ابدأ بالمراجعة" {
 		t.Fatal("unexpected content after edit", err)
 	}
 	args["remove"] = true

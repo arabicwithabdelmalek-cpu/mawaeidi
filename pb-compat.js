@@ -524,6 +524,20 @@
       });
     }
 
+    // Read just one server page. The legacy range() method slices after
+    // fetching every row, which is inappropriate for a long lesson history.
+    async fetchPage(page, perPage) {
+      if (this.operation !== "select" || !Number.isInteger(page) || page < 1 ||
+          !Number.isInteger(perPage) || perPage < 1 || perPage > 500) throw Error("invalid_page");
+      const params = new URLSearchParams({page:String(page), perPage:String(perPage), skipTotal:"1"});
+      if (this.filterExpression()) params.set("filter", this.filterExpression());
+      if (this.sortExpression()) params.set("sort", this.sortExpression());
+      if (this.returning && this.returning !== "*") params.set("fields", this.returning);
+      const data = await request(this.state, `/api/collections/${encodeURIComponent(this.table)}/records?${params}`);
+      if (!Array.isArray(data?.items)) throw Error("invalid_page");
+      return data.items;
+    }
+
     async fetchAll(filter, sort) {
       const rows = [];
       for (let page = 1; page <= 40; page++) {

@@ -9,7 +9,7 @@ const key=o=>JSON.stringify([o.lesson.id,student(o.lesson),o.lesson.studentType,
 const dateText=d=>new Date(d+"T12:00Z").toLocaleDateString("ar-EG",{day:"numeric",month:"long",timeZone:"UTC"});
 const connected=el=>el.isConnected&&el.ownerDocument.defaultView?.document===el.ownerDocument;
 
-function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
+function create({cloud,account,lessons,occurrences,inactive,started,timeLabel,onChange}){
   let generation=0,dialog=null;
   const mounted=new Map(),reading=new Map();
   const eligible=o=>!!(cloud&&account()&&o?.lesson?.type==="teach"&&!inactive(o));
@@ -33,29 +33,55 @@ function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
     if(reading.has(requestKey))return reading.get(requestKey);
     const sid=student(o.lesson);
     const promise=(async()=>{
-      let q=cloud.from("mawaeidi_lesson_recaps").select("*").eq("user_id",owner);
-      q=sid?q.or("lesson_id.eq."+o.lesson.id+",student_id.eq."+sid):q.eq("lesson_id",o.lesson.id);
-      const {data,error}=await q.order("session_slot",{ascending:false});
-      if(error||!Array.isArray(data)||stamp!==generation||owner!==account())throw Error("unavailable");
-      const byId=new Map(lessons().map(l=>[l.id,l])),replacements=new Map();
+      const byId=new Map(),moves=new Map();
+      for(const L of lessons()){
+        if(L.type!=="teach"||L.studentType!==o.lesson.studentType)continue;
+        if(L.id!==o.lesson.id&&(!sid||student(L)!==sid))continue;
+        byId.set(L.id,L);
+        for(const r of L.sessionRecords||[])if(r.kind==="replacement")moves.set(L.id+"|"+source(r),r);
+      }
+      const query=()=>{
+        const q=cloud.from("mawaeidi_lesson_recaps").select("*").eq("user_id",owner);
+        return sid?q.or("lesson_id.eq."+o.lesson.id+",student_id.eq."+sid):q.eq("lesson_id",o.lesson.id);
+      };
       let current=null,previous=null;
-      for(const row of data){
-        if(row.user_id!==owner)continue;
-        const L=byId.get(row.lesson_id);
-        if(!L||L.type!=="teach"||L.studentType!==o.lesson.studentType)continue;
-        if(row.student_id&&row.student_id!==sid)continue;
-        if(L.id!==o.lesson.id&&(!sid||row.student_id!==sid||student(L)!==sid))continue;
-        if(L.id===o.lesson.id&&row.source_slot===source(o)){
-          current=row;
-        }else{
-          // A teacher can move the occurrence after saving a note. Respect
-          // its latest place in the schedule, including a move back to base.
-          if(!replacements.has(L))replacements.set(L,new Map((L.sessionRecords||[]).filter(r=>r.kind==="replacement").map(r=>[source(r),r])));
-          const replacement=replacements.get(L).get(row.source_slot);
-          const date=replacement?.date||row.source_slot.slice(0,10);
+      function consider(rows){
+        if(stamp!==generation||owner!==account())throw Error("unavailable");
+        for(const row of rows){
+          const L=byId.get(row.lesson_id);
+          if(!L||row.user_id!==owner||row.student_id&&row.student_id!==sid)continue;
+          if(L.id!==o.lesson.id&&row.student_id!==sid)continue;
+          if(L.id===o.lesson.id&&row.source_slot===source(o)){current=row;continue}
+          const move=moves.get(L.id+"|"+row.source_slot);
+          const date=move?.date||row.source_slot.slice(0,10);
           if(date>o.date||previous&&date<previous.occurrence.date)continue;
           const found=occurrences(date,[L]).find(x=>source(x)===row.source_slot&&allowed(x));
           if(found&&slot(found)<slot(o)&&(!previous||slot(found)>slot(previous.occurrence)))previous={row,occurrence:found};
+        }
+      }
+      // Seek backwards only until the most recent valid lesson. A cancellation
+      // may require another page. Check moved lessons outside that window too.
+      const q=query().lte("source_slot",slot(o)).order("source_slot",{ascending:false}).order("id");
+      let boundary=slot(o);
+      for(let page=1;;page++){
+        const rows=await q.fetchPage(page,4);
+        consider(rows);
+        if(rows.length)boundary=rows.at(-1).source_slot;
+        if(rows.length<4||previous&&boundary<=slot(previous.occurrence))break;
+      }
+      const extra=new Set();
+      if(!current&&source(o)!==slot(o))extra.add(source(o));
+      for(const r of moves.values()){
+        if(slot(r)<slot(o)&&(!previous||slot(r)>slot(previous.occurrence))&&
+            (source(r)<=boundary||source(r)>slot(o)))extra.add(source(r));
+      }
+      const keys=[...extra];
+      for(let i=0;i<keys.length;i+=24){
+        const q=query().in("source_slot",keys.slice(i,i+24)).order("id");
+        for(let page=1;;page++){
+          const rows=await q.fetchPage(page,48);
+          consider(rows);
+          if(rows.length<48)break;
         }
       }
       return {current,previous};
@@ -70,7 +96,8 @@ function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
       id:prior?.id||"",revision:prior?.revision||0,remove,
       lesson_id:actual.lesson.id,student_id:student(actual.lesson),
       source_slot:source(actual),session_slot:slot(actual),
-      topic:fields.topic.trim(),homework:fields.homework.trim(),next_step:fields.next_step.trim()
+      topic:fields.topic.trim(),homework:fields.homework.trim(),next_step:fields.next_step.trim(),
+      reviewed:!!fields.reviewed
     });
     if(owner!==account()||stamp!==generation)return "stale";
     if(error||!data)throw Error("save");
@@ -78,6 +105,7 @@ function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
     if(data.status!==(remove?"deleted":"saved"))throw Error("save");
     reading.clear();
     refresh();
+    onChange?.();
     return data.status;
   }
   function mount(el,o,force=false){
@@ -177,16 +205,65 @@ function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
     add("topic","وقفتم عند إيه؟","مثلاً صفحة ٤٢ · حوار في السوق",180,true);
     add("homework","الواجب (اختياري)","إيه اللي هتراجعه المرة الجاية؟",600);
     add("next_step","هتبدأ بإيه المرة الجاية؟ (خاص بيك)","اكتب لنفسك تذكير صغير…",1000);
+    const reviewed=node("input"),reviewLabel=node("label","rc-review","راجعت الواجب ده");
+    reviewed.type="checkbox";reviewed.checked=!!prior?.reviewed;
+    reviewLabel.prepend(reviewed);form.append(reviewLabel);
+    const showReview=()=>{reviewLabel.hidden=!fields.homework.value.trim()};
+    fields.homework.addEventListener("input",()=>{reviewed.checked=false;showReview()});
+    showReview();
     const status=node("p","rc-error");status.setAttribute("role","alert");
     const save=action("حفظ الملاحظات","rc-main",null,check);save.type="submit";
     const del=action("حذف الملاحظات","rc-delete",()=>{if(confirm("تحذف ملاحظات الحصة دي؟"))submit(true)});
     form.append(node("small","rc-sub","بتظهر لك قبل الحصة الجاية. الحفظ مش بيغيّر الحضور أو الباقة."),status,save);
     if(prior)form.append(del);
     body.append(form);
-    const values=()=>Object.fromEntries(Object.entries(fields).map(([name,input])=>[name,input.value]));
-    const initial=JSON.stringify(values());
-    let busy=false;
-    d.oncancel=e=>{if(busy||(initial!==JSON.stringify(values())&&!confirm("تقفل من غير حفظ الملاحظات؟")))e.preventDefault()};
+    const values=()=>({...Object.fromEntries(Object.entries(fields).map(([name,input])=>[name,input.value])),reviewed:reviewed.checked});
+    const initial=values(),owner=account();
+    const draftKey="mawaeidi.recap-draft."+JSON.stringify([owner,o.lesson.id,student(o.lesson),source(o)]);
+    const revision=[prior?.id||"",prior?.revision||0].join("/");
+    const draft=node("div","rc-draft"),notice=node("span");
+    const restore=data=>{
+      for(const [name,field] of Object.entries(fields))field.value=String(data[name]||"").slice(0,field.maxLength);
+      reviewed.checked=!!data.reviewed;showReview();
+    };
+    let busy=false,stored=false,raw=null;
+    function clearDraft(){
+      try{if(localStorage.getItem(draftKey)===raw)localStorage.removeItem(draftKey)}catch{}
+      raw=null;stored=false;draft.hidden=true;draft.replaceChildren(notice,discard);
+    }
+    const discard=action("تجاهل المسودة","rc-edit",()=>{restore(initial);clearDraft()});
+    draft.append(notice,discard);draft.hidden=true;form.prepend(draft);
+    function keep(){
+      if(account()!==owner)return;
+      const fields=values();
+      if(JSON.stringify(fields)===JSON.stringify(initial)){clearDraft();return}
+      draft.hidden=false;
+      try{
+        const text=JSON.stringify({at:Date.now(),revision,fields});
+        if(localStorage.getItem(draftKey)!==raw)throw Error("another_tab");
+        localStorage.setItem(draftKey,text);raw=text;stored=true;
+        notice.textContent="مسودة على الجهاز ده فقط";
+      }catch{stored=false;notice.textContent="تعذّر حفظ المسودة على الجهاز. احفظ قبل الإغلاق."}
+    }
+    try{
+      raw=localStorage.getItem(draftKey);
+      const saved=JSON.parse(raw||"null");
+      if(saved?.fields){
+        if(saved.at<Date.now()-30*86400000)clearDraft();
+        else if(saved.revision===revision){
+          restore(saved.fields);stored=true;draft.hidden=false;notice.textContent="رجّعنا مسودتك من الجهاز ده";
+        }else{
+          draft.hidden=false;notice.textContent="الملاحظات اتغيّرت من وقت المسودة.";
+          const recover=action("عرض المسودة","rc-edit",()=>{
+            restore(saved.fields);recover.remove();keep();
+          });
+          draft.append(recover);
+          form.addEventListener("input",()=>recover.remove(),{once:true});
+        }
+      }
+    }catch{}
+    form.addEventListener("input",keep);
+    d.oncancel=e=>{if(busy||(!stored&&JSON.stringify(initial)!==JSON.stringify(values())&&!confirm("تقفل من غير حفظ الملاحظات؟")))e.preventDefault()};
     form.onsubmit=e=>{e.preventDefault();submit(false)};
     async function submit(remove){
       if(busy)return;
@@ -200,7 +277,7 @@ function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
         const result=await write(o,prior,values(),remove);
         if(d!==dialog)return;
         if(result==="saved"||result==="deleted"){
-          d.oncancel=null;
+          clearDraft();d.oncancel=null;
           const ok=node("div","rc-ok",remove?"اتحذفت ملاحظات الحصة":"اتحفظت ملاحظات الحصة");
           ok.setAttribute("role","status");
           body.replaceChildren(ok);
@@ -259,7 +336,7 @@ function summary({row,occurrence},current){
     card.append(block);
   }
   item("آخر حاجة خلّصناها",row.topic,"","M7 3h10q2 0 2 2v16l-7-5-7 5V5q0-2 2-2z");
-  item("الواجب",row.homework||"مفيش واجب المرة دي","rc-task","M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6");
+  item(row.reviewed?"الواجب · تمت المراجعة":"الواجب",row.homework||"مفيش واجب المرة دي","rc-task","M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6");
   if(row.next_step)item(current?"المرة الجاية · خاص بيك":"ابدأ بإيه؟ · خاص بيك",row.next_step,"rc-private","M7 10V7a5 5 0 0 1 10 0v3M4 10h16v11H4zM12 14v3");
   return card;
 }

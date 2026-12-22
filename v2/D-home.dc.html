@@ -6,8 +6,9 @@
 <link rel="stylesheet" href="./today.css?v=8">
 <link rel="stylesheet" href="./day-tools.css?v=3">
 <script src="./day-tools.js?v=2"></script>
-<link rel="stylesheet" href="../styles/lesson-recap.css?v=1">
-<script src="./bridge.js?v=52"></script>
+<link rel="stylesheet" href="../styles/lesson-recap.css?v=2">
+<link rel="stylesheet" href="../styles/teaching-day.css?v=1">
+<script src="./bridge.js?v=53"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -137,6 +138,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="rc-target"></div>
 </sc-if>
 
+<div class="td-target td-compact"></div>
 <sc-if value="{{hasFirstSteps}}" hint-placeholder-val="{{ false }}"><section class="rise d2" aria-label="أول خطوات" style="margin: 12px 20px 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line)"><b style="font-size: 16px; color: var(--brand)">أهلًا بيك في مواعيدي</b><span style="font-size: 13px; color: var(--muted); line-height: 1.6">{{firstStepsText}}</span><ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{firstSteps}}" as="f" hint-placeholder-count="3"><li><button class="press" onClick="{{f.go}}" aria-current="{{f.current}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 13px; font-family: inherit; font-size: 14.5px; font-weight: 700; text-align: start; cursor: pointer; {{f.st}}"><span aria-hidden="true" style="width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 13px">{{f.n}}</span><span style="flex: 1">{{f.label}}</span></button></li></sc-for></ol></section></sc-if>
 <sc-if value="{{hasPkgEnd}}" hint-placeholder-val="{{ false }}"><section class="rise d2" role="status" aria-label="باقة خلصت" style="margin: 12px 20px 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: inset 0 3px 0 var(--gold)"><b style="font-size: 15px; line-height: 1.5; color: var(--brand)">{{pkgEndTitle}}</b><span style="font-size: 13px; line-height: 1.6; color: var(--muted)">{{pkgEndText}}</span><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="press" onClick="{{pkgEndRenew}}" style="flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{pkgEndRenewLabel}}</button><button class="press" onClick="{{pkgEndPause}}" style="flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--bad); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">وقّف الحصص</button><button class="press" onClick="{{pkgEndLater}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer">إخفاء التنبيه</button></div><sc-if value="{{hasPkgEndErr}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12.5px; color: var(--bad); font-weight: 600">{{pkgEndErr}}</span></sc-if></section></sc-if>
 <sc-if value="{{dayFinished}}" hint-placeholder-val="{{ false }}"><section class="day-finale today-panel"><svg class="river-art" aria-hidden="true" viewBox="0 0 220 120"><use href="./assets/river-days.svg?v=1#sail"/></svg><div>

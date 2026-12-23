@@ -234,7 +234,7 @@
   // ===== فلترة الطلاب =====
   const F_STATUS=[["all","الكل"],["cur","الحاليين"],["new","الجداد"],["pause","المتوقفين"],["old","السابقين"]];
   const F_STATUS_V={cur:"حالي",new:"جديد",pause:"متوقف مؤقتًا",old:"سابق"};
-  const F_SORTS=[["","الحصة الأقرب"],["new","الأحدث"],["abc","أبجديًا"],["att","الحضور"]];
+  const F_SORTS=[["","مجموعات وفردي"],["next","الحصة الأقرب"],["new","الأحدث"],["abc","أبجديًا"],["att","الحضور"]];
   const nrm=x=>String(x||"").normalize("NFKC").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase();
   const countStudents=n=>n===1?"طالب واحد":n===2?"طالبين":n>=3&&n<=10?n+" طلاب":n+" طالب";
   const uniq=list=>{const m=new Map();list.forEach(v=>{v=known(v);if(v&&!m.has(nrm(v)))m.set(nrm(v),v)});return [...m.values()].sort((a,b)=>a.localeCompare(b,"ar"))};

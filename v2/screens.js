@@ -1029,7 +1029,7 @@
       if(!chosen||problem||st.v2busy)return;
       c.setState({v2busy:true,v2err:""});
       const ok=await H.saveOccurrence(o,chosen[3],{date:newDate,time:newTime,note,scope,attendanceKind:sel});
-      if(ok)H.back();else c.setState({v2busy:false,v2err:"ما اتحفظش. اتأكد من الاتصال وجرّب تاني."});
+      if(ok)H.savedAndClose((isMove?"اتنقلت حصة ":"اتحفظت حالة حصة ")+lessonTitle(L),["status","desk-status"]);else c.setState({v2busy:false,v2err:"ما اتحفظش. اتأكد من الاتصال وجرّب تاني."});
     };
     const scopes=[["once","المرة دي بس"],["weekly","كل أسبوع"]].filter(([k])=>!L.singleSession||k==="once").map(([k,l])=>({l,sel:String(scope===k),pick:()=>c.setState({v2scope:k}),
       st:scope===k?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 15%,transparent)":"background:transparent;color:var(--muted)"}));
@@ -1088,7 +1088,7 @@
     const key=target?target.lesson.id+"|"+target.date+"|"+target.time:"";
     if(key&&c.__attKey!==key){
       c.__attKey=key;
-      c.setState({v2att:{key,loading:true},v2marks:null,v2note:null,v2done:false,v2prev:null,v2err:""});
+      c.setState({v2att:{key,loading:true},v2marks:null,v2note:null,v2err:""});
       H.attendanceLoad(target.lesson.id,target.date,target.time).then(res=>{if(c.__attKey===key)c.setState({v2att:Object.assign({key,loading:false},res)})});
     }
     const att=st.v2att&&st.v2att.key===key?st.v2att:{loading:!!key};
@@ -1137,11 +1137,10 @@
     };
     const save=()=>{
       if(st.v2busy||!total&&!note.trim())return;
-      const prev={students:session.students.map(s=>Object.assign({},s)),topic:session.topic};
       const out=session.students.map(s=>Object.assign({},s,{status:K2S[marks[s.id]||"p"]}));
-      doSave(out,note.trim(),()=>c.setState({v2done:true,v2prev:prev}));
+      const away=names("a").length+names("e").length;
+      doSave(out,note.trim(),()=>H.savedAndClose("اتحفظ حضور "+lessonTitle(L)+": حضر "+present+" من "+total+(away?" · غياب "+away:""),["attendance","desk-attendance"]));
     };
-    const undo=()=>{const pv=st.v2prev;if(!pv||st.v2busy)return;doSave(pv.students,pv.topic,()=>c.setState({v2done:false,v2prev:null,v2marks:null,v2note:null}))};
     // التالي النهارده
     const nowMin=toMin(H.nowTime());
     const next=H.occurrences(H.today()).find(o=>!H.inactive(o)&&toMin(o.time)>nowMin&&o!==target);
@@ -1152,9 +1151,8 @@
       note,setNote:e=>c.setState({v2note:e.target.value}),
       showSuggest:!note&&!!att.prevTopic,suggestText:att.prevTopic,useSuggest:()=>c.setState({v2note:att.prevTopic}),
       allPresent:()=>c.setState({v2marks:Object.fromEntries(session.students.map(s=>[s.id,"p"])),v2last:null}),
-      done:!!st.v2done,saved:!!st.v2done,
       summary:"حضر "+present+" من "+total+(names("a").length?"، وغاب "+names("a").join(" و"):"")+(names("e").length?"، واعتذر "+names("e").join(" و"):"")+"."+(note.trim()?" وحفظنا ملاحظتك: «"+note.trim()+"».":""),
-      save,undo,saveLabel:st.v2busy?"بيتحفظ…":"حفظ الحضور",
+      save,saveLabel:st.v2busy?"بيتحفظ…":"حفظ الحضور",
       hasNextUp:!!next,nextUp:next?"التالي: "+lessonTitle(next.lesson)+" · "+h12(toMin(next.time))+(next.lesson.type==="learn"?" (أتعلّم)":""):"",
       hasBanner:!!err,bannerText:err,bannerBg:"var(--bad)",hasRoll:true,noRoll:false});
   }
@@ -1353,6 +1351,7 @@
   window.V2U.studentEntries=(H,c)=>studentEntries(H,c);
   const linked=L=>Array.isArray(L.studentIds)&&L.studentIds.length>0;
   window.V2U.linked=linked;
+  const bareGroup=n=>String(n||"").replace(/["«»“”]/g,"").replace(/^\s*مجموعة\s+/,"").trim();
   function studentEntries(H,c){
     const month=groupMonth(c,H,H.today().slice(0,7));
     const students=H.students(),stats=lessonStats(H),resolve=studentResolver(students),links=linkLessons(H,students,resolve);
@@ -1363,11 +1362,11 @@
       const kind=lessonsOf.length?(lessonsOf.every(L=>L.studentType==="group")?"grp":"ind"):(s.study_type==="مجموعة"?"grp":"ind");
       const k=kind;
       const centerName=known(s.institute)||(lessonsOf.find(L=>L.centerName)||{}).centerName||"";
-      const gName=known(s.study_group)||(lessonsOf.find(L=>L.studentType==="group")||{}).name||"";
-      const typeText=[src==="ctr"?(centerName||"مركز"):"خاص",kind==="grp"?(gName?"مجموعة «"+gName.replace(/^مجموعة\s*«?|»$/g,"")+"»":"مجموعة"):"فردي"].join(" · ");
+      const gName=bareGroup((lessonsOf.find(L=>L.studentType==="group")||{}).name||known(s.study_group));
+      const typeText=[src==="ctr"?(centerName||"مركز"):"خاص",kind==="grp"?(gName?"مجموعة «"+gName+"»":"مجموعة"):"فردي"].join(" · ");
       const paused=PAUSED.has(s.status);
       const zone=(lessonsOf.find(L=>L.studentTimeZone)||{}).studentTimeZone||"";
-      return {id:s.id,student:s,k,src,kind,member:kind==="grp"&&lessonsOf.some(L=>L.studentType==="group"&&!linked(L)),name,i:initialOf(name),typeText,country:known(s.country),level:known(s.current_level),paused,status:known(s.status),
+      return {id:s.id,student:s,k,src,kind,centerName,gName:kind==="grp"?gName:"",member:kind==="grp"&&lessonsOf.some(L=>L.studentType==="group"&&!linked(L)),name,i:initialOf(name),typeText,country:known(s.country),level:known(s.current_level),paused,status:known(s.status),
         agg,zone,lessons:lessonsOf,created:s.created_at||"",search:nrm([name,s.username,s.country,s.institute,s.study_group,s.current_level,s.course_book].join(" ")),skel:" "+skel(name)};
     });
     const byId=new Map(entries.map(e=>[e.id,e.agg]));
@@ -1395,7 +1394,7 @@
     const groups=H.lessons().filter(L=>L.type==="teach"&&L.studentType==="group"&&!linked(L)).map(L=>{
       const agg=sumStats(stats,[L]),n=(L.groupStudents||[]).length;
       const roll=groupStats.get(L.id);if(roll)Object.assign(agg,{held:roll.held,counted:roll.counted,absent:roll.absent,pct:roll.pct});
-      return {id:"lesson:"+L.id,lesson:L,k:"grp",src:L.lessonSource==="center"?"ctr":"prv",kind:"grp",member:false,group:true,name:lessonTitle(L),i:String(n||initialOf(L.name)),
+      return {id:"lesson:"+L.id,lesson:L,k:"grp",src:L.lessonSource==="center"?"ctr":"prv",kind:"grp",gName:bareGroup(L.name),member:false,group:true,name:lessonTitle(L),i:String(n||initialOf(L.name)),
         typeText:[L.lessonSource==="center"?(L.centerName||"مركز"):"خاص","مجموعة"].join(" · "),count:n,
         country:"",level:"",paused:false,status:"",agg,zone:L.studentTimeZone||"",lessons:[L],created:"",search:nrm([L.name,L.centerName,(L.groupStudents||[]).join(" ")].join(" "))};
     });
@@ -1497,12 +1496,26 @@
     const scope=scopes.find(([key])=>key===quick);
     if(scope&&quick!=="all")shown=shown.filter(scope[2]);
     const nextKey=e=>e.paused||!e.agg.next?"9":e.agg.next.date+e.agg.next.time;
-    const sorters={new:(a,b)=>String(b.created).localeCompare(String(a.created)),abc:(a,b)=>a.name.localeCompare(b.name,"ar"),
+    // الترتيب الأساسي ثابت ومش بيتغيّر مع المواعيد: كل مجموعة وطلابها جنب بعض، وبعدهم الفردي، وكله أبجدي
+    const abc=(a,b)=>a.localeCompare(b,"ar"),secKey=e=>e.kind==="grp"?"g:"+nrm(e.gName):"i";
+    const rank=e=>e.kind!=="grp"?2:e.gName?0:1;
+    const sorters={groups:(a,b)=>rank(a)-rank(b)||abc(a.gName||"",b.gName||"")||abc(a.name,b.name)||abc(a.id,b.id),
+      next:(a,b)=>nextKey(a)<nextKey(b)?-1:nextKey(a)>nextKey(b)?1:a.name.localeCompare(b.name,"ar"),
+      new:(a,b)=>String(b.created).localeCompare(String(a.created)),abc:(a,b)=>a.name.localeCompare(b.name,"ar"),
       att:(a,b)=>(b.agg.pct==null?-1:b.agg.pct)-(a.agg.pct==null?-1:a.agg.pct)};
-    shown=shown.slice().sort(sorters[fo]||((a,b)=>nextKey(a)<nextKey(b)?-1:nextKey(a)>nextKey(b)?1:a.name.localeCompare(b.name,"ar")));
+    shown=shown.slice().sort(sorters[fo]||sorters.groups);
     // اللي مش بيدرسوا دلوقتي دايمًا في الآخر
     shown=shown.filter(e=>!e.paused).concat(shown.filter(e=>e.paused));
-    const sortText={new:"مرتبين بالأحدث",abc:"مرتبين أبجديًا",att:"مرتبين بالحضور"}[fo]||"مرتبين بالحصة الأقرب";
+    const sortText={new:"مرتبين بالأحدث",abc:"مرتبين أبجديًا",att:"مرتبين بالحضور",next:"مرتبين بالحصة الأقرب"}[fo]||"";
+    // عنوان فوق أول طالب في كل مجموعة، وعنوان «فردي» بعدهم (لو مفيش مجموعات مفيش عناوين)
+    const heads=new Map(),active=shown.filter(e=>!e.paused),grouped=!sorters[fo]&&active.some(e=>e.kind==="grp");
+    if(grouped)active.forEach((e,i)=>{
+      const key=secKey(e);if(i&&secKey(active[i-1])===key)return;
+      const list=active.filter(x=>secKey(x)===key),people=list.filter(x=>!x.group).length;
+      const next=e.kind==="grp"&&e.gName?list.map(x=>x.agg.next).filter(Boolean).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]:null;
+      heads.set(e.id,{secTitle:e.kind!=="grp"?"فردي":e.gName?"مجموعة «"+e.gName+"»":"مجموعة من غير اسم",
+        secMeta:[people?studentsCount(people):"",next?nextLabel(H,next):""].filter(Boolean).join(" · ")});
+    });
     const ready=H.studentsReady();
     const none=ready&&!entries.length;
     // تنبيه: طالب فردي غاب أكتر من مرة في آخر 30 يوم
@@ -1510,12 +1523,15 @@
     const lastAbs=flagged?flagged.agg.hist.filter(h=>h.st==="cancelled_counted").pop():null;
     // فلتر خاص/مركز بيستخبى لو كل الطلاب من نوع واحد (ومش متختار فيه حاجة)، عشان ما يبقاش فيه فلتر بصفر
     const showSrcs=fs!=="all"||(top.some(e=>e.src==="prv")&&top.some(e=>e.src==="ctr"));
-    return {entries,shown,ready,none,flagged,filtered,F,srcs,kinds,showSrcs,totals,
+    // تحت عنوان المجموعة مفيش داعي اسمها يتكرر على كل كارت
+    const section=e=>({...(grouped&&!e.paused&&!e.group?{cardMeta:[e.src==="ctr"?(e.centerName||"مركز"):"خاص",e.country].filter(Boolean).join(" · ")}:{}),
+      secHead:heads.has(e.id),...(heads.get(e.id)||{secTitle:"",secMeta:""})});
+    return {entries,shown,section,ready,none,flagged,filtered,F,srcs,kinds,showSrcs,totals,
       // نفس أرقام القايمة والفلاتر اللي تحتها، وبعدها عدد الطلاب المسجّلين كلهم
       head:(()=>{const ind=top.filter(e=>e.kind==="ind").length,inGrp=top.filter(e=>e.kind==="grp"&&!e.group).length,grp=top.filter(e=>e.group).length;
         const parts=[ind?ind+" فردي":"",inGrp?inGrp+" في مجموعات":"",grp?(grp===1?"مجموعة":grp===2?"مجموعتين":grp+" مجموعات"):""].filter(Boolean);
         return [top.length?top.length+" في القايمة"+(parts.length>1?" ("+parts.join(" و")+")":""):"",students.length?studentsCount(students.length)+(students.length===1?" مسجّل":" مسجّلين"):""].filter(Boolean)})(),
-      filters,countText:shown.length+" من "+(q?entries:top).length+" · "+sortText+(filtered?" · فيه فلتر":""),
+      filters,countText:shown.length+" من "+(q?entries:top).length+(sortText?" · "+sortText:"")+(filtered?" · فيه فلتر":""),
       nudge:flagged?{nudgeI:flagged.i,nudgeTitle:flagged.name+" غاب "+(flagged.agg.absent===2?"مرتين":flagged.agg.absent+" مرات")+" آخر 30 يوم",
         nudgeSub:[flagged.typeText,lastAbs?"آخر غياب "+fmtDay(lastAbs.date,{weekday:"long",day:"numeric",month:"long"}):""].filter(Boolean).join(" · ")}:{}};
   }
@@ -1584,7 +1600,7 @@
     if(!H.ready())return null;
     const st=c.state||{};
     const m=listModel(c,H,"q");
-    const rows=m.shown.map((e,i)=>Object.assign(entryLook(H,e),{open:openEntry(H,e)},activeBits(H,c,e,m.shown,i)));
+    const rows=m.shown.map((e,i)=>Object.assign(entryLook(H,e),{open:openEntry(H,e)},m.section(e),activeBits(H,c,e,m.shown,i)));
     return Object.assign({
       headCount:m.head.join(" · ")||"الطلاب",filters:m.filters,countErr:st.x_actErr||"",showSrcs:m.showSrcs,srcs:m.srcs,kinds:m.kinds,rows,
       xToolsOpen:!!st.x_tools,xTools:()=>c.setState({x_tools:!st.x_tools}),xToolsLabel:st.x_tools?"إخفاء الأدوات":"أدوات",
@@ -1599,7 +1615,7 @@
     const m=listModel(c,H,"x_q");
     // A student's position can change after a search, sort or a late sync.
     const sel=Math.max(0,m.shown.findIndex(e=>e.id===st.selectedStudentId));
-    const rows=m.shown.map((e,i)=>Object.assign(entryLook(H,e),activeBits(H,c,e,m.shown,i),{selected:String(sel===i)},{rowStyle:sel===i?"background:var(--line2);box-shadow:inset -3px 0 0 var(--ink)":(e.paused?"opacity:.7":""),
+    const rows=m.shown.map((e,i)=>Object.assign(entryLook(H,e),m.section(e),activeBits(H,c,e,m.shown,i),{selected:String(sel===i)},{rowStyle:sel===i?"background:var(--line2);box-shadow:inset -3px 0 0 var(--ink)":(e.paused?"opacity:.7":""),
       pick:()=>c.setState({selectedStudentId:e.id})}));
     const e=m.shown[sel];
     let selVals={name:"",initial:"",kind:"",level:"",pct:"—",time:"—",next:"",dots:[],book:"—",last:"—",note:"",hasNote:false,open:()=>{},edit:()=>{},radius:"50%",avatar:"",pctColor:"var(--muted)"};

@@ -48,6 +48,7 @@ const H={
       {lessonId:"old",name:"الصيف",lesson:null,group:{lesson_id:"old",name:"الصيف",active_since:null},active:false,sessions:[],
         summary:model.summarize([],today,[],"20:00"),saved:1,recorded:1,overallRate:100,recent:[{rate:100}],lastDate:old.session_date,roster:1}];
   },
+  savedAndClose:(...a)=>{calls.closed=a},
   attendanceSaveSession:async(l,session,students,topic)=>{calls.saved.push({l,session,students,topic});return {ok:true}},
   downloadFile:(text,name,type)=>{calls.files.push({text,name,type});return true}
 };
@@ -119,6 +120,7 @@ async function test(){
   same(calls.saved[0].students.map(x=>[x.status,x.note]),[["present",""],["absent","اتأخر في المواصلات"]]);
   assert.equal(calls.saved[0].topic,"المبني للمجهول");
   assert.match(view("att-session",c).footer,/اتحفظ الكشف/);
+  assert.match(calls.closed[0],/^اتحفظ حضور .*: حضر 1 من 2 · غياب 1$/);assert.ok(calls.closed[1].includes("att-session"),"the sheet closes itself after saving");
   // اختيار حصة ملغية من القائمة
   const pick=view("att-session",c).pickList.find(p=>p.pill==="ملغية");
   pick.pick();

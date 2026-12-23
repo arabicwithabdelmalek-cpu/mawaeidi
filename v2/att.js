@@ -369,7 +369,7 @@
       const out=session.students.map(x=>Object.assign({},x,{status:K2S[marks[x.id]||"p"],note:String(notes[x.id]||"").trim()}));
       c.setState({v2busy:true,v2err:"",v2saved:false});
       const res=await H.attendanceSaveSession(lessonId,session,out,String(topic||"").trim());
-      if(res.ok)c.setState({v2busy:false,v2saved:true,v2m:null,v2cur:session});
+      if(res.ok){c.setState({v2busy:false,v2saved:true,v2m:null,v2cur:session});H.savedAndClose("اتحفظ حضور "+title(data.name)+": حضر "+(total-a-e)+" من "+total+(a+e?" · غياب "+(a+e):""),["att-session","desk-att-session"])}
       else c.setState({v2busy:false,v2err:res.reason==="changed"?"الكشف اتغيّر من جهاز تاني. افتحه تاني قبل ما تحفظ.":"ما اتحفظش. اتأكد من النت وجرّب تاني."});
     };
     const sub=s=>{const k=kinds.get(s.id)||sessionKind(H,model,s);

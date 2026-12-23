@@ -1,0 +1,38 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const path=require("node:path");
+const root=path.resolve(__dirname,"../..");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const main=read("index.html"),registry=read("students/student-registry.js");
+const upgrade=read("students/student-workspace-upgrade.js");
+const css=read("students/student-workspace-upgrade.css");
+const sw=read("sw.js");
+
+assert.ok(new vm.Script(upgrade));
+assert.ok(new vm.Script(registry));
+assert.ok(main.indexOf("student-workspace-upgrade.js")<main.indexOf("student-registry.js"),
+  "enhancement must load before registry script");
+assert.match(main,/student-workspace-upgrade\.css\?v=1/);
+assert.match(sw,/student-workspace-upgrade\.js\?v=3/);
+assert.match(sw,/student-workspace-upgrade\.css\?v=1/);
+assert.match(registry,/upgrade\?\.afterRowsRendered\(filteredStudents\)/);
+assert.match(registry,/upgrade\?\.prepareEditor\(Boolean\(student\)\)/);
+assert.match(registry,/upgrade\?\.renderProfile\(student\)/);
+assert.match(registry,/upgrade\?\.clearFilters\(\)/);
+assert.match(registry,/void upgrade\?\.onCloudLoaded\(\)/);
+assert.match(upgrade,/function filterStudent\(student\)/);
+assert.match(upgrade,/selectionMode/);
+assert.match(upgrade,/async function bulkChange\(field,value,selection=selected\)/);
+assert.match(upgrade,/getUser\(\)\.id/);
+assert.match(upgrade,/async function loadFollowups\(studentId\)/);
+assert.match(upgrade,/async function onCloudLoaded\(\)/);
+assert.match(upgrade,/async function mutateFollowup\(id,remove\)/);
+assert.match(upgrade,/window\.open\("https:\/\/wa\.me\/"/);
+assert.match(upgrade,/getTrashMode\(\)/);
+assert.doesNotMatch(upgrade,/service_role|sb_secret_/);
+assert.match(css,/#studentsView #studentRows\[data-view="cards"\]/);
+assert.match(css,/@media\(max-width:700px\)/);
+assert.doesNotMatch(css,/(^|\n)body\s*\{/);
+console.log("student workspace upgrade checks passed");

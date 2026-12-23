@@ -5,7 +5,6 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -153,10 +152,12 @@ public class AlarmRingService extends Service {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build();
         requestAlarmAudioFocus(attributes);
+        // The lesson tone first, then the phone tone, so a missing sound never leaves the alarm silent.
+        Uri chosen = AlarmTone.bundledUri(this, alarm.optString("sound", ""));
         Uri selected = AlarmTone.selectedUri(this);
         Uri standard = AlarmTone.defaultUri();
-        Uri bundled = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + getPackageName() + "/" + R.raw.fallback_alarm);
-        Uri[] tones = { selected, standard != null && !standard.equals(selected) ? standard : null, bundled };
+        Uri bundled = AlarmTone.resourceUri(this, R.raw.fallback_alarm);
+        Uri[] tones = { chosen, selected, standard != null && !standard.equals(selected) ? standard : null, bundled };
         playSound(alarm, attributes, tones, 0);
     }
 

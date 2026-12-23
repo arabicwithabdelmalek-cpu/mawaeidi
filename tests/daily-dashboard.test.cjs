@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const root=path.join(__dirname,".."),app=fs.readFileSync(path.join(root,"app-main.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const root=path.join(__dirname,".."),app=require("./helpers/app-source.cjs").appSource(root),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const start=app.indexOf("function dailyOverviewModel("),end=app.indexOf("\n}",start)+2;
 assert.ok(start>=0&&end>start);
 const model=new Function("mins","occurrenceRawStatus",app.slice(start,end)+"\nreturn dailyOverviewModel")(t=>{const [h,m]=t.split(":").map(Number);return h*60+m},x=>x.status||"default");

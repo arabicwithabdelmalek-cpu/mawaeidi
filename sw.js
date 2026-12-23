@@ -1,26 +1,93 @@
-const CACHE_NAME="mawaeidi-shell-v94";
+const CACHE_PREFIX="mawaeidi-shell-";
+const CACHE_NAME=CACHE_PREFIX+"v181";
 const APP_SHELL=[
   "./",
   "./index.html",
+  "./pb-compat.js?v=4",
+  "./v2/student-link.js?v=1",
+  "./v2/host.js?v=55",
+  "./v2/time-picker.js?v=1",
+  "./v2/alarm-ring.js?v=1",
+  "./v2/assets/alarms/bells.mp3?v=1",
+  "./v2/assets/alarms/kalimba.mp3?v=1",
+  "./v2/assets/alarms/rast.mp3?v=1",
+  "./v2/assets/alarms/marimba.mp3?v=1",
+  "./v2/assets/alarms/classic.mp3?v=1",
+  "./v2/assets/alarms/digital.mp3?v=1",
+  "./v2/assets/alarms/calm.mp3?v=1",
+  "./v2/tools.js?v=3",
+  "./v2/tools.css?v=3",
+  "./v2/today.css?v=8",
+  "./v2/day-tools.css?v=3",
+  "./v2/day-tools.js?v=2",
+  "./v2/assets/nile.svg?v=1",
+  "./v2/assets/river-days.svg?v=1",
+  "./v2/type.css?v=1",
+  "./v2/assets/fonts/cairo-arabic-wght.woff2?v=1",
+  "./v2/assets/fonts/cairo-latin-wght.woff2?v=1",
+  "./v2/assets/fonts/noto-kufi-arabic-arabic-wght.woff2?v=1",
+  "./v2/assets/fonts/noto-kufi-arabic-latin-wght.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-arabic-400.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-latin-400.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-arabic-500.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-latin-500.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-arabic-600.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-latin-600.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-arabic-700.woff2?v=1",
+  "./v2/assets/fonts/ibm-plex-sans-arabic-latin-700.woff2?v=1",
+  "./v2/assets/fonts/reem-kufi-arabic-wght.woff2?v=1",
+  "./v2/assets/fonts/reem-kufi-latin-wght.woff2?v=1",
+  "./v2/river.js?v=4",
+  "./v2/river.css?v=5",
+  "./v2/roster.css?v=1",
+  "./v2/world.css?v=1",
   "./students/index.html",
-  "./students/student-registry.css?v=13",
+  "./students/student-registry.css?v=14",
+  "./students/student-workspace-upgrade.css?v=1",
   "./backup-manager.js?v=3",
-  "./schedule-time.js?v=1",
-  "./lesson-model.js?v=1",
-  "./session-state.js?v=1",
+  "./schedule-concurrency.js?v=1",
+  "./schedule-time.js?v=2",
+  "./lesson-model.js?v=8",
+  "./session-state.js?v=6",
+  "./package-model.js?v=3",
   "./world-clock-model.js?v=1",
   "./attendance-model.js?v=4",
-  "./attendance.js?v=4",
+  "./attendance.js?v=5",
   "./attendance.css?v=4",
-  "./pb-compat.js?v=2",
-  "./app-main.js?v=26",
-  "./events.js?v=2",
+  "./app/01-config.js?v=46",
+  "./app/02-state.js?v=46",
+  "./app/03-dialogs-install.js?v=46",
+  "./app/04-world-clock.js?v=46",
+  "./app/05-notifications.js?v=46",
+  "./app/06-history-trash.js?v=46",
+  "./app/07-backup.js?v=46",
+  "./app/08-auth-sync.js?v=46",
+  "./app/09-time-format.js?v=46",
+  "./app/10-session-status.js?v=46",
+  "./app/11-schedule-views.js?v=46",
+  "./app/12-week-view.js?v=46",
+  "./app/13-lesson-editor.js?v=46",
+  "./app/14-boot.js?v=46",
+  "./lesson-recap.js?v=1",
+  "./styles/lesson-recap.css?v=1",
+  "./events.js?v=3",
   "./events.css?v=1",
-  "./schedule-concurrency.js?v=1",
-  "./students/student-registry.js?v=19",
-  "./account.js?v=1",
-  "./account-page.js?v=6",
-  "./day-order.js?v=2",
+  "./iphone-pwa.js?v=1",
+  "./iphone-pwa.css?v=1",
+  "./ipad-pwa.js?v=2",
+  "./ipad-pwa.css?v=1",
+  "./students/student-workspace-upgrade.js?v=3",
+  "./students/student-registry.js?v=25",
+  "./account.js?v=4",
+  "./activity-tracker.js?v=5",
+  "./account-page.js?v=7",
+  "./day-order.js?v=3",
+  "./header-refinement.css?v=4",
+  "./styles/base.css?v=1",
+  "./styles/theme.css?v=2",
+  "./styles/today-and-month.css?v=2",
+  "./styles/android-download.css?v=1",
+  "./icons/logo-cutout.svg?v=1",
   "./manifest.webmanifest",
   "./icons/huruf-background.png",
   "./icons/kufi-quote.png",
@@ -38,7 +105,7 @@ self.addEventListener("install",event=>{
 self.addEventListener("activate",event=>{
   event.waitUntil(
     caches.keys()
-      .then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key))))
+      .then(keys=>Promise.all(keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE_NAME).map(key=>caches.delete(key))))
       .then(()=>self.clients.claim())
   );
 });
@@ -50,28 +117,59 @@ self.addEventListener("fetch",event=>{
   if(url.origin!==self.location.origin)return;
 
   if(request.mode==="navigate"){
-    const pagePath=url.pathname.replace(/\/$/,"/index.html");
-    const fallback=pagePath.endsWith("/students/index.html")?"./students/index.html":"./index.html";
-    const fetched=fetch(request).then(response=>({response,copy:response.clone()}));
-    event.respondWith(fetched.then(({response})=>response).catch(()=>caches.match(fallback)));
-    event.waitUntil(
-      fetched
-        .then(({copy})=>caches.open(CACHE_NAME).then(cache=>cache.put(fallback,copy)))
-        .catch(()=>undefined)
-    );
+    const homePath=new URL("./",self.registration.scope).pathname;
+    const indexPath=new URL("./index.html",self.registration.scope).pathname;
+    const studentsPath=new URL("./students/index.html",self.registration.scope).pathname;
+    const studentsDirectoryPath=new URL("./students/",self.registration.scope).pathname;
+    const fallback=(url.pathname===studentsPath||url.pathname===studentsDirectoryPath)?"./students/index.html":
+      (url.pathname===homePath||url.pathname===indexPath)?"./index.html":null;
+
+    // Never cache admin.html (or another route) under the main site's offline
+    // fallback. A manager visiting the admin page must not replace index.html.
+    if(!fallback)return;
+    event.respondWith((async()=>{
+      try{
+        const response=await fetch(request,{cache:"no-cache"});
+        if(response.ok){
+          try{
+            const cache=await caches.open(CACHE_NAME);
+            await cache.put(fallback,response.clone());
+          }catch{/* Network response is usable even if offline caching fails. */}
+        }
+        return response;
+      }catch{
+        return await caches.match(fallback)||Response.error();
+      }
+    })());
     return;
   }
 
   if(APP_SHELL.some(path=>new URL(path,self.registration.scope).href===url.href)){
-    const update=fetch(request).then(async response=>{
-      if(response.ok){
-        const cache=await caches.open(CACHE_NAME);
-        await cache.put(request,response.clone());
+    // Only explicitly versioned assets in the current release cache are
+    // eligible for cache-first. Navigation and unversioned files remain
+    // network-first; an asset miss always fetches the exact requested URL.
+    const versioned=url.searchParams.has("v")&&/^\d+$/.test(url.searchParams.get("v"));
+    event.respondWith((async()=>{
+      if(versioned){
+        try{
+          const cache=await caches.open(CACHE_NAME);
+          const cached=await cache.match(request);
+          if(cached?.ok)return cached;
+        }catch{/* A cache failure must not block network loading. */}
       }
-      return response;
-    });
-    event.waitUntil(update.then(()=>undefined).catch(()=>undefined));
-    event.respondWith(caches.match(request).then(cached=>cached||update));
+      try{
+        const response=await fetch(request,{cache:"no-cache"});
+        if(response.ok){
+          try{
+            const cache=await caches.open(CACHE_NAME);
+            await cache.put(request,response.clone());
+          }catch{/* Ignore quota/cache errors without dropping fresh content. */}
+        }
+        return response;
+      }catch{
+        return await caches.match(request)||Response.error();
+      }
+    })());
   }
 });
 
@@ -81,8 +179,8 @@ self.addEventListener("push",event=>{
   const title=data.title||"موعد حصة قريب";
   const options={
     body:data.body||"افتح مواعيدي لمراجعة التفاصيل.",
-    icon:"./icons/icon-192.png",
-    badge:"./icons/icon-192.png",
+    icon:"./icons/icon-192.png?v=2",
+    badge:"./icons/icon-192.png?v=2",
     lang:"ar",
     dir:"rtl",
     tag:data.tag||"mawaeidi-reminder",

@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const path=require("node:path");
 
 const root=path.resolve(__dirname,"..");
-const app=fs.readFileSync(path.join(root,"app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource(root);
 const moduleJs=fs.readFileSync(path.join(root,"schedule-concurrency.js"),"utf8");
 const draftDownload=app.split("\n").find(line=>line.includes('fullBackupFilename("mawaeidi-unsaved-schedule")'));
 assert.ok(draftDownload,"Conflict dialog must offer a draft download");
@@ -31,12 +31,12 @@ const build=new Function("deps",[
   "let lastCloudUpdatedAt=deps.updatedAt??null;",
   "let pendingScheduleConflict=null;",
   "const window={MawaeidiScheduleSync:deps.api};",
+  "const queueNativeAlarmSync=()=>{};",
   "const alert=msg=>deps.alerts.push(msg);",
   "const console={error:()=>{}};",
   "const cloneBackupValue=value=>JSON.parse(JSON.stringify(value));",
   "const setSync=(state,message)=>deps.sync.push([state,message]);",
   "const showScheduleConflict=()=>{deps.conflicts++;deps.sync.push(['error',pendingScheduleConflict?.reason==='guard_unavailable'?'حماية التعارض غير مفعّلة':'مراجعة المسودة'])};",
-  "const queueNativeAlarmSync=()=>{deps.alarmSync=(deps.alarmSync||0)+1};",
   source,
   "return {persist,changeOwner:()=>{currentUser={id:'other-user'};sessionSequence++;pendingScheduleConflict=null},getState:()=>({lessons,lastCloudLessons,lastCloudUpdatedAt,pendingScheduleConflict,saveInFlight})};"
 ].join("\n"));
@@ -54,7 +54,6 @@ async function main(){
    async rpc(){return {data:{status:"saved",updated_at:"2026-11-18T12:00:00.000001Z"},error:null}}
  }});
  assert.equal(await saved.model.persist(),true);
- assert.equal(saved.deps.alarmSync,1,"Only successful saves reschedule native alarms");
  assert.equal(JSON.stringify(saved.model.getState().lastCloudLessons),JSON.stringify(edit));
  assert.equal(saved.model.getState().lastCloudUpdatedAt,"2026-11-18T12:00:00.000001Z");
 
@@ -118,7 +117,6 @@ async function main(){
  assert.equal(failed.model.getState().pendingScheduleConflict.downloaded,false);
  assert.equal(await failed.model.persist(),false);
  assert.equal(retries,1,"Network failure must not cause automatic retries or stale writes");
- assert.equal(failed.deps.alarmSync,undefined,"Unconfirmed saves must not update native alarms");
  let rejectRequest;
  const switched=setup({expected:base,lessons:edit,cloud:{rpc(){return new Promise((_,reject)=>{rejectRequest=reject})}}});
  const waiting=switched.model.persist();

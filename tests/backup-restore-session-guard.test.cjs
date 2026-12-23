@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource();
 const start=app.indexOf("async function confirmBackupRestore(){"),end=app.indexOf("\n}",start)+2;
 assert.ok(start>=0&&end>start);
 const build=new Function("deps",[

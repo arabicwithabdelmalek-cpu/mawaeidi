@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — النسخة الاحتياطية</title>
-<script src="./bridge.js?v=56"></script>
+<link rel="stylesheet" href="./pages.css?v=1">
+<script src="./bridge.js?v=58"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -135,7 +136,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <a class="navl river-account" href="D-account.dc.html" aria-label="إعدادات الحساب"><span class="user-portrait">{{initial}}<sc-if value="{{userPhoto}}" hint-placeholder-val="{{ false }}"><img data-portrait="{{userPhoto}}" referrerpolicy="no-referrer" alt=""></sc-if></span><span class="account-lines"><bdi>{{userName}}</bdi><small>الحساب والأدوات</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l1 3 2 1 3-.5 2 3-2 2v3l2 2-2 3-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3 2-2v-3l-2-2 2-3 3 .5 2-1Zm6 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg></a>
 </div>
 </aside>
-<main style="flex: 1 1 auto; min-width: 0; position: relative; box-sizing: border-box; padding: 20px 32px 40px"><div style="max-width: 1080px; margin: 0">
+<main style="flex: 1 1 auto; min-width: 0; position: relative; box-sizing: border-box; padding: 12px 12px 40px"><div>
 <header class="rise" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 8px">
 <div style="display: flex; flex-direction: column; gap: 1px">
 <span style="font-size: 13px; color: var(--muted)">بياناتك في أمان</span>
@@ -143,7 +144,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div>
 
 </header>
-<div class="stagger" style="margin:8px 20px 0;display:flex;flex-direction:column;gap:12px">
+<div class="stagger wide-cards" style="margin:8px 20px 0;gap:14px">
 <div style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;gap:14px;align-items:center"><span style="width:64px;height:64px;flex:none;border-radius:18px;background:var(--soft);display:grid;place-items:center;color:var(--brand)"><i style="width:52px;height:52px;background:currentColor;-webkit-mask:url(assets/state-sync.webp) center/contain no-repeat;mask:url(assets/state-sync.webp) center/contain no-repeat"></i></span><div style="flex:1"><div style="display:flex;align-items:center;gap:8px"><i class="ping" style="width:9px;height:9px;border-radius:50%;background:var(--ink)"></i><b style="font-size:16px">{{syncTitle}}</b></div><div style="font-size:13px;color:var(--muted);margin-top:2px">{{syncSub}}</div></div><sc-if value="{{showRetry}}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{refresh}}" style="min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--brand);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">حاول تاني</button></sc-if></div>
 <div style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:14px;align-items:center"><span style="width:64px;height:64px;flex:none;border-radius:18px;background:var(--soft);display:grid;place-items:center;color:var(--brand)"><i style="width:52px;height:52px;background:currentColor;-webkit-mask:url(assets/backup-lock.webp) center/contain no-repeat;mask:url(assets/backup-lock.webp) center/contain no-repeat"></i></span><div style="flex:1"><b style="font-size:16px">نسخة احتياطية مشفّرة</b><div style="font-size:13px;color:var(--muted);margin-top:2px">حصصك وطلابك والحضور في ملف واحد بكلمة سر</div></div></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button onClick="{{openExp}}" class="press" style="min-height:48px;border-radius:12px;border:0;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">تنزيل نسخة</button><button class="press" onClick="{{restoreFile}}" style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">استرجاع من ملف</button></div>

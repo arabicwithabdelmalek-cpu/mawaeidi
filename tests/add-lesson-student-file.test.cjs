@@ -14,7 +14,7 @@ const students=[
   {id:"s2",first_name:"محمد",last_name:"عبد العظيم",status:"حالي"},
   {id:"s4",first_name:"يوسف",last_name:"حسن",status:"حالي"},{id:"s5",first_name:"يوسف",last_name:"علي",status:"حالي"}];
 const sent=[],opened=[];
-const H={ready:()=>true,params:()=>({}),today:()=>"2026-12-20",dayName:()=>"الأحد",lessons:()=>[],students:()=>students,
+const H={addDays:(k,n)=>{const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)},ready:()=>true,params:()=>({}),today:()=>"2026-12-20",dayName:()=>"الأحد",lessons:()=>[],students:()=>students,
   go:(...a)=>opened.push(a),savedAndClose(){},firstUpcoming:()=>"2026-12-20",lessonConflicts:()=>[],fmt:t=>t,alertLeads:()=>[],
   buildLesson:raw=>M.normalizeLesson({...raw,id:"n"}),normalizeLesson:M.normalizeLesson,
   studentsFor:async list=>{sent.push(list);return list.map((x,i)=>x.id||"new"+i)},addLesson:async raw=>({...raw,id:"L1"})};

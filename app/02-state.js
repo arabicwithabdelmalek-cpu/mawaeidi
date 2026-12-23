@@ -13,6 +13,9 @@ function makeId(){
 }
 function textValue(value){return typeof value==="string"?value:""}
 function validTimeZone(...args){return window.MawaeidiScheduleTime.validTimeZone(...args)}
+function normalizeHiddenSessions(...args){return window.MawaeidiLessonModel.normalizeHiddenSessions(...args)}
+function lessonStart(...args){return window.MawaeidiLessonModel.lessonStart(...args)}
+function withLessonStart(...args){return window.MawaeidiLessonModel.withLessonStart(...args)}
 function normalizeNotificationLeads(...args){return window.MawaeidiLessonModel.normalizeNotificationLeads(...args)}
 function isNotificationLead(...args){return window.MawaeidiLessonModel.isNotificationLead(...args)}
 function detailsForSlot(...args){return window.MawaeidiLessonModel.detailsForSlot(...args)}

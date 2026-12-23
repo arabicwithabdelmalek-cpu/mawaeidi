@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=56";
+    frame.src="./v2/D-"+name+".dc.html?v=58";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=56&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=58&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -283,8 +283,9 @@
     load(variant(prev?.name||"home"),prev?.state);
   }
   // رسالة نجاح قصيرة فوق الصفحة، بتختفي لوحدها
-  let flashTimer=0;
+  let flashTimer=0,flashNote="";
   function flash(text){
+    if(flashNote){text+=" "+flashNote;flashNote=""}
     clearTimeout(flashTimer);document.getElementById("v2Flash")?.remove();
     const box=document.createElement("div");
     box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");box.textContent="✓ "+text;
@@ -393,7 +394,7 @@
         .or(`and(source_date.gte.${start},source_date.lte.${end}),and(session_date.gte.${start},session_date.lte.${end})`)
         .order("source_date").order("source_time").range(0,399);
       if(e2)throw e2;
-      const sessions=model.monthlySessions({group,lesson,records:records||[],start,end});
+      const sessions=model.monthlySessions({group,lesson,records:records||[],start,end,hidden:"all"});
       const session=sessions.find(item=>item.date===date&&item.time===time)||sessions.find(item=>item.sourceDate===date&&item.sourceTime===time)||null;
       const {data:prev}=await cloud.from(ATT_SESSIONS).select("topic,source_date").eq("user_id",userId).eq("lesson_id",lessonId)
         .lt("source_date",date).neq("topic","").order("source_date",{ascending:false}).limit(1);
@@ -421,6 +422,30 @@
     }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
   }
 
+  // إخفاء يوم من كشف الشهر. الحصة نفسها بتاخد حالتها في الجدول (اتلغت / اتدرست) في نفس الحفظ.
+  async function hideSession(lessonId,session,reason){
+    const lesson=lessons.find(x=>x.id===lessonId),o=session&&session.schedule;
+    if(!lesson||!session)return false;
+    let next=lesson;
+    try{
+      const status=occurrenceRawStatus({record:session.schedule?.record});
+      const want=reason==="cancelled"?(session.cancelled?"":"cancelled_unpaid"):status==="default"?"completed":"";
+      if(o&&want)next=lessonWithSessionStatus(lesson,{lessonId,date:o.date,time:o.time,kind:o.kind||"base",recordId:o.recordId||""},want,"","",o.record?.note||"",want==="cancelled_unpaid"?"excused":"");
+    }catch(error){console.error("[v2] hide session",error);return false}
+    const same=h=>h.date===session.sourceDate&&h.time===session.sourceTime;
+    next={...next,hiddenSessions:(lesson.hiddenSessions||[]).filter(h=>!same(h)).concat({date:session.sourceDate,time:session.sourceTime,reason})};
+    const ok=await commit(lessons.map(x=>x.id===lessonId?next:x));
+    if(ok)attendanceWorkspace?.reset();
+    return ok;
+  }
+  async function unhideSession(lessonId,session){
+    const lesson=lessons.find(x=>x.id===lessonId);if(!lesson||!session)return false;
+    const next={...lesson},left=(lesson.hiddenSessions||[]).filter(h=>h.date!==session.sourceDate||h.time!==session.sourceTime);
+    if(left.length)next.hiddenSessions=left;else delete next.hiddenSessions;
+    const ok=await commit(lessons.map(x=>x.id===lessonId?next:x));
+    if(ok)attendanceWorkspace?.reset();
+    return ok;
+  }
   // حذف الأرشيف والكشوف معًا بعد التأكد أن المجموعة لم تُفعّل من جديد
   async function attendanceGroupDelete(lessonId){
     const userId=cloudReady?currentUser?.id:null;
@@ -601,13 +626,13 @@
     const times=lesson.schedules.map(s=>s.day+"|"+s.time);
     return new Set(times).size!==times.length;
   }
-  async function addLesson(raw){
+  async function addLesson(raw,startOn=""){
     const lesson=buildLesson(raw);
     if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
     // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها على طول (والإيقاف من تعديل الحصة)
     if(lesson.type==="teach"&&lesson.studentType==="group")
-      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false})?lesson:null;
-    return await commit([...lessons,lesson])?lesson:null;
+      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn)?lesson:null;
+    return await commit([...lessons,startOn?window.MawaeidiLessonModel.withLessonStart(lesson,startOn):lesson])?lesson:null;
   }
 
   // تعديل حصة: نفس مسار الحفظ بتاع المحرر القديم (ومعاه إعداد الحضور للمجموعات)
@@ -615,15 +640,25 @@
     try{return currentUser&&attendanceWorkspace?!!await attendanceWorkspace.configuration(currentUser.id,lessonId):false}
     catch(error){console.warn("[v2] attendance config",error);return null}
   }
-  async function saveLesson(lesson,attendanceChange,resume=false){
+  async function saveLesson(lesson,attendanceChange,resume=false,startOn=""){
     if(!scheduleWriteAllowed()||duplicateTime(lesson))return false;
     const previous=lessons,exists=lessons.some(l=>l.id===lesson.id);
     if(resume){lesson=changePause(lesson,false);if(conflicts(lesson).length)return false}
     lesson=window.MawaeidiLessonModel.reviseSchedule(previous.find(l=>l.id===lesson.id),lesson);
+    if(startOn)lesson=window.MawaeidiLessonModel.withLessonStart(lesson,startOn);
     lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
     try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
+    if(startOn&&isGroupLesson(lesson)&&!await attendanceSince(lesson.id,startOn))flashNote="بس كشف الحضور لسه من تاريخه القديم، حدّد بداية الحصة تاني من التعديل.";
     render();return true;
+  }
+  // كشف المجموعة بيبدأ من يوم بداية الحصة، عشان الأسابيع اللي فاتت تظهر وتتسجل
+  async function attendanceSince(lessonId,start){
+    try{
+      const {error}=await cloud.from(ATT_GROUPS).update({active_since:start}).eq("user_id",currentUser.id).eq("lesson_id",lessonId).neq("active_since","");
+      if(error)throw error;
+      attendanceWorkspace?.reset();return true;
+    }catch(error){console.error("[v2] attendance start",error);return false}
   }
   // الحصة اللي عدّت ولسه ما اتسجلتش «مستنية تسجيل» لمدة يومين من آخرها،
   // وبعدها بتتحسب «اتدرست» لوحدها (في الباقة والأرقام) وبتختفي من «محتاج تسجّله».
@@ -939,6 +974,32 @@
     await permanentlyDeleteUnifiedTrash(token,null);
     return unifiedTrashItems.length<before||!unifiedTrashItems.some(i=>i.token===token);
   }
+  // حذف نهائي لمجموعة من المحذوفات مرة واحدة. بيتنفذ على دفعات، وبيرجّع اللي اتحذف واللي لسه.
+  async function trashPurgeMany(tokens){
+    const userId=cloudReady?currentUser?.id:null,wanted=new Set(tokens);
+    const items=unifiedTrashItems.filter(i=>wanted.has(i.token));
+    if(!userId||VIEWING||!items.length)return {done:0,failed:items.length};
+    let done=0;
+    for(const [table,list] of [[STUDENTS_TABLE,items.filter(i=>i.kind==="student")],["mawaeidi_trash",items.filter(i=>i.kind!=="student")]]){
+      for(let i=0;i<list.length;i+=40){
+        try{
+          let query=cloud.from(table).delete().in("id",list.slice(i,i+40).map(x=>x.recordId)).eq("user_id",userId);
+          if(table===STUDENTS_TABLE)query=query.not("deleted_at","is",null);
+          const {data,error}=await query.select("id");
+          if(error)throw error;
+          done+=(data||[]).length;
+        }catch(error){console.error("[v2] empty trash",error)}
+        if(currentUser?.id!==userId)return {done,failed:items.length-done};
+      }
+    }
+    // العدد النهائي من السلة نفسها بعد الحذف، عشان دفعة وقفت في النص ما تتحسبش غلط
+    try{
+      if(items.some(i=>i.kind==="student"))await studentsWorkspace.refresh();
+      await loadUnifiedTrash();
+      const failed=unifiedTrashItems.filter(i=>wanted.has(i.token)).length;
+      return {done:items.length-failed,failed};
+    }catch{return {done,failed:items.length-done}}
+  }
   async function historyLoad(){
     const {data,error}=await cloud.from(HISTORY_TABLE).select("id,before_lessons,after_lessons,created_at")
       .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
@@ -1083,7 +1144,10 @@
       .eq("user_id",userId).gte("session_date",start).lte("session_date",end)
       .order("session_date").order("session_time").order("lesson_id").order("source_date").order("source_time"));
     const byId=new Map(groups.map(g=>[g.lesson_id,{lessonId:g.lesson_id,name:g.name,active:!!g.active_since,records:[]}]));
+    const hiddenOf=new Map(),attModel=window.MawaeidiAttendanceModel;
     for(const record of records){
+      if(!hiddenOf.has(record.lesson_id))hiddenOf.set(record.lesson_id,attModel.hiddenKeys(lessons.find(l=>l.id===record.lesson_id)));
+      if(hiddenOf.get(record.lesson_id).has(attModel.recordKey(record)))continue;
       if(!byId.has(record.lesson_id))byId.set(record.lesson_id,{lessonId:record.lesson_id,name:"مجموعة سابقة",records:[]});
       byId.get(record.lesson_id).records.push(record);
     }
@@ -1123,7 +1187,8 @@
       const sessions=model.monthlySessions({group,lesson,records:saved,start,end});
       const summary=model.summarize(sessions,today,active?lesson.groupStudents:[],time);
       const overall={present:0,excused:0,absent:0,unrecorded:0};
-      const recorded=saved.filter(r=>Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
+      const hidden=model.hiddenKeys(lesson);
+      const recorded=saved.filter(r=>!hidden.has(model.recordKey(r))&&Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
       recorded.forEach(r=>{const counts=model.sessionCounts({students:r.students});for(const k in overall)overall[k]+=counts[k]});
       const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
       const last=saved[saved.length-1];
@@ -1149,8 +1214,9 @@
       const row=group||{lesson_id:lessonId,name:"",active_since:null};
       const active=!!row.active_since&&isGroupLesson(lesson);
       const sessions=model.monthlySessions({group:row,lesson,records,start,end});
+      const hiddenSessions=model.monthlySessions({group:row,lesson,records,start,end,hidden:true});
       const today=currentDateKey(),time=currentTimeKey();
-      return {state:"ok",userId,group:row,lesson,active,name:(active&&lesson.name)||row.name||lesson?.name||"",sessions,
+      return {state:"ok",userId,group:row,lesson,active,name:(active&&lesson.name)||row.name||lesson?.name||"",sessions,hiddenSessions,
         summary:model.summarize(sessions,today,active?lesson.groupStudents:[],time),today,time};
     }catch(error){console.error("[v2] attendance group",error);return {state:"error"}}
   }
@@ -1258,7 +1324,7 @@
     accountMessage:()=>{const m=document.getElementById("accountMessage");return m?{text:m.textContent.trim(),error:/error/.test(m.className)}:{text:"",error:false}},
     syncInfo,encryptedBackup,apkInfo,restoreIsEncrypted,restoreInspect,restoreRun,restoreCancel,changePassword,changeEmail,userEmail:()=>currentUser?.email||"",refreshCloud:()=>refreshFromCloud(false),
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
-    trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
+    trashLoad,trashRestore,trashPurge,trashPurgeMany,historyLoad,historyRestore,
     eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,
     notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),maxLeads:()=>MAX_NOTIFICATION_LEADS,detailsForSlot:(l,s)=>detailsForSlot(l,s),
@@ -1271,14 +1337,14 @@
     reviseSchedule:(previous,draft)=>window.MawaeidiLessonModel.reviseSchedule(previous,draft),buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
-    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,
+    hideSession,unhideSession,lessonStart:l=>window.MawaeidiLessonModel.lessonStart(l),followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,
     studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),
     studentPlanImport:file=>registry()?registry().planImport(file):Promise.resolve({ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."}),
     studentCsvTemplate:()=>registry()?registry().csvTemplate():"",
     studentOptions:()=>registry()?registry().options():null,
     studentFilter,setStudentFilter,savedStudentFilter,saveStudentFilter,emptyStudentFilter:()=>({...SF_EMPTY}),
     attendanceLoad,attendanceSave,
-    findOccurrence,moveProblem,saveOccurrence,
+    findOccurrence,moveProblem,saveOccurrence,flash,
     dateLabel:d=>formatSessionDate(d),
     ready:()=>!!currentUser&&cloudReady,
     user:()=>currentUser,
@@ -1334,7 +1400,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

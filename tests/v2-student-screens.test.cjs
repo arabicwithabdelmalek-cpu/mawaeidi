@@ -108,6 +108,18 @@ const view=(name,c)=>A[name](c,{},H);
   f.save(ev);await tick();await tick();assert.equal(store.get("mawaeidi.v2.avatar.s1"),"avatar-2");
   f=view("student-form",c);f.trash(ev);assert.equal(calls.trash.length,0);view("student-form",c).trash(ev);await tick();
   same(calls.trash,["s1"]);clearTimeout(c.__ta);
+  // المهملات: «احذف الكل» بيمسح اللي ظاهر بالفلتر، وبعد التأكيد بس
+  {
+    const wiped=[],D=new Date().toISOString();
+    let trash=[{token:"l1",kind:"lesson",label:"أ",deletedAt:D},{token:"s1",kind:"student",recordId:"1",label:"ب",deletedAt:D},{token:"s2",kind:"student",recordId:"2",label:"ج",deletedAt:D}];
+    Object.assign(H,{historyLoad:async()=>[],trashLoad:async()=>trash.slice(),trashPurgeMany:async t=>{wiped.push(t);trash=trash.filter(x=>!t.includes(x.token));return {done:t.length,failed:0}}});
+    const c=component({t:"trash",f:"student"});view("trash",c);await tick();
+    let v=view("trash",c);assert.equal(v.canWipe,true);assert.equal(v.wipeOpen,false);
+    v.wipeAsk();v=view("trash",c);assert.equal(v.wipeOpen,true);assert.match(v.wipeTitle,/طالبين/);assert.equal(wiped.length,0);
+    v.wipeCancel();assert.equal(view("trash",c).wipeOpen,false);assert.equal(wiped.length,0);
+    v.wipeAsk();view("trash",c).wipe();await tick();await tick();
+    assert.equal(JSON.stringify(wiped),'[["s1","s2"]]');assert.equal(trash.length,1);clearTimeout(c.__tt);
+  }
 
   // الاستيراد: مراجعة قبل الإضافة، والموجودين والمشاكل بيتخطّوا
   c=component();let im=view("student-import",c);

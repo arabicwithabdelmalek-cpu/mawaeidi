@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الطلاب</title>
-<script src="./bridge.js?v=56"></script>
-<link rel="stylesheet" href="./roster.css?v=1">
+<script src="./bridge.js?v=58"></script>
+<link rel="stylesheet" href="./roster.css?v=2">
 <script src="./support.js"></script>
 </head>
 <body>
@@ -103,6 +103,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <sc-if value="{{xList}}" hint-placeholder-val="{{ true }}"><section class="rise d2" aria-label="قائمة الطلاب" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; flex: 1 1 auto; min-width: 0; overflow: hidden">
 <div style="display: grid; grid-template-columns: 2.2fr 1.2fr 1fr 1.2fr 1.4fr; gap: 10px; padding: 12px 18px; background: var(--paper); font-size: 12px; font-weight: 700; color: var(--muted)"><span>الطالب</span><span>الوقت عنده</span><span>المستوى</span><span>حضور الشهر</span><span>الحصة القادمة</span></div>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<sc-if value="{{r.secHead}}" hint-placeholder-val="{{ false }}"><h2 class="roster-group roster-group-row"><b>{{r.secTitle}}</b><small>{{r.secMeta}}</small></h2></sc-if>
 <div class="student-entry" style="display: grid; grid-template-columns: 2.2fr 1.2fr 1fr 1.2fr 1.4fr; gap: 10px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--soft); cursor: pointer; transition: background .2s; {{r.rowStyle}}"><button class="student-open" type="button" onClick="{{r.pick}}" aria-pressed="{{r.selected}}" aria-label="فتح {{r.name}}"></button>
 <div style="display: flex; align-items: center; gap: 10px; min-width: 0"><sc-if value="{{xSel}}" hint-placeholder-val="{{ false }}"><sc-if value="{{r.selectable}}" hint-placeholder-val="{{ true }}"><input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" onClick="{{r.stop}}" aria-label="تحديد {{r.name}}" style="width:22px;height:22px;flex:none;accent-color:var(--ink);margin:0"></sc-if></sc-if><span class="river-face" style="--size:40px" aria-hidden="true" data-color="{{r.face.color}}" data-group="{{r.face.group}}"><sc-if value="{{r.face.isGroup}}" hint-placeholder-val="{{ false }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-3a4 4 0 0 1 0 7m2 4q3 1 3 5"/></svg></sc-if><sc-if value="{{r.face.letter}}" hint-placeholder-val="{{ false }}"><span>{{r.face.letter}}</span></sc-if><sc-if value="{{r.face.photo}}" hint-placeholder-val="{{ false }}"><img loading="lazy" referrerpolicy="no-referrer" data-portrait="{{r.face.photo}}" alt=""></sc-if></span><div style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 14.5px; font-weight: 700">{{r.name}}</span><span style="font-size: 12px; color: var(--muted)">{{r.kind}}</span></div></div>
 <span style="font-size: 13px">{{r.time}}</span>
@@ -112,7 +113,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div></sc-for>
 </section></sc-if><sc-if value="{{xCards}}" hint-placeholder-val="{{ false }}"><section class="student-grid" aria-label="بطاقات الطلاب">
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
-<sc-if value="{{r.splitBefore}}" hint-placeholder-val="{{ false }}"><div class="roster-divider">مش بيدرسوا دلوقتي</div></sc-if>
+<sc-if value="{{r.secHead}}" hint-placeholder-val="{{ false }}"><h2 class="roster-divider roster-group"><b>{{r.secTitle}}</b><small>{{r.secMeta}}</small></h2></sc-if><sc-if value="{{r.splitBefore}}" hint-placeholder-val="{{ false }}"><div class="roster-divider">مش بيدرسوا دلوقتي</div></sc-if>
 <div class="student-entry student-card" data-active="{{r.activeOn}}" data-today="{{r.today}}">
 <button class="student-open" type="button" onClick="{{r.pick}}" aria-pressed="{{r.selected}}" aria-label="فتح {{r.name}}"></button><sc-if value="{{xSel}}" hint-placeholder-val="{{ false }}"><sc-if value="{{r.selectable}}" hint-placeholder-val="{{ true }}"><input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" onClick="{{r.stop}}" aria-label="تحديد {{r.name}}"></sc-if></sc-if>
 <div class="student-id"><span class="river-face" style="--size:44px" aria-hidden="true" data-color="{{r.face.color}}" data-group="{{r.face.group}}"><sc-if value="{{r.face.isGroup}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-3a4 4 0 0 1 0 7m2 4q3 1 3 5"/></svg></sc-if><sc-if value="{{r.face.letter}}" hint-placeholder-val="{{ false }}"><span>{{r.face.letter}}</span></sc-if><sc-if value="{{r.face.photo}}" hint-placeholder-val="{{ false }}"><img loading="lazy" referrerpolicy="no-referrer" data-portrait="{{r.face.photo}}" alt=""></sc-if></span>

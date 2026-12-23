@@ -25,7 +25,7 @@ function host(lessonsIn,studentsIn){
   const awaiting=o=>S.occurrenceRawStatus(o)==="default"&&ended(o)&&!autoDone(o);
   const H={
     closed:[],savedAndClose:(...a)=>H.closed.push(a),
-    ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
+    lessonStart:l=>globalThis.MawaeidiLessonModel?.lessonStart(l)||"",ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
     lessons:()=>lessons,occurrences:d=>S.datedOccurrencesForDate(d,lessons),
     rawStatus:S.occurrenceRawStatus,status:o=>S.occurrenceRawStatus(o)!=="default"?S.occurrenceRawStatus(o):ended(o)?"completed":absMin(o.date,o.time)<=nowAbs?"ongoing":"upcoming",
     started:o=>absMin(o.date,o.time)<=nowAbs,ended,inactive:S.occurrenceIsInactive,studentTime:()=>null,eventsList:()=>[],
@@ -104,6 +104,19 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     const om=v.packages.find(k=>k.name==="عمر");
     assert.ok(om,"monthly card");assert.match(om.line,/الشهر ده: .* اتدرست · 1 اتلغت/);
     assert.equal(v.pkgTitle,"الشهري");
+  }
+  // ترتيب الطلاب: كل مجموعة وطلابها، وبعدهم الفردي، ومش بيتغيّر مع المواعيد
+  {
+    const S=(id,first_name,study_group,status="حالي")=>({id,first_name,study_group,status});
+    const people=[S("a","يوسف"),S("b","زيد","النحو"),S("c","بدر","مجموعة «الصرف»"),S("d","أنس","النحو"),S("e","آدم"),S("f","سامي","النحو","سابق")];
+    const G=(day,time)=>({id:"g",name:"مجموعة النحو",type:"teach",studentType:"group",groupStudents:["زيد","أنس"],studentIds:["b","d"],schedules:[{day,time}]});
+    people.forEach(p=>{p.study_type=p.study_group?"مجموعة":"فردي"});
+    const run=(day,time)=>A.students(component(),{},host([G(day,time)],people)).rows;
+    const r=run(dn(1),"18:00");
+    assert.equal(r.map(x=>x.name).join(),"بدر,أنس,زيد,آدم,يوسف,سامي");
+    assert.equal(r.filter(x=>x.secHead).map(x=>x.secTitle).join(),"مجموعة «الصرف»,مجموعة «النحو»,فردي");
+    assert.match(r[1].secMeta,/^طالبين · بكرة/);
+    assert.equal(run(dn(5),"09:00").map(x=>x.name).join(),r.map(x=>x.name).join(),"order does not follow the schedule");
   }
   // الحساب اختياري: من غير اختيار مفيش billing ولا أي كلام عن باقة أو شهري
   {

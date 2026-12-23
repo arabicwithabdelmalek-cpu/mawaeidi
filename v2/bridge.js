@@ -308,8 +308,8 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   let extra="";
   if(/^att-(groups?|session|export)$/.test(page))extra="./att.js?v=10";
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
-  else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=4";
+  else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=5";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=7";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=5"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=4"><\/script><script src="./screens.js?v=49"><\/script>'+
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=5"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=4"><\/script><script src="./screens.js?v=50"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

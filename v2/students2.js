@@ -16,7 +16,7 @@
   const known=v=>{v=String(v||"").trim();return v&&v!=="غير محدد"?v:""};
   const fullName=s=>[s.first_name,s.last_name].map(x=>String(x||"").trim()).filter(Boolean).join(" ");
   const dateAr=v=>{const k=String(v||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(k)?fmtDay(k,{day:"numeric",month:"long",year:"numeric"}):""};
-  const AV_COUNT=6;
+  const AV_COUNT=12;
   const avatarKey=id=>"mawaeidi.v2.avatar."+id;
   const readAvatar=id=>{try{const v=id&&localStorage.getItem(avatarKey(id));return /^avatar-(\d|1[0-2])$/.test(v||"")?v:""}catch{return ""}};
 

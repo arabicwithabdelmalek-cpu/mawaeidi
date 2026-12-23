@@ -24,6 +24,7 @@ function host(lessonsIn,studentsIn){
   const autoDone=o=>S.occurrenceRawStatus(o)==="default"&&ended(o)&&absMin(o.date,o.time)+(o.lesson.duration||60)+48*60<=nowAbs;
   const awaiting=o=>S.occurrenceRawStatus(o)==="default"&&ended(o)&&!autoDone(o);
   const H={
+    closed:[],savedAndClose:(...a)=>H.closed.push(a),
     ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
     lessons:()=>lessons,occurrences:d=>S.datedOccurrencesForDate(d,lessons),
     rawStatus:S.occurrenceRawStatus,status:o=>S.occurrenceRawStatus(o)!=="default"?S.occurrenceRawStatus(o):ended(o)?"completed":absMin(o.date,o.time)<=nowAbs?"ongoing":"upcoming",
@@ -115,7 +116,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     assert.equal(v.saveLabel,"ضيف الميعاد");
     v.save();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
     assert.equal(H.saved.id,"l-yas");assert.equal(H.saved.schedules.length,4);assert.equal(H.saved.billing.size,6,"same package");
-    v=A.add(c,{},H);assert.equal(v.done,true);assert.equal(v.hasConflict,false,"no clash with itself after saving");
+    assert.equal(H.closed.length,1,"the add screen closes by itself after saving");assert.match(H.closed[0][0],/^اتضاف .* لحصة ياسين/);assert.equal(H.closed[0][1].join(),"add,desk-add");
     // حصة منفصلة
     const c2=component({a_who:"s:st-yas",a_join:"separate",a_days:{4:true},a_time:toMin("12:00")});
     v=A.add(c2,{},H);assert.equal(v.notJoin,true);assert.equal(v.saveLabel,"حفظ الحصة");

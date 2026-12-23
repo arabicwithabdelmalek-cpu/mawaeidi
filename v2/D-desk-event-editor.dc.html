@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — موعد شخصي</title>
-<script src="./bridge.js?v=51"></script>
+<script src="./bridge.js?v=53"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">عنوان الموعد<input type="text" value="{{f_title}}" onInput="{{set_title}}" maxlength="140" placeholder="مثلاً: محاضرة عبر الإنترنت" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"></label>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">التاريخ<input type="date" value="{{f_date}}" onInput="{{set_date}}" style="min-height: 48px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 14px"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">الساعة بتوقيت مصر<input type="time" value="{{f_time}}" onInput="{{set_time}}" style="min-height: 48px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">الساعة بتوقيت مصر<button type="button" class="mw-time" aria-haspopup="dialog" onClick="{{timeOpen}}" style="min-height: 48px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 14px">{{timeLabel}}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></label>
 </div>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">المكان <span style="font-weight: 500; color: var(--muted)">(اختياري)</span><input type="text" placeholder="مثلاً: كلية الآداب" value="{{f_location}}" onInput="{{set_location}}" maxlength="180" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">الرابط <span style="font-weight: 500; color: var(--muted)">(اختياري، بيظهر زرار «ادخل»)</span><input type="url" dir="ltr" placeholder="https://" value="{{f_meeting_url}}" onInput="{{set_meeting_url}}" maxlength="1000" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 14px"></label>

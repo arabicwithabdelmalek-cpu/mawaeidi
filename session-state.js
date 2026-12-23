@@ -40,11 +40,14 @@ function lessonPausedOn(lesson,date,time){
 function datedOccurrencesForDate(date,list=[]){
   if(!validDateKey(date))return [];
   const day=dayNameForDateKey(date),occurrences=[];
+  const details=(lesson,slot)=>root.MawaeidiLessonModel.detailsForSlot(lesson,slot);
+  const slotsOn=(lesson,dateKey)=>{const name=dayNameForDateKey(dateKey);
+    return (lesson.schedules||[]).concat(lesson.pastSchedules||[]).filter(s=>s.day===name&&(!s.from||s.from<=dateKey)&&(!s.until||dateKey<s.until))};
   (Array.isArray(list)?list:[]).forEach(lesson=>{
     // الحصة الواقفة: بتختفي في فترة الإيقاف، إلا لو الحصة متسجلة قبل كده (السجل بيفضل)
     const paused=time=>lessonPausedOn(lesson,date,time);
     const single=lesson.singleSession;
-    const slots=single?(single.date===date?[single]:[]):(lesson.schedules||[]).concat(lesson.pastSchedules||[]).filter(s=>s.day===day&&(!s.from||s.from<=date)&&(!s.until||date<s.until));
+    const slots=single?(single.date===date?[single]:[]):slotsOn(lesson,date);
     // Re-adding a weekly slot before a pending move takes effect must not bill it twice.
     const seenTimes=new Set();
     slots.forEach(schedule=>{
@@ -52,10 +55,11 @@ function datedOccurrencesForDate(date,list=[]){
       seenTimes.add(schedule.time);
       const record=baseSessionRecord(lesson,date,schedule.time);
       if(paused(schedule.time)&&(!record||record.status==="default"))return;
-      occurrences.push({lesson,date,day,time:schedule.time,kind:"base",record,recordId:record?.id||""});
+      occurrences.push({lesson,date,day,time:schedule.time,kind:"base",record,recordId:record?.id||"",...details(lesson,schedule)});
     });
     (lesson.sessionRecords||[]).filter(record=>record.kind==="replacement"&&record.date===date&&(!paused(record.time)||record.status!=="default")).forEach(record=>{
-      occurrences.push({lesson,date,day,time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime});
+      occurrences.push({lesson,date,day,time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime,
+        ...details(lesson,slotsOn(lesson,record.sourceDate).find(s=>s.time===record.sourceTime))});
     });
   });
   return occurrences.sort((a,b)=>a.time.localeCompare(b.time)||a.lesson.name.localeCompare(b.lesson.name,"ar"));

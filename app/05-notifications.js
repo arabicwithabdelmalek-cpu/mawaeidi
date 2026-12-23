@@ -61,7 +61,7 @@ function notificationSettingsMarkup({supported,configured,requiresInstall=false,
   return `<div class="tool-status ${statusClass}">${esc(statusText)}</div>
     <div class="tool-card">
       <h3>مواعيد التنبيه الافتراضية</h3>
-      <p>اختر من تنبيه إلى ثلاثة لكل حصة. ويمكنك تخصيص أي حصة من نافذة تعديلها.</p>
+      <p>اختر من تنبيه إلى خمسة لكل حصة. ويمكنك تخصيص أي حصة من نافذة تعديلها.</p>
       <div class="notification-leads" id="notificationLeadChoices" data-enabled="${enabled?"true":"false"}">${notificationLeadChoices(leadValues)}</div>
       <div class="notification-features" aria-label="خصائص التنبيه">
         <span class="notification-feature">صوت النظام</span>
@@ -91,7 +91,7 @@ async function readNotificationState(){
         .maybeSingle();
       if(error)throw error;
       base.enabled=Boolean(data);
-      if(base.enabled)base.leads=rememberNotificationLeads(data?.lead_minutes_list?.length?data.lead_minutes_list:[data?.lead_minutes]);
+      if(base.enabled)base.leads=rememberNotificationLeads(data?.lead_minutes_list?.length?data.lead_minutes_list:data?.lead_minutes?[data.lead_minutes]:[]);
     }
   }catch(error){
     console.warn("تعذّر قراءة إعداد التنبيهات.",error);
@@ -268,7 +268,7 @@ async function saveNotificationLeads(changedInput){
   if(leads.length>MAX_NOTIFICATION_LEADS){
     if(changedInput)changedInput.checked=false;
     leads=checkedNotificationLeads("#notificationLeadChoices .notification-lead");
-    if(status){status.className="tool-status error";status.textContent="يمكن اختيار ثلاثة تنبيهات بحد أقصى."}
+    if(status){status.className="tool-status error";status.textContent="يمكن اختيار خمسة تنبيهات بحد أقصى."}
     return;
   }
   leads=rememberNotificationLeads(leads);

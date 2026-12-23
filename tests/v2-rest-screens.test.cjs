@@ -27,15 +27,22 @@ const H={ready:()=>true,params:()=>H.p||{},go:(n,p)=>calls.go.push([n,p||{}]),ba
 const view=(name,c)=>A[name](c,{},H);
 
 (async()=>{
-  // التنبيهات: التفعيل بالمواعيد المختارة، ولازم من 1 لـ 3
+  // التنبيهات: التفعيل بالمواعيد المختارة، ولازم من 1 لـ 5
   let c=component(),v=view("notif-settings",c);
   assert.equal(v.onStr,"false");assert.equal(v.blocked,true);assert.equal(v.testOff,"true");
-  assert.equal(v.leads.length,5);assert.equal(v.leads[1].sel,"true");
-  v.leads[1].pick(ev);v=view("notif-settings",c);assert.match(v.msg,/واحد على الأقل/);
-  v.leads[4].pick(ev);await tick();same(calls.leads.pop(),[10,60]);
-  v=view("notif-settings",c);v.leads[0].pick(ev);await tick();v=view("notif-settings",c);v.leads[2].pick(ev);
-  v=view("notif-settings",c);assert.match(v.msg,/3 تنبيهات/);
-  v.flip(ev);await tick();same(calls.enable.pop(),[5,10,60]);
+  const lead=text=>view("notif-settings",c).rmChips.find(x=>x.l.replace("✓ ","")===text);
+  assert.equal(v.rmModes.length,0);assert.equal(v.rmCustom,true);assert.equal(lead("قبلها بـ10 دقايق").on,"true");
+  lead("قبلها بـ10 دقايق").pick();assert.match(view("notif-settings",c).rmErr,/واحد على الأقل/);
+  lead("قبلها بساعة").pick();await tick();same(calls.leads.pop(),[60,10]);
+  // أي وقت تاني: دقايق أو ساعات، لحد 5 تنبيهات
+  const custom=(n,unit)=>{view("notif-settings",c).rmOpen();view("notif-settings",c).rmUnits[unit].pick();view("notif-settings",c).rmNSet(input(n));view("notif-settings",c).rmAdd()};
+  custom("80",0);await tick();same(calls.leads.pop(),[80,60,10]);assert.equal(lead("قبلها بساعة و20 دقيقة").on,"true");
+  custom("25",1);assert.match(view("notif-settings",c).rmErr,/من 1 لـ 24/);
+  custom("3",1);await tick();same(calls.leads.pop(),[180,80,60,10]);assert.equal(lead("قبلها بـ3 ساعات").on,"true");
+  lead("في ميعادها").pick();await tick();same(calls.leads.pop(),[180,80,60,10,0]);
+  lead("قبلها بـ5 دقايق").pick();assert.match(view("notif-settings",c).rmErr,/5 تنبيهات/);
+  v=view("notif-settings",c);
+  v.flip(ev);await tick();same(calls.enable.pop(),[180,80,60,10,0]);
   ns={ready:true,enabled:true,permission:"granted",leads:[5,10,60]};c=component();v=view("notif-settings",c);
   assert.equal(v.onStr,"true");assert.equal(v.testOff,"false");assert.equal(v.props[0].state,"شغال");
   v.testServer(ev);await tick();v=view("notif-settings",c);assert.equal(v.msg,"لسه مجرّب");

@@ -247,7 +247,7 @@ function reminderCenterModel(now,start,getItems,defaultLeads){
       const leads=lesson.reminderMode==="off"?[]:lesson.reminderMode==="custom"?normalizeNotificationLeads(lesson.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]):defaultLeads;
       for(const lead of leads){
         const fire=at-lead*60000;if(fire<=now)continue;
-        alerts.push({fire,at,date,time:o.time,name,lead});
+        alerts.push({fire,at,date,time:o.time,name,lead,lessonId:lesson.id,subject:o.subject||"",teacher:o.teacher||"",sound:lesson.reminderSound||""});
       }
     }
   }

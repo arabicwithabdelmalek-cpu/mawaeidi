@@ -14,6 +14,8 @@ function makeId(){
 function textValue(value){return typeof value==="string"?value:""}
 function validTimeZone(...args){return window.MawaeidiScheduleTime.validTimeZone(...args)}
 function normalizeNotificationLeads(...args){return window.MawaeidiLessonModel.normalizeNotificationLeads(...args)}
+function isNotificationLead(...args){return window.MawaeidiLessonModel.isNotificationLead(...args)}
+function detailsForSlot(...args){return window.MawaeidiLessonModel.detailsForSlot(...args)}
 function normalizeSessionRecords(...args){return window.MawaeidiLessonModel.normalizeSessionRecords(...args)}
 function reviseSchedule(...args){return window.MawaeidiLessonModel.reviseSchedule(...args)}
 function normalizeLesson(...args){return window.MawaeidiLessonModel.normalizeLesson(...args)}
@@ -107,7 +109,11 @@ function rememberNotificationLeads(value){
 }
 function notificationLeadText(value){
   const lead=validNotificationLead(value);
-  return lead===60?"ساعة":lead+" دقيقة";
+  if(lead===0)return "البداية مباشرة";
+  if(lead===1440)return "يوم";
+  const hours=Math.floor(lead/60),minutes=lead%60;
+  const hourText=hours===1?"ساعة":hours===2?"ساعتين":hours+(hours<=10?" ساعات":" ساعة");
+  return [hours?hourText:"",minutes?minutes+" دقيقة":""].filter(Boolean).join(" و");
 }
 function notificationLeadsText(value){
   const labels=normalizeNotificationLeads(value).map(notificationLeadText);
@@ -115,11 +121,11 @@ function notificationLeadsText(value){
 }
 function notificationLeadChoices(leads,inputClass="notification-lead",handler="saveNotificationLeads(this)"){
   const selected=new Set(normalizeNotificationLeads(leads));
-  return [60,30,15,10,5].map(value=>`<label class="lead-option"><input class="${inputClass}" type="checkbox" value="${value}" ${selected.has(value)?"checked":""} onchange="${handler}"><span>قبل ${notificationLeadText(value)}</span></label>`).join("");
+  return [...new Set([60,30,15,10,5,...selected])].sort((a,b)=>b-a).map(value=>`<label class="lead-option"><input class="${inputClass}" type="checkbox" value="${value}" ${selected.has(value)?"checked":""} onchange="${handler}"><span>قبل ${notificationLeadText(value)}</span></label>`).join("");
 }
 function checkedNotificationLeads(selector){
   return [...new Set([...document.querySelectorAll(selector+":checked")]
     .map(input=>Number(input.value))
-    .filter(value=>NOTIFICATION_LEAD_OPTIONS.includes(value)))]
+    .filter(isNotificationLead))]
     .sort((a,b)=>b-a);
 }

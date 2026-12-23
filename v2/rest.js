@@ -13,7 +13,6 @@
     toastOn:!!st.x_toast,toast:st.x_toast||""});
 
   // ===== تنبيهات الحصص =====
-  const LEAD_LABEL=m=>m===60?"ساعة":m===30?"نص ساعة":m===15?"ربع ساعة":m===10?"10 دقايق":m===5?"5 دقايق":m+" د";
   function notifModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
     const ns=H.notifState();
@@ -29,14 +28,15 @@
         if(r&&r.ok)toast(on?"✓ اتقفلت التنبيهات على الجهاز ده":"✓ اتفعّلت التنبيهات على الجهاز ده");else say((r&&r.text)||"حصلت مشكلة، جرّب تاني.",true);
       });
     });
-    const pickLead=m=>act(()=>{
-      if(st.busy)return;
-      const has=leads.includes(m);
-      if(has&&leads.length===1){say("لازم يفضل تنبيه واحد على الأقل.",true);return}
-      if(!has&&leads.length>=3){say("تقدر تختار 3 تنبيهات بالكتير.",true);return}
-      const next=has?leads.filter(x=>x!==m):leads.concat(m).sort((a,b)=>a-b);
+    const saveLeads=next=>{
       set({myLeads:next,msg:""});
       H.notifSaveLeads(next).then(r=>{if(r&&r.ok)toast(r.saved?"✓ اتحفظت مواعيد التنبيه":"✓ هتتطبق لما تفعّل التنبيهات");else say((r&&r.text)||"مقدرناش نحفظ.",true)});
+    };
+    // نفس قسم التنبيهات بتاع الحصة، بس بيحفظ مواعيد وصوت الجهاز ده
+    const remind=U.remindUI(c,H,{mode:null,leads,sound:H.alarm?H.alarm.main():""},o=>{
+      if(st.busy)return;
+      if(o.sound){if(H.alarm.setMain(o.sound))toast("✓ بقى ده الصوت الأساسي على الجهاز ده");else say("المتصفح منع حفظ الصوت على الجهاز ده.",true)}
+      if(o.leads)saveLeads(o.leads);
     });
     const testDevice=act(()=>{if(st.busy)return;H.testNotification().then(r=>{
       if(r==="ok")say("✓ بعتنا إشعار تجربة. لو ظهر من غير صوت، علّي صوت الإشعارات واقفل «عدم الإزعاج».");
@@ -45,9 +45,9 @@
     const testServer=act(()=>{if(st.busy)return;set({busy:true});H.notifTestServer().then(r=>{set({busy:false});
       if(r&&r.ok)say("✓ السيرفر بعت التنبيه. بص على الإشعارات خلال لحظات.");else say((r&&r.text)||"الاختبار ما وصلش.",true)})});
     const stateText=loading?"بنقرا إعداد الجهاز ده…":st.busy?"لحظة…":on?"مفعّلة على الجهاز ده":ns.requiresInstall?"على iPhone افتح مواعيدي من أيقونة الشاشة الرئيسية":blockedPerm?"المتصفح حاظر الإشعارات، اسمح بيها من إعدادات الموقع":"متوقفة على الجهاز ده";
-    const P=[["صوت النظام","نفس صوت إشعارات الموبايل"],["اهتزاز","لو الجهاز بيدعمه"],["يشتغل والتطبيق مقفول","التنبيه بيوصل من السيرفر"]];
+    const P=[["صوت الجهاز والموقع مقفول","نفس صوت إشعارات الموبايل"],["اهتزاز","لو الجهاز بيدعمه"],["يشتغل والتطبيق مقفول","التنبيه بيوصل من السيرفر"]];
     return {back:act(()=>H.back()),onStr:String(on),flip,track:TRACK(on),blocked:!loading&&!on,stateText,stateColor:on?"var(--brand)":"var(--bad)",
-      leads:H.leadOptions().map(m=>{const sel=leads.includes(m);return {l:LEAD_LABEL(m),sel:String(sel),st:CHIP(sel),pick:pickLead(m)}}),
+      ...remind,
       // دول خصائص التنبيه نفسه مش إعدادات، فبيظهروا شغالين لما التنبيهات شغالة
       // خصائص التنبيه نفسه، مش إعدادات: بتتظهر كسطور معلومات
       props:P.map(([l,sub])=>({l,sub,state:on?"شغال":"مع التنبيهات",color:on?"var(--brand)":"var(--muted)"})),
@@ -97,7 +97,7 @@
       set({busy:true,delArm:false});
       H.eventRemove(ev.id).then(r=>{set({busy:false});if(r&&r.ok){c.__evFor=null;H.back()}else set({msg:(r&&r.text)||"مقدرناش نحذف الموعد.",msgBad:true})});
     });
-    return {back,title:ev?"تفاصيل الموعد":id?"الموعد مش موجود":"موعد شخصي",isEdit:!!ev,...o,
+    return {back,timeLabel:U.timeLabel(o.f_time),timeOpen:U.timeOpener(o.f_time,o.set_time,"ساعة الموعد"),title:ev?"تفاصيل الموعد":id?"الموعد مش موجود":"موعد شخصي",isEdit:!!ev,...o,
       reminds:EV_LEADS.map(([m,l])=>{const on=leads.includes(m);return {l,sel:String(on),st:CHIP(on),pick:act(()=>put("leads",on?leads.filter(x=>x!==m):leads.concat(m)))}}),
       hasPreview:!!preview,preview,save,busy:String(!!st.busy),saveLabel:st.busy?"بنحفظ…":"حفظ الموعد",
       del,delLabel:st.delArm?"دوس تاني للتأكيد":"حذف الموعد وتذكيراته",...msgVals(st)};

@@ -96,8 +96,8 @@ html.preparing body *{animation-play-state:paused!important}
   if(screen==="lesson-form"){
     css.textContent+=`
 @media(max-width:379px){
-  #v2root div:has(>select[aria-label="اليوم"]+input[type=time]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px!important}
-  #v2root div:has(>select[aria-label="اليوم"]+input[type=time])>select:first-child{grid-column:1/-1}
+  #v2root div:has(>select[aria-label="اليوم"]+.mw-time){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px!important}
+  #v2root div:has(>select[aria-label="اليوم"]+.mw-time)>select:first-child{grid-column:1/-1}
 }
 `;
   }
@@ -284,7 +284,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
       if(restored)queueMicrotask(()=>c.setState(restored));
       window.v2Snapshot=drafts=>{
         const cursor=/^(v2day|v2wk|v2d|v2m|mode|kind|v2src|v2cancel|v2extra)$/;
-        const editable=/^(quick|quickDays|a_(type|who|name|days|time|dur|link|place|alert|filled)|lf|lfAtt|lfMem|lfAdd|v2s|v2note|v2scope|v2time|v2date|v2marks)$/;
+        const editable=/^(quick|quickDays|a_(type|who|name|days|time|dur|link|place|alert|leads|sound|subject|teacher|subs|subMode|filled)|lf|lfAtt|lfMem|lfAdd|v2s|v2note|v2scope|v2time|v2date|v2marks)$/;
         const entries=Object.entries(c.state||{}).filter(([k])=>cursor.test(k)||(drafts&&editable.test(k)));
         return entries.length?JSON.parse(JSON.stringify(Object.fromEntries(entries))):null;
       };
@@ -309,7 +309,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   if(/^att-(groups?|session|export)$/.test(page))extra="./att.js?v=10";
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=4";
-  else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=6";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=5"><script src="./river.js?v=4"><\/script><script src="./screens.js?v=48"><\/script>'+
+  else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=7";
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=5"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=4"><\/script><script src="./screens.js?v=49"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

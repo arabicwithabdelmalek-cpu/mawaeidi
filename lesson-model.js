@@ -9,8 +9,10 @@ const MAX_SESSION_RECORDS=5000;
 const MAX_SESSION_NOTE_LENGTH=1000;
 const DEFAULT_NOTIFICATION_LEAD=15;
 const DEFAULT_NOTIFICATION_LEADS=[60,15];
-const NOTIFICATION_LEAD_OPTIONS=[5,10,15,30,60];
-const MAX_NOTIFICATION_LEADS=3;
+// أي عدد دقايق من وقت الحصة نفسها لحد يوم كامل قبلها
+const MAX_NOTIFICATION_LEAD=1440;
+const MAX_NOTIFICATION_LEADS=5;
+const MAX_SLOT_TEXT=120;
 const SESSION_RECORD_STATUSES=["default","completed","cancelled_unpaid","cancelled_counted","free","rescheduled"];
 function textValue(value){return typeof value==="string"?value:""}
 function validTimeZone(...args){return root.MawaeidiScheduleTime.validTimeZone(...args)}
@@ -19,16 +21,19 @@ function makeId(){if(root.crypto&&typeof root.crypto.randomUUID==="function")ret
 function cloneBackupValue(value){
   return JSON.parse(JSON.stringify(value));
 }
+// Number(null) and Number("") are 0, which is a real lead ("at the start"), so accept only actual numbers.
+function isNotificationLead(value){
+  if(typeof value==="string"?!value.trim():typeof value!=="number")return false;
+  const lead=Number(value);
+  return Number.isInteger(lead)&&lead>=0&&lead<=MAX_NOTIFICATION_LEAD;
+}
 function normalizeNotificationLeads(value,fallback=DEFAULT_NOTIFICATION_LEADS){
-  const values=Array.isArray(value)?value:[value];
-  const normalized=[...new Set(values.map(Number).filter(item=>NOTIFICATION_LEAD_OPTIONS.includes(item)))].sort((a,b)=>b-a).slice(0,MAX_NOTIFICATION_LEADS);
-  if(normalized.length)return normalized;
-  const safeFallback=Array.isArray(fallback)?fallback:[fallback];
-  return [...new Set(safeFallback.map(Number).filter(item=>NOTIFICATION_LEAD_OPTIONS.includes(item)))].sort((a,b)=>b-a).slice(0,MAX_NOTIFICATION_LEADS);
+  const clean=list=>[...new Set((Array.isArray(list)?list:[list]).filter(isNotificationLead).map(Number))].sort((a,b)=>b-a).slice(0,MAX_NOTIFICATION_LEADS);
+  const normalized=clean(value);
+  return normalized.length?normalized:clean(fallback);
 }
 function validNotificationLead(value){
-  const lead=Number(value);
-  return NOTIFICATION_LEAD_OPTIONS.includes(lead)?lead:DEFAULT_NOTIFICATION_LEAD;
+  return isNotificationLead(value)?Number(value):DEFAULT_NOTIFICATION_LEAD;
 }
 function normalizeSessionRecords(value){
   const records=[],ids=new Set(),baseKeys=new Set();
@@ -87,11 +92,23 @@ function normalizePauses(value){
   // فترة واحدة بس مفتوحة (الأخيرة)
   return out.filter((p,i)=>p.to!==""||i===out.length-1);
 }
+// مادة أو شيخ خاص بالميعاد ده بس (فاضي = زي الحصة كلها)
+function slotDetails(slot){
+  const subject=textValue(slot?.subject).trim().slice(0,MAX_SLOT_TEXT),teacher=textValue(slot?.teacher).trim().slice(0,MAX_SLOT_TEXT);
+  return {...(subject?{subject}:{}),...(teacher?{teacher}:{})};
+}
+// مادة وشيخ ميعاد معيّن. لما المواد تبقى لكل يوم، lesson.subject بيبقى فيها كل المواد مع بعض
+// (عشان النسخ القديمة)، فالميعاد اللي من غير مادة بيفضل من غير مادة.
+function detailsForSlot(lesson,slot){
+  const slots=[...(lesson?.schedules||[]),...(lesson?.pastSchedules||[])];
+  const pick=key=>textValue(slot?.[key])||(slots.some(s=>textValue(s?.[key]))?"":textValue(lesson?.[key]).trim());
+  return {subject:pick("subject"),teacher:pick("teacher")};
+}
 // Keep old slots outside the editable weekly list. "until" is exclusive.
 // Undated legacy slots retain their original range until explicitly changed.
 function cleanSlots(slots,history=false){
   return (Array.isArray(slots)?slots:[]).filter(s=>s&&days.includes(s.day)&&TIME_RE.test(textValue(s.time))
-    &&(!history||validDateKey(s.until))).map(s=>({day:s.day,time:s.time,
+    &&(!history||validDateKey(s.until))).map(s=>({day:s.day,time:s.time,...slotDetails(s),
       ...(validDateKey(s.from)?{from:s.from}:{}),...(history?{until:s.until}:{})}));
 }
 function reviseSchedule(previous,draft,{today=root.MawaeidiScheduleTime.currentDateKey(),now=root.MawaeidiScheduleTime.currentTimeKey(),start="",stop=""}={}){
@@ -108,10 +125,10 @@ function reviseSchedule(previous,draft,{today=root.MawaeidiScheduleTime.currentD
   }
   next.schedules=next.schedules.map(s=>{
     const kept=old.find(o=>same(s,o));
-    if(kept)return {...kept};
+    if(kept)return {day:kept.day,time:kept.time,...slotDetails(s),...(kept.from?{from:kept.from}:{})};
     const since=validDateKey(start)?start:validDateKey(s.from)?s.from:today;
     const from=[today,since,previous&&passed(s)?tomorrow:today].sort().pop();
-    return {day:s.day,time:s.time,from};
+    return {day:s.day,time:s.time,...slotDetails(s),from};
   });
   if(history.length)next.pastSchedules=history;
   if(previous?.billing?.mode==="package"&&next.billing?.mode==="package"){
@@ -141,6 +158,7 @@ function normalizeLesson(item){
     studentTimeZone:validTimeZone(item.studentTimeZone)?textValue(item.studentTimeZone).trim():"",
     centerName:textValue(item.centerName),
     subject:textValue(item.subject),
+    ...(textValue(item.teacher).trim()?{teacher:textValue(item.teacher).trim().slice(0,MAX_SLOT_TEXT*2)}:{}),
     duration:Number.isFinite(duration)&&duration>=15&&duration<=720?duration:60,
     platform:textValue(item.platform),
     repeat:once?"مرة واحدة":"أسبوعيًا",
@@ -149,6 +167,8 @@ function normalizeLesson(item){
     ...(normalizeBilling(item.billing)?{billing:normalizeBilling(item.billing)}:{}),
     ...(normalizePauses(item.pauses).length?{pauses:normalizePauses(item.pauses)}:{}),
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
+    // صوت المنبه للحصة دي بس (مش موجود = الصوت الأساسي بتاع الجهاز)
+    ...(/^[a-z0-9-]{1,24}$/.test(textValue(item.reminderSound))?{reminderSound:item.reminderSound}:{}),
     notes:textValue(item.notes),
     sessionRecords:normalizeSessionRecords(item.sessionRecords),
     ...(Array.isArray(item.pastSchedules)&&item.pastSchedules.length?{pastSchedules:cleanSlots(item.pastSchedules,true)}:{}),
@@ -193,5 +213,5 @@ function mergeBackupLessons(current,incoming){
   }
   return {lessons:normalizeLessons(merged),added,updated};
 }
-root.MawaeidiLessonModel=Object.freeze({reviseSchedule,normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
+root.MawaeidiLessonModel=Object.freeze({isNotificationLead,detailsForSlot,reviseSchedule,normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
 })(typeof window!=="undefined"?window:globalThis);

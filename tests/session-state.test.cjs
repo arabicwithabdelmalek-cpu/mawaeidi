@@ -23,6 +23,15 @@ assert.equal(s.sessionStatusInfo("free").className,"free");
 assert.equal(s.occurrenceRawStatus({}),"default");
 assert.deepEqual(s.datedOccurrencesForDate("invalid",[lesson]),[]);
 assert.deepEqual(initial.sessionRecords,[]);
+// Each weekly slot keeps its own subject and teacher, also after one session moves to another day.
+const perDay=globalThis.MawaeidiLessonModel.normalizeLesson({id:"per-day",name:"دروسي",subject:"فقه، حديث",reminderLeads:[],
+  schedules:[{day:"الجمعة",time:"18:00",subject:"فقه",teacher:"الشيخ أحمد"},{day:"السبت",time:"18:00",subject:"حديث",teacher:"الشيخ محمود"}]});
+const details=(date,lesson)=>s.datedOccurrencesForDate(date,[lesson]).map(o=>[o.kind,o.subject,o.teacher]);
+assert.deepEqual(details("2026-11-27",perDay),[["base","فقه","الشيخ أحمد"]]);
+assert.deepEqual(details("2026-11-28",perDay),[["base","حديث","الشيخ محمود"]]);
+const friday=s.datedOccurrencesForDate("2026-11-27",[perDay])[0];
+const movedDay=s.lessonWithSessionStatus(perDay,friday,"rescheduled","2026-11-29","19:00");
+assert.deepEqual(details("2026-11-29",movedDay),[["replacement","فقه","الشيخ أحمد"]]);
 const read=p=>fs.readFileSync(path.resolve(__dirname,"..",p),"utf8");
 const app=require("./helpers/app-source.cjs").appSource(),html=read("index.html"),sw=read("sw.js");
 for(const name of Object.keys(s))assert.ok(app.includes("window.MawaeidiSessionState."+name+"("),name);

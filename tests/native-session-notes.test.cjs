@@ -1,9 +1,10 @@
+const {appSource}=require("./helpers/app-source.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 require("../schedule-time.js");
 require("../lesson-model.js");
-const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+const app=appSource();
 require("../session-state.js");
 const update=global.MawaeidiSessionState.lessonWithSessionStatus;
 const initial={id:"lesson-a",schedules:[{day:"الأربعاء",time:"10:00"}],sessionRecords:[{id:"base-a",kind:"base",date:"2026-11-25",time:"10:00",status:"default",note:"ملاحظة من الموقع",updatedAt:"2026-11-25T10:00:00Z"}]};

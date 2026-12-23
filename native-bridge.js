@@ -38,7 +38,7 @@
   }
   function fingerprint(payload){
     const alarms=Array.isArray(payload?.alarms)?payload.alarms:[];
-    return JSON.stringify([payload?.userId||"",payload?.enabled!==false,payload?.eventsReady,payload?.eventVersions,alarms.map(item=>[item.id,item.fireAt])]);
+    return JSON.stringify([payload?.userId||"",payload?.enabled!==false,payload?.eventsReady,payload?.eventVersions,alarms.map(item=>[item.id,item.fireAt,item.title,item.lessonName,item.body,item.sound||""])]);
   }
   function normalizedVersion(value){return String(value||"").trim().replace(/^v/i,"").split("+")[0]}
   function versionParts(value){
@@ -209,7 +209,9 @@
       return {scheduled:true,...result};
     },
     async chooseAlarmTone(){return invoke("chooseAlarmTone")},
-    async testAlarm(){return invoke("testAlarm",{delaySeconds:10})},
+    async previewTone(sound){return invoke("previewAlarmTone",{sound:sound||""})},
+    async stopTonePreview(){return invoke("stopAlarmTonePreview")},
+    async testAlarm(sound){return invoke("testAlarm",{delaySeconds:10,sound:sound||""})},
     async getAppInfo(){return native?invoke("getAppInfo"):{packageName:"web",versionName:"web",versionCode:0}},
     async checkForUpdates({force=false,render=true}={}){
       if(!native||platform!=="android")return {available:false,reason:"unsupported_platform"};

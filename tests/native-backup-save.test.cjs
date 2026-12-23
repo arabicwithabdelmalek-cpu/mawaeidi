@@ -1,3 +1,4 @@
+const {appSource}=require("./helpers/app-source.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
@@ -40,7 +41,7 @@ function fixture(mode){
     await assert.rejects(()=>f.api.saveBackupFile(file));
     assert.equal(f.events.at(-1)[0],"abort");
   }
-  const app=read("app-main.js"),java=read("android/app/src/main/java/com/abdelmalek/mawaeidi/MawaeidiMobilePlugin.java");
+  const app=appSource(),java=read("android/app/src/main/java/com/abdelmalek/mawaeidi/MawaeidiMobilePlugin.java");
   const save=app.slice(app.indexOf("async function createAndDownloadFullBackup"),app.indexOf("function requestBackupPassword"));
   assert.match(save,/await window\.MawaeidiNative\.saveBackupFile/);
   assert.match(save,/if\(saved\?\.saved!==true\)throw new Error\("backup_cancelled"\)/);

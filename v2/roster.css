@@ -1,0 +1,86 @@
+/* Both views keep the current selection and the quick filters in the same order. */
+.roster-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.roster-scope button{
+ display:flex;align-items:center;justify-content:center;gap:10px;min-height:42px;
+ background:var(--card);border:1px solid var(--panel-line);border-radius:13px;color:var(--muted);
+ line-height:1.5;font-family:inherit;font-size:14px;font-weight:600;
+ cursor:pointer;padding:6px 13px;white-space:nowrap
+}
+.roster-scope b{border-radius:8px;padding:2px 7px;font:inherit;font-size:13px;background:var(--soft-fill)}
+.roster-scope [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.roster-scope [aria-pressed=true] b{background:var(--gold2);color:#283548}
+.student-grid{
+ display:grid;flex:1;align-content:start;min-width:0;gap:14px;
+ grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))
+}
+.roster-divider{grid-column:1/-1;display:flex;gap:14px;align-items:center;margin-top:10px;color:var(--muted);font-size:14px;font-weight:600}
+.roster-divider:after{content:"";height:1px;background:var(--panel-line);flex:1}
+.student-card,.student-pane>.student-preview{box-shadow:var(--panel-shadow);border:1px solid var(--panel-line);border-radius:18px;background:var(--card)}
+.student-card{
+ position:relative;display:flex;flex-direction:column;gap:10px;padding:16px 15px 11px;
+ line-height:1.5;overflow-wrap:anywhere;cursor:pointer;box-sizing:border-box;
+ transition:border-color .14s,box-shadow .14s
+}
+.student-card:has(>.student-open[aria-pressed=true]){
+ border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand),var(--panel-shadow)
+}
+.student-card:has(>.student-open[aria-pressed=true])::before{
+ content:"";width:30px;height:4px;border-radius:0 0 5px 5px;
+ background:var(--gold);position:absolute;inset-block-start:1px;inset-inline-start:22px
+}
+.student-card .student-open:focus-visible{outline-offset:-4px!important}
+.student-card.student-entry>input[type=checkbox]{
+ position:absolute;inset-inline-end:12px;top:12px;width:22px;height:22px;min-height:22px;
+ margin:0;accent-color:var(--ink);cursor:pointer
+}
+.student-card:has(>input) .student-id{padding-inline-end:27px}
+.student-id{display:flex;align-items:center;gap:11px}
+.student-id>div{display:grid;min-width:0;gap:3px}
+.student-id b{font-weight:700;font-size:16px;color:var(--brand);line-height:1.45}
+.student-meta{font-size:13px;color:var(--muted)}
+.student-next{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;min-height:26px}
+.student-next svg{flex:none}
+.student-card[data-today=true] .student-next{color:var(--learn)!important;font-weight:700}
+.student-credit{border-radius:9px;font-weight:500;font-size:12.5px;padding:6px 9px;text-wrap:pretty}
+.student-foot{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ border-top:1px solid var(--panel-line);padding-top:8px;min-height:39px;margin-top:auto
+}
+.student-rate{flex:1;min-width:0;display:grid;gap:5px;color:var(--muted);font-size:12.5px}
+.student-rate b{margin-inline-start:4px}
+.rate-track,.rate-track i{display:block;height:5px;border-radius:5px;background:var(--line2)}
+.student-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;
+ font-family:inherit;font-weight:600;font-size:13px;line-height:1.5;border-radius:12px;padding:5px 11px;cursor:pointer}
+.student-toggle::before{content:"";background:#248871;border-radius:50%;height:7px;width:7px}
+.student-toggle[aria-pressed=false]::before{background:var(--muted)}
+.student-card[data-active=false] .student-id b{color:var(--muted)}
+.student-pane .student-preview{
+ position:sticky;top:20px;box-sizing:border-box;flex-basis:clamp(286px,26vw,348px)!important;
+ border-color:var(--panel-line)!important;overflow-wrap:anywhere
+}
+.student-preview>.swap{padding:0 0 14px;border-bottom:1px solid var(--panel-line)}
+.student-preview .preview-name{font-size:21px!important;line-height:1.55}
+.recent-lessons{display:grid;gap:7px;font-size:14px;color:var(--brand)}
+.recent-lessons>div{display:flex;gap:5px}
+.recent-lessons>div>span{flex:1;max-width:37px;display:grid;place-items:center;min-height:29px;
+ border-radius:8px;background:color-mix(in srgb,currentColor 10%,var(--card));font:600 15px/1.4 sans-serif}
+.recent-lessons small{color:var(--muted);font-size:13px}
+@media(hover:hover){
+ .student-card:hover,.roster-scope button:hover{border-color:var(--gold)}
+ .student-toggle:hover{box-shadow:0 0 0 1px var(--panel-line)}
+}
+@media(max-width:1023px){
+ .student-grid,.roster-scope{margin:12px 20px 0}
+ .student-grid{gap:12px}
+ .student-id b{font-size:17px}
+ .student-card{gap:7px;padding:13px 15px 10px}
+ .roster-scope{gap:5px}
+ .roster-scope button{flex:1;gap:5px;padding:4px 6px;font-size:13px}
+ .roster-scope b{padding:2px 5px;font-size:12px}
+}
+@media(max-width:374px){
+ .student-grid,.roster-scope{margin-inline:14px}
+ .roster-scope{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.student-card{transition:none}}
+.roster-loading{font-size:15px;color:var(--muted);text-align:center;padding:28px 15px}

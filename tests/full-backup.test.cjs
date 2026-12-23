@@ -41,15 +41,17 @@ async function main(){
   const students=fs.readFileSync(path.join(root,"students/student-registry.js"),"utf8");
   const worker=fs.readFileSync(path.join(root,"sw.js"),"utf8");
   assert.match(html,/تنزيل نسخة احتياطية كاملة/);
+  assert.match(html,/ملف ZIP غير مشفّر/);
+  assert.match(require("./helpers/app-source.cjs").appSource(root),/قد تحتوي النسخة على كلمات سر الطلاب المحفوظة/);
   assert.match(html,/دمج البيانات دون حذف الموجود/);
   assert.match(html,/backup-manager\.js\?v=3/);
-  assert.match(html,/student-registry\.js\?v=19/);
+  assert.match(html,/student-registry\.js\?v=25/);
   assert.doesNotMatch(html,/id="backupStudents"/);
   assert.match(students,/createBackupSnapshot/);
   assert.match(students,/inspectBackupSnapshot/);
   assert.match(students,/restoreBackupSnapshot/);
   assert.doesNotMatch(students,/exportStudentsBackup/);
-  assert.match(worker,/const CACHE_NAME="mawaeidi-shell-v[1-9]\d*";/);
+  assert.match(worker,/CACHE_NAME=CACHE_PREFIX\+"v[1-9]\d*"/);
   assert.match(worker,/backup-manager\.js\?v=3/);
 
   console.log("Full backup and restore checks passed.");

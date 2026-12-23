@@ -1960,12 +1960,14 @@
     })():null;
     const slotText=x=>x.day+" "+h12(toMin(x.time));
     // بعد الحفظ (أو وهو بيتحفظ) الحصة بقت في الجدول، فمش هنقارنها بنفسها
-    const clashes=!chosen.length||st.a_done||st.a_busy?[]:joining?H.lessonConflicts(joinLesson):H.lessonConflicts(H.buildLesson(Object.assign({},raw,{name:raw.name||"x"})));
+    const clashes=!chosen.length||st.a_busy?[]:joining?H.lessonConflicts(joinLesson):H.lessonConflicts(H.buildLesson(Object.assign({},raw,{name:raw.name||"x"})));
     const shownName=T&&!S?lessonTitle(T):(groupName||newWord);
     const zone=T&&T.studentTimeZone;
     let their=null;
     if(zone&&chosen.length){const info=H.studentTime({lesson:{studentTimeZone:zone},date:nextDateFor(H,FULL_DAYS[chosen[0]]),time:hhmm(time)});if(info&&info.time!==H.fmt(hhmm(time)))their=info}
     const ready=chosen.length>0&&!!groupName&&!st.a_busy;
+    // بعد الحفظ الشاشة بتقفل لوحدها، والتأكيد بيظهر فوق الصفحة اللي رجعنا لها
+    const closeSaved=text=>{if(H.alarm)H.alarm.stop();H.savedAndClose(text,["add","desk-add"])};
     const confirmClash=()=>!clashes.length||typeof window.confirm!=="function"||
       window.confirm("فيه تداخل مع "+clashes.map(x=>[x.name,x.date||x.day,h12(toMin(x.exTime))].join(" ")).join("، ")+". تحفظ رغم التعارض؟");
     const dayWords=chosen.map(i=>FULL_DAYS[i]).join(" و");
@@ -2095,7 +2097,7 @@
           set({a_busy:true,a_joinErr:false});
           Promise.resolve(H.saveLesson(joinLesson)).then(ok=>{
             if(!ok){set({a_busy:false,a_fail:true});return}
-            set({a_busy:false,a_fail:false,a_done:true,a_doneText:"اتضاف "+newSlots.map(slotText).join(" و")+" لحصة "+fullName(S)+". مواعيده دلوقتي: "+joinLesson.schedules.map(slotText).join("، ")+"."});
+            closeSaved("اتضاف "+newSlots.map(slotText).join(" و")+" لحصة "+fullName(S)+".");
           }).catch(()=>set({a_busy:false,a_fail:true}));
           return;
         }
@@ -2110,19 +2112,20 @@
           if(teach&&ids===null){set({a_busy:false,a_fail:true});return null}
           if(Array.isArray(ids))raw.studentIds=ids;
           return H.addLesson(raw);
-        }).then(lesson=>{
+        }).then(async lesson=>{
           if(lesson===undefined)return;
           if(!lesson){set({a_busy:false,a_fail:true});return}
-          if(isGroupNew){groupPhoto(members).then(src=>{if(src)savePic(lesson.id,src)}).catch(()=>{});
+          if(isGroupNew){
+            // الشاشة هتقفل بعد الحفظ، فصورة المجموعة لازم تخلص الأول (وبحد أقصى ثانيتين)
+            const src=await Promise.race([groupPhoto(members).catch(()=>null),new Promise(done=>setTimeout(done,2000))]);
+            if(src)savePic(lesson.id,src);
             try{localStorage.setItem("mawaeidi.v2.members."+lesson.id,JSON.stringify(members.filter(m=>m.name.trim()&&m.pic).map(m=>[m.name.trim(),m.pic])))}catch{}}
           else if(isNew&&avPick){savePic(lesson.id,avPick);
             try{const sId=lesson.student_id||(H.students?.()||[]).find(x=>nrm(x.name||x.first_name)===nrm(lesson.name))?.id;
             if(sId&&!localStorage.getItem("mawaeidi.v2.avatar."+sId)&&!localStorage.getItem("mawaeidi.v2.photo."+sId))savePic(sId,avPick)}catch{}}
-          set({a_busy:false,a_fail:false,a_done:true,a_doneText:(type==="learn"?"درس ":"حصة ")+shownName+" "+(chosen.length===1?"كل "+FULL_DAYS[chosen[0]]:"أيام "+dayWords)+" الساعة "+h12(time)+". "+alertWord});
+          closeSaved("اتحفظت: "+(type==="learn"?"درس ":"حصة ")+shownName+" "+(chosen.length===1?"كل "+FULL_DAYS[chosen[0]]:"أيام "+dayWords)+" الساعة "+h12(time)+". "+alertWord);
         }).catch(()=>set({a_busy:false,a_fail:true}));
-      },
-      done:!!st.a_done,doneText:st.a_doneText||"",
-      again:()=>set({a_done:false,a_busy:false,a_fail:false,a_join:null,a_series:null,a_joinErr:false,a_days:{},a_who:null,a_q:"",a_time:null,a_subject:null,a_teacher:null,a_subs:null,a_subMode:null,a_alert:null,a_leads:null,a_sound:null,rmx:null,a_av:"",a_members:null,a_mi:0,a_center:"",a_bill:null})
+      }
     };
   }
   A.add=(c,d,H)=>H.ready()?addModel(c,H):null;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — حصة جديدة</title>
-<script src="./bridge.js?v=53"></script>
+<script src="./bridge.js?v=54"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -207,7 +207,6 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div>
 </div>
 <footer style="display: flex; align-items: center; gap: 12px; padding: 14px 24px 20px; border-top: 1px solid var(--soft)"><div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">{{summaryMain}}</span><span style="font-size: 12.5px; color: var(--muted)">{{summarySub}}</span></div><a href="D-desktop.dc.html" style="min-height: 42px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; text-decoration: none">إلغاء</a><button class="press" onClick="{{save}}" style="height: 50px; padding: 0 28px; border: 0; border-radius: 13px; font-family: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; {{saveStyle}}">{{saveLabel}}</button></footer>
-<sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><div class="swap" role="status" style="margin: 0 24px 20px; padding: 12px 14px; border-radius: 13px; background: var(--soft); color: var(--brand); font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 10px"><span style="flex: 1">✓ {{doneText}}</span><button onClick="{{again}}" style="min-height: 42px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; cursor: pointer">حصة أخرى</button></div></sc-if>
 </section></div>
 </div>
 </x-dc>

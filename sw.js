@@ -1,11 +1,11 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v180";
+const CACHE_NAME=CACHE_PREFIX+"v181";
 const APP_SHELL=[
   "./",
   "./index.html",
   "./pb-compat.js?v=4",
   "./v2/student-link.js?v=1",
-  "./v2/host.js?v=54",
+  "./v2/host.js?v=55",
   "./v2/time-picker.js?v=1",
   "./v2/alarm-ring.js?v=1",
   "./v2/assets/alarms/bells.mp3?v=1",

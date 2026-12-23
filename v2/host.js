@@ -165,7 +165,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=53";
+    frame.src="./v2/D-"+name+".dc.html?v=54";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -230,7 +230,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=53&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=54&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -284,6 +284,18 @@
     params=prev?.params||{};
     load(variant(prev?.name||"home"),prev?.state);
   }
+  // رسالة نجاح قصيرة فوق الصفحة، بتختفي لوحدها
+  let flashTimer=0;
+  function flash(text){
+    clearTimeout(flashTimer);document.getElementById("v2Flash")?.remove();
+    const box=document.createElement("div");
+    box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");box.textContent="✓ "+text;
+    box.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:"+(isDesk()?"32px":"calc(104px + env(safe-area-inset-bottom))")+";z-index:2147483001;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:16px;background:#1d2b3e;color:#fff;border:1px solid rgba(231,201,132,.55);box-shadow:0 14px 34px rgba(15,23,42,.32);font:600 14.5px/1.7 'IBM Plex Sans Arabic','Cairo',sans-serif;text-align:center;pointer-events:none";
+    document.body.appendChild(box);
+    flashTimer=setTimeout(()=>box.remove(),4500);
+  }
+  // لو المستخدم ساب الشاشة وهي بتحفظ، منرجعوش من المكان اللي راحه
+  function savedAndClose(text,screens){if(screens.includes(current))back();else notify();flash(text)}
   window.addEventListener("popstate",()=>{if(sheet){closeSheet();return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
   window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current),snapshot(true))}});
@@ -1261,7 +1273,7 @@
 
   window.MawaeidiV2={
     get recaps(){return typeof lessonRecaps!=="undefined"&&!VIEWING?lessonRecaps:null},
-    attendanceMonth,downloadFile,
+    attendanceMonth,downloadFile,savedAndClose,
     attendanceGroups,attendanceGroup,attendanceSaveSession,attendanceGroupDelete,attState,attModel:()=>window.MawaeidiAttendanceModel,
     saveName,
     pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},

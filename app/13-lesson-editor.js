@@ -1,11 +1,11 @@
 // مواعيدي — نموذج الحصة: المواعيد، الطلاب، الإضافة السريعة، النقل، الحفظ والحذف.
 // جزء من app/ (كان سابقًا app-main.js). تُحمَّل الأجزاء بالترتيب في index.html وتتشارك النطاق العام.
-function scheduleRowHTML(day="الاثنين",time="18:00",sequence=0){
+function scheduleRowHTML(day="الاثنين",time="18:00",sequence=0,details={}){
   const safeDay=days.includes(day)?day:"الاثنين";
   const safeTime=TIME_RE.test(String(time))?String(time):"18:00";
   const safeSequence=Number.isInteger(Number(sequence))&&Number(sequence)>=0?Number(sequence):0;
   const opts=days.map(d=>`<option ${d===safeDay?"selected":""}>${d}</option>`).join("");
-  return `<div class="row" data-schedule-order="${safeSequence}">
+  return `<div class="row" data-schedule-order="${safeSequence}" data-subject="${esc(details.subject||"")}" data-teacher="${esc(details.teacher||"")}">
     <select class="schedule-day" aria-label="يوم الحصة" onchange="updateStudentTimeZoneHint()">${opts}</select>
     <input class="schedule-time" type="time" value="${safeTime}" aria-label="وقت الحصة" required oninput="updateStudentTimeZoneHint()">
     <button type="button" class="small-btn remove" onclick="removeScheduleRow(this)">حذف</button>
@@ -17,7 +17,7 @@ function setScheduleRows(schedules,single=null){
   if(add)add.hidden=!!single;
   if(hint)hint.hidden=!!single;
   if(single){box.textContent="مرة واحدة · "+single.date+" · "+single.time+" — لتغيير الموعد افتح حالة الحصة.";return}
-  (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach((s,index)=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time,index)));
+  (schedules?.length?schedules:[{day:"الاثنين",time:"18:00"}]).forEach((s,index)=>box.insertAdjacentHTML("beforeend",scheduleRowHTML(s.day,s.time,index,s)));
 }
 function nextScheduleDay(day){
   const index=days.indexOf(day);
@@ -47,7 +47,8 @@ function removeScheduleRow(btn){
 function readSchedules(){
   return scheduleRowsInLogicalOrder().map(r=>({
     day:r.querySelector(".schedule-day").value,
-    time:r.querySelector(".schedule-time").value
+    time:r.querySelector(".schedule-time").value,
+    ...(r.dataset.subject?{subject:r.dataset.subject}:{}),...(r.dataset.teacher?{teacher:r.dataset.teacher}:{})
   }));
 }
 
@@ -55,6 +56,11 @@ function setLessonReminderFields(mode="default",leads=[DEFAULT_NOTIFICATION_LEAD
   const safeMode=mode==="off"||mode==="custom"?mode:"default";
   document.getElementById("lessonReminderMode").value=safeMode;
   const selected=new Set(normalizeNotificationLeads(leads,[DEFAULT_NOTIFICATION_LEAD]));
+  // مواعيد مخصوصة اتحطت من الشكل الجديد: نعرضها هنا كمان عشان ما تضيعش عند الحفظ
+  const box=document.querySelector(".lesson-reminder-lead")?.closest("label")?.parentElement;
+  box?.querySelectorAll("[data-custom-lead]").forEach(label=>label.remove());
+  for(const lead of selected)if(box&&!box.querySelector(`.lesson-reminder-lead[value="${lead}"]`))
+    box.insertAdjacentHTML("beforeend",`<label class="lead-option" data-custom-lead><input class="lesson-reminder-lead" type="checkbox" value="${lead}" onchange="validateLessonReminderChoice(this)"><span>قبل ${notificationLeadText(lead)}</span></label>`);
   document.querySelectorAll(".lesson-reminder-lead").forEach(input=>{input.checked=selected.has(Number(input.value))});
   toggleLessonReminderFields();
 }
@@ -76,7 +82,7 @@ function validateLessonReminderChoice(changedInput){
   }
   if(selected.length>MAX_NOTIFICATION_LEADS){
     if(changedInput)changedInput.checked=false;
-    alert("يمكن اختيار ثلاثة تنبيهات بحد أقصى للحصة.");
+    alert("يمكن اختيار خمسة تنبيهات بحد أقصى للحصة.");
     return false;
   }
   return true;
@@ -251,7 +257,7 @@ function expandQuickAddToDrawer(){
 }
 function weeklyMoveCandidate(context,targetDay,targetTime,targetDate=weekDateForDay(targetDay)){
   const lesson=lessons.find(item=>item.id===context.lessonId);if(!lesson)return null;
-  const schedules=(lesson.schedules||[]).map(item=>item.day===context.day&&item.time===context.time?{day:targetDay,time:targetTime}:{...item});
+  const schedules=(lesson.schedules||[]).map(item=>item.day===context.day&&item.time===context.time?{...item,from:undefined,day:targetDay,time:targetTime}:{...item});
   if(!(lesson.schedules||[]).some(item=>item.day===context.day&&item.time===context.time))return null;
   return reviseSchedule(lesson,{...lesson,schedules},{start:targetDate,stop:context.date});
 }
@@ -410,7 +416,7 @@ async function saveLesson(){
   if(document.getElementById("studentTimeZoneInput").value.trim()&&!lesson.studentTimeZone){alert("اختر بلد/منطقة الطالب من الاقتراحات. وإذا كانت الدولة فيها أكثر من توقيت، اختر المدينة أو المنطقة.");return}
   if(!Number.isFinite(duration)||duration<15||duration>720){alert("اكتب مدة صحيحة بين 15 و720 دقيقة.");return}
   if(reminderMode==="custom"&&!reminderLeads.length){alert("اختر موعد تنبيه واحدًا على الأقل لهذه الحصة.");return}
-  if(reminderMode==="custom"&&reminderLeads.length>MAX_NOTIFICATION_LEADS){alert("يمكن اختيار ثلاثة تنبيهات بحد أقصى للحصة.");return}
+  if(reminderMode==="custom"&&reminderLeads.length>MAX_NOTIFICATION_LEADS){alert("يمكن اختيار خمسة تنبيهات بحد أقصى للحصة.");return}
   if((!lesson.schedules.length&&!lesson.singleSession)||lesson.schedules.some(s=>!days.includes(s.day)||!TIME_RE.test(s.time))){alert("اختر يومًا ووقتًا صحيحين لكل موعد.");return}
   if(st==="individual"&&!lesson.name){alert("اكتب اسم الطالب أو عنوان الدرس.");return}
   if(st==="group"&&!groupStudents.length){alert("أضف اسم طالب واحد على الأقل في المجموعة.");return}

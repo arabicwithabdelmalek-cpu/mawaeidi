@@ -18,17 +18,22 @@ function sessionStatusButtonMarkup(occurrence){
   const note=textValue(occurrence.record?.note).trim(),noteHint=note?` — ملاحظة: ${note}`:"";
   return `<button type="button" class="session-status-chip ${info.className}${note?" has-note":""}" title="${esc(info.full+noteHint)}" aria-label="تغيير حالة حصة ${esc(occurrence.lesson.name||"بدون اسم")}: ${esc(info.full+noteHint)}" onclick="event.stopPropagation();openSessionStatus('${occurrence.lesson.id}','${occurrence.date}','${occurrence.time}','${occurrence.kind}','${occurrence.recordId||""}')">${prefix}${esc(info.short)}${note?'<span class="session-note-mark" aria-hidden="true">✎</span>':""}</button>`;
 }
+function slotDetailsAt(lesson,date,time){
+  const day=dayNameForDateKey(date);
+  const slot=(lesson.schedules||[]).concat(lesson.pastSchedules||[]).find(s=>s.day===day&&s.time===time&&(!s.from||s.from<=date)&&(!s.until||date<s.until));
+  return detailsForSlot(lesson,slot||lesson.singleSession);
+}
 function findSessionOccurrence(lessonId,date,time,kind="base",recordId=""){
   const lesson=lessons.find(item=>item.id===lessonId);
   if(!lesson||!validDateKey(date)||!TIME_RE.test(time))return null;
   if(kind==="replacement"){
     const record=replacementSessionRecord(lesson,recordId);
-    return record?{lesson,date:record.date,day:dayNameForDateKey(record.date),time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime}:null;
+    return record?{lesson,date:record.date,day:dayNameForDateKey(record.date),time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime,...slotDetailsAt(lesson,record.sourceDate,record.sourceTime)}:null;
   }
   const single=lesson.singleSession;
   if(single&&(single.date!==date||single.time!==time))return null;
   const record=baseSessionRecord(lesson,date,time);
-  return {lesson,date,day:dayNameForDateKey(date),time,kind:"base",record,recordId:record?.id||""};
+  return {lesson,date,day:dayNameForDateKey(date),time,kind:"base",record,recordId:record?.id||"",...slotDetailsAt(lesson,date,time)};
 }
 function sessionStatusOption(value,title,detail,selected){
   return `<label class="session-status-option"><input type="radio" name="sessionStatusChoice" value="${value}" ${selected===value?"checked":""} onchange="toggleSessionRescheduleFields()"><span><b>${title}</b><small>${detail}</small></span></label>`;

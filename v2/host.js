@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=52";
+    frame.src="./v2/D-"+name+".dc.html?v=53";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=52&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=53&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -781,7 +781,7 @@
     let model={alerts:[],tight:[]};
     try{model=reminderCenterModel(now,currentDateKey(),date=>datedOccurrencesForDate(date,lessons),normalizeNotificationLeads((notifCache&&notifCache.leads)||savedNotificationLeads()))}catch(error){console.warn("[v2] alerts",error)}
     let events=[];
-    try{events=(eventsWorkspace&&eventsWorkspace.alarms(now,now+7*86400000)||[]).map(a=>({fire:a.fireAt,at:a.startsAt,name:a.lessonName,lead:a.leadMinutes,event:true}))}catch{}
+    try{events=(eventsWorkspace&&eventsWorkspace.alarms(now,now+7*86400000)||[]).map(a=>({fire:a.fireAt,at:a.startsAt,name:a.lessonName,lead:a.leadMinutes,time:a.occurrenceTime,lessonId:a.lessonId,event:true}))}catch{}
     return model.alerts.map(a=>Object.assign({event:false},a)).concat(events).sort((a,b)=>a.fire-b.fire);
   }
   function eventsList(){
@@ -794,6 +794,16 @@
     if(native){window.MawaeidiV2.notificationSettings();return "native"}
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
     try{return await testNotificationNow()?"ok":"error"}catch{return "error"}
+  }
+  // الرنّ وانت فاتح الموقع: نفس مواعيد التنبيهات، وبس لو التنبيهات شغالة على الجهاز ده
+  function ringAlerts(){
+    if(VIEWING||!frame||!cloudReady||window.MawaeidiNative?.isNative)return null;
+    const st=notifState();if(!st||!st.ready)return null;
+    return upcomingAlerts().map(a=>{
+      const left=a.lead===0?"":a.lead===1440?" بكرة":" بعد "+notificationLeadText(a.lead);
+      const name=a.event?a.name:/^(مجموع|حصة|درس)/.test(a.name)?a.name:"حصة "+a.name;
+      return {...a,title:name+(left||" بدأت"),detail:[a.time?fmt(a.time):"",a.subject,a.teacher?"مع "+a.teacher:""].filter(Boolean).join(" · ")};
+    });
   }
   // إعدادات التنبيهات على الويب: نفس خطوات الإعداد القديم من غير النافذة (الموبايل الأصلي بيفتح شاشته)
   const notifReset=()=>{notifAt=0;notifCache=null;notify()};
@@ -834,7 +844,7 @@
   }
   async function notifSaveLeads(leads){
     const list=normalizeNotificationLeads(leads);
-    if(!list.length||list.length>MAX_NOTIFICATION_LEADS)return {ok:false,text:"اختار من تنبيه لـ 3."};
+    if(!list.length||list.length>MAX_NOTIFICATION_LEADS)return {ok:false,text:"اختار من تنبيه لـ "+MAX_NOTIFICATION_LEADS+"."};
     rememberNotificationLeads(list);
     try{
       const registration=await getAppWorker();
@@ -1230,7 +1240,8 @@
     trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
     eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,
     notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
-    leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),
+    leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),maxLeads:()=>MAX_NOTIFICATION_LEADS,detailsForSlot:(l,s)=>detailsForSlot(l,s),
+    defaultLeads:()=>(notifCache&&notifCache.leads)||savedNotificationLeads(),alarm:window.MawaeidiAlarm||null,
     worldInfo,
     instant:(date,time)=>{try{const i=wallTimeToInstant(date,time,SCHEDULE_TIMEZONE);return i?i.getTime():null}catch{return null}},
     zoneEntry:z=>{try{return timeZoneEntry(z)}catch{return null}},
@@ -1338,6 +1349,7 @@
     hookConflict();
     document.body.classList.add("v2-active");
     frame=createFrame();
+    window.MawaeidiAlarm?.start(ringAlerts);
     document.documentElement.style.overflow="hidden";
     stack.length=0;params={};inLegacy=false;
     // الحركة في كل فتحة وتحديث، وخطوات التعريف مرة واحدة لكل حساب على الجهاز.

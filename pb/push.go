@@ -19,7 +19,10 @@ import (
 
 const testPushLessonID = "__push_delivery_test__"
 
-var reminderLeadOptions = []int{5, 10, 15, 30, 60}
+// A lead is any whole number of minutes, from the start of the lesson (0) to one day before it.
+const maxReminderLead = 1440
+const maxReminderLeads = 5
+
 var defaultReminderLeads = []int{60, 15}
 
 var weekdayArabic = map[time.Weekday]string{
@@ -294,7 +297,12 @@ func runReminderTick(app core.App) {
 		// 2. Recurring, one-off and rescheduled lessons
 		var listLeads []int
 		_ = subRec.UnmarshalJSONField("lead_minutes_list", &listLeads)
-		defaultLeads := normalizeLeads(listLeads, []int{subRec.GetInt("lead_minutes")})
+		var singleLead []int
+		// An empty number column reads as 0, which would otherwise look like a real "at the start" lead.
+		if lead := subRec.GetInt("lead_minutes"); lead > 0 {
+			singleLead = []int{lead}
+		}
+		defaultLeads := normalizeLeads(listLeads, singleLead)
 		userLessons := lessonsByUser[uid]
 		tzName := strings.TrimSpace(subRec.GetString("timezone"))
 		if tzName == "" {
@@ -305,7 +313,7 @@ func runReminderTick(app core.App) {
 			loc = time.UTC
 		}
 
-		for _, leadMinutes := range reminderLeadOptions {
+		for _, leadMinutes := range leadsInUse(userLessons, defaultLeads) {
 			if subLost {
 				break
 			}
@@ -346,19 +354,14 @@ func runReminderTick(app core.App) {
 					if remaining < 0 {
 						remaining = 0
 					}
-					title := "موعد الحصة الآن"
-					if remaining == 60 {
-						title = "حصة بعد ساعة"
-					} else if remaining > 0 {
-						title = fmt.Sprintf("حصة بعد %d دقيقة", remaining)
-					}
+					title := lessonReminderTitle(remaining)
 					ttl := remaining * 60
 					if ttl < 120 {
 						ttl = 120
 					}
 					payload, _ := json.Marshal(map[string]any{
 						"title":     title,
-						"body":      fmt.Sprintf("%s · %s%s", name, displayArabicTime(local.timeStr), platformSuffix),
+						"body":      fmt.Sprintf("%s%s · %s%s", name, lessonDetailsSuffix(lesson, local.day, local.timeStr, local.date), displayArabicTime(local.timeStr), platformSuffix),
 						"url":       appURL,
 						"timestamp": occurrenceAt.UnixMilli(),
 						"tag":       fmt.Sprintf("mawaeidi-%s-%s-%d", lessonID, occurrenceAt.UTC().Format(time.RFC3339), leadMinutes),
@@ -433,7 +436,7 @@ func normalizeLeads(values []int, fallback []int) []int {
 	seen := make(map[int]struct{})
 	var out []int
 	for _, v := range values {
-		if !containsInt(reminderLeadOptions, v) {
+		if v < 0 || v > maxReminderLead {
 			continue
 		}
 		if _, ok := seen[v]; !ok {
@@ -448,8 +451,8 @@ func normalizeLeads(values []int, fallback []int) []int {
 		out = append([]int{}, defaultReminderLeads...)
 	}
 	sort.Sort(sort.Reverse(sort.IntSlice(out)))
-	if len(out) > 3 {
-		out = out[:3]
+	if len(out) > maxReminderLeads {
+		out = out[:maxReminderLeads]
 	}
 	return out
 }
@@ -473,6 +476,108 @@ func lessonReminderLeadsForLesson(lesson map[string]any, deviceDefaults []int) [
 		return normalizeLeads(custom, []int{15})
 	}
 	return normalizeLeads(deviceDefaults, defaultReminderLeads)
+}
+
+// leadsInUse lists every lead this device can need: its own defaults plus the ones set on single lessons.
+func leadsInUse(lessons []map[string]any, deviceDefaults []int) []int {
+	out := append([]int{}, deviceDefaults...)
+	for _, lesson := range lessons {
+		for _, lead := range lessonReminderLeadsForLesson(lesson, deviceDefaults) {
+			if !containsInt(out, lead) {
+				out = append(out, lead)
+			}
+		}
+	}
+	sort.Ints(out)
+	return out
+}
+
+func lessonReminderTitle(remaining int) string {
+	if remaining <= 0 {
+		return "موعد الحصة الآن"
+	}
+	// Late retries of the one-day reminder still read as "a day".
+	if remaining >= maxReminderLead-2 {
+		return "حصة بعد يوم"
+	}
+	hours, minutes := remaining/60, remaining%60
+	var parts []string
+	switch {
+	case hours == 1:
+		parts = append(parts, "ساعة")
+	case hours == 2:
+		parts = append(parts, "ساعتين")
+	case hours >= 3 && hours <= 10:
+		parts = append(parts, fmt.Sprintf("%d ساعات", hours))
+	case hours > 10:
+		parts = append(parts, fmt.Sprintf("%d ساعة", hours))
+	}
+	if minutes > 0 {
+		parts = append(parts, fmt.Sprintf("%d دقيقة", minutes))
+	}
+	return "حصة بعد " + strings.Join(parts, " و")
+}
+
+// lessonDetailsSuffix adds the subject and teacher of this very session: a weekly slot can carry
+// its own, and a moved session keeps the ones of the slot it came from.
+func lessonDetailsSuffix(lesson map[string]any, day, hhmm, date string) string {
+	records, _ := lesson["sessionRecords"].([]any)
+	schedules, _ := lesson["schedules"].([]any)
+	previous, _ := lesson["pastSchedules"].([]any)
+	slots := append(append([]any{}, schedules...), previous...)
+	find := func(day, hhmm, date string) map[string]any {
+		for _, s := range slots {
+			sm, ok := s.(map[string]any)
+			if !ok || sm["day"] != day || sm["time"] != hhmm {
+				continue
+			}
+			from, _ := sm["from"].(string)
+			until, _ := sm["until"].(string)
+			if (from == "" || from <= date) && (until == "" || date < until) {
+				return sm
+			}
+		}
+		return nil
+	}
+	slot := find(day, hhmm, date)
+	if slot == nil {
+		for _, r := range records {
+			rm, ok := r.(map[string]any)
+			if !ok || rm["kind"] != "replacement" || rm["date"] != date || rm["time"] != hhmm {
+				continue
+			}
+			sourceDate, _ := rm["sourceDate"].(string)
+			sourceTime, _ := rm["sourceTime"].(string)
+			if at, err := time.Parse("2006-01-02", sourceDate); err == nil {
+				slot = find(weekdayArabic[at.Weekday()], sourceTime, sourceDate)
+			}
+			break
+		}
+	}
+	suffix := ""
+	for _, key := range []string{"subject", "teacher"} {
+		perSlot := false
+		for _, s := range slots {
+			if sm, ok := s.(map[string]any); ok {
+				if v, _ := sm[key].(string); strings.TrimSpace(v) != "" {
+					perSlot = true
+				}
+			}
+		}
+		value, _ := slot[key].(string)
+		if !perSlot {
+			value, _ = lesson[key].(string)
+		}
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		if key == "teacher" {
+			value = "مع " + value
+		}
+		suffix += " · " + value
+	}
+	return suffix
 }
 
 func reminderStatusIsActive(status any) bool {

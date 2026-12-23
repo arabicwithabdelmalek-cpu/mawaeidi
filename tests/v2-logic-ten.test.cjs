@@ -99,6 +99,26 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     assert.ok(om,"monthly card");assert.match(om.line,/الشهر ده: .* اتدرست · 1 اتلغت/);
     assert.match(v.pkgTitle,/الباقات والشهري/);
   }
+  // الحساب اختياري: من غير اختيار مفيش billing ولا أي كلام عن باقة أو شهري
+  {
+    const plain={...omar,id:"l-plain",billing:undefined};
+    const H=host([plain],studs);
+    assert.equal(A["att-groups"](component(),{},H).hasPackages,false,"no packages section");
+    const card=A.students(component(),{},H).rows.find(r=>/عمر/.test(r.n||r.name||""));
+    assert.ok(card);assert.equal(card.hasPkg,false,"no billing pill");
+    const c=component({a_type:"teach",a_name:"ليلى",a_q:"ليلى",a_days:{4:true},a_time:toMin("15:00")});
+    let v=A.add(c,{},H);
+    assert.equal(v.bills.map(b=>b.label+":"+b.on).join(),"من غير:true,شهري:false,باقة حصص:false");
+    assert.equal(v.isPkg,false);assert.equal(v.billHint,"اختياري");
+    // تعديل: باقة تتشال، وحصة من غير حساب تفضل من غير
+    H.zones=()=>[];H._params={l:"l-plain"};
+    v=A["lesson-form"](component(),{},H);assert.equal(v.bills[0].on,"true");
+    const H2=host([yas],studs);H2.zones=()=>[];H2.back=()=>{};H2.reviseSchedule=null;H2.attendanceConfig=async()=>false;H2._params={l:"l-yas"};const c2=component();
+    v=A["lesson-form"](c2,{},H2);assert.equal(v.isPkg,true);
+    v.bills[0].pick();v=A["lesson-form"](c2,{},H2);assert.equal(v.isPkg,false);
+    v.save();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
+    assert.equal(H2.saved.id,"l-yas");assert.equal(H2.saved.billing,undefined,"package removed");
+  }
   // 3: أول يوم في الباقة = أول حصة جاية
   {
     const H=host([omar],studs),c=component({a_type:"teach",a_days:{[ ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"].indexOf(dn(0)) ]:true},a_time:toMin("10:00")});

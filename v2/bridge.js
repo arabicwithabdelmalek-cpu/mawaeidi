@@ -306,10 +306,10 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   // Only the current screen's adapter needs to run after the shared model.
   const page=screen.replace(/^desk-/,"");
   let extra="";
-  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=12";
+  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=13";
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=6";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=7";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=5"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=4"><\/script><script src="./screens.js?v=53"><\/script>'+
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=5"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=4"><\/script><script src="./screens.js?v=54"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

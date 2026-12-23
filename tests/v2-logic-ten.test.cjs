@@ -25,7 +25,7 @@ function host(lessonsIn,studentsIn){
   const awaiting=o=>S.occurrenceRawStatus(o)==="default"&&ended(o)&&!autoDone(o);
   const H={
     closed:[],savedAndClose:(...a)=>H.closed.push(a),
-    ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
+    lessonStart:l=>globalThis.MawaeidiLessonModel?.lessonStart(l)||"",ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
     lessons:()=>lessons,occurrences:d=>S.datedOccurrencesForDate(d,lessons),
     rawStatus:S.occurrenceRawStatus,status:o=>S.occurrenceRawStatus(o)!=="default"?S.occurrenceRawStatus(o):ended(o)?"completed":absMin(o.date,o.time)<=nowAbs?"ongoing":"upcoming",
     started:o=>absMin(o.date,o.time)<=nowAbs,ended,inactive:S.occurrenceIsInactive,studentTime:()=>null,eventsList:()=>[],

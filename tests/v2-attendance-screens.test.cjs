@@ -86,7 +86,7 @@ async function test(){
     const v=view(name,c);
     assert.equal(v.groupTitle,"مجموعة «النحو»");
     assert.equal(v.monthLabel,"ديسمبر 2026");
-    assert.equal(v.pending,"2");assert.equal(v.complete,"2");assert.equal(v.cancelled,"1");assert.equal(v.cancelledSub,"إلغاء متأخر");
+    assert.equal(v.pending,"2");assert.equal(v.complete,"2");assert.equal(v.cancelled,"1");
     assert.equal(v.rate,"80%");
     const jon=v.studs.find(r=>r.name==="جون");
     assert.equal(jon.a,"1");assert.equal(jon.pct,"50%");
@@ -100,6 +100,25 @@ async function test(){
     assert.equal(view(name,c).sessions.length,2);
     calls.go.length=0;jon.open();same(calls.go[0],["att-export",{l:"g",kind:"student",who:john.id,from:"2026-12",to:"2026-12"}]);
     view(name,c).prevMonth();assert.equal(view(name,c).monthLabel,"نوفمبر 2026");
+  }
+
+  // إخفاء يوم من الكشف: لازم سبب، والتأجيل بينقل الحصة، والفشل بيفضل في النافذة
+  for(const name of ["att-group","desk-att-group"]){
+    const hides=[],moves=[],flashes=[];let good=true;
+    Object.assign(H,{hideSession:async(...a)=>{hides.push(a);return good},saveOccurrence:async(...a)=>{moves.push(a);return true},moveProblem:()=>"",flash:t=>flashes.push(t)});
+    const c=component({m:0,f:"all",v:"sheet"});view(name,c);await tick();
+    const first=groupResult("g","2026-12-01","2026-12-31").sessions.find(s=>s.date==="2026-12-01");
+    const ask=()=>{c.setState({hd:{id:first.id}});return view(name,c)};
+    let v=ask();
+    assert.equal(v.hideOpen,true);assert.equal(v.hideOff,"true");v.hideSave();await tick();assert.equal(hides.length,0,"no reason, no save");
+    v.hideWhy.find(w=>/مش فاكر/.test(w.l)).pick();good=false;view(name,c).hideSave();await tick();
+    assert.equal(hides[0][0],"g");assert.equal(hides[0][1].date,"2026-12-01");assert.equal(hides[0][2],"unknown");
+    assert.match(view(name,c).hideErr,/ما اتحفظش/);
+    good=true;view(name,c).hideSave();await tick();await tick();assert.equal(flashes.length,1);
+    ask().hideWhy.find(w=>/اتأجلت/.test(w.l)).pick();
+    v=view(name,c);assert.equal(v.hideMove,true);v.hideSave();await tick();assert.equal(moves.length,0);assert.match(view(name,c).hideErr,/اليوم الجديد/);
+    view(name,c).hideDateSet({target:{value:"2026-12-20"}});view(name,c).hideSave();await tick();
+    same(moves[0].slice(1),["rescheduled",{date:"2026-12-20",time:"18:00"}]);
   }
 
   // كشف حصة قديمة: ملاحظة لكل طالب وموضوع الحصة

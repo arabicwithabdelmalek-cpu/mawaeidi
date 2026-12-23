@@ -92,18 +92,25 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
   {
     const H=host([yas,sara,omar],studs),v=A["att-groups"](component(),{},H);
     assert.equal(v.solo.length,1,"only the lesson inside the two days");
-    const yasCard=v.packages.find(k=>k.name==="ياسين");
+    // الباقات ليها قسم لوحدها، و«الحضور» فيه الشهري بس
+    const pk=A.packages(component(),{},H),cards=pk.pkgSections.flatMap(x=>x.cards);
+    assert.equal(v.packages.some(k=>k.name==="ياسين"),false,"packages live in their own section");
+    assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت ومستنية تجديد · 1,شغالة · 1");
+    const nav=window.V2C(H);assert.equal(nav.hasPkgNav,true);assert.equal(nav.pkgDueCount,"1");
+    cards.find(k=>k.name==="سارة").renew();await new Promise(r=>setImmediate(r));assert.equal(H.renewed.join(),"l-sara,2");
+    const yasCard=cards.find(k=>k.name==="ياسين");
     assert.match(yasCard.line,/اتخصم 4 · حصة مستنية تسجيل · فاضل حصتين/);
     // 7: الشهري
     const om=v.packages.find(k=>k.name==="عمر");
     assert.ok(om,"monthly card");assert.match(om.line,/الشهر ده: .* اتدرست · 1 اتلغت/);
-    assert.match(v.pkgTitle,/الباقات والشهري/);
+    assert.equal(v.pkgTitle,"الشهري");
   }
   // الحساب اختياري: من غير اختيار مفيش billing ولا أي كلام عن باقة أو شهري
   {
     const plain={...omar,id:"l-plain",billing:undefined};
     const H=host([plain],studs);
     assert.equal(A["att-groups"](component(),{},H).hasPackages,false,"no packages section");
+    assert.equal(window.V2C(H).hasPkgNav,false,"no sidebar entry without a package");assert.equal(A.packages(component(),{},H).noPkgs,true);
     const card=A.students(component(),{},H).rows.find(r=>/عمر/.test(r.n||r.name||""));
     assert.ok(card);assert.equal(card.hasPkg,false,"no billing pill");
     const c=component({a_type:"teach",a_name:"ليلى",a_q:"ليلى",a_days:{4:true},a_time:toMin("15:00")});

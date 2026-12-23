@@ -82,7 +82,7 @@
     attendance:"desk-attendance","att-report":"desk-report",students:"desk-students","student-profile":"desk-profile",
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
     "account-m":"account","admin-m":"admin",states:"desk-states",
-    "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
+    packages:"desk-packages","att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
     "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"desk-admin-stats",
     "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
     "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
@@ -99,7 +99,7 @@
 
   // الشاشات اللي بقت بالبيانات الحقيقية
   const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
-    "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
+    "packages","desk-packages","att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
     "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats","desk-admin-stats",
     "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
     "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=55";
+    frame.src="./v2/D-"+name+".dc.html?v=56";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=55&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=56&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }

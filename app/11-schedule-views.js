@@ -83,7 +83,7 @@ function renderNativeWeekAgenda(occurrences,anchor=selectedWeekAnchor(),today=to
       const item=document.createElement("article");
       item.className=`native-agenda-lesson ${typeClass}${inactive?" is-inactive":""}`;
       item.style.setProperty("--native-source-color",sourceColor(lesson));
-      const meta=[lesson.subject,sourceLabel(lesson),lesson.platform,`${Number(lesson.duration)||60} دقيقة`]
+      const meta=[occurrence.subject||lesson.subject,sourceLabel(lesson),lesson.platform,`${Number(lesson.duration)||60} دقيقة`]
         .filter(Boolean).map(esc).join(" · ");
       const studentTime=studentTimeInline(occurrence);
       item.innerHTML=`
@@ -436,7 +436,7 @@ function renderNextLessonCard(model,now){
   }
   const l=next.lesson,title=l.name||"بدون اسم",studentTime=studentTimeInline(next);
   const caption=state.ongoing?"الحصة الجارية":"الحصة القادمة",kind=l.type==="teach"?"أُدرِّس":"أدرس";
-  const endLabel=dailyLessonEndLabel(next),details=[l.subject,l.platform].filter(Boolean).join(" · ");
+  const endLabel=dailyLessonEndLabel(next),details=[next.subject||l.subject,l.platform].filter(Boolean).join(" · ");
   const key=JSON.stringify([next.date,next.time,l.id,title,l.type,l.duration,details,studentTime,endLabel,state.ongoing]);
   if(card.dataset.cardKey!==key){
     card.innerHTML=`
@@ -483,7 +483,7 @@ function renderTimeline(items=datedOccurrencesForDate(currentDateKey(),filtered(
     const src=l.lessonSource==="center"?(l.centerName?"مركز: "+l.centerName:"مركز"):"خاص",srcColor=sourceColor(l),studentTime=studentTimeInline(o);
     const people=l.studentType==="group"?("مجموعة"+(l.groupStudents?.length?" · "+l.groupStudents.length+" طلاب":"")):"فردي";
     const title=l.name||"بدون اسم";
-    const details=[l.subject,l.platform].filter(Boolean).map(esc).join(" · ");
+    const details=[o.subject||l.subject,l.platform].filter(Boolean).map(esc).join(" · ");
     const row=document.createElement("div");
     row.className="timeline-row"+(status==="ongoing"?" is-ongoing":"")+(status==="completed"||status==="free"?" is-finished":"");
     row.style.animationDelay=Math.min(i,5)*.035+"s";

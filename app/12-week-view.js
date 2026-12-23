@@ -95,7 +95,7 @@ function renderWeek(){
       events.forEach(event=>slot.appendChild(eventsWorkspace.card(event)));
       items.forEach(o=>{
         const l=o.lesson,kind=l.type==="teach"?"أُدرِّس":"أدرس",src=sourceLabel(l),srcColor=sourceColor(l);
-        const details=[`${l.duration} دقيقة`,l.subject,l.platform].filter(Boolean).map(esc).join(" · ");
+        const details=[`${l.duration} دقيقة`,o.subject||l.subject,l.platform].filter(Boolean).map(esc).join(" · ");
         const studentTime=studentTimeInline(o);
         const card=document.createElement("article");
         card.className=`week-card ${l.type}${occurrenceIsInactive(o)?" session-inactive":""}${weekOccurrenceCancelled(o)?" week-card-cancelled":""}`;card.style.setProperty("--source-color",srcColor);

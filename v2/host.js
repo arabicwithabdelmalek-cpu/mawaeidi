@@ -163,7 +163,7 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=53";
+    frame.src="./v2/D-"+name+".dc.html?v=54";
     if(cover||/splash$/.test(name)){
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
@@ -228,7 +228,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=53&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=54&sheet=1";
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
@@ -250,7 +250,7 @@
     if((next==="lesson-form"||next==="desk-lesson")&&!(p&&(p.l||p.copy))){const q={};if(p&&p.d)q.d=p.d;if(p&&p.t)q.t=p.t;return go("add",q)}
     if(next!==current&&!SHEETS.has(next)&&!leaveOk())return;
     if(!WIRED.has(next)){legacy(next,p||{});return}
-    if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot()});try{history.pushState({v2:next},"")}catch{}}
+    if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot(!!p?.keepDraft)});try{history.pushState({v2:next},"")}catch{}}
     params=p||{};load(next);
   }
   // شاشة البداية والترحيب مش بيدخلوا في سجل الرجوع
@@ -282,6 +282,18 @@
     params=prev?.params||{};
     load(variant(prev?.name||"home"),prev?.state);
   }
+  // رسالة نجاح قصيرة فوق الصفحة، بتختفي لوحدها
+  let flashTimer=0;
+  function flash(text){
+    clearTimeout(flashTimer);document.getElementById("v2Flash")?.remove();
+    const box=document.createElement("div");
+    box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");box.textContent="✓ "+text;
+    box.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:"+(isDesk()?"32px":"calc(104px + env(safe-area-inset-bottom))")+";z-index:2147483001;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:16px;background:#1d2b3e;color:#fff;border:1px solid rgba(231,201,132,.55);box-shadow:0 14px 34px rgba(15,23,42,.32);font:600 14.5px/1.7 'IBM Plex Sans Arabic','Cairo',sans-serif;text-align:center;pointer-events:none";
+    document.body.appendChild(box);
+    flashTimer=setTimeout(()=>box.remove(),4500);
+  }
+  // لو المستخدم ساب الشاشة وهي بتحفظ، منرجعوش من المكان اللي راحه
+  function savedAndClose(text,screens){if(screens.includes(current))back();else notify();flash(text)}
   window.addEventListener("popstate",()=>{if(sheet){closeSheet();return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
   window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current),snapshot(true))}});
@@ -478,7 +490,7 @@
   let linking=null,linkError="";
   // السيرفر بيطلب اسم مستخدم لكل طالب (ومايتكررش). الطالب اللي بيتعمل من شاشة الحصة أو الربط
   // بياخد اسمه نفسه، ولو موجود بنزوّد رقم: «كريم»، «كريم 2»…
-  async function createStudent(draft){
+  async function createStudent(draft,options){
     const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
     const base=String(draft.first_name||"").trim().slice(0,100)||"طالب";
     const taken=new Set(studentsList().map(s=>String(s.username||"").trim().toLowerCase()));
@@ -486,7 +498,7 @@
     for(let tries=0;tries<8;tries++){
       let name=n===1?base:base+" "+n;
       while(taken.has(name.toLowerCase())){n++;name=base+" "+n}
-      res=await r.saveDraft(null,Object.assign({},draft,{username:name}),{});
+      res=await r.saveDraft(null,Object.assign({},draft,{username:name}),options||{});
       if(res&&res.ok)return res;
       if(!/اسم المستخدم/.test(String(res&&res.message||"")))return res;
       taken.add(name.toLowerCase());n++;
@@ -548,7 +560,16 @@
     const ids=(cur.studentIds||[]).includes(id)?cur.studentIds:(cur.studentIds||[]).concat(id);
     return saveLesson(Object.assign({},cur,{studentIds:ids}));
   }
-  // طلاب الحصة من شاشة الإضافة/التعديل: [{id} أو {name}] -> أرقام، والجديد بيتعمل طالب
+  // الصورة اللي اتختارت للطالب الجديد وانت بتضيف الحصة بتتحفظ في ملفه: المرفوعة على السيرفر، والشكل الجاهز على الجهاز
+  const photoFileOf=pic=>{
+    const m=/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(pic||"");if(!m)return null;
+    return new File([Uint8Array.from(atob(m[2]),ch=>ch.charCodeAt(0))],"student."+m[1].slice(6),{type:m[1]});
+  };
+  function keepPic(id,pic,uploaded){
+    try{if(/^avatar-/.test(pic||""))localStorage.setItem("mawaeidi.v2.avatar."+id,pic);
+      else if(pic&&!uploaded)localStorage.setItem("mawaeidi.v2.photo."+id,pic)}catch{}
+  }
+  // طلاب الحصة من شاشة الإضافة/التعديل: [{id} أو {name,pic}] -> أرقام، والجديد بيتعمل طالب
   async function studentsFor(list,ctx){
     const ids=[],extra=ctx||{};
     for(const item of list||[]){
@@ -558,9 +579,9 @@
         const draft={first_name:name,status:"حالي",study_type:extra.group?"مجموعة":"فردي"};
         if(extra.group&&extra.groupName)draft.study_group=String(extra.groupName).trim();
         if(extra.center)draft.institute=String(extra.center).trim();
-        const res=await createStudent(draft);notify();
-        if(!res||!res.ok)return null;
-        id=res.student.id;
+        const res=await createStudent(draft,{photoFile:photoFileOf(item.pic)});
+        if(!res||!res.ok){notify();return null}
+        id=res.student.id;keepPic(id,item.pic,!res.photoFailed);notify();
       }
       if(!ids.includes(id))ids.push(id);
     }
@@ -1228,7 +1249,7 @@
 
   window.MawaeidiV2={
     get recaps(){return typeof lessonRecaps!=="undefined"&&!VIEWING?lessonRecaps:null},
-    attendanceMonth,downloadFile,
+    attendanceMonth,downloadFile,savedAndClose,refresh:notify,
     attendanceGroups,attendanceGroup,attendanceSaveSession,attendanceGroupDelete,attState,attModel:()=>window.MawaeidiAttendanceModel,
     saveName,
     pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},

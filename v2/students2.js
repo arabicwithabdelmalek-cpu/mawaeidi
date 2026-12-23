@@ -16,8 +16,11 @@
   const known=v=>{v=String(v||"").trim();return v&&v!=="غير محدد"?v:""};
   const fullName=s=>[s.first_name,s.last_name].map(x=>String(x||"").trim()).filter(Boolean).join(" ");
   const dateAr=v=>{const k=String(v||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(k)?fmtDay(k,{day:"numeric",month:"long",year:"numeric"}):""};
-  const AV_COUNT=6;
+  const AV_COUNT=12;
   const avatarKey=id=>"mawaeidi.v2.avatar."+id;
+  const photoKey=id=>"mawaeidi.v2.photo."+id;
+  // صورة قديمة اتحفظت على الجهاز من شاشة الحصة قبل ما الصورة تبقى في الملف
+  const devicePhoto=id=>{try{const v=id&&localStorage.getItem(photoKey(id));return /^data:image\/(?:png|jpeg|webp);base64,/.test(v||"")?v:""}catch{return ""}};
   const readAvatar=id=>{try{const v=id&&localStorage.getItem(avatarKey(id));return /^avatar-(\d|1[0-2])$/.test(v||"")?v:""}catch{return ""}};
 
   // ===== نموذج الطالب =====
@@ -42,12 +45,12 @@
     const setField=(k,v)=>{const next=Object.assign({},c.state.sf,{[k]:v});set({sf:next,msg:""})};
     const name=fullName(sf)||fullName(student||{});
     // الصورة: ملف جديد بالتكبير، أو الصورة المحفوظة، أو شكل من الأشكال
-    const hasExisting=!!(student&&student.photo_url)&&!st.rmPic;
+    const existing=student?student.photo_url||devicePhoto(student.id):"",hasExisting=!!existing&&!st.rmPic;
     const avatar=st.av||"";
     let picSrc="",picSize="100%",picFit="cover";
     if(c.__url){picSrc=c.__url;picSize=Math.round((Number(st.zoom)||1)*100)+"%"}
     else if(avatar){picSrc="assets/"+avatar+".webp";picSize="80%";picFit="contain"}
-    else if(hasExisting)picSrc=student.photo_url;
+    else if(hasExisting)picSrc=existing;
     const photoPicked=e=>{
       const file=e&&e.target&&e.target.files&&e.target.files[0];
       if(e&&e.target)try{e.target.value=""}catch{}
@@ -75,7 +78,7 @@
       H.studentSave(id,draft,{photoFile:file,photoZoom:Number(st.zoom)||1,removePhoto:!file&&(st.rmPic||(!!chosen&&hasExisting))}).then(r=>{
         if(!r||!r.ok){set({busy:false,msg:(r&&r.message)||"مقدرناش نحفظ، جرّب تاني."});return}
         const sid=r.student&&r.student.id;
-        try{if(sid){if(chosen)localStorage.setItem(avatarKey(sid),chosen);else if(file||st.rmPic)localStorage.removeItem(avatarKey(sid))}}catch{}
+        try{if(sid){if(chosen)localStorage.setItem(avatarKey(sid),chosen);else if(file||st.rmPic)localStorage.removeItem(avatarKey(sid));if(!r.photoFailed&&(chosen||file||st.rmPic))localStorage.removeItem(photoKey(sid))}}catch{}
         c.__file=null;if(c.__url){try{URL.revokeObjectURL(c.__url)}catch{}}c.__url="";c.__sfFor=null;
         set({busy:false});
         const note=r.photoFailed?"اتحفظت البيانات، بس الصورة ما اتحفظتش. جرّب تختارها تاني.":r.created?"✓ اتضاف "+(fullName(r.student)||"الطالب"):"✓ اتحفظت التعديلات";

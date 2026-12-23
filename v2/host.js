@@ -250,7 +250,7 @@
     if((next==="lesson-form"||next==="desk-lesson")&&!(p&&(p.l||p.copy))){const q={};if(p&&p.d)q.d=p.d;if(p&&p.t)q.t=p.t;return go("add",q)}
     if(next!==current&&!SHEETS.has(next)&&!leaveOk())return;
     if(!WIRED.has(next)){legacy(next,p||{});return}
-    if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot()});try{history.pushState({v2:next},"")}catch{}}
+    if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot(!!p?.keepDraft)});try{history.pushState({v2:next},"")}catch{}}
     params=p||{};load(next);
   }
   // شاشة البداية والترحيب مش بيدخلوا في سجل الرجوع
@@ -490,7 +490,7 @@
   let linking=null,linkError="";
   // السيرفر بيطلب اسم مستخدم لكل طالب (ومايتكررش). الطالب اللي بيتعمل من شاشة الحصة أو الربط
   // بياخد اسمه نفسه، ولو موجود بنزوّد رقم: «كريم»، «كريم 2»…
-  async function createStudent(draft){
+  async function createStudent(draft,options){
     const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
     const base=String(draft.first_name||"").trim().slice(0,100)||"طالب";
     const taken=new Set(studentsList().map(s=>String(s.username||"").trim().toLowerCase()));
@@ -498,7 +498,7 @@
     for(let tries=0;tries<8;tries++){
       let name=n===1?base:base+" "+n;
       while(taken.has(name.toLowerCase())){n++;name=base+" "+n}
-      res=await r.saveDraft(null,Object.assign({},draft,{username:name}),{});
+      res=await r.saveDraft(null,Object.assign({},draft,{username:name}),options||{});
       if(res&&res.ok)return res;
       if(!/اسم المستخدم/.test(String(res&&res.message||"")))return res;
       taken.add(name.toLowerCase());n++;
@@ -560,7 +560,16 @@
     const ids=(cur.studentIds||[]).includes(id)?cur.studentIds:(cur.studentIds||[]).concat(id);
     return saveLesson(Object.assign({},cur,{studentIds:ids}));
   }
-  // طلاب الحصة من شاشة الإضافة/التعديل: [{id} أو {name}] -> أرقام، والجديد بيتعمل طالب
+  // الصورة اللي اتختارت للطالب الجديد وانت بتضيف الحصة بتتحفظ في ملفه: المرفوعة على السيرفر، والشكل الجاهز على الجهاز
+  const photoFileOf=pic=>{
+    const m=/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(pic||"");if(!m)return null;
+    return new File([Uint8Array.from(atob(m[2]),ch=>ch.charCodeAt(0))],"student."+m[1].slice(6),{type:m[1]});
+  };
+  function keepPic(id,pic,uploaded){
+    try{if(/^avatar-/.test(pic||""))localStorage.setItem("mawaeidi.v2.avatar."+id,pic);
+      else if(pic&&!uploaded)localStorage.setItem("mawaeidi.v2.photo."+id,pic)}catch{}
+  }
+  // طلاب الحصة من شاشة الإضافة/التعديل: [{id} أو {name,pic}] -> أرقام، والجديد بيتعمل طالب
   async function studentsFor(list,ctx){
     const ids=[],extra=ctx||{};
     for(const item of list||[]){
@@ -570,9 +579,9 @@
         const draft={first_name:name,status:"حالي",study_type:extra.group?"مجموعة":"فردي"};
         if(extra.group&&extra.groupName)draft.study_group=String(extra.groupName).trim();
         if(extra.center)draft.institute=String(extra.center).trim();
-        const res=await createStudent(draft);notify();
-        if(!res||!res.ok)return null;
-        id=res.student.id;
+        const res=await createStudent(draft,{photoFile:photoFileOf(item.pic)});
+        if(!res||!res.ok){notify();return null}
+        id=res.student.id;keepPic(id,item.pic,!res.photoFailed);notify();
       }
       if(!ids.includes(id))ids.push(id);
     }
@@ -1240,7 +1249,7 @@
 
   window.MawaeidiV2={
     get recaps(){return typeof lessonRecaps!=="undefined"&&!VIEWING?lessonRecaps:null},
-    attendanceMonth,downloadFile,savedAndClose,
+    attendanceMonth,downloadFile,savedAndClose,refresh:notify,
     attendanceGroups,attendanceGroup,attendanceSaveSession,attendanceGroupDelete,attState,attModel:()=>window.MawaeidiAttendanceModel,
     saveName,
     pickAvatar:()=>{const i=document.getElementById("accountImageInput");if(i)i.click()},

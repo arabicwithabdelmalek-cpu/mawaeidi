@@ -75,6 +75,9 @@
       color:String(hash%6)};
   }
   window.V2U.face=face;
+  // وش الطالب من ملفه هو بس، بنفس الشكل في كل خانات شاشة الحصة
+  function studentFace(s){const f=face(s.first_name||s.last_name||s.username,s.id,s.photo_url);return {src:f.avatar?"":f.photo,hasSrc:!!f.photo&&!f.avatar,av:f.avatar,letter:f.photo?"":f.letter}}
+  window.V2U.studentFace=studentFace;window.V2U.pickedPhoto=pickedPhoto;
 
   // الشهري: «الشهر ده: X اتدرست · Y اتلغت» لكل حصة (من أول الشهر لحد النهارده، من غير فلوس)
   const tallyCache=new WeakMap();
@@ -221,7 +224,10 @@
     const faceFor=L=>{
       const group=L.studentType==="group";
       const student=!group&&L.type==="teach"&&studentFor(L);
-      const key=!student?.photo_url&&(pickedAvatar(L.id)||pickedPhoto(L.id))?L.id:student?.id||L.student_id||L.id;
+      if(group)window.V2U.refreshGroupPhoto?.(H,L);
+      // ملف الطالب الأول، وصورة الحصة القديمة بس لو ملفه من غير صورة
+      const own=student&&(student.photo_url||pickedAvatar(student.id)||pickedPhoto(student.id));
+      const key=!own&&(pickedAvatar(L.id)||pickedPhoto(L.id))?L.id:student?.id||L.student_id||L.id;
       return face(student?.first_name||L.name,key,student?.photo_url,group);
     };
     const occ=H.occurrences(sel);
@@ -1394,6 +1400,7 @@
   function entryLook(H,e){
     const pct=e.agg.pct,next=e.agg.next;
     const names=e.group?(e.lesson.groupStudents||[]).map(cleanName).filter(Boolean):[];
+    if(e.group)window.V2U.refreshGroupPhoto?.(H,e.lesson);
     const metaParts=e.group?[e.typeText,names.length?names.slice(0,3).join("، ")+(names.length>3?" +"+(names.length-3):""):""]:[e.typeText,e.country,e.level];
     return {face:window.V2U.face(e.name,e.lesson?.id||e.id,e.student?.photo_url,!!e.group),name:e.name,initial:e.i,meta:metaParts.filter(Boolean).join(" · "),
       kind:(e.group?[e.typeText,e.count?studentsCount(e.count):""]:[e.typeText,e.country]).filter(Boolean).join(" · "),
@@ -1676,7 +1683,7 @@
       pWeekly:String(weekly),pWeeklyLabel:weekly===1?"حصة أسبوعيًا":weekly===2?"حصتين أسبوعيًا":"حصص أسبوعيًا",
       av,picking:!!st.p,togglePick:()=>c.setState({p:!st.p}),
       avs:Array.from({length:AVS},(_,i)=>{const id="avatar-"+(i+1);return {id,sel:String(av===id),
-        pick:()=>{try{localStorage.setItem("mawaeidi.v2.avatar."+s.id,id)}catch{}c.setState({v2av:id,p:false})},
+        pick:()=>{try{localStorage.setItem("mawaeidi.v2.avatar."+s.id,id);localStorage.removeItem("mawaeidi.v2.photo."+s.id)}catch{}c.setState({v2av:id,p:false})},
         st:av===id?"border:2px solid var(--fab);background:var(--learn-bg)":"border:1px solid var(--line);background:var(--paper)"}}),
       uploadPhoto:act(()=>H.studentTool("edit",s.id)),
       editStudent:act(()=>H.studentTool("edit",s.id)),
@@ -1799,13 +1806,20 @@
     const S=160,cs=getComputedStyle(document.documentElement),ink=cs.getPropertyValue("--ink").trim()||"#334155",card=cs.getPropertyValue("--card").trim()||"#fff";
     const spots=list.length===1?[[80,80,70]]:list.length===2?[[56,80,46],[104,80,46]]:[[80,52,40],[50,106,40],[110,106,40]];
     const cv=document.createElement("canvas");cv.width=cv.height=S;const g=cv.getContext("2d");
-    const load=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
-    return Promise.all(list.map(m=>load(picSrc(m.pic)))).then(imgs=>{
+    const draw=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+    // صورة الملف جاية من السيرفر: لازم تتحمّل كملف، وإلا المتصفح بيمنع حفظ الرسمة
+    const load=async src=>{
+      if(!src)return null;
+      if(!/^https?:/.test(src))return draw(src);
+      const res=await fetch(src,{credentials:"omit",cache:"no-store"});if(!res.ok)throw new Error("photo");
+      const url=URL.createObjectURL(await res.blob());try{return await draw(url)}finally{URL.revokeObjectURL(url)}
+    };
+    return Promise.all(list.map(m=>load(m.src||picSrc(m.pic)))).then(imgs=>{
       list.forEach((m,i)=>{const [x,y,r]=spots[i];
         g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=card;g.fill();g.lineWidth=4;g.strokeStyle=card;g.stroke();g.clip();
         g.fillStyle=ink+"22";g.fillRect(x-r,y-r,r*2,r*2);
         const im=imgs[i];
-        if(im&&/^avatar/.test(m.pic)){const t=document.createElement("canvas");t.width=t.height=r*2;const tg=t.getContext("2d");
+        if(im&&/^avatar/.test(m.pic||"")){const t=document.createElement("canvas");t.width=t.height=r*2;const tg=t.getContext("2d");
           tg.drawImage(im,r*.2,r*.2,r*1.6,r*1.6);tg.globalCompositeOperation="source-in";tg.fillStyle=ink;tg.fillRect(0,0,r*2,r*2);g.drawImage(t,x-r,y-r)}
         else if(im){g.drawImage(im,x-r,y-r,r*2,r*2)}
         else{g.fillStyle=ink;g.font="700 "+Math.round(r*.9)+"px 'IBM Plex Sans Arabic',sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(Array.from(m.name.trim())[0]||"؟",x,y+2)}
@@ -1814,6 +1828,23 @@
     });
   }
   const savePic=(id,pic)=>{try{if(/^avatar-/.test(pic))localStorage.setItem("mawaeidi.v2.avatar."+id,pic);else if(/^data:image\//.test(pic))localStorage.setItem("mawaeidi.v2.photo."+id,pic)}catch{}};
+  const {studentFace,pickedPhoto}=window.V2U;
+  const memberOf=s=>{const f=studentFace(s);return {name:s.first_name||fullName(s),pic:f.av,src:f.src}};
+  // صورة المجموعة بتتبع ملفات طلابها: لو صورة حد فيهم اتغيّرت بتترسم من جديد
+  const groupBusy=new Set();
+  function refreshGroupPhoto(H,L){
+    if(!L||!Array.isArray(L.studentIds)||!L.studentIds.length||groupBusy.has(L.id))return;
+    const all=H.students?.()||[],list=L.studentIds.map(id=>all.find(s=>s.id===id)).filter(Boolean).slice(0,3).map(s=>({s,m:memberOf(s)}));
+    if(!list.some(x=>x.m.pic||x.m.src))return;
+    // رابط الصورة بيتجدد كل شوية، فالمقارنة بمكانها الثابت
+    const mark=x=>[x.s.id,x.m.name,x.m.pic||x.s.photo_path||(x.m.src?x.m.src.length+x.m.src.slice(-24):"")].join(":");
+    const key="mawaeidi.v2.gphoto."+L.id,sign=list.map(mark).join("|");
+    try{if(localStorage.getItem(key)===sign&&pickedPhoto(L.id))return}catch{return}
+    groupBusy.add(L.id);
+    // لو النت وقع الصورة القديمة بتفضل، وبنجرّب تاني مع فتح الشاشة الجاية
+    groupPhoto(list.map(x=>x.m)).then(src=>{if(!src)return;savePic(L.id,src);if(pickedPhoto(L.id)!==src)return;localStorage.setItem(key,sign);groupBusy.delete(L.id);H.refresh?.()}).catch(()=>{});
+  }
+  window.V2U.refreshGroupPhoto=refreshGroupPhoto;
   // ربط الطلاب بالحصة من شاشة الإضافة/التعديل: الطالب المختار برقمه، والاسم المكتوب بيتدوّر عليه في طلابك
   // (في طلاب الحصة الأول)، ولو مش موجود بيتعمل طالب جديد. الاسم اللي يطابق أكتر من طالب بيستنى «راجع الربط».
   const SLk=()=>{try{return window.parent&&window.parent.MawaeidiStudentLink||window.MawaeidiStudentLink||null}catch{return window.MawaeidiStudentLink||null}};
@@ -1827,7 +1858,7 @@
       const a=rp(n);if(a&&a.student){list.push({id:a.student.id});continue}
       const b=ra(n,ctx&&ctx.groupName);if(b&&b.student){list.push({id:b.student.id});continue}
       if(b&&b.many)continue;
-      list.push({name:n});
+      list.push(it.pic?{name:n,pic:it.pic}:{name:n});
     }
     return H.studentsFor(list,ctx||{});
   }
@@ -1908,7 +1939,19 @@
     const avPick=st.a_av||"";
     const isGroupNew=teach&&kind==="group"&&isNew;
     const mi=Math.min(st.a_mi||0,members.length-1);
-    const setMembers=list=>set({a_members:list});
+    // الاسم المكتوب لو بتاع طالب عندك فعلًا، الحصة هتتربط بيه: فبنعرض ملفه هو من دلوقتي
+    const mine=H.students?H.students():[],findMine=teach&&SLk()?SLk().resolver(mine):()=>null;
+    const groupName0=kind==="group"?q.trim():"";
+    const matchOf=n=>String(n||"").trim()?findMine(n,groupName0):null;
+    const memberInfo=members.map(m=>{const s=m.sid&&mine.find(x=>x.id===m.sid),hit=s?{student:s}:matchOf(m.name);
+      return {student:hit&&hit.student||null,many:!!(hit&&hit.many)}});
+    const soloHit=byStudent&&!S?matchOf(q):null,person=S||soloHit&&soloHit.student||null;
+    const memberFace=(m,i)=>{
+      if(memberInfo[i].student)return studentFace(memberInfo[i].student);
+      const src=picSrc(m.pic),av=/^avatar-/.test(m.pic)?m.pic:"";
+      return {src,hasSrc:!!src&&!av,av,letter:src?"":Array.from(m.name.trim()||String(i+1))[0]};
+    };
+    const openFile=s=>()=>H.go("student-form",{id:s.id,keepDraft:true});
     const defDay=p.d?FULL_DAYS.indexOf(H.dayName(p.d)):FULL_DAYS.indexOf(H.dayName(H.today()));
     const daysSel=st.a_days||{[defDay<0?0:defDay]:true};
     const chosen=Object.keys(daysSel).filter(k=>daysSel[k]).map(Number).sort((a,b)=>((a+6)%7)-((b+6)%7));
@@ -2004,7 +2047,7 @@
       whoHint:st.a_err?(kind==="group"?"اكتب اسم طالب واحد على الأقل":"اكتب الاسم الأول"):byStudent?"دوّر في طلابك أو اكتب اسم جديد":groupOptional?(memberNames.length?groupName:"مثلًا مجموعة المستوى الأول"):(pool.length?"دوّر أو اكتب اسم جديد":"اكتب الاسم"),
       whoType:e=>set({...resetWho,a_q:e.target.value}),
       whoBorder:st.a_err?"var(--bad)":"var(--ink)",
-      people:byStudent?sugg.map(x=>{const k="s:"+x.id;return {label:fullName(x),on:String(whoKey===k),style:whoKey===k?ON:OFF,
+      people:byStudent?sugg.map(x=>{const k="s:"+x.id;return {hasFace:true,face:studentFace(x),label:fullName(x),on:String(whoKey===k),style:whoKey===k?ON:OFF,
         pick:()=>set({...resetWho,a_who:whoKey===k?null:k,a_q:whoKey===k?st.a_q:"",a_dur:null,a_place:null,a_link:null,a_subject:null,a_teacher:null,a_alert:null,a_leads:null,a_sound:null,a_err:false,a_durOther:false})}})
         .concat(S||exact?[]:[{label:"+ "+(qn?"طالب جديد: "+q.trim():"طالب جديد"),on:String(!!qn),
           style:qn?ON:"background:transparent;color:var(--brand);border:1px dashed var(--gold)",pick:()=>set({a_who:null,a_err:false})}])
@@ -2031,39 +2074,46 @@
       showCenter:teach&&src==="center"&&isNew,centerText:center,centerType:e=>set({a_center:e.target.value}),
       centers:centers.map(n=>({label:n,on:String(center===n),style:center===n?ON:OFF,pick:()=>set({a_center:n})})),hasCenters:!!centers.length,
       showGroup:isGroupNew,
-      members:members.map((m,i)=>{const src=picSrc(m.pic);return {name:m.name,ph:"طالب "+(i+1),
-        src,hasSrc:!!src&&/^data:/.test(m.pic),av:/^avatar-/.test(m.pic)?m.pic:"",letter:src?"":Array.from(m.name.trim()||String(i+1))[0],
+      members:members.map((m,i)=>{const info=memberInfo[i];return {name:m.name,ph:"طالب "+(i+1),...memberFace(m,i),
         st:i===mi?"border:2px solid var(--ink);background:var(--learn-bg)":"border:1px solid var(--line);background:var(--paper)",
         rowSt:i===mi?"background:var(--soft)":"background:transparent",
         pick:()=>set({a_mi:i}),
-        tag:m.sid?"من طلابك":m.name.trim()?"جديد":"",
+        tag:info.student?"من طلابك":info.many?"أكتر من واحد":m.name.trim()?"جديد":"",
         type:e=>{members[i].name=e.target.value;members[i].sid="";set({a_members:members,a_mi:i})},
         remove:()=>{if(members.length<=1)return;members.splice(i,1);set({a_members:members,a_mi:0})}}}),
       addMember:()=>{members.push({name:"",pic:"",sid:""});set({a_members:members,a_mi:members.length-1})},
       ...(()=>{
         if(!isGroupNew)return {hasSugg:false,sugg:[],suggLabel:""};
         const cur=members[mi]||{name:""},taken=new Set(members.map(m=>m.sid).filter(Boolean));
-        const list=cur.sid?[]:studentSuggest(H,cur.name,taken,6);
+        const own=memberInfo[mi].student,list=cur.sid?[]:studentSuggest(H,cur.name,taken,6).filter(x=>x!==own);
         return {hasSugg:list.length>0,suggLabel:cur.name.trim()?"من طلابك:":"اختار من طلابك، أو اكتب اسم جديد:",
-          sugg:list.map(x=>({label:fullName(x),pick:()=>{
-            members[mi]=Object.assign({},members[mi],{name:fullName(x),sid:x.id});
+          sugg:list.map(x=>({label:fullName(x),...studentFace(x),pick:()=>{
+            members[mi]=Object.assign({},members[mi],{name:fullName(x),sid:x.id,pic:""});
             let next=members.findIndex((m,k)=>k>mi&&!m.name.trim());
             if(next<0){members.push({name:"",pic:"",sid:""});next=members.length-1}
             set({a_members:members,a_mi:next});
           }}))};
       })(),
-      stack:members.filter(m=>m.name.trim()).slice(0,3).map((m,i)=>{const src=picSrc(m.pic);return {src,hasSrc:!!src&&/^data:/.test(m.pic),av:/^avatar-/.test(m.pic)?m.pic:"",
-        letter:src?"":Array.from(m.name.trim())[0],st:i?"margin-inline-start:-12px":""}}),
+      stack:members.map((m,i)=>[m,i]).filter(([m])=>m.name.trim()).slice(0,3).map(([m,i],n)=>({...memberFace(m,i),st:n?"margin-inline-start:-12px":""})),
       hasStack:members.some(m=>m.name.trim()),
       stackText:(()=>{const n=members.filter(m=>m.name.trim()).length;return n?(n===1?"طالب واحد":n===2?"طالبين":n+(n<=10?" طلاب":" طالب"))+" في المجموعة":"اكتب أسماء الطلاب، وصورة المجموعة بتتعمل منهم"})(),
-      showAvatars:isNew,
-      picFor:isGroupNew?"صورة "+(members[mi]&&members[mi].name.trim()||"طالب "+(mi+1)):"الصورة",
+      // الطالب اللي له ملف صورته بتيجي منه. الاختيار هنا للاسم الجديد بس، وبيتحفظ في ملفه
+      ...(()=>{
+        const s=isGroupNew?memberInfo[mi].student:person,face=s?studentFace(s):{src:"",hasSrc:false,av:"",letter:""};
+        const many=isGroupNew?memberInfo[mi].many:!!(soloHit&&soloHit.many);
+        return {hasFile:!!s,fileName:s?fullName(s):"",file:face,openFile:s?openFile(s):()=>{},
+          fileText:face.letter?"لسه مالوش صورة في ملفه":"الصورة والبيانات من ملفه",fileBtn:face.letter?"ضيف صورة":"افتح ملفه",
+          hasMany:many,manyText:"عندك أكتر من طالب بالاسم ده. اختاره من طلابك فوق.",
+          showAvatars:!s&&!many&&(!teach?isNew:isGroupNew?!!members[mi].name.trim():byStudent&&!!qn)};
+      })(),
+      picFor:isGroupNew?"صورة "+members[mi].name.trim():teach?"صورة "+q.trim():"الصورة",
+      picHint:teach?"بنعمله ملف في طلابك، والصورة بتتحفظ فيه":"ارفع صورة أو اختار واحدة",
       avs:(()=>{const cur=isGroupNew?(members[mi]||{}).pic||"":avPick;
         const put=v=>{if(isGroupNew){members[mi].pic=v;set({a_members:members})}else set({a_av:v})};
         const letterName=isGroupNew?(members[mi]||{}).name||"":name;
         const tile=(o,on)=>Object.assign(o,{sel:String(on),st:on?"border:2px solid var(--ink);background:var(--learn-bg)":"border:1px solid var(--line);background:var(--paper)"});
         const list=[tile({isUp:true,isLetter:false,id:"",src:"",label:"",pick:()=>{},
-          upload:ev=>{const f=ev&&ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;shrinkPhoto(f).then(put).catch(()=>{});ev.target.value=""}},false)];
+          upload:ev=>{const f=ev&&ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;shrinkPhoto(f,teach?512:160).then(put).catch(()=>{});ev.target.value=""}},false)];
         if(/^data:/.test(cur))list.push(tile({isUp:false,isLetter:false,id:"",src:cur,label:"",pick:()=>put(cur)},true));
         list.push(tile({isUp:false,isLetter:true,id:"",src:"",label:Array.from(letterName.trim()||"؟")[0],pick:()=>put("")},cur===""));
         for(let i=1;i<=12;i++){const id="avatar-"+i;list.push(tile({isUp:false,isLetter:false,id,src:"",label:"",pick:()=>put(id)},cur===id))}
@@ -2105,8 +2155,8 @@
         const idsP=!teach?Promise.resolve(undefined)
           :T&&Array.isArray(T.studentIds)&&(kind==="group"||(S&&T.studentIds.includes(S.id)))?Promise.resolve(T.studentIds)
           :T&&kind==="group"?wantIds(H,(T.groupStudents||[]).map(n=>({name:n})),[],{group:true,groupName:T.name})
-          :kind==="group"?wantIds(H,members.filter(m=>m.name.trim()).map(m=>m.sid?{id:m.sid}:{name:m.name}),[],{group:true,groupName,center:src==="center"?center:""})
-          :wantIds(H,[S?{id:S.id}:{name}],[],{center:src==="center"?center:""});
+          :kind==="group"?wantIds(H,members.filter(m=>m.name.trim()).map(m=>m.sid?{id:m.sid}:{name:m.name,pic:m.pic}),[],{group:true,groupName,center:src==="center"?center:""})
+          :wantIds(H,[S?{id:S.id}:{name,pic:avPick}],[],{center:src==="center"?center:""});
         idsP.then(ids=>{
           if(teach&&ids===null){set({a_busy:false,a_fail:true});return null}
           if(Array.isArray(ids))raw.studentIds=ids;
@@ -2116,12 +2166,12 @@
           if(!lesson){set({a_busy:false,a_fail:true});return}
           if(isGroupNew){
             // الشاشة هتقفل بعد الحفظ، فصورة المجموعة لازم تخلص الأول (وبحد أقصى ثانيتين)
-            const src=await Promise.race([groupPhoto(members).catch(()=>null),new Promise(done=>setTimeout(done,2000))]);
+            const faces=members.filter(m=>m.name.trim()).map(m=>{const s=memberInfo[members.indexOf(m)].student;return s?memberOf(s):m});
+            const src=await Promise.race([groupPhoto(faces).catch(()=>null),new Promise(done=>setTimeout(done,2000))]);
             if(src)savePic(lesson.id,src);
-            try{localStorage.setItem("mawaeidi.v2.members."+lesson.id,JSON.stringify(members.filter(m=>m.name.trim()&&m.pic).map(m=>[m.name.trim(),m.pic])))}catch{}}
-          else if(isNew&&avPick){savePic(lesson.id,avPick);
-            try{const sId=lesson.student_id||(H.students?.()||[]).find(x=>nrm(x.name||x.first_name)===nrm(lesson.name))?.id;
-            if(sId&&!localStorage.getItem("mawaeidi.v2.avatar."+sId)&&!localStorage.getItem("mawaeidi.v2.photo."+sId))savePic(sId,avPick)}catch{}}
+          }
+          // صورة الطالب الجديد راحت لملفه. صورة الحصة نفسها لدروسي أنا، أو لو الاسم لسه مش مربوط بطالب
+          else if(isNew&&avPick&&!(raw.studentIds||[]).length)savePic(lesson.id,avPick);
           closeSaved("اتحفظت: "+(type==="learn"?"درس ":"حصة ")+shownName+" "+(chosen.length===1?"كل "+FULL_DAYS[chosen[0]]:"أيام "+dayWords)+" الساعة "+h12(time)+". "+alertWord);
         }).catch(()=>set({a_busy:false,a_fail:true}));
       }

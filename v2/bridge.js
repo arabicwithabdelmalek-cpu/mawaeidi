@@ -284,7 +284,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
       if(restored)queueMicrotask(()=>c.setState(restored));
       window.v2Snapshot=drafts=>{
         const cursor=/^(v2day|v2wk|v2d|v2m|mode|kind|v2src|v2cancel|v2extra)$/;
-        const editable=/^(quick|quickDays|a_(type|who|name|days|time|dur|link|place|alert|leads|sound|subject|teacher|subs|subMode|filled)|lf|lfAtt|lfMem|lfAdd|v2s|v2note|v2scope|v2time|v2date|v2marks)$/;
+        const editable=/^(quick|quickDays|a_(?!busy$|fail$|err$|joinErr$)\w+|lf|lfAtt|lfMem|lfAdd|v2s|v2note|v2scope|v2time|v2date|v2marks)$/;
         const entries=Object.entries(c.state||{}).filter(([k])=>cursor.test(k)||(drafts&&editable.test(k)));
         return entries.length?JSON.parse(JSON.stringify(Object.fromEntries(entries))):null;
       };

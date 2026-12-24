@@ -45,11 +45,12 @@
 .student-meta{font-size:13px;color:var(--muted)}
 .student-next{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;min-height:26px}
 .student-next svg{flex:none}
+.student-next .student-toggle{margin-inline-start:auto}
 .student-card[data-today=true] .student-next{color:var(--learn)!important;font-weight:700}
 .student-credit{border-radius:9px;font-weight:500;font-size:12.5px;padding:6px 9px;text-wrap:pretty}
 .student-foot{
  display:flex;align-items:center;justify-content:space-between;gap:10px;
- border-top:1px solid var(--panel-line);padding-top:8px;min-height:39px;margin-top:auto
+ border-top:1px solid var(--panel-line);padding-top:8px;margin-top:auto
 }
 .student-rate{flex:1;min-width:0;display:grid;gap:5px;color:var(--muted);font-size:12.5px}
 .student-rate b{margin-inline-start:4px}
@@ -66,9 +67,9 @@
 .student-preview>.swap{padding:0 0 14px;border-bottom:1px solid var(--panel-line)}
 .student-preview .preview-name{font-size:21px!important;line-height:1.55}
 .recent-lessons{display:grid;gap:7px;font-size:14px;color:var(--brand)}
-.recent-lessons>div{display:flex;gap:5px}
-.recent-lessons>div>span{flex:1;max-width:37px;display:grid;place-items:center;min-height:29px;
- border-radius:8px;background:color-mix(in srgb,currentColor 10%,var(--card));font:600 15px/1.4 sans-serif}
+.preview-line{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.7}
+.preview-line>span{color:var(--muted)}.preview-line>b{font-weight:600;text-align:end}
+.recent-lessons{border-top:1px solid var(--panel-line);padding-top:12px}
 .recent-lessons small{color:var(--muted);font-size:13px}
 @media(hover:hover){
  .student-card:hover,.roster-scope button:hover{border-color:var(--gold)}

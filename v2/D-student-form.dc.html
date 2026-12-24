@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — بيانات الطالب · موبايل</title>
-<script src="./bridge.js?v=58"></script>
+<link rel="stylesheet" href="./student-form.css?v=1">
+<script src="./bridge.js?v=59"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -35,32 +36,36 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <div style="position: relative; width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; overflow: hidden"><sc-if value="{{noPic}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font: 700 34px 'Reem Kufi', sans-serif; color: var(--brand); opacity: .6">{{stInitial}}</span></sc-if><sc-if value="{{hasPic}}" hint-placeholder-val="{{ false }}"><img src="{{picSrc}}" alt="" referrerpolicy="no-referrer" style="width: {{picSize}}; height: {{picSize}}; object-fit: {{picFit}}"></sc-if></div>
 <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="position: relative; display: flex"><span style="flex: 1; min-height: 40px; border-radius: 10px; border: 0; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{pickLabel}}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange="{{photoPicked}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer" aria-label="اختيار صورة الطالب"></span><sc-if value="{{hasZoom}}" hint-placeholder-val="{{ false }}"><label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted)">تكبير<input type="range" min="1" max="3" step="0.1" value="{{zoom}}" onInput="{{zoomSet}}" style="flex: 1; accent-color: var(--ink)"></label></sc-if><sc-if value="{{canRemovePic}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{removePic}}" style="min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--bad); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">{{removeLabel}}</button></sc-if><span style="font-size: 11.5px; color: var(--muted)">{{picHint}}</span></div>
 </section>
-<section style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><span style="font-size: 13.5px; font-weight: 700; color: var(--brand)">أو اختار شكل</span>
-<div role="radiogroup" aria-label="شكل الطالب" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{avs}}" as="a" hint-placeholder-count="12"><button type="button" role="radio" aria-checked="{{a.sel}}" aria-label="{{a.l}}" onClick="{{a.pick}}" style="aspect-ratio: 1; min-width: 0; border-radius: 12px; padding: 3px; cursor: pointer; {{a.st}}"><img src="{{a.src}}" alt="" style="width: 100%; height: 100%; object-fit: contain"></button></sc-for></div></section>
+<section class="stf-card" aria-label="بيانات الطالب"><div class="stf-g">
 <label class="f">الاسم الأول *<input type="text" value="{{f_first_name}}" onInput="{{set_first_name}}" maxlength="{{max_first_name}}"></label>
 <label class="f">اسم العائلة<input type="text" value="{{f_last_name}}" onInput="{{set_last_name}}" maxlength="{{max_last_name}}"></label>
-<label class="f">البلد *<input type="text" list="v2countries" autocomplete="off" placeholder="ابحث عن الدولة" value="{{f_country}}" onInput="{{set_country}}" maxlength="{{max_country}}"></label>
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">حالة الطالب *</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{statuses}}" as="s" hint-placeholder-count="4"><button type="button" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="min-height: 40px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div></div>
-<details style="padding: 0 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)" open>
-<summary style="min-height: 50px; display: flex; align-items: center; font-size: 15px; font-weight: 700; color: var(--brand); cursor: pointer">الدراسة</summary>
-<div style="display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px">
-<label class="f">الجهة / المعهد<input type="text" value="{{f_institute}}" onInput="{{set_institute}}" maxlength="{{max_institute}}"></label>
-<label class="f">المجموعة الدراسية<input type="text" value="{{f_study_group}}" onInput="{{set_study_group}}" maxlength="{{max_study_group}}"></label>
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">المستوى الحالي</span><div style="display: flex; gap: 6px"><sc-for list="{{levels}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="flex: 1; min-height: 40px; border-radius: 999px; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div></div>
-<label class="f">الدورة / الكتاب<input type="text" value="{{f_course_book}}" onInput="{{set_course_book}}" maxlength="{{max_course_book}}"></label>
-<label class="f">تاريخ الانضمام<input type="date" value="{{f_joined_on}}" onInput="{{set_joined_on}}" maxlength="{{max_joined_on}}"></label>
-</div>
-</details>
-<details style="padding: 0 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)">
-<summary style="min-height: 50px; display: flex; align-items: center; font-size: 15px; font-weight: 700; color: var(--brand); cursor: pointer">التواصل والحساب</summary>
-<div style="display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px">
+<label class="f">البلد<input type="text" list="v2countries" autocomplete="off" placeholder="ابحث عن الدولة" value="{{f_country}}" onInput="{{set_country}}" maxlength="{{max_country}}"></label>
 <label class="f">واتساب<input type="tel" dir="ltr" value="{{f_whatsapp}}" onInput="{{set_whatsapp}}" maxlength="{{max_whatsapp}}"></label>
-<label class="f">البريد الإلكتروني<input type="email" dir="ltr" value="{{f_email}}" onInput="{{set_email}}" maxlength="{{max_email}}"></label>
-<label class="f">اسم المستخدم<input type="text" dir="ltr" autocomplete="off" value="{{f_username}}" onInput="{{set_username}}" maxlength="{{max_username}}"></label>
-<label class="f">كلمة السر<input type="{{pwType}}" autocomplete="off" value="{{f_login_password}}" onInput="{{set_login_password}}" maxlength="{{max_login_password}}"></label>
 </div>
-</details>
-<label class="f">ملاحظات تعليمية<textarea rows="3" onInput="{{set_educational_notes}}">{{f_educational_notes}}</textarea></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">حالته</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{statuses}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="min-height: 44px; padding: 0 15px; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div>
+<sc-if value="{{askPause}}" hint-placeholder-val="{{ false }}"><button type="button" class="stf-pause" role="switch" aria-checked="{{pauseOn}}" onClick="{{pauseToggle}}"><i aria-hidden="true"></i><span><b>{{pauseText}}</b><small>هتختفي من الجدول وتنبيهاتها تقف لحد ما يرجع.</small></span></button></sc-if></div>
+<label class="f">ملاحظات<textarea rows="3" onInput="{{set_educational_notes}}">{{f_educational_notes}}</textarea></label></section>
+<details class="stf-more"><summary><b>الدراسة</b><span>{{studyHint}}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+<div><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">المستوى</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{levels}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div></div>
+<div class="stf-g">
+<label class="f">نوع الدراسة<select value="{{f_study_type}}" onChange="{{set_study_type}}"><sc-for list="{{studyTypes}}" as="o"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
+<label class="f">الكتاب أو الدورة<input type="text" value="{{f_course_book}}" onInput="{{set_course_book}}" maxlength="{{max_course_book}}"></label>
+<label class="f">المجموعة<input type="text" value="{{f_study_group}}" onInput="{{set_study_group}}" maxlength="{{max_study_group}}"></label>
+<label class="f">الجهة أو المعهد<input type="text" value="{{f_institute}}" onInput="{{set_institute}}" maxlength="{{max_institute}}"></label>
+<label class="f">بدأ معاك من<input type="date" value="{{f_joined_on}}" onInput="{{set_joined_on}}" maxlength="{{max_joined_on}}"></label>
+<label class="f">لغة التواصل<input type="text" value="{{f_communication_language}}" onInput="{{set_communication_language}}" maxlength="{{max_communication_language}}"></label>
+<label class="f">علامة تفتكره بيها<input type="text" placeholder="مثلاً: بيحب الشعر" value="{{f_distinguishing_mark}}" onInput="{{set_distinguishing_mark}}" maxlength="{{max_distinguishing_mark}}"></label>
+</div></div></details>
+<details class="stf-more"><summary><b>التواصل وحسابه على الموقع</b><span>{{contactHint}}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+<div><div class="stf-g">
+<label class="f">تيليجرام<input type="text" dir="ltr" value="{{f_telegram}}" onInput="{{set_telegram}}" maxlength="{{max_telegram}}"></label>
+<label class="f">البريد الإلكتروني<input type="email" dir="ltr" value="{{f_email}}" onInput="{{set_email}}" maxlength="{{max_email}}"></label>
+<label class="f">اسم المستخدم على الموقع<input type="text" dir="ltr" autocomplete="off" value="{{f_username}}" onInput="{{set_username}}" maxlength="{{max_username}}"></label>
+<label class="f">كلمة السر<input type="{{pwType}}" autocomplete="off" value="{{f_login_password}}" onInput="{{set_login_password}}" maxlength="{{max_login_password}}"></label>
+<label class="f">رابط حساب الطالب<input type="url" dir="ltr" placeholder="https://" value="{{f_student_account_url}}" onInput="{{set_student_account_url}}" maxlength="{{max_student_account_url}}"></label>
+</div></div></details>
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><span style="font-size: 13.5px; font-weight: 700; color: var(--brand)">أو اختار شكل</span>
+<div role="radiogroup" aria-label="شكل الطالب" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{avs}}" as="a" hint-placeholder-count="12"><button type="button" role="radio" aria-checked="{{a.sel}}" aria-label="{{a.l}}" onClick="{{a.pick}}" style="aspect-ratio: 1; min-width: 0; border-radius: 12px; padding: 3px; cursor: pointer; {{a.st}}"><img src="{{a.src}}" alt="" style="width: 100%; height: 100%; object-fit: contain"></button></sc-for></div></section>
 <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{trash}}" style="min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--bad); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{trashLabel}}</button></sc-if>
 </div>
 <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 20px; background: var(--card); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">

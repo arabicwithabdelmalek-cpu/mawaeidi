@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الطلاب</title>
-<script src="./bridge.js?v=58"></script>
-<link rel="stylesheet" href="./roster.css?v=2">
+<script src="./bridge.js?v=59"></script>
+<link rel="stylesheet" href="./roster.css?v=3">
 <script src="./support.js"></script>
 </head>
 <body>
@@ -120,24 +120,21 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div><b>{{r.name}}</b><span class="student-meta">{{r.cardMeta}}</span></div></div>
 <div class="student-next" style="color:{{r.nextColor}}">
 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M7 15h4"/></svg>
-<span>{{r.next}}</span></div>
+<span>{{r.next}}</span><sc-if value="{{r.selectable}}" hint-placeholder-val="{{ true }}"><button class="press student-toggle" onClick="{{r.toggleActive}}" aria-pressed="{{r.activeOn}}" style="{{r.activeStyle}}">{{r.activeLabel}}</button></sc-if></div>
 <sc-if value="{{r.hasPkg}}" hint-placeholder-val="{{ false }}"><span class="student-credit" style="{{r.pkgStyle}}">{{r.pkgPill}}</span></sc-if>
-<div class="student-foot">
-<div class="student-rate"><span>حضور الشهر <b style="color:{{r.pctColor}}">{{r.pct}}</b></span>
-<sc-if value="{{r.hasRate}}" hint-placeholder-val="{{ true }}"><span class="rate-track"><i style="width:{{r.bar}};background:{{r.pctColor}}"></i></span></sc-if></div>
-<sc-if value="{{r.selectable}}" hint-placeholder-val="{{ true }}"><button class="press student-toggle" onClick="{{r.toggleActive}}" aria-pressed="{{r.activeOn}}" style="{{r.activeStyle}}">{{r.activeLabel}}</button></sc-if>
-</div>
+<sc-if value="{{r.hasRate}}" hint-placeholder-val="{{ true }}"><div class="student-foot"><div class="student-rate"><span>حضور الشهر <b style="color:{{r.pctColor}}">{{r.pct}}</b></span><span class="rate-track"><i style="width:{{r.bar}};background:{{r.pctColor}}"></i></span></div></div></sc-if>
 <sc-if value="{{r.askPause}}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="توقف حصصه كمان؟" onClick="{{r.askStop}}" style="width:100%;display:flex;flex-direction:column;gap:6px;margin-top:2px;padding:9px;border-radius:12px;background:var(--line2)"><b style="font-size:12.5px;color:var(--brand)">توقف حصصه كمان؟</b><div style="display:flex;gap:6px"><button class="press" onClick="{{r.pauseYes}}" style="flex:1;min-height:38px;border:0;border-radius:10px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer">آه، وقّفها</button><button class="press" onClick="{{r.pauseNo}}" style="flex:1;min-height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--brand);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer">لأ، هو بس</button></div><span style="font-size:11px;color:var(--muted);line-height:1.5">حصصه هتختفي من الجدول، وتنبيهاتها تقف، والباقة تتجمد لحد ما يرجع.</span></div></sc-if></div></sc-for></section></sc-if>
 <aside class="rise d3 student-preview" aria-label="ملف الطالب" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; flex: 0 0 330px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
-<div class="swap" style="display: flex; align-items: center; gap: 12px"><span class="river-face" style="--size:54px" aria-hidden="true" data-color="{{sel.face.color}}" data-group="{{sel.face.group}}"><sc-if value="{{sel.face.isGroup}}" hint-placeholder-val="{{ false }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-3a4 4 0 0 1 0 7m2 4q3 1 3 5"/></svg></sc-if><sc-if value="{{sel.face.letter}}" hint-placeholder-val="{{ false }}"><span>{{sel.face.letter}}</span></sc-if><sc-if value="{{sel.face.photo}}" hint-placeholder-val="{{ false }}"><img loading="lazy" referrerpolicy="no-referrer" data-portrait="{{sel.face.photo}}" alt=""></sc-if></span><div style="display: flex; flex-direction: column"><span style="font-family: 'Reem Kufi', sans-serif; font-size: 22px; color: var(--brand)" class="preview-name">{{sel.name}}</span><span style="font-size: 12.5px; color: var(--muted)">{{sel.kind}} · {{sel.level}}</span></div></div>
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
-<div style="padding: 10px 12px; border-radius: 12px; background: var(--paper)"><span style="display: block; font-size: 12px; color: var(--muted)">الحضور</span><b style="font-size: 18px; color: {{sel.pctColor}}">{{sel.pct}}</b></div>
-<div style="padding: 10px 12px; border-radius: 12px; background: var(--paper)"><span style="display: block; font-size: 12px; color: var(--muted)">الوقت عنده الآن</span><b style="font-size: 18px; color: var(--brand)">{{sel.time}}</b></div>
-</div>
+<div class="swap" style="display: flex; align-items: center; gap: 12px"><span class="river-face" style="--size:54px" aria-hidden="true" data-color="{{sel.face.color}}" data-group="{{sel.face.group}}"><sc-if value="{{sel.face.isGroup}}" hint-placeholder-val="{{ false }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-3a4 4 0 0 1 0 7m2 4q3 1 3 5"/></svg></sc-if><sc-if value="{{sel.face.letter}}" hint-placeholder-val="{{ false }}"><span>{{sel.face.letter}}</span></sc-if><sc-if value="{{sel.face.photo}}" hint-placeholder-val="{{ false }}"><img loading="lazy" referrerpolicy="no-referrer" data-portrait="{{sel.face.photo}}" alt=""></sc-if></span><div style="display: flex; flex-direction: column"><span style="font-family: 'Reem Kufi', sans-serif; font-size: 22px; color: var(--brand)" class="preview-name">{{sel.name}}</span><span style="font-size: 12.5px; color: var(--muted)">{{sel.kindLine}}</span></div></div>
+<sc-if value="{{sel.hasTiles}}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px">
+<sc-if value="{{sel.hasRate}}" hint-placeholder-val="{{ true }}"><div style="padding: 10px 12px; border-radius: 12px; background: var(--paper)"><span style="display: block; font-size: 12.5px; color: var(--muted)">حضور الشهر</span><b style="font-size: 18px; color: {{sel.pctColor}}">{{sel.pct}}</b></div></sc-if>
+<sc-if value="{{sel.hasZone}}" hint-placeholder-val="{{ true }}"><div style="padding: 10px 12px; border-radius: 12px; background: var(--paper)"><span style="display: block; font-size: 12.5px; color: var(--muted)">الساعة عنده دلوقتي</span><b style="font-size: 18px; color: var(--brand)">{{sel.time}}</b></div></sc-if>
+</div></sc-if>
+<div class="preview-line"><span>الحصة الجاية</span><b>{{sel.next}}</b></div>
+<sc-if value="{{sel.hasBook}}" hint-placeholder-val="{{ true }}"><div class="preview-line"><span>الكتاب</span><b>{{sel.book}}</b></div></sc-if>
 <div class="recent-lessons"><b>آخر الحصص</b>
-<sc-if value="{{sel.hasDots}}" hint-placeholder-val="{{ true }}"><div><sc-for list="{{sel.dots}}" as="d" hint-placeholder-count="8"><span title="{{d.t}}" aria-label="{{d.t}}" style="color:{{d.c}}">{{d.icon}}</span></sc-for></div><small>{{sel.historyKey}}</small></sc-if>
-<sc-if value="{{sel.noDots}}" hint-placeholder-val="{{ false }}"><small>لسه مفيش حصص مسجّلة الشهر ده</small></sc-if></div>
-<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--soft); font-size: 13px"><div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">الحصة القادمة</span><b>{{sel.next}}</b></div><div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">الكتاب</span><b>{{sel.book}}</b></div><div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">آخر حصة</span><b>{{sel.last}}</b></div></div>
+<sc-for list="{{sel.recent}}" as="d" hint-placeholder-count="4"><div class="preview-line"><span>{{d.d}}</span><b style="color:{{d.c}}">{{d.t}}</b></div></sc-for>
+<sc-if value="{{sel.noRecent}}" hint-placeholder-val="{{ false }}"><small>لسه مفيش حصص الشهر ده</small></sc-if></div>
 <sc-if value="{{sel.hasNote}}"><div style="padding: 10px 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); font-size: 12.5px; line-height: 1.6">{{sel.note}}</div></sc-if>
 <div style="display: flex; gap: 8px"><button onClick="{{sel.open}}" style="min-height: 42px; padding: 0 18px; border-radius: 11px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; flex: 1; justify-content: center">فتح الملف الكامل</button><button onClick="{{sel.edit}}" style="min-height: 42px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; cursor: pointer">تعديل</button></div>
 </aside></div></sc-if>

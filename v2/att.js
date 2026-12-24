@@ -163,9 +163,9 @@
     const per=new Map();waits.forEach(w=>{const k=w.g.lessonId;if(!per.has(k))per.set(k,{g:w.g,days:new Set()});per.get(k).days.add(weekday(w.s.date))});
     const parts=[...per.values()].map(x=>quoted(x.g.name)+" "+[...x.days].join(" و"));
     const first=waits[0];
-    // كمبيوتر: سطر لكل مجموعة فيها كشوف مستنية، والزرار بيفتح أقدم واحد
+    // كمبيوتر: سطر لكل مجموعة فيها كشوف مستنية، الأحدث الأول، والزرار بيفتح أحدث واحد
     const waitGroups=[...per.values()].map(x=>{
-      const mine=waits.filter(w=>w.g===x.g),days=mine.map(w=>Number(w.s.date.slice(8,10)));
+      const mine=waits.filter(w=>w.g===x.g).reverse(),days=mine.map(w=>Number(w.s.date.slice(8,10)));
       const go=(name,extra)=>e=>{prevent(e);H.attState.l=x.g.lessonId;H.attState.ym=ym;H.go(name,Object.assign({l:x.g.lessonId,ym},extra))};
       return {name:title(x.g.name),line:waitAr(mine.length)+": "+(days.length>5?days.slice(0,5).join("، ")+"…":days.join("، "))+" "+monthName(ym),
         open:go("att-session",{sd:mine[0].s.sourceDate,st:mine[0].s.sourceTime}),sheet:go("att-group")};
@@ -181,6 +181,9 @@
       waitText:data.rows?String(waits.length):"…",activeCount:data.rows?String(active.length):"…",cancelled:data.rows?String(cancelled):"…",
       waitLabel:"حصص مجموعات مستنية الشهر ده",
       solo:st.soloAll?solo:solo.slice(0,5),hasSolo:!!solo.length,
+      hasTodo:!!(solo.length||waitGroups.length),hasSoloAll:solo.length>1,hasRate:rate!=null,
+      todoTitle:solo.length?waitGroups.length?"حصص مستنية تسجيل":solo.length===1?"حصة مستنية تسجيل":countAr(solo.length)+" مستنية تسجيل":"كشوف مجموعات مستنية",
+      todoSub:solo.length?"اللي ما يتسجلش في يومين بيتحسب «اتدرست» لوحده.":"سجّل مين حضر ومين غاب.",
       soloTitle:solo.length===1?"حصة واحدة محتاج تقول اتدرست ولا لأ":solo.length===2?"حصتين محتاج تقول اتدرسوا ولا لأ":solo.length+" "+hw(solo.length)+" محتاج تقول اتدرست ولا لأ",
       soloSub:"آخر يومين · اللي ما يتسجلش في يومين بيتحسب «اتدرست» لوحده · «ماحصلتش» بتسألك السبب",
       hasSoloMore:solo.length>5,soloMore:st.soloAll?"أقل":"عرض الكل ("+solo.length+")",soloMoreToggle:e=>{prevent(e);c.setState({soloAll:!st.soloAll})},
@@ -223,9 +226,14 @@
         open:e=>{prevent(e);H.go("lesson-form",{l:L.id})}};
     });
     const running=packages.filter(x=>!x.finished&&!x.paused),done=packages.filter(x=>x.finished),paused=packages.filter(x=>x.paused&&!x.finished);
+    // حصصك اللي من غير باقة، عشان تعمل لها باقة من هنا على طول
+    const free=(typeof H.lessons==="function"?H.lessons()||[]:[]).filter(L=>L&&L.type==="teach"&&L.billing?.mode!=="package"&&!H.lessonPaused?.(L))
+      .map(L=>({name:L.studentType==="group"?title(L.name):String(L.name||"").trim(),face:U.face(L.name,L.id,"",L.studentType==="group"),
+        sub:L.billing?.mode==="monthly"?"متابعة شهرية":"من غير متابعة",open:e=>{prevent(e);H.go("lesson-form",{l:L.id,billing:"package"})}}));
     return {goBack:e=>{prevent(e);H.back()},noPkgs:!packages.length,
       pkgSummary:packages.length?window.V2C(H).pkgNavText:"بتتابع الحصص المدفوعة مقدمًا",
       pkgSections:[["خلصت ومستنية تجديد",done],["شغالة",running],["موقوفة",paused]].filter(x=>x[1].length).map(([t,cards])=>({title:t+" · "+cards.length,cards})),
+      freeLessons:free,hasFree:!!free.length,
       hasPkgErr:!!st.pkgErr,pkgErr:st.pkgErr||""};
   }
   A.packages=(c,d,H)=>H.ready()?packagesModel(c,H):null;

@@ -2850,20 +2850,29 @@
     }
     const selN=st.v2d&&st.v2d<=dim?st.v2d:(today.slice(0,7)===ym?Number(today.slice(8,10)):1);
     const todayN=today.slice(0,7)===ym?Number(today.slice(8,10)):-1;
-    const heat=c2=>c2?[0,8,14,21,28][Math.min(4,c2)]:0;
-    const eventDays=new Set((H.eventsList?.()||[]).map(e=>e.date));
+    const events=H.eventsList?.()||[],eventDays=new Set(events.map(e=>e.date));
+    // اللي مكتوب جوه خانة اليوم على الكمبيوتر: لحد 3 سطور، والباقي «+ كام»
+    const cellItems=n=>{
+      const k=key(n),own=events.filter(e=>e.date===k).map(e=>({s:e.time||"",t:e.time?h12(toMin(e.time)):"",n:e.title||"موعد",tip:"موعد شخصي",cls:"mon-l ev",open:ev=>{stop(ev);set({v2d:n})}}));
+      const list=days[n].all.map(o=>{const off=H.inactive(o),ended=H.ended(o),wait=!!H.awaiting?.(o)&&o.lesson.type==="teach";
+        return {s:o.time,t:h12(toMin(o.time)),n:lessonTitle(o.lesson),tip:lessonTitle(o.lesson)+" · "+h12(toMin(o.time))+(off?" · "+U.labelFor(H,o):wait?" · مستنية تسجيل":""),
+          cls:"mon-l"+(off?" off":o.lesson.type==="learn"?" learn":"")+(wait?" wait":ended&&!off?" past":""),open:ev=>{stop(ev);openStatus(H,o)()}}});
+      const all=list.concat(own).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
+      return {items:all.length>3?all.slice(0,2):all,more:all.length>3?"+ "+(all.length-2)+" كمان":""};
+    };
     const cells=[];
     for(let i=0;i<Math.ceil((lead+dim)/7)*7;i++){
       const n=i-lead+1;
-      if(n<1||n>dim){cells.push({n:"",dots:[],st:"background:transparent;cursor:default",pick:()=>{},aria:"",sel:"false"});continue}
+      if(n<1||n>dim){cells.push({n:"",dots:[],items:[],more:"",cls:"mon-c none",st:"background:transparent;cursor:default",pick:()=>{},aria:"",sel:"false"});continue}
       const cnt=days[n].active.length,sel=selN===n,past=todayN>0?n<todayN:key(n)<today;
-      const dots=[];
+      // على الموبايل: نقطة لكل حصة (لحد 4)، وأحمر للملغية ودهبي للموعد الشخصي
+      const dots=Array.from({length:Math.min(4,cnt)},()=>({c:sel?"var(--on-ink)":past?"color-mix(in srgb,var(--ink) 40%,var(--card))":"var(--brand)"}));
       if(days[n].cancel)dots.push({c:sel?"#FFB4AB":"var(--bad)"});
-      if(eventDays.has(key(n)))dots.push({c:sel?"#FFD38A":"#986217"});
-      cells.push({n,dots,sel:String(sel),aria:(eventDays.has(key(n))?"موعد، ":"")+n+" "+MONTHS[M-1]+"، "+(cnt?countAr(cnt):"مفيش حصص"),
+      if(eventDays.has(key(n)))dots.push({c:sel?"#FFD38A":"var(--gold)"});
+      cells.push({n,dots,...cellItems(n),cls:"mon-c"+(sel?" sel":"")+(n===todayN?" today":""),sel:String(sel),aria:(eventDays.has(key(n))?"موعد، ":"")+n+" "+MONTHS[M-1]+"، "+(cnt?countAr(cnt):"مفيش حصص"),
         pick:()=>set({v2d:n}),
-        st:sel?"background:var(--ink);color:var(--on-ink)":n===todayN?"background:var(--paper);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)":
-          "background:"+(cnt?"color-mix(in srgb,var(--ink) "+heat(cnt)+"%,var(--card))":"transparent")+";color:"+(past?"#667085":"var(--text)")+(past?";opacity:.75":"")});
+        st:sel?"background:var(--ink);color:var(--on-ink)":n===todayN?"background:var(--learn-bg);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--gold)":
+          "background:"+(cnt?"color-mix(in srgb,var(--soft) "+(past?45:80)+"%,var(--card))":"transparent")+";color:"+(past?"var(--muted)":"var(--text)")});
     }
     const selKey=key(selN);
     const agenda=days[selN].all.slice().sort((a,b)=>a.time<b.time?-1:1).map(o=>{
@@ -2884,7 +2893,8 @@
     const shift=dlt=>()=>{const d=new Date(Date.UTC(Y,M-1+dlt,1));set({v2m:d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1),v2d:null})};
     const cnt=agenda.length;
     return {addDate:selKey,...U.appointments(H,[selKey]),monthTitle:MONTHS[M-1]+" "+Y,prevMonth:shift(-1),nextMonth:shift(1),
-      mCount:String(total),mHours:Math.round(mins/60)+" س",mCancel:String(cancelled.length),mRate:counted?Math.round(held*100/counted)+"%":"—",
+      mCount:String(total),mHours:Math.round(mins/60)+" س",mCancel:String(cancelled.length),mRate:counted?Math.round(held*100/counted)+"%":"—",hasRate:counted>0,hasCancelled:cancelled.length>0,
+      notThisMonth:todayN<0,thisMonth:()=>set({v2m:null,v2d:null}),
       cancelTitle:"الحصص الملغاة · "+MONTHS[M-1],cancelled,noCancelled:!cancelled.length,
       cells,agenda,noLessons:!cnt,weeks,
       selTitle:(selKey===today?"النهارده، ":"")+selN+" "+MONTHS[M-1],selSum:cnt?countAr(cnt):eventDays.has(selKey)?"مواعيد شخصية":"راحة",

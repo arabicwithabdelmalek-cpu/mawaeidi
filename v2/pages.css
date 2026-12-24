@@ -125,3 +125,27 @@ a.pg-btn:hover{color:var(--brand)}
 .desk-save small{font-size:13px;color:var(--muted)}
 .desk-save .pg-btn{min-height:48px;font-family:inherit;cursor:pointer}
 .desk-save .pg-btn.main{min-width:200px;font-size:15px}
+/* الشهر على الكمبيوتر: حصص كل يوم مكتوبة جوه خانته */
+.mon{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--soft);border-inline-start:1px solid var(--soft)}
+.mon-c{min-height:112px;box-sizing:border-box;padding:6px;display:flex;flex-direction:column;gap:3px;border-inline-end:1px solid var(--soft);border-bottom:1px solid var(--soft);cursor:pointer}
+.mon-c:hover{background:color-mix(in srgb,var(--paper) 60%,var(--card))}
+.mon-c.none{background:color-mix(in srgb,var(--paper) 45%,var(--card));cursor:default}
+.mon-c.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.mon-c.today{background:var(--learn-bg)}
+.mon-c button{font-family:inherit;cursor:pointer;border:0;text-align:start}
+.mon-day{align-self:flex-start;min-width:30px;height:28px;padding:0 6px;border-radius:9px;background:none;color:var(--text);font-size:15px;font-weight:700}
+.mon-c .mon-day{text-align:center}
+.mon-c.none .mon-day{visibility:hidden}
+.mon-c.today .mon-day{background:var(--ink);color:var(--on-ink)}
+.mon-l{display:flex;align-items:center;gap:6px;width:100%;min-height:26px;padding:2px 7px;border-radius:8px;background:var(--soft);color:var(--brand);font-size:13px;line-height:1.5}
+.mon-l:hover{filter:brightness(.96)}
+.mon-l span{flex:none;font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
+.mon-l b{min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon-l.learn,.mon-l.ev{background:var(--learn-bg);color:var(--learn)}
+.today .mon-l{background:var(--card)}
+.mon-l.wait{box-shadow:inset 3px 0 0 var(--gold)}
+[dir=rtl] .mon-l.wait{box-shadow:inset -3px 0 0 var(--gold)}
+.mon-l.off{background:none;color:var(--muted);text-decoration:line-through}
+.mon-l.past{background:color-mix(in srgb,var(--soft) 45%,var(--card));color:var(--muted)}
+.mon-c small{padding:0 7px;font-size:12.5px;font-weight:700;color:var(--muted)}
+@media(max-width:1279px){.mon-l span{display:none}}

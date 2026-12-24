@@ -8,6 +8,9 @@ window.__mwSfx=1;
 (function(){
   let host=null;
   try{if(window.parent!==window)host=window.parent.MawaeidiV2||null}catch{}
+  const asSheet=/[?&]sheet=1(&|$)/.test(location.search);
+  // النافذة ليها بيانات فتح لوحدها، والصفحة اللي وراها بتفضل ببياناتها
+  if(asSheet&&host?.sheetParams){const page=host;host=Object.create(page,{params:{value:()=>page.sheetParams()}})}
   window.H=host;
   const screen=(location.pathname.split("/").pop()||"").replace(/^D-/,"").replace(/\.dc\.html$/,"");
   window.V2_SCREEN=screen;
@@ -191,7 +194,6 @@ html.preparing body *{animation-play-state:paused!important}
   new MutationObserver(fit).observe(document.documentElement,{childList:true,subtree:true});
 
   // نافذة فوق الصفحة: نخفي الصفحة التجريبية اللي ورا النافذة في ملف التصميم، ونسيب التعتيم والنافذة بس
-  const asSheet=/[?&]sheet=1(&|$)/.test(location.search);
   if(asSheet){
     document.documentElement.classList.add("v2-sheet");
     const st=document.createElement("style");

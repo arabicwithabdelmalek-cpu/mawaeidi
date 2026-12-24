@@ -222,9 +222,11 @@
   // الشاشات اللي هي نافذة من تحت (الفلتر، التثبيت، عرض الجدول، تعارض الحفظ) بتتفتح فوق الصفحة الحالية
   // في إطار شفاف، فالصفحة الحقيقية تفضل باينة وراها بدل المربعات الرمادي اللي في ملف التصميم.
   const SHEETS=new Set(["install","desk-install","students-filter","desk-students-filter","sync-conflict","desk-sync-conflict","week-settings","student-import","desk-student-import"]);
-  let sheet=null,sheetName=null;
-  function openSheet(name){
-    closeSheet(true);sheetName=name;
+  // ودي نوافذ بتشتغل على حاجة بعينها (حصة أو يوم)، فليها بيانات فتح خاصة بيها غير بيانات الصفحة اللي وراها
+  const FORM_SHEETS=new Set(["status","desk-status","desk-add"]);
+  let sheet=null,sheetName=null,sheetParams=null,sheetState=null;
+  function openSheet(name,p=null,state=null){
+    closeSheet(true);sheetName=name;sheetParams=p;sheetState=state;
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
@@ -234,15 +236,31 @@
   }
   function closeSheet(silent){
     if(!sheet)return false;
-    sheet.remove();sheet=null;sheetName=null;
+    sheet.remove();sheet=null;sheetName=null;sheetParams=null;sheetState=null;
     if(!silent)notify();
     return true;
   }
+  // النافذة المفتوحة دلوقتي بكل اللي اتكتب فيها، علشان نرجّعها زي ما كانت
+  function sheetDraft(){
+    if(!sheet||!FORM_SHEETS.has(sheetName))return null;
+    let state=sheetState;
+    try{const w=sheet.contentWindow;if(w?.V2_SCREEN===sheetName&&w.v2Snapshot)state=w.v2Snapshot(true)}catch{}
+    return {name:sheetName,params:sheetParams,state};
+  }
+  function reopenSheet(d){
+    if(!d)return;
+    const name=variant(d.name);
+    if(FORM_SHEETS.has(name)){openSheet(name,d.params,d.state);return}
+    // نفس الشاشة على المقاس التاني صفحة كاملة مش نافذة
+    stack.push({name:current,params,state:snapshot()});params=d.params||{};load(name,d.state);
+  }
   function go(name,p){
-    const fromSheet=closeSheet(true);
+    if(sheet&&!p?.keepDraft&&!leaveOk(sheet))return;
+    const draft=p?.keepDraft?sheetDraft():null,fromSheet=closeSheet(true),has=!!(p&&Object.keys(p).length);
     let next=variant(name);
-    if(fromSheet&&next===current){notify();return}
-    if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!(p&&Object.keys(p).length)){openSheet(next);return}
+    if(fromSheet&&next===current&&!has){notify();return}
+    if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!has){openSheet(next);return}
+    if(FORM_SHEETS.has(next)&&frame&&current&&!TRANSIENT.has(current)&&!FORM_SHEETS.has(current)){openSheet(next,p||{});return}
     // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
     if((next==="attendance"||next==="desk-attendance")&&!(p&&p.l))next=variant("att-groups");
     if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
@@ -250,7 +268,7 @@
     if((next==="lesson-form"||next==="desk-lesson")&&!(p&&(p.l||p.copy))){const q={};if(p&&p.d)q.d=p.d;if(p&&p.t)q.t=p.t;return go("add",q)}
     if(next!==current&&!SHEETS.has(next)&&!leaveOk())return;
     if(!WIRED.has(next)){legacy(next,p||{});return}
-    if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot(!!p?.keepDraft)});try{history.pushState({v2:next},"")}catch{}}
+    if(!(p?.fromStatus&&/status$/.test(current||""))&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot(!!p?.keepDraft),sheet:draft});try{history.pushState({v2:next},"")}catch{}}
     params=p||{};load(next);
   }
   // شاشة البداية والترحيب مش بيدخلوا في سجل الرجوع
@@ -271,16 +289,17 @@
   }
   function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
   // الشاشة اللي فيها تعديلات ما اتحفظتش بتسأل قبل ما نسيبها
-  function leaveOk(){
-    try{const w=frame?.contentWindow;if(w&&typeof w.v2Dirty==="function"&&w.v2Dirty())return window.confirm("عندك تعديلات ما اتحفظتش. تخرج من غير حفظ؟")}catch{}
+  function leaveOk(from=frame){
+    try{const w=from?.contentWindow;if(w&&typeof w.v2Dirty==="function"&&w.v2Dirty())return window.confirm("عندك تعديلات ما اتحفظتش. تخرج من غير حفظ؟")}catch{}
     return true;
   }
   function back(){
-    if(closeSheet())return;
+    if(sheet){if(leaveOk(sheet))closeSheet();return}
     if(!leaveOk())return;
     const prev=stack.pop();
     params=prev?.params||{};
     load(variant(prev?.name||"home"),prev?.state);
+    reopenSheet(prev?.sheet);
   }
   // رسالة نجاح قصيرة فوق الصفحة، بتختفي لوحدها
   let flashTimer=0,flashNote="";
@@ -294,10 +313,10 @@
     flashTimer=setTimeout(()=>box.remove(),4500);
   }
   // لو المستخدم ساب الشاشة وهي بتحفظ، منرجعوش من المكان اللي راحه
-  function savedAndClose(text,screens){if(screens.includes(current))back();else notify();flash(text)}
-  window.addEventListener("popstate",()=>{if(sheet){closeSheet();return}if(frame&&!inLegacy&&stack.length)back()});
+  function savedAndClose(text,screens){if(sheet&&screens.includes(sheetName))closeSheet();else if(screens.includes(current))back();else notify();flash(text)}
+  window.addEventListener("popstate",()=>{if(sheet){if(leaveOk(sheet))closeSheet();else try{history.pushState({v2:sheetName},"")}catch{}return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
-  window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current),snapshot(true))}});
+  window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;const open=sheetDraft();load(variant(current),snapshot(true));reopenSheet(open)}});
 
   function userName(){
     const meta=currentUser?.user_metadata||{};
@@ -1372,10 +1391,11 @@
     setStatus,setStatuses,
     commit,
     takeViewState(name){
+      if(name===sheetName&&sheetState){const state=sheetState;sheetState=null;return state}
       if(name!==current)return null;
       const state=restoring;restoring=null;return state;
     },
-    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,screen:()=>sheetName||current,isDesk,wired:name=>WIRED.has(variant(name)),
+    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,sheetParams:()=>sheetParams||params,screen:()=>sheetName||current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
     oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
     login:async(email,password)=>{

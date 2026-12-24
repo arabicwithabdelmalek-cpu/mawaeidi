@@ -299,7 +299,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <button aria-pressed="{{onceSelected}}" onClick="{{pickOnce}}">مرة واحدة</button>
 <button aria-pressed="{{weeklySelected}}" onClick="{{pickWeekly}}">أسبوعيًا</button></div>
 <small>{{quickHint}}</small></div>
-<div role="alert" class="quick-error">{{quickError}}</div>
+<div role="alert" class="quick-error">{{quickError}}</div><sc-if value="{{hasQuickAlt}}" hint-placeholder-val="{{ false }}"><button type="button" class="quick-alt" onClick="{{quickAltPick}}">{{quickAltLabel}}</button></sc-if>
 </div>
 <div class="quick-footer"><button class="quick-submit" onClick="{{xQaSave}}">{{quickSubmit}}</button>
 <sc-if value="{{quickWeekly}}" hint-placeholder-val="{{ true }}"><button onClick="{{quickDetails}}">تفاصيل أكتر</button></sc-if>

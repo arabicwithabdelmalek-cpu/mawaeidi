@@ -489,6 +489,12 @@
     }
     try{return studentsWorkspace.list().filter(s=>s&&!s.deleted_at)}catch{return []}
   }
+  async function refreshStudents(){
+    if(!currentUser||studentsLoadedFor!==currentUser.id||studentsLoading)return false;
+    const changed=await studentsWorkspace.refreshQuietly();
+    if(changed)notify();
+    return changed;
+  }
   const FOLLOWUPS="mawaeidi_student_followups";
   async function followups(studentId){
     const {data,error}=await cloud.from(FOLLOWUPS).select("id,student_id,kind,body,due_on,done_at,created_at")
@@ -1371,6 +1377,7 @@
     attendanceConfig,saveLesson,trashLesson,zones,normalizeLesson:l=>normalizeLesson(l),
     reviseSchedule:(previous,draft)=>window.MawaeidiLessonModel.reviseSchedule(previous,draft),buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
+    refreshStudents,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
     hideSession,unhideSession,lessonStart:l=>window.MawaeidiLessonModel.lessonStart(l),followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,
     studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),

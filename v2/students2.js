@@ -100,7 +100,7 @@
       if(!student||st.busy)return;
       if(!st.trashArm){set({trashArm:true});clearTimeout(c.__ta);c.__ta=setTimeout(()=>{try{set({trashArm:false})}catch{}},4000);return}
       set({busy:true,trashArm:false});
-      H.studentTrash(student.id).then(ok=>{set({busy:false});if(ok)H.go("students");else toast("مقدرناش ننقل الطالب للسلة، جرّب تاني")})
+      H.studentTrash(student.id).then(ok=>{set({busy:false});if(ok){H.go("students");if(H.flash)H.flash("اتنقل للسلة، وتقدر ترجّعه منها خلال 30 يوم")}else toast("مقدرناش ننقل الطالب للسلة، جرّب تاني")})
         .catch(()=>{set({busy:false});toast("مقدرناش ننقل الطالب للسلة، جرّب تاني")});
     });
     const updated=student&&(student.updated_at||student.created_at);

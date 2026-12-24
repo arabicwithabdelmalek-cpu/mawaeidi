@@ -635,12 +635,27 @@
 
     // Keep the selected weekday and the draft together until persistence succeeds.
     const quick=st.quick;
-    const patchQuick=patch=>{if(!c.__savingQuick)c.setState({quick:{...quick,...patch},quickError:""})};
+    const patchQuick=patch=>{if(!c.__savingQuick)c.setState({quick:{...quick,...patch},quickError:"",quickAlt:""})};
+    const quickRaw=q=>({name:q.name.trim()||"حصة",type:q.type,duration:q.duration,...(q.once?
+      {schedules:[],singleSession:{date:sel,time:q.time}}:{schedules:[{day:H.dayName(sel),time:q.time,from:sel}]})});
+    const quickBusy=q=>{
+      const start=toMin(q.time),hit=H.occurrences(sel).find(o=>!H.inactive(o)&&start<toMin(o.time)+(o.lesson.duration||60)&&start+q.duration>toMin(o.time));
+      if(hit)return {name:lessonTitle(hit.lesson),when:h12(toMin(hit.time))+" – "+h12(toMin(hit.time)+(hit.lesson.duration||60))};
+      const other=H.lessonConflicts(H.buildLesson(quickRaw(q)))[0];
+      return other?{name:other.name||"حصة تانية",when:(other.date?fmtDay(other.date,{day:"numeric",month:"long"})+" ":"")+(other.exTime?h12(toMin(other.exTime)):"")}:null;
+    };
+    // أول وقت فاضي بعد الوقت ده في نفس اليوم
+    const quickFree=(q,from)=>{
+      for(let m=from;m+q.duration<=1440;m+=30){const time=hhmm(m);if(!hasEvent(m,m+q.duration)&&!quickBusy({...q,time}))return time}
+      return "";
+    };
     const quickForm={
       xQaToggle:()=>{
         if(c.__savingQuick)return;
         const mins=isToday?Math.min(1425,Math.ceil((nowMin+1)/30)*30):1080;
-        c.setState({quick:quick?null:{date:sel,name:"",type:"teach",time:pad(Math.floor(mins/60))+":"+pad(mins%60),duration:60},quickError:""});
+        const fresh={date:sel,name:"",type:"teach",time:hhmm(mins),duration:60};
+        if(!quick)fresh.time=quickFree(fresh,mins)||fresh.time;
+        c.setState({quick:quick?null:fresh,quickError:"",quickAlt:""});
       },
       xQaOpen:!!quick,quickTitle:dateLabel,quickWeekly:!quick?.once,
       onceSelected:String(!!quick?.once),weeklySelected:String(!quick?.once),
@@ -651,19 +666,21 @@
       xQaDurs:[...new Set([30,45,60,90,120,quick?.duration].filter(n=>n&&(!quick?.until||n<=quick.until-quick.start)))].sort((a,b)=>a-b).map(duration=>({l:durText(duration),sel:String(quick?.duration===duration),
         pick:()=>patchQuick({duration}),st:quick?.duration===duration?"background:var(--ink);color:var(--on-ink);border:1px solid var(--ink)":"background:var(--card);color:var(--text);border:1px solid var(--line)"})),
       quickDetails:()=>{if(quick&&!quick.once&&!c.__savingQuick)H.go("add",{d:sel,t:quick.time,quick})},
-      quickError:st.quickError||"",quickSubmit:c.__savingQuick?"جارٍ الحفظ…":quick?.once?"حفظ لمرة واحدة":"حفظ أسبوعي",
+      quickError:st.quickError||"",hasQuickAlt:!!st.quickAlt&&!!st.quickError,quickAltLabel:st.quickAlt?"خليها "+h12(toMin(st.quickAlt)):"",quickAltPick:()=>patchQuick({time:st.quickAlt}),quickSubmit:c.__savingQuick?"جارٍ الحفظ…":quick?.once?"حفظ لمرة واحدة":"حفظ أسبوعي",
       xQaSave:async()=>{
         if(!quick||quick.date!==sel||c.__savingQuick)return;
-        const fail=quickError=>c.setState({quickError});
+        const fail=quickError=>c.setState({quickError,quickAlt:""});
         const {name,time,duration,type}=quick;
         if(!name.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return fail("اكتب الاسم واختار وقت صحيح.");
-        const raw={name:name.trim(),type,duration,...(quick.once?
-          {schedules:[],singleSession:{date:sel,time}}:{schedules:[{day:H.dayName(sel),time,from:sel}]})};
+        const raw=quickRaw(quick);
         const start=toMin(time);
         if(quick.until&&(start<quick.start||start+duration>quick.until||hasEvent(start,start+duration)))
           return fail("اختار وقت ومدّة داخل الفراغ المتاح لحد "+h12(quick.until)+".");
-        const conflict=H.lessonConflicts(H.buildLesson(raw)).length||H.occurrences(sel).some(o=>!H.inactive(o)&&start<toMin(o.time)+o.lesson.duration&&start+duration>toMin(o.time));
-        if(conflict)return fail("فيه تعارض مع حصة تانية. اختار وقت مختلف.");
+        const busy=quickBusy(quick);
+        if(busy){
+          const alt=quickFree(quick,Math.ceil((start+1)/30)*30);
+          c.setState({quickError:"الوقت ده فيه "+busy.name+" ("+busy.when+").",quickAlt:alt});return;
+        }
         c.__savingQuick=true;c.setState({quickError:""});
         try{
           if(await H.addLesson(raw)){

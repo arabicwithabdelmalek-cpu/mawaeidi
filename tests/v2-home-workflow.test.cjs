@@ -17,7 +17,7 @@ function occurrence(time,duration=60,group=false){
 }
 function fixture(list,events=[]){
   const H={
-    ready:()=>true,params:()=>({}),today:()=>today,nowTime:()=>"11:30",userName:()=>"علي",
+    ready:()=>true,buildLesson:raw=>raw,lessonConflicts:()=>[],params:()=>({}),today:()=>today,nowTime:()=>"11:30",userName:()=>"علي",
     occurrences:key=>key===today?list:[],lessons:()=>list.map(o=>o.lesson),studentTime:()=>null,
     rawStatus:state.occurrenceRawStatus,status:o=>H.started(o)&&!H.ended(o)?"ongoing":state.occurrenceRawStatus(o),
     started:o=>o.time<="11:30",ended:o=>window.V2U.toMin(o.time)+o.lesson.duration<=690,
@@ -250,7 +250,7 @@ async function test(){
     modelForDay().quickNameSet({target:{value:"حصة منفردة"}});
     modelForDay().quickTimeSet({target:{value:"08:15"}});
     await modelForDay().xQaSave();
-    assert.match(draft.state.quickError,/تعارض/);
+    assert.match(draft.state.quickError,/الوقت ده فيه/);assert.equal(draft.state.quickAlt,"08:30","suggests the next free time");
     assert.equal(saved,undefined);
     modelForDay().quickTimeSet({target:{value:"08:00"}});
     await modelForDay().xQaSave();

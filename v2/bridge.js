@@ -197,7 +197,10 @@ html.preparing body *{animation-play-state:paused!important}
   if(asSheet){
     document.documentElement.classList.add("v2-sheet");
     const st=document.createElement("style");
-    st.textContent=`html.v2-sheet,html.v2-sheet body,html.v2-sheet #v2root{background:transparent!important}
+    // إطار بنظام ألوان غير الصفحة اللي وراه المتصفح بيرسمه معتم، فالوضع الداكن بيتحط على المحتوى بس
+    st.textContent=`html.v2-sheet{color-scheme:normal!important}
+html.v2-sheet[style*="color-scheme: dark"] body{color-scheme:dark}
+html.v2-sheet,html.v2-sheet body,html.v2-sheet #v2root{background:transparent!important}
 html.v2-sheet [data-v2hide]{visibility:hidden!important}
 html.v2-sheet #v2root:has(> [role=dialog]){background:color-mix(in srgb,#0b1220 42%,transparent)!important}
 html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp .28s cubic-bezier(.2,.8,.2,1)}
@@ -312,6 +315,6 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=7";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=7";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=6"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=4"><\/script><script src="./screens.js?v=55"><\/script>'+
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=6"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=5"><\/script><script src="./screens.js?v=55"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

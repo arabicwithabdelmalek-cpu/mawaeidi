@@ -199,3 +199,4 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .free-list small{font-size:12.5px;color:var(--muted)}
 .free-list em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--brand)}
 .sidebar .river-account[aria-current]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.quick-alt{align-self:flex-start;min-height:42px;margin-top:6px;padding:0 16px;border:1px solid var(--ink);border-radius:12px;background:var(--card);color:var(--brand);font:700 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}

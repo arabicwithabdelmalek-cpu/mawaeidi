@@ -176,6 +176,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .solo-entry>a b{font-size:15px!important}
 .solo-entry>a span{line-height:1.55;text-wrap:pretty}
 .solo-entry>button{min-height:40px!important}
+.solo-yes,.solo-no{flex:none;padding:0 12px;border-radius:10px;font:700 13px/1.4 inherit;font-family:inherit;cursor:pointer}
+.solo-yes{background:color-mix(in srgb,#2c9b70 12%,var(--card));color:color-mix(in srgb,#148355 55%,var(--text));border:1px solid transparent}
+.solo-no{background:var(--card);color:var(--bad);border:1px solid var(--line)}
+.solo-entry.roll>button{grid-column:1/-1}
 .solo-panel .solo-lead>div>span{line-height:1.55!important}
 .package-list>div>div:has(.river-face){box-shadow:var(--panel-shadow)}
 @media(max-width:529px){

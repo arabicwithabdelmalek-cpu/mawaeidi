@@ -115,7 +115,7 @@
     if(!el||el.contains(e.relatedTarget))return;
     dismiss();
     const label=el.getAttribute("aria-label");
-    if(!label||el.title||el.closest("dialog")||(el.textContent.trim()&&!(el.closest(".sidebar")&&root.classList.contains("rail-small"))))return;
+    if(!label||el.title||el.matches(".student-open")||el.closest("dialog")||(el.textContent.trim()&&!(el.closest(".sidebar")&&root.classList.contains("rail-small"))))return;
     timer=setTimeout(()=>{
       if(!el.isConnected||!el.matches(":hover"))return;
       tip=element("div",label,"river-tip");

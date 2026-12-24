@@ -223,9 +223,14 @@
         open:e=>{prevent(e);H.go("lesson-form",{l:L.id})}};
     });
     const running=packages.filter(x=>!x.finished&&!x.paused),done=packages.filter(x=>x.finished),paused=packages.filter(x=>x.paused&&!x.finished);
+    // حصصك اللي من غير باقة، عشان تعمل لها باقة من هنا على طول
+    const free=(typeof H.lessons==="function"?H.lessons()||[]:[]).filter(L=>L&&L.type==="teach"&&L.billing?.mode!=="package"&&!H.lessonPaused?.(L))
+      .map(L=>({name:L.studentType==="group"?title(L.name):String(L.name||"").trim(),face:U.face(L.name,L.id,"",L.studentType==="group"),
+        sub:L.billing?.mode==="monthly"?"متابعة شهرية":"من غير متابعة",open:e=>{prevent(e);H.go("lesson-form",{l:L.id,billing:"package"})}}));
     return {goBack:e=>{prevent(e);H.back()},noPkgs:!packages.length,
       pkgSummary:packages.length?window.V2C(H).pkgNavText:"بتتابع الحصص المدفوعة مقدمًا",
       pkgSections:[["خلصت ومستنية تجديد",done],["شغالة",running],["موقوفة",paused]].filter(x=>x[1].length).map(([t,cards])=>({title:t+" · "+cards.length,cards})),
+      freeLessons:free,hasFree:!!free.length,
       hasPkgErr:!!st.pkgErr,pkgErr:st.pkgErr||""};
   }
   A.packages=(c,d,H)=>H.ready()?packagesModel(c,H):null;

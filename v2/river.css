@@ -189,3 +189,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .solo-entry>.river-face{position:absolute;inset-inline-start:10px;top:10px}
  .solo-entry>a{grid-column:1/-1;padding-inline-start:48px;min-height:42px}
 }
+/* الباقات: حصص من غير باقة */
+.free-list{display:flex;flex-direction:column;gap:10px}
+.free-list h2{margin:0;font-size:17px;font-weight:700;color:var(--brand)}
+.free-list>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.free-list button{display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);font-family:inherit;text-align:start;cursor:pointer}
+.free-list button>span:nth-child(2){flex:1;min-width:0}
+.free-list b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.free-list small{font-size:12.5px;color:var(--muted)}
+.free-list em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--brand)}

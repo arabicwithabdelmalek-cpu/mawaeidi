@@ -2280,7 +2280,9 @@
     const all=H.lessons();
     const orig=p.l?all.find(L=>L.id===p.l):null;
     const src=orig||(p.copy?all.find(L=>L.id===p.copy):null);
-    const f=st.lf||(src?formFromLesson(src,!orig):{ty:0,name:"",members:[],center:"",link:"",rows:[{day:H.dayName(p.d||H.today()),time:p.t||"13:00"}],each:false,teacher:"",dur:60,zone:"",rem:"default",sound:"",notes:"",subject:"",source:"private",leads:[],bill:{mode:"none"}});
+    // من قسم الباقات: «+ باقة» بيفتح التعديل والباقة متختارة
+    const withPkg=o=>p.billing==="package"&&orig&&o.bill.mode!=="package"?Object.assign(o,{bill:{mode:"package",size:12,start:"",history:o.bill.history}}):o;
+    const f=st.lf||(src?withPkg(formFromLesson(src,!orig)):{ty:0,name:"",members:[],center:"",link:"",rows:[{day:H.dayName(p.d||H.today()),time:p.t||"13:00"}],each:false,teacher:"",dur:60,zone:"",rem:"default",sound:"",notes:"",subject:"",source:"private",leads:[],bill:{mode:"none"}});
     const upd=o=>set({lf:Object.assign({},f,o),lfErr:""});
     const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
     // إعداد الحضور للمجموعة
@@ -2963,9 +2965,12 @@
       groupsOut.push({n:/^مجموع/.test(g.name||"")?g.name:"مجموعة «"+g.name+"»",pr,tot});
     });
     const hashA=v=>{let h=0;for(const ch of String(v))h=(h*31+ch.charCodeAt(0))>>>0;return h%12+1};
-    const studs=[...indiv.values()].filter(e=>e.total).map(e=>({n:lessonTitle(e.lesson),a:hashA(e.lesson.id),p:e.total?Math.round(e.held*100/(e.total)):0,c:e.held+" من "+(e.total)}))
-      .concat(groupsOut.map(g=>({n:g.n,a:hashA(g.n),p:g.tot?Math.round(g.pr*100/g.tot):0,c:g.pr+" من "+g.tot})))
-      .sort((a,b)=>b.p-a.p);
+    // النسبة بتظهر لو فيه حضور متسجل بس، وغير كده بنقول اتدرس كام حصة من غير «0%»
+    const rate=(held,total)=>({has:total>0,p:total?Math.round(held*100/total):0,pct:total?Math.round(held*100/total)+"%":""});
+    const taughtText=n=>n?countAr(n)+" اتدرست":"";
+    const studs=[...indiv.values()].map(e=>({n:lessonTitle(e.lesson),a:hashA(e.lesson.id),...rate(e.held,e.total),c:e.total?e.held+" من "+e.total:taughtText(e.rows.filter(r=>r.taught).length)}))
+      .concat(groupsOut.map(g=>({n:g.n,a:hashA(g.n),...rate(g.pr,g.tot),c:g.tot?g.pr+" من "+g.tot:"لسه مفيش كشوف"}))).filter(x=>x.c)
+      .sort((a,b)=>b.has-a.has||b.p-a.p||a.n.localeCompare(b.n,"ar"));
     const combined=new Map();
     function include(k,l,rows,held,total,ab,cancelled){
       if(!combined.has(k))combined.set(k,{k,l,rows:[],held:0,total:0,ab:0,canc:0});
@@ -2991,7 +2996,7 @@
     const monthLabel=MONTHS[M-1]+" "+Y;
     const rows=sp?sp.rows.slice().reverse().map(r=>({d:r.d,t:incNotes&&r.note?r.t+" · "+r.note:r.t,r:r.r})):[];
     const exportRows=()=>tab==="student"&&sp?[["التاريخ","الموضوع","النتيجة"]].concat(sp.rows.map(r=>[r.d,incNotes&&r.note?r.t+" · "+r.note:r.t,r.r]))
-      :[["الاسم","النسبة","الحضور"]].concat(studs.map(x=>[x.n,x.p+"%",x.c]));
+      :[["الاسم","النسبة","الحضور"]].concat(studs.map(x=>[x.n,x.pct||"—",x.c]));
     const title=tab==="student"&&sp?"تقرير حضور "+sp.l+" · "+monthLabel:"تقرير الحضور · "+monthLabel;
     const noStudent=()=>{if(!reportReady)return true;if(tab==="student"&&!sp){toast("اختار طالب الأول");return true}return false};
     const csv=()=>"\ufeff"+exportRows().map(r=>r.map(csvCell).join(",")).join("\r\n");

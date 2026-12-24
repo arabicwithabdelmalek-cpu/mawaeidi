@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — كشف حصة قديمة · كمبيوتر</title>
+<link rel="stylesheet" href="./pages.css?v=2">
 <script src="./bridge.js?v=59"></script>
 <script src="./support.js"></script>
 </head>
@@ -39,7 +40,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <a class="navl river-account" href="D-account.dc.html" aria-label="إعدادات الحساب"><span class="user-portrait">{{initial}}<sc-if value="{{userPhoto}}" hint-placeholder-val="{{ false }}"><img data-portrait="{{userPhoto}}" referrerpolicy="no-referrer" alt=""></sc-if></span><span class="account-lines"><bdi>{{userName}}</bdi><small>الحساب والأدوات</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l1 3 2 1 3-.5 2 3-2 2v3l2 2-2 3-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3 2-2v-3l-2-2 2-3 3 .5 2-1Zm6 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg></a>
 </div>
 </aside>
-<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 28px"><div style="flex: 1 1 520px; max-width: 720px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 28px"><div style="flex: 1 1 520px; max-width: 980px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 
 <header style="display: flex; align-items: center; gap: 12px; padding: 0 0 4px">
 <a href="D-desk-att-group.dc.html" aria-label="رجوع لكشف الشهر" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--brand)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
@@ -59,7 +60,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 <sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13.5px; color: var(--muted)">{{msg}}</p></sc-if>
 <sc-for list="{{students}}" as="s" hint-placeholder-count="5">
-<div style="padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; background: {{s.rowBg}}">
+<div class="roll-row" style="background: {{s.rowBg}}">
 <div style="display: flex; align-items: center; gap: 10px">
 <span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; {{s.av}}">{{s.i}}</span>
 <span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 700">{{s.name}}</span>
@@ -78,7 +79,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <sc-if value="{{hasRoll}}" hint-placeholder-val="{{ true }}"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)"><span>ماذا شرحت في الحصة؟ <span style="font-weight: 500; color: var(--muted)">(اختياري)</span></span><textarea rows="2" value="{{topic}}" onInput="{{setTopic}}" maxlength="2000" placeholder="{{topicHint}}" style="box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 14px; resize: none"></textarea></label></sc-if>
 </div>
 
-<div style="padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: flex; align-items: center; gap: 12px">
+<div class="desk-save">
 <span style="flex: 1; font-size: 13px; color: var(--muted)">{{footer}}</span>
 <button type="button" onClick="{{save}}" disabled="{{saveOff}}" style="min-height: 50px; padding: 0 24px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; {{saveSt}}">{{saveLabel}}</button>
 </div>

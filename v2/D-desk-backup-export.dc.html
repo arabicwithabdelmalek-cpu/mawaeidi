@@ -61,7 +61,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <div style="padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 12.5px; color: var(--brand); line-height: 1.7">النسخة فيها المواعيد والطلاب وصورهم والإعدادات والمحذوفات. مش فيها كلمة سر حسابك في مواعيدي.</div>
 <span style="font-size: 12.5px; color: var(--muted)">{{lastText}}</span>
 </div>
-<div style="position: absolute; left: 0; right: 232px; bottom: 0; padding: 14px 20px 20px; background: var(--card); border-top: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 10px">
 <sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: {{msgBg}}; color: {{msgColor}}; font-size: 13.5px; font-weight: 700">{{msg}}</div></sc-if><button type="button" onClick="{{download}}" aria-busy="{{busy}}" disabled="{{disabled}}" style="width: 100%; min-height: 52px; border: 0; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; {{btnSt}}">{{cta}}</button>
 </div>
 </div><aside aria-label="شرح" style="flex: 0 1 320px; min-width: 260px; padding: 22px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">

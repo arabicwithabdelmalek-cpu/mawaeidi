@@ -88,7 +88,7 @@ function monthBounds(period){
 }
 function monthLabel(period){
   const {start}=monthBounds(period);
-  return new Date(`${start}T12:00:00Z`).toLocaleDateString("ar-EG",{month:"long",year:"numeric",timeZone:"UTC"});
+  return new Date(`${start}T12:00:00Z`).toLocaleDateString("ar-EG-u-nu-latn",{month:"long",year:"numeric",timeZone:"UTC"});
 }
 function dayNameForDateKey(...args){return window.MawaeidiScheduleTime.dayNameForDateKey(...args)}
 function selectedWeekAnchor(){return addDaysToDateKey(currentDateKey(),selectedWeekOffset*7)}
@@ -98,7 +98,7 @@ function weekDateForDay(day,anchor=selectedWeekAnchor()){
 }
 function formatSessionDate(value,short=false){
   if(!validDateKey(value))return "تاريخ غير معروف";
-  return new Date(`${value}T12:00:00Z`).toLocaleDateString("ar-EG",short
+  return new Date(`${value}T12:00:00Z`).toLocaleDateString("ar-EG-u-nu-latn",short
     ?{day:"numeric",month:"numeric",timeZone:"UTC"}
     :{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 }
@@ -106,7 +106,7 @@ function selectedWeekRangeLabel(){
   const start=weekDateForDay(days[0]),end=weekDateForDay(days[days.length-1]);
   const startDate=new Date(`${start}T12:00:00Z`),endDate=new Date(`${end}T12:00:00Z`);
   const sameMonth=start.slice(0,7)===end.slice(0,7);
-  const first=startDate.toLocaleDateString("ar-EG",sameMonth?{day:"numeric",timeZone:"UTC"}:{day:"numeric",month:"long",timeZone:"UTC"});
-  const last=endDate.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+  const first=startDate.toLocaleDateString("ar-EG-u-nu-latn",sameMonth?{day:"numeric",timeZone:"UTC"}:{day:"numeric",month:"long",timeZone:"UTC"});
+  const last=endDate.toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
   return `${first} — ${last}`;
 }

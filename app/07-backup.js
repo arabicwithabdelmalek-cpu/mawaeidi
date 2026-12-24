@@ -195,7 +195,7 @@ async function createFullBackupPackage(){
   };
   const readme=[
     "نسخة احتياطية كاملة من مواعيدي",
-    `تاريخ الإنشاء: ${new Intl.DateTimeFormat("ar-EG",{dateStyle:"long",timeStyle:"short",timeZone:SCHEDULE_TIMEZONE}).format(new Date())}`,
+    `تاريخ الإنشاء: ${new Intl.DateTimeFormat("ar-EG-u-nu-latn",{dateStyle:"long",timeStyle:"short",timeZone:SCHEDULE_TIMEZONE}).format(new Date())}`,
     `عدد المواعيد: ${scheduleSnapshot.length}`,
     `عدد الطلاب: ${studentsPayload.student_count}`,
     `عدد صور الطلاب: ${studentsPayload.photo_count}`,

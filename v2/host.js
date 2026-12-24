@@ -429,6 +429,7 @@
       return students.map(x=>{if(!x||x.student_id)return x;const r=resolve(x.name);return r&&r.student?Object.assign({},x,{student_id:r.student.id}):x});
     }catch{return students}
   }
+  const attendanceReset=()=>{rollCache.clear();attendanceWorkspace?.reset()};
   async function attendanceSave(ctx,students,topic){
     const userId=cloudReady?currentUser?.id:null;
     if(!ctx||!ctx.session||userId!==ctx.userId)return {ok:false,reason:"account"};
@@ -436,7 +437,7 @@
     students=withStudentIds(ctx.lesson.id,students);
     try{
       const result=await saveAttendanceRoll(userId,ctx.lesson.id,session,students,topic);
-      if(result.ok){attendanceWorkspace?.reset();notify()}
+      if(result.ok){attendanceReset();notify()}
       return result;
     }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
   }
@@ -454,7 +455,7 @@
     const same=h=>h.date===session.sourceDate&&h.time===session.sourceTime;
     next={...next,hiddenSessions:(lesson.hiddenSessions||[]).filter(h=>!same(h)).concat({date:session.sourceDate,time:session.sourceTime,reason})};
     const ok=await commit(lessons.map(x=>x.id===lessonId?next:x));
-    if(ok)attendanceWorkspace?.reset();
+    if(ok)attendanceReset();
     return ok;
   }
   async function unhideSession(lessonId,session){
@@ -462,7 +463,7 @@
     const next={...lesson},left=(lesson.hiddenSessions||[]).filter(h=>h.date!==session.sourceDate||h.time!==session.sourceTime);
     if(left.length)next.hiddenSessions=left;else delete next.hiddenSessions;
     const ok=await commit(lessons.map(x=>x.id===lessonId?next:x));
-    if(ok)attendanceWorkspace?.reset();
+    if(ok)attendanceReset();
     return ok;
   }
   // حذف الأرشيف والكشوف معًا بعد التأكد أن المجموعة لم تُفعّل من جديد
@@ -472,7 +473,7 @@
     try{
       const {data,error}=await cloud.rpc("mawaeidi_delete_attendance_archive",{p_lesson_id:lessonId});
       if(error||!data?.ok)return false;
-      try{attendanceWorkspace?.reset()}catch{}
+      try{attendanceReset()}catch{}
       return true;
     }catch(error){console.error("[v2] attendance group delete",error);return false}
   }
@@ -676,7 +677,7 @@
     try{
       const {error}=await cloud.from(ATT_GROUPS).update({active_since:start}).eq("user_id",currentUser.id).eq("lesson_id",lessonId).neq("active_since","");
       if(error)throw error;
-      attendanceWorkspace?.reset();return true;
+      attendanceReset();return true;
     }catch(error){console.error("[v2] attendance start",error);return false}
   }
   // الحصة اللي عدّت ولسه ما اتسجلتش «مستنية تسجيل» لمدة يومين من آخرها،
@@ -689,6 +690,21 @@
     return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
   }
   function awaiting(o){return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o)}
+  // كشف المجموعة: الحضور بتاعها متخزن في كشوف لوحدها، فبنحمّل كشوف الشهر مرة ونعرف منها مين لسه من غير كشف
+  const rollCache=new Map();
+  function rollMonth(ym){
+    const key=(currentUser?.id||"")+":"+ym,old=rollCache.get(key);
+    if(old&&(old.loading||Date.now()-old.at<5*60000))return old.rows;
+    const entry={loading:true,at:Date.now(),rows:old?old.rows:null};rollCache.set(key,entry);
+    Promise.resolve().then(()=>attendanceMonth(ym)).then(rows=>{entry.rows=rows},()=>{}).then(()=>{entry.loading=false;entry.at=Date.now();if(rollCache.get(key)===entry)notify()});
+    return entry.rows;
+  }
+  // بيرجع true بس لو الكشوف اتحمّلت، والمجموعة شغالة في الحضور، والحصة دي من غير كشف
+  function rollWaiting(o){
+    if(!o||o.lesson?.type!=="teach"||!isGroupLesson(o.lesson)||!awaiting(o))return false;
+    const rows=rollMonth(o.date.slice(0,7)),group=rows&&rows.find(g=>g.lessonId===o.lesson.id);
+    return !!group&&!!group.active&&!group.records.some(r=>r.session_date===o.date&&String(r.session_time||"").slice(0,5)===o.time);
+  }
   // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة، وبتتجدد كل دقيقة)
   const pkgCache=new WeakMap();
   function pkg(lesson){
@@ -1375,7 +1391,7 @@
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
-    pkg,pkgRenew,autoDone,awaiting,firstUpcoming,pauseLessons,lessonPaused,
+    pkg,pkgRenew,autoDone,awaiting,rollWaiting,firstUpcoming,pauseLessons,lessonPaused,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
     rawStatus:o=>occurrenceRawStatus(o),

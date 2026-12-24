@@ -34,7 +34,7 @@ const sandbox={URL,Response:{error:()=>({ok:false})},caches:{async open(name){as
 vm.runInNewContext(source,sandbox);
 const ask=(p,mode="cors",method="GET")=>{let response;handlers.fetch({request:{url:new URL(p,scope).href,mode,method},respondWith(p){response=p}});return response};
 (async()=>{
- const asset="./app/14-boot.js?v=47";
+ const asset="./app/14-boot.js?v=48";
  stored.set(key(asset),result("current cache"));
  assert.equal((await ask(asset)).label,"current cache");assert.equal(calls.length,0);
  stored.delete(key(asset));oldCache.set(key(asset),result("old cache"));

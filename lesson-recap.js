@@ -6,7 +6,7 @@ const slot=o=>o.date+" "+o.time;
 const source=o=>(o.sourceDate||o.date)+" "+(o.sourceTime||o.time);
 const student=L=>L.studentType!=="group"&&L.studentIds?.length===1?L.studentIds[0]:"";
 const key=o=>JSON.stringify([o.lesson.id,student(o.lesson),o.lesson.studentType,source(o),slot(o)]);
-const dateText=d=>new Date(d+"T12:00Z").toLocaleDateString("ar-EG",{day:"numeric",month:"long",timeZone:"UTC"});
+const dateText=d=>new Date(d+"T12:00Z").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",timeZone:"UTC"});
 const connected=el=>el.isConnected&&el.ownerDocument.defaultView?.document===el.ownerDocument;
 
 function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){

@@ -34,7 +34,7 @@ function historyChangeSummary(entry){
 function formatHistoryDate(value){
   const date=new Date(value);
   if(!Number.isFinite(date.getTime()))return "وقت غير معروف";
-  return new Intl.DateTimeFormat("ar-EG",{dateStyle:"medium",timeStyle:"short"}).format(date);
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn",{dateStyle:"medium",timeStyle:"short"}).format(date);
 }
 function renderHistoryRows(rows){
   historySnapshots=new Map(rows.map(row=>[String(row.id),row]));

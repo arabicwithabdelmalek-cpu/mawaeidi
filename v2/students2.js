@@ -66,16 +66,24 @@
       if(hasExisting)set({rmPic:true});
     });
     const canRemove=!!(c.__file||avatar||hasExisting);
+    // «واقف» أو «خلّص»: لو ليه حصص فردية شغالة بنعرض توقيفها معاه (المجموعة مش بتقف علشان طالب واحد)
+    const STOPPED=["متوقف مؤقتًا","سابق"],isStopped=v=>STOPPED.includes(String(v||"").trim());
+    let own=[];
+    if(student&&isStopped(sf.status)&&!isStopped(student.status)&&H.pauseLessons&&U.studentEntries){
+      try{const e=U.studentEntries(H,c).entries.find(x=>x.id===student.id);own=((e&&e.lessons)||[]).filter(L=>L.type==="teach"&&L.studentType!=="group"&&!(H.lessonPaused&&H.lessonPaused(L)))}catch{own=[]}
+    }
+    const askPause=own.length>0;
     const save=act(()=>{
       if(st.busy)return;
       const draft=Object.assign({},c.state.sf);
       if(!String(draft.first_name||"").trim()){set({msg:"الاسم الأول مطلوب."});return}
-      if(!String(draft.country||"").trim()){set({msg:"البلد مطلوب."});return}
-      if(!known(draft.status)){set({msg:"اختار حالة الطالب."});return}
+      if(!known(draft.status))draft.status="حالي";
+      const stopIds=askPause&&st.stopLessons!==false?own.map(L=>L.id):[];
       set({busy:true,msg:""});
       const file=c.__file,chosen=st.av||"";
       // اختيار شكل بيشيل الصورة المرفوعة، عشان الشكل هو اللي يظهر في كل مكان
-      H.studentSave(id,draft,{photoFile:file,photoZoom:Number(st.zoom)||1,removePhoto:!file&&(st.rmPic||(!!chosen&&hasExisting))}).then(r=>{
+      H.studentSave(id,draft,{photoFile:file,photoZoom:Number(st.zoom)||1,removePhoto:!file&&(st.rmPic||(!!chosen&&hasExisting))})
+        .then(r=>r&&r.ok&&stopIds.length?Promise.resolve(H.pauseLessons(stopIds,true)).then(ok=>ok?r:Object.assign({},r,{pauseFailed:true})):r).then(r=>{
         if(!r||!r.ok){set({busy:false,msg:(r&&r.message)||"مقدرناش نحفظ، جرّب تاني."});return}
         const sid=r.student&&r.student.id;
         try{if(sid){if(chosen)localStorage.setItem(avatarKey(sid),chosen);else if(file||st.rmPic)localStorage.removeItem(avatarKey(sid));if(!r.photoFailed&&(chosen||file||st.rmPic))localStorage.removeItem(photoKey(sid))}}catch{}
@@ -83,6 +91,8 @@
         set({busy:false});
         const note=r.photoFailed?"اتحفظت البيانات، بس الصورة ما اتحفظتش. جرّب تختارها تاني.":r.created?"✓ اتضاف "+(fullName(r.student)||"الطالب"):"✓ اتحفظت التعديلات";
         if(r.photoFailed){toast(note);return}
+        if(r.pauseFailed){toast("اتحفظت البيانات، بس حصصه ما وقفتش. جرّب تاني.");return}
+        if(H.flash)H.flash(note.replace(/^✓ /,""));
         if(student)H.back();else H.go("student-profile",{id:sid});
       }).catch(()=>set({busy:false,msg:"مقدرناش نحفظ، اتأكد من النت وجرّب تاني."}));
     });
@@ -95,7 +105,7 @@
     });
     const updated=student&&(student.updated_at||student.created_at);
     return {back,isEdit:!!student,title:student?"تعديل بيانات "+(fullName(student)||"الطالب"):"إضافة طالب جديد",
-      subtitle:desk?"الاسم والحالة والبلد بس المطلوبين، والباقي اختياري":"الاسم والحالة والبلد بس المطلوبين",
+      subtitle:"الاسم بس المطلوب، والباقي اختياري",
       hint:student?(updated?"آخر تعديل "+dateAr(updated)+" · بيتسجل في سجل تعديلات الطلاب":"بيتسجل في سجل تعديلات الطلاب"):"تقدر تكمّل باقي البيانات بعدين",
       stInitial:(Array.from(name.trim())[0])||"؟",noPic:!picSrc,hasPic:!!picSrc,picSrc,picSize,picFit,
       photoPicked,pickLabel:c.__file||hasExisting?"تغيير الصورة":desk?"اختيار صورة":"اختيار وقص صورة",
@@ -105,7 +115,14 @@
       avs:Array.from({length:AV_COUNT},(_,i)=>{const k="avatar-"+(i+1);return {src:"assets/"+k+".webp",l:"شكل "+(i+1),sel:String(avatar===k),
         st:avatar===k?"border: 2px solid var(--fab); background: var(--learn-bg)":"border: 1px solid var(--line); background: var(--paper)",
         pick:act(()=>{if(avatar===k){set({av:""});return}if(c.__file){c.__file=null;try{URL.revokeObjectURL(c.__url)}catch{}c.__url=""}set({av:k})})}}),
-      statuses:opts.statuses.filter(x=>x!=="غير محدد").map(l=>({l,sel:String(sf.status===l),st:CHIP(sf.status===l),pick:act(()=>setField("status",l))})),
+      // «جديد» جوه «بيدرس»، والقيمة المحفوظة ما بتتغيّرش غير لو اختار حالة تانية
+      statuses:[["حالي","بيدرس"],["متوقف مؤقتًا","واقف مؤقتًا"],["سابق","خلّص معايا"]].map(([v,l])=>{const on=sf.status===v||(v==="حالي"&&!isStopped(sf.status));
+        return {l,sel:String(on),st:CHIP(on),pick:act(()=>{if(!on)setField("status",v)})}}),
+      askPause,pauseOn:String(st.stopLessons!==false),pauseToggle:()=>set({stopLessons:st.stopLessons===false}),
+      pauseText:own.length===1?"وقّف حصته كمان":own.length===2?"وقّف حصتينه كمان":"وقّف حصصه كمان ("+own.length+")",
+      // اللي متسجل جوه كل جزء مقفول، عشان ما يفتحوش علشان يعرف
+      studyHint:[known(sf.current_level),known(sf.study_type),known(sf.course_book),known(sf.study_group),known(sf.institute)].filter(Boolean).slice(0,3).join(" · ")||"المستوى والكتاب والمجموعة",
+      contactHint:[sf.whatsapp&&"واتساب",sf.telegram&&"تيليجرام",sf.email&&"إيميل",sf.login_password&&"كلمة سر"].filter(Boolean).join(" · ")||"واتساب وإيميل وحسابه على الموقع",
       levels:opts.levels.filter(x=>x!=="غير محدد").map(l=>({l,sel:String(sf.current_level===l),st:CHIP(sf.current_level===l),pick:act(()=>setField("current_level",sf.current_level===l?"غير محدد":l))})),
       studyTypes:opts.studyTypes.map(v=>({v,l:v==="غير محدد"?"مش محدد":v})),
       countries:(opts.countries||[]).map(x=>({v:x.name})),
@@ -232,13 +249,13 @@
   }
 
   // ===== فلترة الطلاب =====
-  const F_STATUS=[["all","الكل"],["cur","الحاليين"],["new","الجداد"],["pause","المتوقفين"],["old","السابقين"]];
-  const F_STATUS_V={cur:"حالي",new:"جديد",pause:"متوقف مؤقتًا",old:"سابق"};
+  const F_STATUS=[["all","الكل"],["cur","بيدرسوا"],["pause","واقفين"],["old","خلّصوا"]];
+  const F_STATUS_V={cur:["حالي","جديد"],new:["جديد"],pause:["متوقف مؤقتًا"],old:["سابق"]};
   const F_SORTS=[["","مجموعات وفردي"],["next","الحصة الأقرب"],["new","الأحدث"],["abc","أبجديًا"],["att","الحضور"]];
   const nrm=x=>String(x||"").normalize("NFKC").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase();
   const countStudents=n=>n===1?"طالب واحد":n===2?"طالبين":n>=3&&n<=10?n+" طلاب":n+" طالب";
   const uniq=list=>{const m=new Map();list.forEach(v=>{v=known(v);if(v&&!m.has(nrm(v)))m.set(nrm(v),v)});return [...m.values()].sort((a,b)=>a.localeCompare(b,"ar"))};
-  const fitStudent=(s,f)=>(!F_STATUS_V[f.status]||String(s.status||"").trim()===F_STATUS_V[f.status])
+  const fitStudent=(s,f)=>(!F_STATUS_V[f.status]||F_STATUS_V[f.status].includes(String(s.status||"").trim()))
     &&(!f.group||nrm(s.study_group)===nrm(f.group))&&(!f.inst||nrm(s.institute)===nrm(f.inst))&&(!f.level||String(s.current_level||"").trim()===f.level);
   function filterModel(c,H){
     const st=c.state||{},set=o=>c.setState(o);
@@ -267,7 +284,7 @@
       fInst:ff.inst||"",fInstSet:e=>put({inst:val(e)}),insts:opt("كل الجهات",keep(insts,ff.inst)),
       fLevel:ff.level||"",fLevelSet:e=>put({level:val(e)}),levelsOpt:opt("كل المستويات",keep(levels,ff.level)),
       fSort:ff.sort||"",fSortSet:e=>put({sort:val(e)}),sorts:F_SORTS.map(([v,l])=>({v,l})),
-      views:[["list","قائمة"],["cards","بطاقات"]].map(([k,l])=>({l,sel:String((ff.view||"list")===k),st:SEG((ff.view||"list")===k),pick:act(()=>put({view:k}))})),
+      views:[["list","قائمة"],["cards","بطاقات"]].map(([k,l])=>({l,sel:String((ff.view==="rows")===(k==="list")),st:SEG((ff.view==="rows")===(k==="list")),pick:act(()=>put({view:k==="list"?"rows":"cards"}))})),
       savedText:st.ffSaved?"✓ اتحفظت على الجهاز ده":saved?"عندك تصفية محفوظة على الجهاز ده":"التصفية دي ممكن تتحفظ على الجهاز",
       save:act(()=>{if(H.saveStudentFilter(ff))set({ffSaved:true})}),
       restore:act(()=>{if(saved)set({ff:saved,ffSaved:false})}),noSaved:String(!saved),
@@ -285,7 +302,7 @@
     const all=H.students().filter(x=>!x.deleted_at);
     const inScope=scope==="cur"?all.filter(x=>["حالي","جديد"].includes(String(x.status||"").trim())):all;
     const tally=(arr,key)=>{const m=new Map();arr.forEach(x=>{const v=key(x);m.set(v,(m.get(v)||0)+1)});return m};
-    const STAT=[["حالي","cur"],["جديد","new"],["متوقف مؤقتًا","pause"],["سابق","old"]];
+    const STAT=[["بيدرسوا","cur"],["واقفين","pause"],["خلّصوا","old"]];
     const sc=tally(all,x=>String(x.status||"").trim());
     const lv=tally(inScope,x=>known(x.current_level)||"غير محدد");
     const LV=["مبتدئ","متوسط","متقدم","غير محدد"];
@@ -307,8 +324,8 @@
     const openStatus=k=>act(()=>{H.setStudentFilter(Object.assign(H.emptyStudentFilter(),{view:H.studentFilter().view,status:k}));H.go("students")});
     return {back:act(()=>H.back()),
       headText:H.studentsReady()?countStudents(all.length)+" في السجل"+(nCountries?" · من "+(nCountries===1?"بلد واحد":nCountries===2?"بلدين":nCountries+" بلاد"):""):"بنحمّل الطلاب…",
-      scopes:[["cur","الحاليين بس"],["all","كل السجل"]].map(([k,l])=>({l,sel:String(scope===k),st:SEG(scope===k),pick:act(()=>set({sc:k}))})),
-      statuses:STAT.map(([l,k])=>({l,v:String(sc.get(l)||0),open:openStatus(k)})),
+      scopes:[["cur","اللي بيدرسوا"],["all","كل السجل"]].map(([k,l])=>({l,sel:String(scope===k),st:SEG(scope===k),pick:act(()=>set({sc:k}))})),
+      statuses:STAT.map(([l,k])=>({l,v:String(F_STATUS_V[k].reduce((n,x)=>n+(sc.get(x)||0),0)),open:openStatus(k)})),
       levels:LV.map((l,i)=>{const v=lv.get(l)||0;return {l:l==="غير محدد"?"مش محدد":l,v:String(v),w:Math.round(v/max*100)+"%",c:i===3?"var(--line)":"var(--ink)"}}),
       countries,insts};
   }

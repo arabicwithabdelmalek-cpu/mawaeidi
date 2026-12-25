@@ -78,7 +78,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
       assert.equal(v.pendingCount,1);
       const p=v.pendingList[0];
       p.miss({});assert.equal(H.dest[0],"status");assert.equal(H.dest[1].initialAction,"miss");
-      assert.equal(v.allPresentLabel,"كلهم اتدرسوا (1)");
+      assert.equal(v.allPresentLabel,"كلهم اتدرسوا");
       assert.equal(v.hasFirstSteps,false);
     }
     // بعد الباقة: حصة ياسين الأسبوع الجاي

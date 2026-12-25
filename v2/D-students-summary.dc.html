@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — ملخص الطلاب · موبايل</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -25,10 +25,10 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <header style="display: flex; align-items: center; gap: 12px; padding: 20px 20px 8px">
 <a href="#" onClick="{{back}}" aria-label="رجوع" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--brand)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 24px; color: var(--brand)">ملخص الطلاب</h1><span style="font-size: 13px; color: var(--muted)">{{headText}}</span></div>
 </header>
-<div style="position: absolute; top: 84px; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="position: absolute; top: 84px; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 16px">
 <div role="radiogroup" aria-label="مين يتحسب" style="display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--soft)"><sc-for list="{{scopes}}" as="s" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{s.sel}}" onClick="{{s.pick}}" style="flex: 1; min-height: 40px; border: 0; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div>
 <p aria-label="حسب الحالة" style="margin:0;font-size:14px;color:var(--muted);line-height:2;display:flex;flex-wrap:wrap;column-gap:14px"><sc-for list="{{statuses}}" as="s" hint-placeholder-count="4"><a href="#" onClick="{{s.open}}" style="color:var(--text);text-decoration:none;white-space:nowrap"><b style="font-size:16px;color:var(--brand)">{{s.v}}</b> {{s.l}} <span aria-hidden="true" style="color:var(--learn)">›</span></a></sc-for></p>
-<section style="padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">حسب المستوى</h2>
+<section style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">حسب المستوى</h2>
 <sc-for list="{{levels}}" as="l" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between; font-size: 14px"><span>{{l.l}}</span><b style="color: var(--brand)">{{l.v}}</b></div><span style="height: 7px; border-radius: 8px; background: var(--soft); overflow: hidden; display: flex"><span style="width: {{l.w}}; height: 100%; border-radius: 8px; background: {{l.c}}"></span></span></div></sc-for></section>
 <section style="padding: 8px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column"><h2 style="margin: 6px 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">حسب البلد</h2>
 <sc-for list="{{countries}}" as="c" hint-placeholder-count="6"><div style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--soft); font-size: 14px"><span style="flex: 1">{{c.l}}</span><span style="font-size: 12px; color: var(--muted)">{{c.t}}</span><b style="min-width: 20px; text-align: left; color: var(--brand)">{{c.v}}</b></div></sc-for></section>

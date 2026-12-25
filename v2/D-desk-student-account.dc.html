@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — حساب الطالب</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -45,7 +45,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </header>
 <div role="tablist" aria-label="ملف الطالب" style="margin: 0; display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--soft)"><button type="button" role="tab" aria-selected="true" style="flex: 1; min-height: 40px; border: 0; border-radius: 8px; background: var(--card); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-family: inherit; font-size: 14px; font-weight: 700">البيانات</button><button type="button" role="tab" aria-selected="false" onClick="{{toProfile}}" style="flex: 1; min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700">المواعيد</button><button type="button" role="tab" aria-selected="false" onClick="{{toProfile}}" style="flex: 1; min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700">الحضور</button></div>
 <div style="padding: 4px 0 0; display: flex; flex-direction: column; gap: 12px">
-<section aria-labelledby="accT" style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
+<section aria-labelledby="accT" style="padding: 16px 20px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; gap: 8px"><h2 id="accT" style="margin: 0; flex: 1; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">حساب الطالب على الموقع</h2><span style="padding: 2px 9px; border-radius: 999px; background: var(--learn-bg); color: var(--learn); font-size: 12px; font-weight: 700">بيانات حساسة</span></div>
 <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: var(--muted)">اسم المستخدم</span><div style="display: flex; align-items: center; gap: 8px"><b dir="ltr" style="flex: 1; text-align: right; font-size: 15px">{{user}}</b><button type="button" onClick="{{copyUser}}" style="min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">نسخ</button></div></div>
 <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: var(--muted)">كلمة السر</span><div style="display: flex; align-items: center; gap: 8px"><b dir="ltr" style="flex: 1; text-align: right; font: 700 16px monospace; letter-spacing: 1px">{{pass}}</b><button type="button" onClick="{{flip}}" aria-pressed="{{shown}}" style="min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{showLabel}}</button><button type="button" onClick="{{copyPass}}" style="min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">نسخ</button></div></div>

@@ -106,10 +106,17 @@ async function test(){
         }
         return true;
       };
+      // حصص اليوم المفتوح ليها زرايرها في الجدول، فالقسم ما بيكررهاش. مع الفلترة بيظهر الكل
+      assert.equal(view().pendingList.length,0,"today's lessons are not repeated below the schedule");
+      assert.equal(view().pendingVisible,"false");
+      assert.equal(view().rows.filter(r=>r.showAsk).length,3);
+      assert.equal(view().hasManyPending,true,"mark-all stays reachable above the schedule");
+      c.setState({metric:"All"});
       const group=view().pendingList[0];
       assert.equal(group.face.photo,host.students()[0].photo_url);
       assert.equal(group.face.color,view().rows[0].face.color);
       group.beginBatch();
+      c.setState({metric:""});
       assert.equal(view().bulkDisabled,"true");
       view().toggleAll();view().bulkRows[1].toggle();
       await view().saveBulk();
@@ -165,13 +172,17 @@ async function test(){
       return (key===sunday?[sibling,student]:[student]).map(o=>({...o,date:key}));
     };
     agenda.students=()=>[{id:"a",first_name:"سارة"},{id:"b",first_name:"سارة"}];
+    assert.equal(dashboard().pendingList.length,1,"only lessons from other days");
+    day.setState({metric:"All"});
     assert.equal(dashboard().pendingList.length,2,"ambiguous names stay separate");
+    day.setState({metric:""});
     agenda.students=()=>[{id:"a",first_name:"سارة"}];
     const model=dashboard();
     assert.equal(model.shortName,"Abdelmalek");
     assert.equal(model.pendingCount,8);
     assert.equal(model.pendingList.length,1);
-    assert.equal(model.pendingList[0].sessions.length,8,"no four-slot truncation");
+    assert.equal(model.elsewhereCount,6);
+    assert.equal(model.pendingList[0].sessions.length,6,"no four-slot truncation");
     model.pendingList[0].sessions.at(-1).go();
     assert.equal(agenda.destination[1].d,"2026-12-21");
     assert.equal(agenda.destination[1].l,student.lesson.id);

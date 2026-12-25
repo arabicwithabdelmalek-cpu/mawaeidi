@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — نسخة احتياطية</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -48,7 +48,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{k.sel}}" onClick="{{k.pick}}" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: 16px; font-family: inherit; text-align: right; cursor: pointer; {{k.st}}"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; margin-top: 2px; border-radius: 50%; box-sizing: border-box; {{k.dot}}"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px; color: var(--text)">{{k.l}}</b><span style="font-size: 13px; color: var(--muted); line-height: 1.6">{{k.sub}}</span></span><sc-if value="{{k.rec}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 9px; border-radius: 999px; background: var(--soft); color: var(--brand); font-size: 12px; font-weight: 700">المقترح</span></sc-if></button></sc-for>
 </div>
 <sc-if value="{{enc}}" hint-placeholder-val="{{ true }}">
-<section style="padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
+<section style="padding: 16px 20px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">كلمة سر للنسخة<input type="password" placeholder="12 حرف على الأقل" value="{{pw1}}" onInput="{{pw1Set}}" autocomplete="new-password" maxlength="1024" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">كررها<input type="password" value="{{pw2}}" onInput="{{pw2Set}}" autocomplete="new-password" maxlength="1024" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"></label>
 <span style="font-size: 13px; color: var(--muted)">هتحتاجها لما تسترجع، ومش بنقدر نرجّعها لو نسيتها.</span>

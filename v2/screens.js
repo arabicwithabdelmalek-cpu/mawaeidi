@@ -10,6 +10,17 @@
   const timeLabel=v=>/^\d\d:\d\d$/.test(v||"")?h12(toMin(v)):"اختار الساعة";
   // مادة وشيخ الحصة دي بالذات (كل ميعاد ممكن يبقى ليه مادة)
   const detailsText=o=>[o&&o.subject,o&&o.teacher?"مع "+o.teacher:""].filter(Boolean).join(" · ");
+  // المادة بتتكتب بس لو بيدرّس أكتر من مادة. لو كلها مادة واحدة فتكرارها على كل حصة زحمة من غير معنى
+  const manySubjects=H=>{
+    const names=new Set();
+    for(const L of H.lessons?.()||[]){
+      if(L.type==="learn")continue;
+      const perDay=(L.schedules||[]).map(s=>s.subject).filter(Boolean);
+      for(const x of perDay.length?perDay:[L.subject]){const v=String(x||"").trim();if(v)names.add(v)}
+    }
+    return names.size>1;
+  };
+  const briefDetails=(H,o)=>detailsText(o&&o.lesson?.type!=="learn"&&!manySubjects(H)?{...o,subject:""}:o);
   const h12=(min,withPeriod=true)=>{min=((min%1440)+1440)%1440;const h=Math.floor(min/60),m=min%60;return ((h+11)%12+1)+":"+pad(m)+(withPeriod?(h<12?" ص":" م"):"")};
   const durText=d=>d===60?"ساعة":d===90?"ساعة ونص":d===120?"ساعتين":d===30?"نص ساعة":d+" د";
   const hm=min=>Math.floor(min/60)+":"+pad(min%60)+" س";
@@ -60,7 +71,7 @@
         open:()=>e.id?H.eventEditor(e.id):H.go("reminders")}));
     return {hasAppointments:!!rows.length,appointments:rows};
   }
-  window.V2U={timeOpener,timeLabel,detailsText,appointments,attendanceHistory,attendance,countedOutcome,outcomeText,labelFor,pad,toMin,h12,durText,hm,hmLong,countAr,fmtDay,lessonTitle,placeOf,ctxOf,openStatus,stop};
+  window.V2U={timeOpener,timeLabel,detailsText,briefDetails,appointments,attendanceHistory,attendance,countedOutcome,outcomeText,labelFor,pad,toMin,h12,durText,hm,hmLong,countAr,fmtDay,lessonTitle,placeOf,ctxOf,openStatus,stop};
 
   // صورة جاهزة اختارها المعلم للطالب أو للحصة (محفوظة على الجهاز)
   function pickedAvatar(key){try{const v=key&&localStorage.getItem("mawaeidi.v2.avatar."+key);return /^avatar-(\d|1[0-2])$/.test(v||"")?v:""}catch{return ""}}
@@ -271,8 +282,8 @@
         nextWhen:nextOngoing?"تنتهي بعد":"تبدأ بعد",
         nextName:lessonTitle(L),
         nextRange:h12(start,false)+" – "+h12(end),
-        nextMeta:h12(start,false)+" – "+h12(end)+(detailsText(next)?" · "+detailsText(next):"")+(place?" · "+place:"")+(pkgTag(next)?" · "+pkgTag(next):""),
-        nextMetaDesk:[detailsText(next),place,durText(L.duration||60),zone?zone.time+" في "+zone.label:"",pkgTag(next)].filter(Boolean).join(" · "),
+        nextMeta:h12(start,false)+" – "+h12(end)+(briefDetails(H,next)?" · "+briefDetails(H,next):"")+(place?" · "+place:"")+(pkgTag(next)?" · "+pkgTag(next):""),
+        nextMetaDesk:[briefDetails(H,next),place,durText(L.duration||60),zone?zone.time+" في "+zone.label:"",pkgTag(next)].filter(Boolean).join(" · "),
         hasNextZone:!!zone,nextZone:zone?zone.time+" في "+zone.label:"",
         ...countdownAt(c.__countdown,new Date().getSeconds()),
         enterLabel:link?"دخول الحصة":L.platform==="حضوري"?"حالة الحصة":"إضافة رابط",
@@ -400,7 +411,8 @@
       const zone=H.studentTime(o);
       const pkTag=pkgTag(o);
       const meta=[detailsText(o),durText(L.duration||60),learn?null:people,place,pkTag].filter(Boolean).map(apart).join(" · ");
-      const metaDesk=[detailsText(o),durText(L.duration||60),learn?null:people,place,zone?(zone.time+" في "+zone.label).replace(/ /g,"\u00a0"):"",pkTag].filter(Boolean).map(apart).join(" · ");
+      // السطر ده للي بيفرق بين حصة وحصة بس، وباقي التفاصيل جوه الحصة نفسها
+      const metaDesk=[briefDetails(H,o),durText(L.duration||60),learn||L.studentType!=="group"?null:people,place,zone?(zone.time+" في "+zone.label).replace(/ /g,"\u00a0"):"",pkTag].filter(Boolean).map(apart).join(" · ");
       const row={face:faceFor(L),isNow:false,isRow:true,time:h12(toMin(o.time)),name:lessonTitle(L),meta,metaDesk,
         showChip:false,showChipDesk:false,showNext:false,showAtt:false,showLearn:false,showAsk:false,canUndo:false,chip:"",chipText:"",
         open:openStatus(H,o),
@@ -544,7 +556,10 @@
       const group=byStudent.get(id);
       group.sessions.push({...attendanceActions(o),age,cx:ctxOf(o),uid:uid(o),name:L.name,when,aria:"تسجيل حصة "+group.name+"، "+when,go:openStatus(H,o)});
     }
-    const pendingList=Array.from(byStudent.values(),g=>({
+    // حصص اليوم المفتوح ليها زرايرها في الجدول نفسه، فهنا بيظهر اللي فات من أيام تانية بس
+    const elsewhere=Array.from(byStudent.values(),g=>({...g,sessions:metric?g.sessions:g.sessions.filter(s=>s.cx.date!==sel)})).filter(g=>g.sessions.length);
+    const elsewhereCount=elsewhere.reduce((n,g)=>n+g.sessions.length,0);
+    const pendingList=elsewhere.map(g=>({
       ...g,...g.sessions[0],initial:Array.from(g.name.trim())[0]||"•",single:g.sessions.length===1,multiple:g.sessions.length>1,
       oldest:countAr(g.sessions.length)+" · أقدمها "+g.sessions.at(-1).age,
       ago:g.sessions[0].age+" · "+h12(toMin(g.sessions[0].cx.time)),
@@ -763,15 +778,17 @@
       hasTight:false,
       tightTitle:tight?"حصص ورا بعض "+(isToday?"النهارده":"يوم "+fmtDay(sel,{weekday:"long"}))+":":"",
       tightText:tight?lessonTitle(tight.a.lesson)+" "+h12(toMin(tight.a.time),false)+" – "+h12(tight.endA)+"، وبعدها "+lessonTitle(tight.b.lesson)+" "+h12(toMin(tight.b.time))+". "+(tight.between?tight.between+(tight.between<=10?" دقايق":" دقيقة")+" بس بينهم.":"مفيش وقت بينهم."):"",
-      pendingHeading:pendingCount?"حصص مستنية تسجيل":"الحصص الفردية",
-      pendingList,pendingEmpty:!pendingList.length&&!allDone,hasRate:total>0,rateText:total?"اتدرس من الحصص الفردية الشهر ده · "+Math.round(present/total*100)+"%":"",
+      pendingHeading:!pendingCount?"الحصص الفردية":isToday&&!metric?"من الأيام اللي فاتت":"حصص مستنية تسجيل",
+      pendingList,pendingEmpty:!pendingCount&&!allDone,hasRate:total>0,rateText:total?"اتدرس من الحصص الفردية الشهر ده · "+Math.round(present/total*100)+"%":"",
       ...window.V2Day?.model({c,H,today,sel,nowMin,isToday,events,active,occ,uid,view,metrics,studentFor,days,monday,pickDay,dayFinished}),
       ...pkgEnd,...firstSteps,
+      // كله مستني في جدول اليوم اللي فوق: القسم مالوش لازمة
+      ...(pendingCount&&!elsewhereCount?{pendingVisible:"false"}:{}),
       // الحساب الفاضي (لسه مفيش ولا حصة): الخطوات بس، من غير شريط الأسبوع وأيام الراحة السبعة
       ...(obOn&&!allLessons.length?{weekVisible:"false",agendaVisible:"false",pendingVisible:"false",briefVisible:"false",
         emptyTitle:"جدولك لسه فاضي",emptyAdvice:"ابدأ بالخطوات اللي فوق، وحصصك هتظهر هنا.",hasClosest:false}:{}),
-      restWeek,pendingCount,hasPending:pendingCount>0,pendingAria:pendingCount+" حصة فردية مستنية تسجيل",
-      hasManyPending:soloWaiting.length>1,allPresent,allPresentLabel:"كلهم اتدرسوا ("+soloWaiting.length+")",allPresentAria:"تسجيل «اتدرست» لكل الحصص المستنية، "+countAr(soloWaiting.length)
+      restWeek,pendingCount,elsewhereCount,elsewhereAria:countAr(elsewhereCount)+" مستنية تسجيل",hasPending:pendingCount>0,pendingAria:pendingCount+" حصة فردية مستنية تسجيل",
+      hasManyPending:soloWaiting.length>1,manyPendingText:countAr(soloWaiting.length)+" مستنية تسجيل",allPresent,allPresentLabel:"كلهم اتدرسوا",allPresentAria:"تسجيل «اتدرست» لكل الحصص المستنية، "+countAr(soloWaiting.length)
     };
   }
   A.home=(c,d,H)=>H.ready()?todayModel(c,H):null;
@@ -790,7 +807,7 @@
 // ===== الجدول الأسبوعي (موبايل: week) =====
 (function(){
   const A=window.V2A,U=window.V2U;
-  const {pad,toMin,h12,fmtDay,lessonTitle,openStatus,timeOpener,timeLabel,detailsText}=U;
+  const {pad,toMin,h12,fmtDay,lessonTitle,openStatus,timeOpener,timeLabel,detailsText,briefDetails}=U;
   const statusOf=(H,o,isNext)=>{
     const raw=H.rawStatus(o),L=o.lesson,group=L.studentType==="group";
     if(isNext)return["القادمة","var(--gold2)"];
@@ -823,11 +840,14 @@
   }
   A.week=(c,d,H)=>{
     if(!H.ready())return null;
-    const {st,today,wk,keys,dayIdx,vis,range,prefs}=weekBase(c,H);
+    const {st,today,wk,keys,dayIdx,kind,vis,range,prefs}=weekBase(c,H);
     const sel=keys[dayIdx],isToday=sel===today;
     const nowMin=toMin(H.nowTime()),NOW=nowMin/60;
     const occAll=H.occurrences(sel).filter(vis);
     const nextOcc=isToday?occAll.find(o=>!H.inactive(o)&&H.status(o)==="upcoming"):null;
+    // «أدرّس/أتعلّم» بتظهر بس لو عنده من النوعين، و«خاص» هو الطبيعي فبيتكتب اسم المركز بس
+    const lessons=H.lessons?.()||[],learns=lessons.some(L=>L.type==="learn"),teaches=lessons.some(L=>L.type!=="learn");
+    const mixedType=learns&&teaches;
     const cardOf=o=>{
       const L=o.lesson,start=toMin(o.time),dur=L.duration||60,learn=L.type==="learn",next=o===nextOcc;
       const past=sel<today||(isToday&&H.ended(o));
@@ -837,8 +857,9 @@
       const platform=L.platform&&!/^https?:/i.test(L.platform)?L.platform:(L.platform?"رابط":"");
       return {isLesson:true,isGap:false,isNow:false,
         time:prefs.time==="compact"?h12(start).replace(":00",""):h12(start).split(" ")[0]+"–"+h12(start+dur),name:lessonTitle(L),
-        meta:(detailsText(o)?detailsText(o)+"، ":"")+dur+" دقيقة"+(platform?"، "+platform:""),local:zone?zone.time+" · "+zone.label:"",hasLocal:!!zone,
-        src:center?L.centerName:"خاص",srcColor:next?"var(--gold2)":center?"var(--brand)":"var(--learn)",status,stColor:next?"var(--gold2)":stColor,
+        // المدة باينة من «من – إلى»، فبتتكتب بس لو الوقت معروض مختصر
+        meta:[briefDetails(H,o),prefs.time==="compact"?U.durText(dur):"",platform,center?L.centerName:""].filter(Boolean).join(" · "),local:zone?zone.time+" · "+zone.label:"",hasLocal:!!zone,
+        hasTag:mixedType,src:center?L.centerName:"خاص",srcColor:next?"var(--gold2)":center?"var(--brand)":"var(--learn)",status,stColor:next?"var(--gold2)":stColor,
         tag:learn?"أتعلّم":"أدرّس",tagBg:next?"color-mix(in srgb,var(--on-ink) 16%,transparent)":(learn?"color-mix(in srgb,var(--gold) 24%,var(--card))":"var(--soft)"),
         bg:next?"var(--ink)":learn?"var(--learn-bg)":past||H.inactive(o)?"color-mix(in srgb,var(--soft) 42%,var(--card))":"var(--soft)",fg:next?"var(--on-ink)":"var(--brand)",
         sub:next?"color-mix(in srgb,var(--on-ink) 80%,transparent)":(learn?"var(--learn)":"var(--muted)"),
@@ -874,8 +895,7 @@
     const weekEmpty=keys.every(k=>!H.occurrences(k).filter(vis).length);
     const lab=h=>((h+11)%12+1)+(h<12?" ص":" م");
     const appts=U.appointments(H,[sel]);
-    const weekN=keys.reduce((s,k)=>s+H.occurrences(k).filter(o=>vis(o)&&!H.inactive(o)).length,0);
-    return {addDate:sel,...appts,range,hasWeekSum:weekN>0,weekSum:U.countAr(weekN)+" الأسبوع ده",notToday:!isToday,goToday:()=>c.setState({v2wk:0,v2d:null}),openWkSettings:()=>H.go("week-settings"),prevW:()=>c.setState({v2wk:wk-1,v2d:0}),nextW:()=>c.setState({v2wk:wk+1,v2d:0}),
+    return {addDate:sel,...appts,range,hasKinds:mixedType||kind!=="all",notToday:!isToday,goToday:()=>c.setState({v2wk:0,v2d:null}),openWkSettings:()=>H.go("week-settings"),prevW:()=>c.setState({v2wk:wk-1,v2d:0}),nextW:()=>c.setState({v2wk:wk+1,v2d:0}),
       emptyImg:weekEmpty?"state-empty-week":"empty-rest-day",emptyT:appts.hasAppointments?"مواعيد شخصية فقط":weekEmpty?"أسبوع فاضي":"يوم راحة",emptyD:weekEmpty?"مفيش حصص الأسبوع ده.":"مفيش حصص في اليوم ده.",
       days,items,blocks,empty:!occAll.length,
       dayTitle:(isToday?"النهارده، ":"")+fmtDay(sel,{weekday:"long"})+" "+Number(sel.slice(8))+" "+fmtDay(sel,{month:"long"}),
@@ -1533,8 +1553,9 @@
       ["all","الكل",()=>true],["today","النهارده",e=>!e.paused&&e.agg.next?.date===day],
       ["free","من غير ميعاد",e=>!e.paused&&!e.agg.next],["paused","واقفين",e=>e.paused]
     ];
-    const totals=scopes.map(([key,label,match])=>({label,count:String(shown.filter(match).length),
-      pressed:String(quick===key),pick:()=>c.setState({rosterScope:key})}));
+    // الزرار اللي عدده صفر مالوش لازمة، إلا لو هو المتختار دلوقتي
+    const totals=scopes.map(([key,label,match])=>({key,label,count:String(shown.filter(match).length),
+      pressed:String(quick===key),pick:()=>c.setState({rosterScope:key})})).filter(x=>x.key==="all"||x.key===quick||x.count!=="0");
     const scope=scopes.find(([key])=>key===quick);
     if(scope&&quick!=="all")shown=shown.filter(scope[2]);
     const nextKey=e=>e.paused||!e.agg.next?"9":e.agg.next.date+e.agg.next.time;
@@ -1566,7 +1587,7 @@
     // فلتر خاص/مركز بيستخبى لو كل الطلاب من نوع واحد (ومش متختار فيه حاجة)، عشان ما يبقاش فيه فلتر بصفر
     const showSrcs=fs!=="all"||(top.some(e=>e.src==="prv")&&top.some(e=>e.src==="ctr"));
     // تحت عنوان المجموعة مفيش داعي اسمها يتكرر على كل كارت
-    const section=e=>({...(grouped&&!e.paused&&!e.group?{cardMeta:[e.src==="ctr"?(e.centerName||"مركز"):"خاص",e.country].filter(Boolean).join(" · ")}:{}),
+    const section=e=>({...(grouped&&!e.paused&&!e.group?{cardMeta:[e.src==="ctr"?(e.centerName||"مركز"):"",e.country].filter(Boolean).join(" · ")}:{}),
       secHead:heads.has(e.id),...(heads.get(e.id)||{secTitle:"",secMeta:""})});
     return {entries,shown,section,ready,none,flagged,filtered,F,srcs,kinds,showSrcs,totals,
       // سطر واحد: عدد الطلاب، والمجموعات اللي لسه من غير أسماء
@@ -1584,6 +1605,8 @@
     rows.forEach((row,i)=>{
       const e=shown[i];
       row.selectable=!e.group;
+      // «بيدرس» هو الطبيعي فما بيتكتبش. الزرار بيظهر للواقف بس عشان يرجع، والوقف من ملف الطالب أو «اختيار أكتر من طالب»
+      row.canResume=!e.group&&!!e.paused;
       row.checked=selected.has(e.id);
       row.stop=stop;
       row.toggle=event=>{
@@ -1632,8 +1655,8 @@
     const F=m.F,view=F.view==="rows"?"list":"cards";
     const SEGS=on=>on?"background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.12)":"background:transparent;color:var(--muted)";
     const resetSearch=()=>c.setState({q:"",x_q:"",rosterScope:"all"});
-    return {rosterLoading:!m.ready&&!m.shown.length,rosterTabs:m.totals,showRosterTabs:m.ready&&!m.none,clearQ:resetSearch,xClearQ:resetSearch,xFiltToggle:act(()=>H.go("students-filter")),xFiltOpen:false,openSummary:act(()=>H.go("students-summary")),
-      filtLabel:m.filtered?"فلترة ●":"فلترة",
+    return {rosterLoading:!m.ready&&!m.shown.length,rosterTabs:m.totals,showRosterTabs:m.ready&&!m.none&&m.totals.length>1,clearQ:resetSearch,xClearQ:resetSearch,xFiltToggle:act(()=>H.go("students-filter")),xFiltOpen:false,openSummary:act(()=>H.go("students-summary")),
+      filtLabel:m.filtered?"فلترة ●":"فلترة",filtOn:String(!!m.filtered),
       xViews:[["list","قائمة"],["cards","بطاقات"]].map(([k,l])=>({l,sel:String(view===k),st:SEGS(view===k),pick:act(()=>{H.setStudentFilter({...H.studentFilter(),view:k==="list"?"rows":"cards"});c.setState({})})})),
       xCards:view==="cards",xList:view!=="cards"};
   }
@@ -1646,7 +1669,7 @@
       headCount:m.head.join(" · ")||"الطلاب",filters:m.filters,countErr:st.x_actErr||"",showSrcs:m.showSrcs,srcs:m.srcs,kinds:m.kinds,rows,
       xToolsOpen:!!st.x_tools,xTools:()=>c.setState({x_tools:!st.x_tools}),xToolsLabel:st.x_tools?"إخفاء الأدوات":"أدوات",
       noStudents:m.none,noResults:!m.none&&m.ready&&!m.shown.length,hasRows:m.shown.length>0,
-      showNudge:!!m.flagged&&st.nudge!==false,countText:st.x_actErr||m.countText,
+      showNudge:!!m.flagged&&st.nudge!==false,countText:st.x_actErr||m.countText,hasCount:!!(st.x_actErr||m.countText),
       ...selectionModel(c,H,m.shown,rows),...listExtras(H,m,c),...linkReviewModel(H,c)
     },m.nudge);
   };
@@ -2140,15 +2163,20 @@
       ...(()=>{const list=detailChips(H,type,subKey,subValue,v=>eachDay?putSub(subAt,subKey,v):set(subKey==="teacher"?{a_teacher:v}:{a_subject:v}));
         return {subChips:list,hasSubChips:list.length>0,subChipsFor:eachDay?(subKey==="teacher"?"مشايخ كتبتهم قبل كده":"مواد كتبتها قبل كده")+" · "+FULL_DAYS[subAt]:subKey==="teacher"?"مشايخ كتبتهم قبل كده":"مواد كتبتها قبل كده"}})()
     };
+    const moreOpen=st.a_more??!teach;
+    const moreText=joining?(subj||"مادة الميعاد الجديد"):[subj,place,startInfo.ok&&st.a_past&&!future?"بدأت قبل كده":"",
+      teach?(bill.mode==="package"?"باقة حصص":bill.mode==="monthly"?"حساب شهري":"من غير حساب"):"",
+      remind.mode==="default"?"التنبيه المعتاد":remind.mode==="off"?"من غير تنبيه":"تنبيه "+leadsText(remind.leads)].filter(Boolean).join(" · ");
     return {
       whats:[["lesson","حصة"],["student","طالب"],["event","موعد"]].map(([k,label])=>({label,on:String(k==="lesson"),style:k==="lesson"?SEG_ON:SEG_OFF,
         pick:()=>{if(k==="student")H.studentTool("new");else if(k==="event")H.eventEditor()}})),
       types:[["teach","أُدرِّس"],["learn","أتعلّم أنا"]].map(([k,label])=>({label,on:String(type===k),style:type===k?SEG_ON:SEG_OFF,
-        pick:()=>set(Object.assign({a_type:k},resetWho))})),
+        pick:()=>set(Object.assign({a_type:k,a_more:null},resetWho))})),
       isTeach:teach,
       srcs:seg([["private","خاص"],["center","مركز"]],src,"a_src"),
       kinds:seg([["individual","فردي"],["group","مجموعة"]],kind,"a_kind"),
-      kindHint:src==="center"?"حصة تبع مركز أو معهد":"حصة خاصة بيك",
+      // اللي ليه اختيار جاهز بيستنى تحت «تفاصيل أكتر»، والسطر بيقول هيتحفظ إيه
+      moreOpen,moreState:String(moreOpen),moreText,moreLabel:moreOpen?"إخفاء التفاصيل":"تفاصيل أكتر",moreToggle:()=>set({a_more:!moreOpen}),
       whoLabel:!teach?"اسم الدرس":kind==="group"?(groupOptional?"اسم المجموعة (لو حابب)":"المجموعة"):"مين الطالب؟",
       whoText:S?fullName(S):T?lessonTitle(T):q,
       whoHint:st.a_err?(kind==="group"?"اكتب اسم طالب واحد على الأقل":"اكتب الاسم الأول"):byStudent?"دوّر في طلابك أو اكتب اسم جديد":groupOptional?(memberNames.length?groupName:"مثلًا مجموعة المستوى الأول"):(pool.length?"دوّر أو اكتب اسم جديد":"اكتب الاسم"),
@@ -2230,7 +2258,7 @@
       timeVal:hhmm(time),timeSet,timeLabel:h12(time),timeOpen:timeOpener(hhmm(time),timeSet,"ساعة الحصة"),
       times:quickTimes.map(m=>({label:h12(m),on:String(time===m),style:time===m?ON:OFF,pick:()=>set({a_time:m})})),
       close:e=>{if(e){e.preventDefault?.();e.stopPropagation?.()}H.back()},
-      canEachTime:chosen.length>1,eachTime,oneTime:!eachTime,timeHint:eachTime?"دوس على ساعة أي يوم وغيّرها":"دوس على الساعة، أو اختار من دول",
+      canEachTime:chosen.length>1,eachTime,oneTime:!eachTime,timeHint:eachTime?"دوس على ساعة أي يوم وغيّرها":"",
       timeModes:[["same","نفس الساعة"],["each","كل يوم ساعة"]].map(([k,l])=>{const on=(k==="each")===eachTime;return {l,on:String(on),st:on?SEG_ON:SEG_OFF,pick:()=>set({a_timeMode:k})}}),
       dayTimes:eachTime?chosen.map(i=>({day:FULL_DAYS[i],label:h12(timeOf(i)),
         open:timeOpener(hhmm(timeOf(i)),e=>{const v=e.target.value;if(/^\d\d:\d\d$/.test(v))set({a_times:Object.assign({},ownTimes,{[i]:toMin(v)})})},"ساعة يوم "+FULL_DAYS[i])})):[],

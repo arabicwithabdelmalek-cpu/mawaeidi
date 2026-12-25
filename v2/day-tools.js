@@ -332,7 +332,7 @@
         if(!save(M,"prefs",prefs)){error.textContent=saveError;return}
         close();update(M);notify(M,"تم حفظ شكل الصفحة");
       }),button("استعادة الافتراضي","reset-day",()=>{prefs=defaults();render()}));
-      main.replaceChildren(node("h3","","إظهار الكروت وترتيبها"),order,toggle("week"),
+      main.replaceChildren(button("وضع التركيز: جدول اليوم لوحده","focus-from-options",()=>{close();if(!M.focus)setFocus(M)}),node("h3","","إظهار الكروت وترتيبها"),order,toggle("week"),
         choice("space","مسافات الجدول",{auto:"تلقائي",compact:"متقارب",airy:"واسع"}),
         choice("fontSize","حجم الخط",{small:"صغير",normal:"متوسط",large:"كبير"}),toggle("motion"),
         node("p","device-note","الملاحظات والتخصيص محفوظين لحسابك في المتصفح ده على الجهاز الحالي."),actions);

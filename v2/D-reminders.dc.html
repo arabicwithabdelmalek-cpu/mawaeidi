@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — التنبيهات</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -67,9 +67,9 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </div>
 </header>
 
-<sc-if value="{{isEvents}}"><div class="rise" style="margin:12px 20px 0;display:flex;flex-direction:column;gap:8px;padding-bottom:110px">
-<div style="display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px"><span style="width:64px;height:64px;flex:none;border-radius:16px;background:var(--soft);display:grid;place-items:center;color:var(--brand)"><i style="width:52px;height:52px;background:currentColor;-webkit-mask:url(assets/events.svg) center/contain no-repeat;mask:url(assets/events.svg) center/contain no-repeat"></i></span><p style="margin:0;font-size:14px;color:var(--muted)">مواعيدك اللي مش حصص: دكتور، اجتماع، مشوار. بيوصلك تنبيه قبلها.</p></div>
-<div class="stagger" style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{events}}" as="e" hint-placeholder-count="3"><div onClick="{{e.open}}" role="button" tabindex="0" style="display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px">
+<sc-if value="{{isEvents}}"><div class="rise" style="margin:16px 20px 0;display:flex;flex-direction:column;gap:8px;padding-bottom:110px">
+<div style="display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px"><span style="width:64px;height:64px;flex:none;border-radius:16px;background:var(--soft);display:grid;place-items:center;color:var(--brand)"><i style="width:52px;height:52px;background:currentColor;-webkit-mask:url(assets/events.svg) center/contain no-repeat;mask:url(assets/events.svg) center/contain no-repeat"></i></span><p style="margin:0;font-size:14px;color:var(--muted)">مواعيدك اللي مش حصص: دكتور، اجتماع، مشوار. بيوصلك تنبيه قبلها.</p></div>
+<div class="stagger" style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{events}}" as="e" hint-placeholder-count="3"><div onClick="{{e.open}}" role="button" tabindex="0" style="display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px">
 <div style="width:52px;flex:none;text-align:center;border-radius:12px;background:var(--soft);padding:6px 0"><div style="font-size:18px;font-weight:700;color:var(--brand)">{{e.d}}</div><div style="font-size:12px;color:var(--muted)">{{e.m}}</div></div>
 <div style="flex:1;min-width:0"><b style="font-size:15px">{{e.t}}</b><div style="font-size:13px;color:var(--muted)">{{e.w}}</div><div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><sc-for list="{{e.leads}}" as="l" hint-placeholder-count="2"><span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--learn-bg);color:var(--learn)">{{l.x}}</span></sc-for></div></div>
 <sc-if value="{{e.link}}"><a href="{{e.url}}" target="_blank" rel="noopener" onClick="{{e.stop}}" style="min-height:44px;padding:0 12px;border-radius:10px;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:13px;font-weight:700;text-decoration:none">ادخل</a></sc-if></div></sc-for></div>

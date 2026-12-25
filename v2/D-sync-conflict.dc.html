@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تعارض الحفظ · موبايل</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -33,7 +33,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <span aria-hidden="true" style="align-self: center; width: 44px; height: 5px; border-radius: 5px; background: var(--line)"></span>
 <div style="display: flex; align-items: center; gap: 12px"><i aria-hidden="true" style="display: inline-block; width: 72px; height: 72px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/conflict.svg) center/contain no-repeat; mask: url(assets/conflict.svg) center/contain no-repeat"></i><h2 id="cfT" style="margin: 0; flex: 1; font-family: 'Reem Kufi', sans-serif; font-size: 20px; color: var(--brand)">{{title}}</h2></div>
 <p style="margin: 0; font-size: 14px; line-height: 1.8; color: var(--muted)">{{body}}</p>
-<div style="padding: 12px 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px"><b style="color: var(--brand)">تعديلك اللي ما اتحفظش</b><span>{{draftText}}</span></div>
+<div style="padding: 16px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px"><b style="color: var(--brand)">تعديلك اللي ما اتحفظش</b><span>{{draftText}}</span></div>
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
 <li><button type="button" onClick="{{download}}" style="width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 13px">1</span>{{dlLabel}}</button></li>
 <li><button type="button" onClick="{{reload}}" disabled="{{reloadOff}}" style="width: 100%; min-height: 56px; border-radius: 16px; border: 1px solid var(--ink); background: var(--card); color: var(--brand); font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 13px">2</span>{{reloadLabel}}</button></li>

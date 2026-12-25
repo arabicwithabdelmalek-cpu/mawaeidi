@@ -2344,7 +2344,7 @@
     const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
     // إعداد الحضور للمجموعة
     if(orig&&orig.studentType==="group"&&orig.type==="teach"&&c.__attFor!==orig.id){
-      c.__attFor=orig.id;H.attendanceConfig(orig.id).then(v=>set({lfAtt0:v,lfAtt:st.lfAtt!=null?st.lfAtt:v}));
+      c.__attFor=orig.id;H.attendanceConfig(orig.id).then(v=>set({lfAtt0:v,lfAttRead:true,lfAtt:(c.state||{}).lfAtt!=null?c.state.lfAtt:v}));
     }
     // المجموعة الجديدة: تسجيل الحضور متفعّل من الأول، وتقدر تقفله من هنا
     const attOn=st.lfAtt!=null?!!st.lfAtt:!orig;
@@ -2382,7 +2382,13 @@
     const kinds=segOf([["individual","فردي"],["group","مجموعة"]],curKind,k=>upd(k==="group"?{ty:1,source:curSrc}:{ty:curSrc==="center"?2:0}));
     // «إضافة رابط» بيفتح الفورم والمؤشر في خانة الرابط على طول
     if(p.focus==="link"&&!c.__focLink){c.__focLink=true;setTimeout(()=>{const el=document.getElementById("v2link");if(el){el.scrollIntoView({block:"center"});el.focus()}},350)}
-    window.v2Dirty=()=>!!(c.state&&c.state.lf)&&!c.state.lfBusy&&!c.__lfSaved;
+    // وش الطالب من ملفه، ولو مالوش ملف يبقى أول حرف من اسمه
+    const people=isGroup&&H.students?H.students():[];
+    const memberFace=n=>{
+      const id=(f.memIds||{})[n],s=people.find(x=>id?x.id===id:nrm(fullName(x))===nrm(n))||people.find(x=>!id&&nrm(x.first_name)===nrm(n));
+      return window.V2U.studentFace(s||{first_name:n});
+    };
+    window.v2Dirty=()=>!!(c.state&&(c.state.lf||c.state.lfAttRead&&!!c.state.lfAtt!==!!c.state.lfAtt0))&&!c.state.lfBusy&&!c.__lfSaved;
     const v={
       title:orig?(orig.type==="learn"?"تعديل درس ":"تعديل حصة ")+lessonTitle(orig):src?"نسخ الحصة":"حصة جديدة",goBack:e=>{if(e&&e.preventDefault)e.preventDefault();H.back()},
       types,srcs,kinds,isTeach:!isLearn,kindHint:curSrc==="center"?"حصة تبع مركز أو معهد":"حصة خاصة بيك",
@@ -2392,7 +2398,7 @@
       ...(()=>{const list=orig&&H.linkReview?H.linkReview().filter(r=>r.lessonId===orig.id):[];return {hasLfLink:list.length>0,lfLink:linkQuestions(H,c,list)}})(),
       ...billModel(H,fBill,b=>upd({bill:b}),candidate,!!(orig&&orig.billing&&orig.billing.mode==="package"&&fBill.start===orig.billing.start)),
       who:f.name,whoType:e=>upd({name:e.target.value}),whoHint:isLearn?"اسم الدرس":"اسم الطالب",
-      members:f.members.map((n,i)=>({n,a:0,del:()=>upd({members:f.members.filter((_,k)=>k!==i)})})),
+      members:f.members.map((n,i)=>({n,...memberFace(n),del:()=>upd({members:f.members.filter((_,k)=>k!==i)})})),
       memberAdding:!!st.lfAdd,memberOpen:()=>set({lfAdd:true}),memberName:st.lfMem||"",memberType:e=>set({lfMem:e.target.value}),
       memberSave:()=>{const n=String(st.lfMem||"").trim();if(!n)return;if(!f.members.includes(n))upd({members:f.members.concat([n])});set({lfMem:"",lfAdd:false})},
       // اقتراحات من طلابك وانت بتضيف طالب للمجموعة
@@ -2404,7 +2410,16 @@
         return {hasMemSugg:list.length>0,memSugg:list.map(x=>({label:fullName(x),pick:()=>{const n=fullName(x);
           upd({members:f.members.includes(n)?f.members:f.members.concat([n]),memIds:Object.assign({},f.memIds||{},{[n]:x.id})});set({lfMem:"",lfAdd:false})}}))};
       })(),
-      attOn,attToggle:e=>set({lfAtt:!!(e&&e.target?e.target.checked:!attOn)}),
+      // حالة الحضور مكتوبة، ومعاها اللي هيحصل بعد الحفظ
+      ...(()=>{
+        const tracked=!!orig&&orig.studentType==="group"&&orig.type==="teach",wait=tracked&&!st.lfAttRead,unknown=tracked&&!wait&&st.lfAtt0==null;
+        const was=!!st.lfAtt0,off=wait||unknown;
+        return {attSwitch:String(!off&&attOn),attWait:String(off),attState:wait?"…":unknown?"مش معروف":attOn?"شغال":"متوقف",
+          attNote:wait?"بنشوف حالته…":unknown?"ما قدرناش نعرف حالته. اتأكد من النت وافتح الصفحة تاني."
+            :attOn?(orig&&!was?"هيشتغل بعد ما تحفظ، وتسجّل كل طالب حاضر أو غايب من النهارده.":"بتسجّل كل طالب: حاضر، غايب أو بعذر.")
+            :was?"هيقف بعد ما تحفظ. الكشوف القديمة هتفضل محفوظة.":"مش بتسجّل مين حضر ومين غاب في المجموعة دي.",
+          attToggle:()=>{if(!off)set({lfAtt:!attOn})}};
+      })(),
       center:f.center,centerType:e=>upd({center:e.target.value}),
       link:f.link,linkType:e=>upd({link:e.target.value}),
       lfPlaces:[...new Set(["Zoom","Meet","حضوري",f.place].filter(Boolean))].map(l=>({l,on:String(f.place===l),st:f.place===l?ON:OFF,pick:()=>upd({place:f.place===l?"":l})})),
@@ -2459,7 +2474,7 @@
         const lesson=H.normalizeLesson(Object.assign({},raw,{id:orig?orig.id:H.buildLesson({name:"x",schedules:raw.schedules}).id}));
         const canTrack=lesson.studentType==="group"&&lesson.type==="teach";
         const was=!!st.lfAtt0,enabled=canTrack&&attOn;
-        const change=enabled!==was||(enabled&&orig&&lesson.name!==orig.name)?{lessonId:lesson.id,name:lesson.name,enabled,existing:!!orig}:null;
+        const change=enabled!==was||(enabled&&orig&&lesson.name!==orig.name)?{lessonId:lesson.id,name:lesson.name,enabled,existing:!!orig,fresh:enabled&&!was&&!!orig}:null;
         set({lfBusy:true});
         // أرقام الطلاب: للحصة الجديدة، أو للحصة اللي اتربطت قبل كده (اللي لسه ما اتربطتش بيربطها النقل التلقائي)
         const prevIds=orig&&Array.isArray(orig.studentIds)?orig.studentIds:null;
@@ -2470,7 +2485,7 @@
           if(ids===null)return false;
           if(Array.isArray(ids))lesson.studentIds=ids;else if(lesson.type!=="teach")delete lesson.studentIds;
           return H.saveLesson(lesson,change,!!fBill.resume,!raw.singleSession&&f.start!=null&&startInfo.ok?f.start:"");
-        }).then(ok=>{set({lfBusy:false});if(ok){c.__lfSaved=true;H.savedAndClose("اتحفظت تعديلات "+(lesson.type==="learn"?"درس ":"حصة ")+lessonTitle(lesson),["lesson-form","desk-lesson"])}else toast("مقدرناش نحفظ الحصة. اتأكد من النت وجرّب تاني.")});
+        }).then(ok=>{set({lfBusy:false});if(ok){c.__lfSaved=true;H.savedAndClose("اتحفظت تعديلات "+(lesson.type==="learn"?"درس ":"حصة ")+lessonTitle(lesson)+(orig&&canTrack&&enabled!==was?enabled?" · الحضور اشتغل":" · الحضور وقف":""),["lesson-form","desk-lesson"])}else toast("مقدرناش نحفظ الحصة. اتأكد من النت وجرّب تاني.")});
       }
     };
     return v;

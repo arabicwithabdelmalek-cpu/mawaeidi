@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — استرجاع نسخة</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -45,7 +45,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </header>
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; gap: 6px"><sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><li style="flex: 1; height: 6px; border-radius: 6px; {{s.st}}" aria-label="{{s.l}}"></li></sc-for></ol>
 <div style="padding: 4px 0 0; display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><b dir="auto" style="align-self: flex-start; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%">{{fileName}}</b><span style="font-size: 12px; color: var(--muted)">{{fileMeta}}</span></span><span style="position: relative; display: inline-flex; flex: none"><span style="min-height: 38px; padding: 0 10px; border: 0; background: none; color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer">{{pickLabel}}</span><input type="file" accept=".mwb,.zip,.json,application/zip,application/json" onChange="{{filePicked}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer" aria-label="اختيار ملف النسخة"></span></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><b dir="auto" style="align-self: flex-start; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%">{{fileName}}</b><span style="font-size: 12px; color: var(--muted)">{{fileMeta}}</span></span><span style="position: relative; display: inline-flex; flex: none"><span style="min-height: 38px; padding: 0 10px; border: 0; background: none; color: var(--brand); font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer">{{pickLabel}}</span><input type="file" accept=".mwb,.zip,.json,application/zip,application/json" onChange="{{filePicked}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer" aria-label="اختيار ملف النسخة"></span></div>
 
 <sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">كلمة سر النسخة<input type="password" value="{{pw}}" onInput="{{pwSet}}" autocomplete="new-password" maxlength="1024" style="min-height: 50px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"></label>
@@ -53,12 +53,12 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </sc-if>
 
 <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
-<section style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column">
+<section style="padding: 16px 20px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column">
 <b style="font-size: 15px; color: var(--brand); padding-bottom: 6px">✓ الملف سليم، وفيه:</b>
 <sc-for list="{{contents}}" as="c" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--soft); font-size: 14px"><span>{{c.l}}</span><b style="color: var(--brand)">{{c.v}}</b></div></sc-for>
 </section>
 <div role="note" style="padding: 12px 14px; border-radius: 16px; background: var(--soft); color: var(--brand); font-size: 13px; line-height: 1.7">هندمجها مع بيانات حسابك: اللي موجود بيتحدّث والجديد بيتضاف، ومش هنمسح حاجة موجودة.</div>
-<fieldset style="margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); display: flex; flex-direction: column; gap: 10px">
+<fieldset style="margin: 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); display: flex; flex-direction: column; gap: 10px">
 <legend style="padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--brand)">نسخة أمان من حالتك دلوقتي</legend>
 <span style="font-size: 13px; color: var(--muted)">قبل الدمج بنزّل نسخة من بياناتك الحالية، عشان لو حبيت ترجع. اختار لها كلمة سر (12 حرف على الأقل).</span>
 <input type="password" aria-label="كلمة سر نسخة الأمان" placeholder="كلمة السر" value="{{sp1}}" onInput="{{sp1Set}}" autocomplete="new-password" maxlength="1024" style="min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px">
@@ -74,7 +74,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </div>
 </sc-if><sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: {{msgBg}}; color: {{msgColor}}; font-size: 14px; font-weight: 700">{{msg}}</div></sc-if>
 </div>
-<div style="padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: flex; gap: 10px">
+<div style="padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: flex; gap: 10px">
 <sc-if value="{{canBack}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{back}}" style="min-height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">رجوع</button></sc-if>
 <button type="button" onClick="{{next}}" aria-busy="{{busy}}" disabled="{{nextOff}}" style="flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{cta}}</button>
 </div>

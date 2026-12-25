@@ -157,7 +157,7 @@
     let tabNote="";
     if(!data.rows)tabNote="بنحمّل المجموعات…";
     else if(data.failed)tabNote="ما قدرتش أحمّل المجموعات. اتأكد من النت وجرّب تاني.";
-    else if(!src.length)tabNote=tab==="active"?"مفيش مجموعات متفعّل لها الحضور. افتح تعديل حصة المجموعة وفعّل تسجيل الحضور.":"مفيش مجموعات في الأرشيف.";
+    else if(!src.length)tabNote=tab==="active"?off.length?"":"مفيش مجموعات متفعّل لها الحضور. افتح تعديل حصة المجموعة وفعّل تسجيل الحضور.":"مفيش مجموعات في الأرشيف.";
     else if(tab==="archive")tabNote=desk?"المجموعات دي التسجيل فيها متوقف. الكشوف القديمة محفوظة وتقدر تفتحها وتصدّر تقريرها.":"التسجيل متوقف فيها. الكشوف القديمة محفوظة وتقدر تصدّرها.";
     // سطر الحصص المستنية: «النحو» الثلاثاء والسبت، و«الصرف» الأربعاء
     const per=new Map();waits.forEach(w=>{const k=w.g.lessonId;if(!per.has(k))per.set(k,{g:w.g,days:new Set()});per.get(k).days.add(weekday(w.s.date))});
@@ -172,8 +172,11 @@
     });
     return {
       tabs:[["active","الشغالة · "+active.length],["archive","الأرشيف · "+archive.length]].map(([k,l])=>({l,sel:String(tab===k),st:tab===k?ON_SEG:OFF_SEG,pick:()=>c.setState({tab:k})})),
+      // العدادات والتبويبات اللي كلها أصفار بتستخبى لحد ما يبقى فيها حاجة
+      showTabs:!!archive.length||tab==="archive",showStats:!data.rows||!!(active.length||cancelled),
+      showGroups:!!(groups.length||archive.length||tabNote||st.gErr||tab==="archive"),
       waitGroups,nothingDue:!waitGroups.length&&!solo.length,dueText:!data.rows?"بنحمّل…":data.failed?"ما قدرناش نحمّل الكشوف.":"كله متسجل. مفيش حاجة مستنياك.",
-      monthLine:"أرقام "+ymLabel(ym)+" لحد النهارده",
+      monthLine:!data.rows||active.length||cancelled?"أرقام "+ymLabel(ym)+" لحد النهارده":"سجّل اللي اتدرس، وتابع المجموعات",
       isArchive:tab==="archive",groups,hasTabNote:!!tabNote||!!st.gErr,tabNote:st.gErr||tabNote,loadFailed:!!(data.rows&&data.failed),
       retryLoad:e=>{prevent(e);c.__aggYm=null;c.setState({v2gg:null})},
       rateLabel:"حضور "+monthName(ym),rateLabelLong:"نسبة الحضور · "+monthName(ym),rate:data.rows?pctText(rate):"…",

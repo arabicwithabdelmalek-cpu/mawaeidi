@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — موعد شخصي</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -55,7 +55,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">ملاحظات<textarea rows="3" onInput="{{set_notes}}" maxlength="1200" style="box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 14px; resize: none">{{f_notes}}</textarea></label>
 <sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: {{msgBg}}; color: {{msgColor}}; font-size: 14px; font-weight: 700">{{msg}}</div></sc-if><sc-if value="{{hasPreview}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: var(--muted)">{{preview}}</div></sc-if><sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{del}}" style="align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--bad); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{delLabel}}</button></sc-if>
 </div>
-<div style="padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: flex; gap: 10px">
+<div style="padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: flex; gap: 10px">
 <button type="button" onClick="{{back}}" style="min-height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">إلغاء</button>
 <button type="button" onClick="{{save}}" aria-busy="{{busy}}" style="flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{saveLabel}}</button>
 </div>

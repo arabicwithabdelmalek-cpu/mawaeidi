@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — متابعة الطالب · موبايل</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -28,10 +28,10 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </header>
 <div role="tablist" aria-label="المتابعة" style="margin: 4px 20px 0; display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--soft)"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="flex: 1; min-height: 40px; border: 0; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; {{t.st}}">{{t.l}}</button></sc-for></div>
 
-<div style="position: absolute; top: 140px; bottom: 0; left: 0; right: 0; overflow-y: auto; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 10px">
+<div style="position: absolute; top: 140px; bottom: 0; left: 0; right: 0; overflow-y: auto; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 16px">
 <sc-if value="{{tabOpen}}" hint-placeholder-val="{{ true }}">
 <sc-for list="{{open}}" as="f" hint-placeholder-count="3">
-<article style="padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+<article style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 8px"><span style="padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--soft); color: var(--brand)">{{f.kind}}</span><span style="flex: 1; font-size: 12px; font-weight: 700; color: {{f.dueColor}}">{{f.due}}</span></div>
 <p style="margin: 0; font-size: 15px; line-height: 1.6">{{f.body}}</p>
 <div style="display: flex; gap: 8px"><button type="button" onClick="{{f.done}}" style="flex: 1; min-height: 42px; border-radius: 12px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">✓ تمّت</button><button type="button" aria-label="{{f.delAria}}" onClick="{{f.del}}" style="min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--bad); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{f.delLabel}}</button></div>

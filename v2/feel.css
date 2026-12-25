@@ -34,3 +34,31 @@ html.v2-sheet.closing body :is([role=dialog],[role=alertdialog]){animation:sheet
 @media(prefers-reduced-motion:reduce){html.v2-sheet body *,html.v2-sheet body{animation:none!important}}
 
 :where(small){font-size:12px}
+
+/* المسافات الموحدة: 8 جوه المجموعة الواحدة · 16 هامش الكارت وبين الكروت · 24 إلى 28 بين الأقسام */
+.pkg-ended{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 12px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.pkg-ended-text{display:grid;gap:4px;font-size:13px;line-height:1.7;color:var(--muted)}
+.pkg-ended-text b{font-size:15px;line-height:1.6;color:var(--brand)}
+.pkg-ended-text [role=alert]{color:var(--bad);font-weight:600}
+.pkg-ended button{font-family:inherit;cursor:pointer}
+.pkg-ended-hide{align-self:start;width:36px;height:36px;margin:-8px;padding:0;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--muted)}
+.pkg-ended-do{grid-column:1/-1;display:flex;gap:10px}
+.pkg-ended-do button{min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font-size:14px;font-weight:700}
+.pkg-ended-do button.main{border-color:var(--ink);background:var(--ink);color:var(--on-ink)}
+.ask-all{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--soft);font-size:14px;font-weight:600;color:var(--learn)}
+.ask-all button{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.more-toggle{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:none;color:var(--brand);font-family:inherit;text-align:start;cursor:pointer}
+.more-toggle span{flex:1;min-width:0;display:grid;gap:2px}
+.more-toggle b{font-size:15px;line-height:1.6}
+.more-toggle small{font-size:13px;line-height:1.6;color:var(--muted)}
+.more-toggle[aria-expanded=true] .more-arrow{transform:rotate(180deg)}
+.week-day-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 20px 14px}
+.week-day-title>div:first-child{min-width:0;display:grid;gap:2px}
+.week-day-title>[role=tablist]{flex:none}
+.week-day-title [role=tab]{padding-inline:12px!important}
+.pkg-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:28px 24px;align-items:start}
+@media(max-width:1023px){
+  .pkg-ended{margin:20px 20px 0}
+  .ask-all{padding:0;border:0}
+  .pkg-ended-do button{flex:1;padding:0 10px}
+}

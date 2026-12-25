@@ -1,5 +1,5 @@
 /* صفحات القوايم على الكمبيوتر: المحذوفات، المواعيد الشخصية، الحضور، كشف المجموعة. بتملا عرض الشاشة. */
-.pg{flex:999 1 560px;min-width:0;box-sizing:border-box;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px}
+.pg{flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 32px 56px;display:flex;flex-direction:column;gap:24px}
 .pg button,.pg-modal button{font-family:inherit;cursor:pointer}
 .pg-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
 .pg-head h1{margin:0;font:700 28px/1.35 "Reem Kufi",sans-serif;color:var(--brand)}
@@ -25,8 +25,8 @@ a.pg-btn:hover{color:var(--brand)}
 .pg-chips .end{margin-inline-start:auto}
 .pg-card{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
 .pg-card>h2,.pg-title{margin:0;font:700 18px/1.5 "Reem Kufi",sans-serif;color:var(--brand)}
-.pg-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px}
-.pg-row{display:grid;align-items:center;gap:20px;padding:12px 20px;border-top:1px solid var(--soft);font-size:14px}
+.pg-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px}
+.pg-row{display:grid;align-items:center;gap:24px;padding:16px 24px;border-top:1px solid var(--soft);font-size:14px}
 .pg-row:hover{background:color-mix(in srgb,var(--paper) 55%,var(--card))}
 .pg-row.cols{padding-block:10px;border-top:0;background:var(--paper);color:var(--muted);font-size:13px;font-weight:600}
 .pg-row .muted,.pg-muted{color:var(--muted);font-size:13px;line-height:1.6}
@@ -43,11 +43,11 @@ a.pg-btn:hover{color:var(--brand)}
 .pg-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 20px;color:var(--brand);text-align:center}
 .pg-empty i{width:110px;height:110px;background:currentColor;opacity:.85}
 .pg-empty b{font-size:16px}
-.pg-foot{margin:0;padding:12px 20px;border-top:1px solid var(--soft);color:var(--muted);font-size:13px}
-.pg-split{display:grid;gap:20px;align-items:start}
-.pg-split>*{min-width:0;display:flex;flex-direction:column;gap:20px}
-.pg-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.pg-stats>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--muted);font-size:14px}
+.pg-foot{margin:0;padding:16px 24px;border-top:1px solid var(--soft);color:var(--muted);font-size:13px}
+.pg-split{display:grid;gap:24px;align-items:start}
+.pg-split>*{min-width:0;display:flex;flex-direction:column;gap:24px}
+.pg-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pg-stats>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--muted);font-size:14px}
 .pg-stats b{font:700 24px/1.3 "Reem Kufi",sans-serif;color:var(--brand)}
 .pg-stats .due{background:var(--learn-bg);border-color:color-mix(in srgb,var(--gold) 42%,var(--card));color:var(--learn);font-weight:700}
 .pg-stats .due b{color:var(--learn)}
@@ -72,7 +72,7 @@ a.pg-btn:hover{color:var(--brand)}
 .cal-grid button i{position:absolute;bottom:5px;left:calc(50% - 2.5px);width:5px;height:5px;border-radius:50%;background:var(--gold)}
 
 .at-split{grid-template-columns:minmax(380px,5fr) minmax(0,8fr)}
-.at-task{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--soft)}
+.at-task{display:flex;align-items:center;gap:14px;padding:16px 24px;border-top:1px solid var(--soft)}
 .at-task>a:first-of-type,.at-task>.grow{flex:1;min-width:0;display:flex;flex-direction:column;color:var(--text);text-decoration:none}
 .at-task b{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
 .at-group{grid-template-columns:minmax(210px,2fr) minmax(130px,1.1fr) minmax(130px,1.2fr) auto}
@@ -102,11 +102,11 @@ a.pg-btn:hover{color:var(--brand)}
 
 /* صفحات الكروت (النسخ والمزامنة، تقرير الحضور، تعديل الحصة): عمودين بدل عمود على جنب */
 .wide-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
-.rep{gap:14px;margin:12px 20px 0}
+.rep{gap:16px;margin:16px 20px 0}
 .rep>*{margin:0!important}
 .rep>p{grid-column:1/-1}
-.form-cols{display:block!important;columns:2;column-gap:14px}
-.form-cols>*{break-inside:avoid;margin-bottom:14px}
+.form-cols{display:block!important;columns:2;column-gap:20px}
+.form-cols>*{break-inside:avoid;margin-bottom:20px}
 
 @media (max-width:1439px){
  .at-split,.sess-split{grid-template-columns:minmax(0,1fr)}
@@ -150,7 +150,7 @@ a.pg-btn:hover{color:var(--brand)}
 .mon-c small{padding:0 7px;font-size:13px;font-weight:700;color:var(--muted)}
 @media(max-width:1439px){.mon-l span{display:none}}
 /* كشف الحضور: كل طالب في صف واحد */
-.roll-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:9px 14px;border:1px solid var(--line);border-radius:16px}
+.roll-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px}
 .roll-row>div:first-child{flex:1 1 240px;min-width:0}
 .roll-row>[role=radiogroup]{flex:0 1 330px}
 .roll-row>label,.roll-row>span{flex-basis:100%}

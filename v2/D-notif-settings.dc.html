@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تنبيهات الحصص · موبايل</title>
-<script src="./bridge.js?v=62"></script>
+<script src="./bridge.js?v=63"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -26,8 +26,8 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <a href="#" onClick="{{back}}" aria-label="رجوع" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--brand)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 24px; color: var(--brand)">تنبيهات الحصص</h1><span style="font-size: 13px; color: var(--muted)">إعداد مستقل لكل موبايل أو كمبيوتر</span></div>
 </header>
-<div style="position: absolute; top: 84px; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding: 4px 20px 24px; display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><i aria-hidden="true" style="display: inline-block; width: 72px; height: 72px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/state-reminder.webp) center/contain no-repeat; mask: url(assets/state-reminder.webp) center/contain no-repeat"></i><div style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px; color: var(--brand)">ما تفوتكش حصة</b><span style="font-size: 13px; color: var(--muted); line-height: 1.6">التنبيه بيوصلك حتى لو التطبيق مقفول.</span></div></div>
+<div style="position: absolute; top: 84px; bottom: 84px; left: 0; right: 0; overflow-y: auto; padding: 4px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><i aria-hidden="true" style="display: inline-block; width: 72px; height: 72px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/state-reminder.webp) center/contain no-repeat; mask: url(assets/state-reminder.webp) center/contain no-repeat"></i><div style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px; color: var(--brand)">ما تفوتكش حصة</b><span style="font-size: 13px; color: var(--muted); line-height: 1.6">التنبيه بيوصلك حتى لو التطبيق مقفول.</span></div></div>
 <section style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
 <button type="button" role="switch" aria-checked="{{onStr}}" onClick="{{flip}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0; border: 0; background: none; font-family: inherit; text-align: right; cursor: pointer; color: var(--text)"><span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">التنبيهات على الجهاز ده</b><span style="font-size: 13px; color: {{stateColor}}">{{stateText}}</span></span><span aria-hidden="true" style="width: 46px; height: 28px; flex: none; border-radius: 999px; padding: 3px; box-sizing: border-box; display: flex; {{track}}"><span style="width: 22px; height: 22px; border-radius: 50%; background: #fff"></span></span></button>
 <sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}"><div role="note" style="padding: 10px 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); font-size: 13px; font-weight: 600">مش هيوصلك تنبيه قبل حصصك على الجهاز ده. لو المتصفح سألك، اختار «سماح».</div></sc-if>

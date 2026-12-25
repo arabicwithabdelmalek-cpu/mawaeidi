@@ -16,8 +16,11 @@ window.__mwSfx=1;
   window.V2_SCREEN=screen;
   if(document.documentElement)document.documentElement.dataset.screen=screen;
   const splash=/^(desk-)?splash$/.test(screen);
-  const opening=host&&(splash||!!window.parent.document.getElementById("v2Splash"));
+  // كل صفحة بتجهز وهي مستخبية، وبتظهر مرة واحدة لما البيانات والخط والصور يبقوا جاهزين.
+  const opening=!!host;
   if(opening)document.documentElement.classList.add("preparing");
+  // شاشات البداية ليها حركة مقصودة؛ باقي الصفحات ثابتة.
+  if(!/^(desk-)?(splash|onboarding|login)$/.test(screen))document.documentElement?.classList?.add("still");
 
   // الشاشة تملا الجهاز بدل المقاس الثابت بتاع اللوحة (390×844 أو 1440×900 ...)
   const css=document.createElement("style");
@@ -25,58 +28,11 @@ window.__mwSfx=1;
     '#v2root{width:100%!important;min-height:100vh!important;min-height:100dvh!important;height:auto!important;max-width:none!important}'+
     '#v2root.v2fixed{height:100vh!important;height:100dvh!important}';
   css.textContent+=`
-html.preparing{background:#f5f3f5}
+html.preparing:not(.v2-sheet){background:#f5f3f5}
 html.preparing body{opacity:0;pointer-events:none}
 html.preparing body *{animation-play-state:paused!important}
-.sidebar{
-  position:sticky;top:0;align-self:flex-start;flex:0 0 232px;min-width:0;
-  box-sizing:border-box;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;
-  padding:24px 18px;display:flex;flex-direction:column;gap:20px;
-  background:var(--card);border-inline-end:1px solid var(--line)
-}
-.sidebar>:not([aria-hidden]){position:relative;flex-shrink:0}
-.sidebar a.sidebar-brand{
-  display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;
-  padding:4px 0 6px;color:var(--brand);text-decoration:none;border-radius:12px;
-  font:700 28px/1.3 "Reem Kufi",sans-serif
-}
-.sidebar-brand small{
-  display:block;margin-top:3px;color:var(--learn);font:600 13px/1.4 "IBM Plex Sans Arabic",sans-serif
-}
-.sidebar-brand svg{color:var(--ink)}
-.sidebar a.sidebar-brand:hover{background:var(--paper)}
-.sidebar a.sidebar-add{
-  display:flex;justify-content:center;align-items:center;gap:8px;
-  height:46px;box-sizing:border-box;border-radius:12px;text-decoration:none;
-  color:var(--brand);font-size:15px;font-weight:700;
-  background:color-mix(in srgb,var(--gold2) 22%,var(--card));
-  border:1px solid color-mix(in srgb,var(--gold) 42%,var(--card))
-}
-.sidebar-add svg{color:var(--learn)}
-.sidebar .sidebar-tool{
-  display:flex;align-items:center;gap:10px;padding:0 12px;min-height:44px;
-  border-radius:12px;font-size:14.5px;text-decoration:none;color:var(--text)
-}
-.sidebar .sidebar-tool[aria-current]{background:var(--ink);color:var(--on-ink);font-weight:600}
-.sidebar nav a:not([aria-current]),.sidebar a[href="D-admin.dc.html"]:not([aria-current]){color:var(--text)!important}
-.sidebar a.sidebar-add:hover{background:color-mix(in srgb,var(--gold2) 36%,var(--card))}
-.sidebar a[href="D-account.dc.html"] span{min-width:0;overflow-wrap:anywhere}
-.sidebar a[href="D-account.dc.html"]>span:first-child{flex-shrink:0}
-@media(max-height:720px){
-  .sidebar{padding-block:16px;gap:14px}
-}
-@media(max-height:680px){
-  .sidebar{padding-block:10px;gap:8px}
-  .sidebar nav a,.sidebar a[href="D-admin.dc.html"]{min-height:38px!important}
-  .sidebar>div:last-child{padding-top:6px!important}
-  .sidebar a.sidebar-brand{font-size:24px;padding-block:0}
-  .sidebar a.sidebar-add{height:40px}
-}
-@media(max-height:565px){
-  .sidebar{gap:6px;padding-block:8px}
-  .sidebar nav{gap:1px!important}
-  .sidebar nav a,.sidebar a[href="D-admin.dc.html"]{min-height:35px!important}
-}
+html.still-loading::after{content:"";position:fixed;z-index:99;top:0;inset-inline:0;height:3px;background:linear-gradient(90deg,transparent,var(--gold,#B7862F),transparent) 0/40% 100% no-repeat;animation:still-loading 1.1s linear infinite}
+@keyframes still-loading{from{background-position:140% 0}to{background-position:-40% 0}}
 .week-slot>div:first-child{flex-wrap:wrap;row-gap:2px!important}
 .week-slot>div:first-child>span{white-space:nowrap;overflow-wrap:normal}
 @media(max-width:1279px){.week-slot{padding:8px 4px!important;align-items:stretch}.week-slot>div{flex-direction:column;align-items:start!important;gap:3px!important}.week-slot>div:first-child span:last-child{font-size:11px!important;direction:ltr;line-height:1.4}.week-slot>span{display:none}.week-slot>b{font-size:13px!important;white-space:normal!important}}
@@ -165,12 +121,24 @@ html.preparing body *{animation-play-state:paused!important}
   }
   const paint=()=>new Promise(done=>requestAnimationFrame(done));
   const wait=ms=>new Promise(done=>setTimeout(done,ms));
+  // الرسومات والصور الظاهرة في أول شاشة، علشان ما تنطش في مكانها بعد ما الصفحة تظهر
+  function pictures(){
+    const urls=new Set();
+    for(const el of document.querySelectorAll("img,i,div,span,section")){
+      const box=el.getBoundingClientRect();
+      if(!box.width||box.top>innerHeight||box.bottom<0)continue;
+      if(el.tagName==="IMG"){if(el.currentSrc)urls.add(el.currentSrc);continue}
+      const st=getComputedStyle(el);
+      for(const value of [st.maskImage,st.webkitMaskImage,st.backgroundImage])
+        for(const m of String(value||"").matchAll(/url\("([^"]+)"\)/g))if(!m[1].startsWith("data:"))urls.add(m[1]);
+    }
+    return [...urls].slice(0,40).map(url=>{const img=new Image();img.src=url;return img.decode()});
+  }
   async function reveal(){
     // Wait for the live model and mounted DOM, not the template's sample values.
     await paint();await paint();
-    const image=document.querySelector("img.bgin");
-    const assets=[document.fonts?.ready,image?.decode?.()];
-    await Promise.race([Promise.allSettled(assets),wait(2500)]);
+    const assets=[document.fonts?.ready,...pictures()];
+    await Promise.race([Promise.allSettled(assets),wait(splash?2500:1500)]);
     await paint();
     document.documentElement.classList.remove("preparing");
     host.screenReady(window,screen);
@@ -186,6 +154,9 @@ html.preparing body *{animation-play-state:paused!important}
     host.afterSplash(window);
   }
   let revealing=false;
+  function open(){if(opening&&!revealing){revealing=true;reveal()}}
+  // صفحة من غير محوّل أو حصل فيها خطأ: ما نسيبهاش مستخبية
+  if(opening)window.addEventListener("load",()=>setTimeout(open,3000));
   function fit(){
     if(typeof document==="undefined"||!document||!document.querySelector)return;
     const root=document.querySelector('div[style*="width: 390px"],div[style*="width:390px"],div[style*="width: 1440px"],div[style*="width:1440px"]');
@@ -206,7 +177,7 @@ html.v2-sheet #v2root:has(> [role=dialog]){background:color-mix(in srgb,#0b1220 
 html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes v2SheetUp{from{transform:translateY(40px);opacity:0}}
 @media (min-width:1024px){
-  html.v2-sheet [role=dialog][style*="bottom: 0"]{left:50%!important;right:auto!important;bottom:auto!important;top:50%!important;width:540px!important;max-width:calc(100vw - 48px);border-radius:22px!important;transform:translate(-50%,-50%);animation:none}
+  html.v2-sheet [role=dialog][style*="bottom: 0"]{inset:0!important;margin:auto!important;height:fit-content!important;width:540px!important;max-width:calc(100vw - 48px);border-radius:22px!important;animation:none}
   html.v2-sheet [role=dialog][style*="bottom: 0"]>span[aria-hidden]:first-child{display:none}
 }`;
     document.head.appendChild(st);
@@ -263,12 +234,25 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     if(e.key==="Enter"||e.key===" "){e.preventDefault();t.click()}
   });
   // التنقل: أي رابط لشاشة تانية بيروح عن طريق التطبيق (موبايل/كمبيوتر حسب الجهاز)
+  // أول ما الماوس يقف على رابط، نحمّل صفحته في الخلفية فتفتح أسرع
+  const warmed=new Set();
+  document.addEventListener("pointerover",e=>{
+    const href=e.target.closest?.('a[href^="D-"]')?.getAttribute("href");
+    if(!href||!host?.isDesk?.()||warmed.has(href))return;
+    warmed.add(href);
+    const link=document.createElement("link");
+    link.rel="prefetch";link.as="document";link.href="./"+href+"?v=60";
+    document.head.appendChild(link);
+  });
   let addDate=null;
   document.addEventListener("click",e=>{
     const a=e.target.closest&&e.target.closest('a[href^="D-"]');
     if(!a||!host)return;
     e.preventDefault();
     const href=a.getAttribute("href");
+    // علّم المكان الجديد في الشريط على طول، من غير ما نستنى الصفحة
+    const mark=!asSheet&&a.matches(".sidebar a.navl")?a:null;
+    if(mark)queueMicrotask(()=>{if(host.leaving?.(window))mark.setAttribute("data-going","")});
     host.go(href,addDate&&/^D-(desk-)?add\.dc\.html$/.test(href)?{d:addDate}:undefined);
   },true);
 
@@ -284,6 +268,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   const A=window.V2A=window.V2A||{};
   window.V2X=function(c,d){
     if(!host)return d;
+    if(c.__v2last&&host.leaving?.(window))return c.__v2last;
     if(!c.__v2sub){
       const restored=host.takeViewState?.(screen);
       if(restored)queueMicrotask(()=>c.setState(restored));
@@ -303,8 +288,8 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
       const o=fn(c,d,host);if(!o)return d;
       addDate=o.addDate||null;
       const chrome=window.V2C?window.V2C(host):{};
-      if(opening&&!revealing){revealing=true;reveal()}
-      return window.V2Flags(Object.assign({},d,chrome,o));
+      open();
+      return c.__v2last=window.V2Flags(Object.assign({},d,chrome,o));
     }
     catch(error){console.error("[v2]",screen,error);return d}
   };
@@ -313,8 +298,8 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   let extra="";
   if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=14";
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
-  else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=7";
+  else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=8";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=7";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=6"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=5"><\/script><script src="./screens.js?v=55"><\/script>'+
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=7"><link rel="stylesheet" href="./shell.css?v=1"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=5"><\/script><script src="./screens.js?v=56"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

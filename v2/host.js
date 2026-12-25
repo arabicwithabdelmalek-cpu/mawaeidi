@@ -137,7 +137,8 @@
   const MOBILE_NAME=name=>TO_MOBILE[name]||name;
 
   let frame=null,current=null,params={},pill=null,inLegacy=false,autoReturn=false,closedTicks=0;
-  let cover=null,retry=null,retryTimer=null;
+  // الصفحة اللي ظاهرة بتفضل ظاهرة (cover) لحد ما الصفحة الجديدة تجهز تحتها كاملة: البيانات والخط والصور.
+  let cover=null,shown=false,retry=null,retryTimer=null,slowTimer=null;
   // نافذة قديمة مفتوحة (نموذج الحصة، حالة الحصة، التنبيهات، السلة...)؛ لما تتقفل بنرجع للشكل الجديد لوحدنا
   function modalOpen(){
     const byId=id=>document.getElementById(id);
@@ -163,8 +164,13 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=59";
+    if(shown)keepCover("v2Leaving");
+    else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
+    shown=false;
+    frame.src="./v2/D-"+name+".dc.html?v=60";
     if(cover||/splash$/.test(name)){
+      // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
+      if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
         retry.id="v2Retry";retry.type="button";
@@ -174,14 +180,26 @@
       },15000);
     }
   }
+  function keepCover(id){
+    cover?.remove();
+    cover=frame;cover.id=id;cover.inert=true;cover.style.zIndex="2147483001";
+    frame=createFrame();
+  }
+  // الصفحة اللي ماشية بتثبت على آخر رسمة ليها، فما تترسمش ببيانات الصفحة الجديدة
+  const leaving=view=>!!cover&&cover.contentWindow===view;
   function clearRetry(){
+    if(slowTimer)clearTimeout(slowTimer);
+    slowTimer=null;
     if(retryTimer)clearTimeout(retryTimer);
     retryTimer=null;retry?.remove();retry=null;
   }
   function screenReady(source,name){
     if(!frame||source!==frame.contentWindow||name!==current)return;
     clearRetry();
+    shown=true;
+    const focused=!!cover&&document.activeElement===cover;
     cover?.remove();cover=null;
+    if(focused&&!sheet)frame.contentWindow.focus();
   }
   function showPill(on){
     if(on&&!pill){
@@ -200,6 +218,7 @@
     if(name==="backup-restore"){chooseBackupFile();return}
     const fn=LEGACY[MOBILE_NAME(name)];
     inLegacy=true;
+    cover?.remove();cover=null;
     if(frame)frame.style.display="none";
     document.documentElement.style.overflow="";
     showPill(true);
@@ -230,13 +249,16 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=59&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=60&sheet=1";
+    // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
+    sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
   function closeSheet(silent){
     if(!sheet)return false;
     sheet.remove();sheet=null;sheetName=null;sheetParams=null;sheetState=null;
+    if(!silent)frame?.contentWindow?.focus?.();
     if(!silent)notify();
     return true;
   }
@@ -279,8 +301,7 @@
   function afterSplash(source){
     if(!frame||source!==frame.contentWindow||!/splash$/.test(current)||!enabled())return;
     // Keep the final frame of the animation on top while the next page renders.
-    cover=frame;cover.id="v2Splash";cover.inert=true;cover.style.zIndex="2147483001";
-    frame=createFrame();params={};
+    keepCover("v2Splash");shown=false;params={};
     // الحساب اللي فيه حصص مش جديد: مفيش داعي للترحيب على كل جهاز جديد
     const known=onboarded()||(Array.isArray(lessons)&&lessons.length>0);
     if(known)markOnboarded();
@@ -1294,7 +1315,7 @@
     if(!VIEWING)return;
     if(!pvBar){
       const css=document.createElement("style");
-      css.textContent="body.v2-viewing #v2Frame,body.v2-viewing #v2Splash{top:52px!important;height:calc(100% - 52px)!important}";
+      css.textContent="body.v2-viewing #v2Frame,body.v2-viewing #v2Splash,body.v2-viewing #v2Leaving{top:52px!important;height:calc(100% - 52px)!important}";
       document.head.appendChild(css);
       document.body.classList.add("v2-viewing");
       pvBar=document.createElement("div");pvBar.id="v2PreviewBar";
@@ -1392,7 +1413,7 @@
     user:()=>currentUser,
     userName,
     isAdmin:()=>isAdmin,
-    prepareSession,screenReady,afterSplash,finishOnboarding,markOnboarded,
+    prepareSession,screenReady,leaving,afterSplash,finishOnboarding,markOnboarded,
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
     adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
@@ -1489,7 +1510,7 @@
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
   function unmount(){
     if(!frame)return;
-    clearRetry();cover?.remove();cover=null;
+    clearRetry();cover?.remove();cover=null;shown=false;
     document.body.classList.remove("v2-active");
     if(frame.inert)closeToolDialog();
     studentsLoadedFor=null;params={};restoring=null;stack.length=0;

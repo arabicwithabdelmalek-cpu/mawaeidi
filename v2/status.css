@@ -49,7 +49,7 @@
 .st-tools .del.sure{font-size:12.5px;line-height:1.5}
 @media(max-width:359px){.st-tools button{flex-direction:column;gap:3px;font-size:13px}}
 @media(min-width:700px){
- .st{inset-inline:auto;left:50%;bottom:auto;top:50%;transform:translate(-50%,-50%);width:600px;max-width:calc(100vw - 48px);padding:22px 24px;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.28);gap:16px}
+ .st{inset:0;margin:auto;height:fit-content;width:600px;max-width:calc(100vw - 48px);padding:22px 24px;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.28);gap:16px}
  .st-grip{display:none}
  .st-opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
  .st-foot{bottom:-22px;margin:0 -24px -22px;padding:14px 24px 22px}

@@ -190,7 +190,7 @@
 
   // ===== المتابعات وسجل تعديلات الطالب =====
   const FUP_KIND={note:"ملاحظة",contact:"تواصل",reminder:"تذكير"};
-  const IMG={"إضافة الطالب":"assets/hist-add.webp","استعادة الطالب":"assets/hist-restore.webp","نقل إلى السلة":"assets/hist-restore.webp"};
+  const IMG={"إضافة الطالب":"assets/hist-add.svg","استعادة الطالب":"assets/hist-restore.svg","نقل إلى السلة":"assets/hist-restore.svg"};
   function followupsModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
     const p=H.params()||{},id=p.id;
@@ -219,7 +219,7 @@
     const doneList=all.filter(f=>f.done_at).map(f=>({kind:FUP_KIND[f.kind]||"متابعة",body:f.body||"",
       when:"خلصت "+fmtDay(String(f.done_at).slice(0,10),{day:"numeric",month:"long"}),reopen:act(()=>change(f,"reopen","✓ رجعت مفتوحة"))}));
     const log=Array.isArray(c.__log)?c.__log.map(x=>{const at=x.at?new Date(x.at):null;
-      return {what:x.action,img:IMG[x.action]||(x.changes.some(t=>/كلمة السر|صورة/.test(t))?"assets/hist-edit.webp":"assets/hist-edit.webp"),
+      return {what:x.action,img:IMG[x.action]||(x.changes.some(t=>/كلمة السر|صورة/.test(t))?"assets/hist-edit.svg":"assets/hist-edit.svg"),
         when:at&&Number.isFinite(at.getTime())?fmtDay(x.at.slice(0,10),{day:"numeric",month:"long"})+" · "+U.h12(at.getHours()*60+at.getMinutes()):"",
         lines:x.changes.slice(0,4).map(t=>({t}))}}):[];
     const loading=!c.__fups&&!st.fErr;

@@ -18,7 +18,7 @@
 .river-dialog button,.day-strip button{cursor:pointer;transition:background-color .17s,box-shadow .17s}
 .river-dialog button:not(.batch-save):hover{background-color:color-mix(in srgb,var(--gold2) 16%,var(--card))}
 .river-dialog{box-sizing:border-box;background:var(--card);color:var(--text);border:1px solid var(--soft);border-radius:22px;padding:20px;width:min(440px,94vw);max-height:88dvh;overscroll-behavior:contain;box-shadow:0 15px 60px #05193032;font:15px/1.55 "IBM Plex Sans Arabic",sans-serif;text-align:right}
-.river-dialog::backdrop{background:rgb(9 20 37/.42);backdrop-filter:blur(3px)}
+.river-dialog::backdrop{background:rgb(9 20 37/.42)}
 .river-dialog header{justify-content:space-between}
 .river-dialog h2{font:700 18px/1.5 "IBM Plex Sans Arabic",sans-serif;margin:0;color:var(--brand);overflow-wrap:anywhere}
 .river-dialog :is(p,small){color:color-mix(in srgb,var(--muted) 78%,var(--text));margin:5px 0;font-size:14px}

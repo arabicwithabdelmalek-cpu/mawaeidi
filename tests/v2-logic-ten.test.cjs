@@ -44,7 +44,7 @@ function host(lessonsIn,studentsIn){
       for(const s of cand.schedules||[])if(s.day===T.dayNameForDateKey(d)&&toMin(s.time)<toMin(o.time)+o.lesson.duration&&toMin(o.time)<toMin(s.time)+cand.duration)out.push({name:o.lesson.name,day:s.day,exTime:o.time})}}return out},
     saveLesson:async L=>{lessons=lessons.some(x=>x.id===L.id)?lessons.map(x=>x.id===L.id?L:x):lessons.concat(L);H.saved=L;return true},
     addLesson:async raw=>{const L=H.buildLesson(raw);lessons=lessons.concat(L);H.added=L;return L},
-    pkgRenew:async(id,size)=>{H.renewed=[id,size];return true},
+    packageAction:async(id,kind,size)=>{H.renewed=[id,kind,size];return true},
     setStatus:async()=>true,setStatuses:async()=>true,
     go:(...a)=>{H.dest=a},studentTool:a=>{H.tool=a},attendanceMonth:async()=>[],attModel:()=>({}),attState:{},
     attendanceGroups:async()=>[],linkReview:()=>[],linkStatus:()=>({}),
@@ -85,7 +85,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     const c=component({v2day:D(4)}),v=A.home(c,{},H);
     assert.match(v.rows.find(r=>r.isRow&&r.name==="ياسين").meta,/بعد الباقة/);
     // جدّد / وقّف / بعدين
-    let v2=A.home(component(),{},H);v2.pkgEndRenew({});await new Promise(r=>setImmediate(r));assert.deepEqual(H.renewed,["l-sara",2]);
+    let v2=A.home(component(),{},H);v2.pkgEndRenew({});await new Promise(r=>setImmediate(r));assert.deepEqual(H.renewed,["l-sara","renew",2]);
     v2.pkgEndLater({});assert.equal(A.home(component(),{},H).hasPkgEnd,false,"later hides it");
   }
   // 2: صفحة الحضور
@@ -97,7 +97,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     assert.equal(v.packages.some(k=>k.name==="ياسين"),false,"packages live in their own section");
     assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت ومستنية تجديد · 1,شغالة · 1");
     const nav=window.V2C(H);assert.equal(nav.hasPkgNav,true);assert.equal(nav.pkgDueCount,"1");
-    cards.find(k=>k.name==="سارة").renew();await new Promise(r=>setImmediate(r));assert.equal(H.renewed.join(),"l-sara,2");
+    cards.find(k=>k.name==="سارة").renew();await new Promise(r=>setImmediate(r));assert.equal(H.renewed.join(),"l-sara,renew,2");
     const yasCard=cards.find(k=>k.name==="ياسين");
     assert.match(yasCard.line,/اتخصم 4 · حصة مستنية تسجيل · فاضل حصتين/);
     // 7: الشهري

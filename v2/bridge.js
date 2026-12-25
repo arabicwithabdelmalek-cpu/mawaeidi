@@ -241,7 +241,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     if(!href||!host?.isDesk?.()||warmed.has(href))return;
     warmed.add(href);
     const link=document.createElement("link");
-    link.rel="prefetch";link.as="document";link.href="./"+href+"?v=61";
+    link.rel="prefetch";link.as="document";link.href="./"+href+"?v=62";
     document.head.appendChild(link);
   });
   let addDate=null;
@@ -296,10 +296,10 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   // Only the current screen's adapter needs to run after the shared model.
   const page=screen.replace(/^desk-/,"");
   let extra="";
-  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=15";
+  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=16";
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=8";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=7";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=8"><link rel="stylesheet" href="./shell.css?v=2"><link rel="stylesheet" href="./feel.css?v=1"><script src="./time-picker.js?v=2"><\/script><script src="./river.js?v=5"><\/script><script src="./screens.js?v=56"><\/script>'+
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=9"><link rel="stylesheet" href="./shell.css?v=2"><link rel="stylesheet" href="./feel.css?v=2"><script src="./time-picker.js?v=2"><\/script><script src="./river.js?v=5"><\/script><script src="./screens.js?v=57"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

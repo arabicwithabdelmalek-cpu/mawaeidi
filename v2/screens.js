@@ -331,7 +331,7 @@
           return;
         }
       }catch{}finally{c.__marking=false}
-      c.setState({markError:status==="automatic"?"تعذّر التراجع. راجع حالة الحصة وحاول تاني.":"تعذّر حفظ الحضور. راجع الاتصال وحاول تاني."});
+      if(!H.viewing?.())c.setState({markError:status==="automatic"?"تعذّر التراجع. راجع حالة الحصة وحاول تاني.":"تعذّر حفظ الحضور. راجع الاتصال وحاول تاني."});
     }
     const doMark=(o,status)=>async e=>{
       stop(e);
@@ -703,15 +703,15 @@
     const pe=endedPkgs[0]||null;
     const peName=pe?(pe.L.studentType==="group"?lessonTitle(pe.L):String(pe.L.name||"").trim()):"";
     const peAct=(fn,errText)=>e=>{stop(e);if(!pe||c.__peBusy)return;c.__peBusy=true;c.setState({peErr:""});
-      Promise.resolve(fn()).then(ok=>{c.__peBusy=false;c.setState({peErr:ok?"":errText})}).catch(()=>{c.__peBusy=false;c.setState({peErr:errText})})};
+      Promise.resolve(fn()).then(ok=>{c.__peBusy=false;c.setState(ok?{peErr:"",v2mark:null,quickNotice:""}:{peErr:H.viewing?.()?"":errText})}).catch(()=>{c.__peBusy=false;c.setState({peErr:errText})})};
     const pkgEnd={
       hasPkgEnd:!!pe,
       pkgEndTitle:pe?"باقة "+peName+" خلصت: جدّد ولا وقّف الحصص؟":"",
       pkgEndText:pe?"اتخصم "+pe.i.size+" من "+pe.i.size+(pe.i.end?"، وآخر حصة كانت "+fmtDay(pe.i.end,{weekday:"long",day:"numeric",month:"long"}):"")+
         (endedPkgs.length>1?". وفيه "+(endedPkgs.length===2?"باقة تانية خلصت":(endedPkgs.length-1)+" باقات تانية خلصت")+" في قسم الباقات.":"."):"",
       pkgEndRenewLabel:pe?"جدّد ("+countAr(pe.i.size).replace("مفيش حصص","0")+")":"",
-      pkgEndRenew:peAct(()=>H.pkgRenew(pe.L.id,pe.i.size),"ما اتجددتش. اتأكد من النت وجرّب تاني."),
-      pkgEndPause:peAct(()=>H.pauseLessons([pe.L.id],true),"ما اتوقفتش. اتأكد من النت وجرّب تاني."),
+      pkgEndRenew:peAct(()=>H.packageAction(pe.L.id,"renew",pe.i.size),"ما اتجددتش. اتأكد من النت وجرّب تاني."),
+      pkgEndPause:peAct(()=>H.packageAction(pe.L.id,"pause"),"ما اتوقفتش. اتأكد من النت وجرّب تاني."),
       pkgEndLater:e=>{stop(e);if(!pe)return;try{localStorage.setItem(pkgSeenKey(pe),"1")}catch{}c.setState({peErr:""})},
       pkgEndErr:st.peErr||"",hasPkgEndErr:!!st.peErr
     };
@@ -1048,6 +1048,10 @@
     const newTime=st.v2time||o.time;
     const scope=L.singleSession?"once":st.v2scope||"once";
     const problem=isMove?H.moveProblem(o,newDate,newTime,scope):null;
+    // الميعاد مشغول؟ نقترح أقرب وقت فاضي في نفس اليوم بدل ما يدوّر عليه بنفسه (بيتحسب مرة لكل ميعاد)
+    const sameSlot=newDate===o.date&&newTime===o.time,freeKey=[newDate,newTime,scope,H.nowTime?.()].join("|");
+    if(problem&&!sameSlot&&c.__freeKey!==freeKey){c.__freeKey=freeKey;c.__freeAt=H.nearestFree?.(o,newDate,newTime,scope)||""}
+    const freeAt=problem&&!sameSlot?c.__freeAt||"":"";
     const note=st.v2note!=null?st.v2note:(o.record&&o.record.note)||"";
     const chosen=OPT[sel];
     const canSave=!!chosen&&!problem&&!st.v2busy;
@@ -1090,11 +1094,12 @@
       isMove,canWeekly:!L.singleSession,newDate,newTime,setDate:e=>c.setState({v2date:e.target.value}),setTime:e=>c.setState({v2time:e.target.value}),newTimeLabel:timeLabel(newTime),openTime:timeOpener(newTime,e=>c.setState({v2time:e.target.value}),"الساعة الجديدة"),
       xMoveScopes:scopes,xMoveNote:L.singleSession?"اختار الموعد الجديد للحصة.":scope==="once"?"هتتنقل الحصة دي بس، والجدول الأسبوعي يفضل زي ما هو.":"الميعاد هيتغيّر في كل الأسابيع الجاية.",
       hasConflict:!!problem,conflictText:problem||"",
+      hasFree:!!freeAt,freeLabel:freeAt?"أقرب وقت فاضي: "+h12(toMin(freeAt)):"",useFree:()=>c.setState({v2time:freeAt}),
       hasNote:!!chosen,notePh:isMove?"مثلًا: الطالب طلب يأجلها":missOpen||soon?"مثلًا: اعتذر قبلها بساعة":"أي حاجة تحب تفتكرها",
       note,setNote:e=>c.setState({v2note:e.target.value}),
-      cancel:close,cancelLabel:chosen||sel==="_miss"?"إلغاء":"إغلاق",
+      cancel:close,cancelLabel:chosen||sel==="_miss"?"رجوع":"إغلاق",
       showSave:!!chosen||sel==="_miss",footClass:chosen||sel==="_miss"?"st-foot":"st-foot one",
-      save,saveLabel:st.v2busy?"بيتحفظ…":isMove?"انقل الميعاد":sel==="_miss"?"اختار السبب الأول":"حفظ",saveOff:String(!canSave),
+      save,saveLabel:st.v2busy?"بيتحفظ…":isMove?"انقل الميعاد":sel==="_miss"?"اختار السبب الأول":soon?"إلغاء الحصة دي":"حفظ",saveOff:String(!canSave),
       hasError:!!st.v2err,errorText:st.v2err||""
     };
   }
@@ -1137,8 +1142,8 @@
       hasBanner:false,bannerText:"",bannerBg:"var(--ink)"};
     if(!target)return Object.assign(base,{footer:"مفيش حصص مجموعات في الجدول.",hasRoll:false,noRoll:true,noRollTitle:"مفيش حصة مجموعة",noRollText:"الكشف بيظهر لحصص المجموعات اللي مفعّل لها الحضور."});
     if(att.loading)return Object.assign(base,{footer:"جاري تحميل الكشف…",hasRoll:false,noRoll:true,noRollTitle:"جاري تحميل الكشف…",noRollText:""});
-    if(att.state==="disabled")return Object.assign(base,{footer:"الحضور مش متفعّل للمجموعة دي.",canActivate:true,hasRoll:false,noRoll:true,noRollTitle:"الحضور مش متفعّل للمجموعة دي",noRollText:"فعّله من تعديل الحصة، واختار «تسجيل الحضور».",
-      save:()=>H.go("lesson-form",{l:L.id}),saveLabel:"فعّل الحضور"});
+    if(att.state==="disabled")return Object.assign(base,{footer:"الحضور مش متفعّل للمجموعة دي.",canActivate:true,hasRoll:false,noRoll:true,noRollTitle:"الحضور مش متفعّل للمجموعة دي",noRollText:st.v2err||"دوسة واحدة والكشف يبدأ من الحصة دي.",
+      save:async()=>{if(c.__attOn)return;c.__attOn=true;c.setState({v2err:"",v2busy:true});const ok=await H.attendanceEnable(L.id,target.date);c.__attOn=false;if(ok)c.__attKey="";c.setState({v2busy:false,v2err:ok?"":"ما اتفعّلش. اتأكد من الاتصال وجرّب تاني."})},saveLabel:st.v2busy?"بيتفعّل…":"فعّل الحضور وابدأ الكشف"});
     if(att.state!=="ok")return Object.assign(base,{footer:att.state==="nosession"?"مفيش كشف للحصة دي (يمكن قبل تفعيل الحضور).":"ما قدرتش أحمّل الكشف. اتأكد من الاتصال.",hasRoll:false,noRoll:true,
       noRollTitle:att.state==="nosession"?"مفيش كشف للحصة دي":"ما قدرتش أحمّل الكشف",noRollText:att.state==="nosession"?"الكشف بيبدأ من يوم تفعيل الحضور للمجموعة.":"اتأكد من الاتصال وجرّب تاني."});
     const session=att.session;
@@ -2396,7 +2401,7 @@
       scheduleHeading:raw.singleSession?"حصة لمرة واحدة":"المواعيد كل أسبوع",
       onceForm:!!raw.singleSession,weeklyForm:!raw.singleSession,
       onceDuration:String(f.dur),onceDurationSet:e=>upd({dur:Number(e.target.value)||60}),
-      rowsSum:raw.singleSession?raw.singleSession.date+" · "+h12(toMin(raw.singleSession.time)):f.rows.length+(f.rows.length===1?" ميعاد":f.rows.length===2?" ميعادين":" مواعيد")+(f.rows.length>1?" · كل ميعاد "+hmLongL(Number(f.dur)||60):"")+" · "+hmLongL(weekMin)+" في الأسبوع",
+      rowsSum:raw.singleSession?raw.singleSession.date+" · "+h12(toMin(raw.singleSession.time)):(f.rows.length===1?"ميعاد واحد":f.rows.length===2?"ميعادين":f.rows.length+" مواعيد")+(f.rows.length>1?" · كل ميعاد "+hmLongL(Number(f.dur)||60):"")+" · "+hmLongL(weekMin)+" في الأسبوع",
       addRow:()=>{const last=f.rows[f.rows.length-1];upd({rows:f.rows.concat([{day:last?last.day:H.dayName(H.today()),time:last?last.time:"13:00",subject:"",teacher:last?last.teacher||"":""}])})},
       xToast:st.x_toast||"",xToastOn:!!st.x_toast,
       clash:!!repeated||clashes.length>0,clashText:repeated?duplicateMessage:clashes.length?"⚠ "+clashes.slice(0,2).map(x=>x.day+" "+h12(toMin(x.time))+" متداخل مع "+x.name).join("، "):"",

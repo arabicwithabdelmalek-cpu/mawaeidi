@@ -126,10 +126,10 @@
  .river-page .week-range svg{display:none}
 }
 @container table (max-width:650px){
- .river-page .lesson-info{flex-basis:100%;padding-inline-end:32px;gap:8px;min-height:47px}
+ .river-page .lesson-info{flex-basis:100%;padding-inline-end:52px;gap:8px;min-height:47px}
  .river-page .today-slot button.lesson-more{position:absolute;left:11px;top:var(--row-gap);min-width:33px;width:33px}
  .river-page .slot-actions{width:100%}
- .river-page .today-slot .move-grip{top:calc(var(--row-gap) + 23px);height:35px;width:25px;right:calc(var(--rail) - 12px)}
+ .river-page .today-slot .move-grip{top:calc(var(--row-gap) + 23px);height:44px;width:25px;right:calc(var(--rail) - 12px)}
  .river-page .timeline{--rail:18px}
  .river-page .today-slot,.river-page .day-now{padding-inline-start:37px}
  .river-page .lesson-info .slot-hours{min-width:57px}

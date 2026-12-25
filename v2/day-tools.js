@@ -381,7 +381,18 @@
     if(!valid(M)||!d.open)return;
     const session=context?.session;
     if(context?.state!=="ok"||session?.cancelled||!session?.students?.length){
-      const msg=context?.state==="disabled"?"فعّل الحضور للمجموعة من الكشف الكامل.":session?.cancelled?"الحصة دي اتلغت.":context?.state==="nosession"?"مفيش كشف للحصة دي في التاريخ ده.":"تعذّر تحميل الكشف. جرّب تاني.";
+      const msg=context?.state==="disabled"?"المجموعة دي لسه من غير كشف حضور. فعّله بدوسة، وهيبدأ من الحصة دي.":session?.cancelled?"الحصة دي اتلغت.":context?.state==="nosession"?"مفيش كشف للحصة دي في التاريخ ده.":"تعذّر تحميل الكشف. جرّب تاني.";
+      if(context?.state==="disabled"){
+        const on=button("فعّل الحضور وابدأ الكشف","primary",async()=>{
+          if(on.disabled)return;
+          on.disabled=true;error.textContent="";on.textContent="بيتفعّل…";
+          let ok=false;try{ok=await H.attendanceEnable(o.lesson.id,o.date)}catch{}
+          if(!valid(M)||!d.open)return;
+          if(ok){close();roll(M,o);return}
+          on.disabled=false;on.textContent="فعّل الحضور وابدأ الكشف";error.textContent="ما اتفعّلش. اتأكد من الاتصال وجرّب تاني.";
+        });
+        main.replaceChildren(node("p","",msg),on);return;
+      }
       main.replaceChildren(node("p","",msg),full);return;
     }
     const students=session.students.map(s=>({...s}));

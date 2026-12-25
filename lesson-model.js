@@ -191,6 +191,8 @@ function normalizeLesson(item){
     ...(once?{singleSession:{date:single.date,time:single.time}}:{}),
     reminderMode,
     ...(normalizeBilling(item.billing)?{billing:normalizeBilling(item.billing)}:{}),
+    // حصة فردية من غير تسجيل حضور (مش موجودة = بتتسجل). المجموعة إعدادها في كشوف الحضور
+    ...(item.attendance==="off"&&item.type!=="learn"&&item.studentType!=="group"?{attendance:"off"}:{}),
     ...(normalizePauses(item.pauses).length?{pauses:normalizePauses(item.pauses)}:{}),
     reminderLeads:normalizeNotificationLeads(item.reminderLeads,[DEFAULT_NOTIFICATION_LEAD]),
     // صوت المنبه للحصة دي بس (مش موجود = الصوت الأساسي بتاع الجهاز)

@@ -165,3 +165,17 @@ a.pg-btn:hover{color:var(--brand)}
 .rep-cols>p,.rep-cols>.swap:not([aria-label]){grid-column:1/-1}
 .rep-cols>.rep-main,.rep-cols>[aria-label="تقرير الطالب"]{grid-column:1;grid-row:2/span 6}
 @media (max-width:1279px){.rep-cols{grid-template-columns:minmax(0,1fr)}.rep-cols>*{grid-column:1!important;grid-row:auto!important}}
+
+/* تشغيل الحضور ووقفه في تعديل الحصة */
+.att-switch{--on:color-mix(in srgb,#2f9469 52%,var(--text));--off:color-mix(in srgb,var(--muted) 73%,var(--text));display:flex;align-items:center;gap:16px;width:100%;margin:6px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,var(--card));color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.att-switch-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.att-switch-text>b{font-size:15px;color:var(--text)}
+#attNote{font-size:13px;line-height:1.55;color:var(--off)}
+.att-switch-state{flex:none;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--off)}
+.att-switch-state>i{width:50px;height:30px;box-sizing:border-box;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--muted) 75%,var(--card));transition:background .16s}
+.att-switch-state>i::before{content:"";display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .16s}
+.att-switch[aria-checked=true] .att-switch-state{color:var(--on)}
+.att-switch[aria-checked=true] .att-switch-state>i{background:#2f8560}
+.att-switch[aria-checked=true] .att-switch-state>i::before{transform:translateX(-20px)}
+.att-switch[aria-disabled=true]{cursor:default}
+.att-switch[aria-disabled=true] .att-switch-state>i{opacity:.4}

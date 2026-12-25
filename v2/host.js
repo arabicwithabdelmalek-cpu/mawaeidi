@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=63";
+    frame.src="./v2/D-"+name+".dc.html?v=64";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -249,7 +249,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=63&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=64&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -700,11 +700,11 @@
     const times=lesson.schedules.map(s=>s.day+"|"+s.time);
     return new Set(times).size!==times.length;
   }
-  async function addLesson(raw,startOn=""){
+  async function addLesson(raw,startOn="",track=true){
     const lesson=buildLesson(raw);
     if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
-    // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها على طول (والإيقاف من تعديل الحصة)
-    if(lesson.type==="teach"&&lesson.studentType==="group")
+    // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها، إلا لو المعلم اختار من غيره وهو بيضيفها
+    if(track&&lesson.type==="teach"&&lesson.studentType==="group")
       return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn)?lesson:null;
     return await commit([...lessons,startOn?window.MawaeidiLessonModel.withLessonStart(lesson,startOn):lesson])?lesson:null;
   }
@@ -723,6 +723,8 @@
     lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
     try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
+    // تشغيل الحضور لمجموعة قديمة بيبدأ من النهارده، مش من أول الشهر
+    if(!startOn&&attendanceChange?.fresh&&!await attendanceSince(lesson.id,currentDateKey()))flashNote="بس كشف الحضور ممكن يبدأ من أول الشهر.";
     if(startOn&&isGroupLesson(lesson)&&!await attendanceSince(lesson.id,startOn))flashNote="بس كشف الحضور لسه من تاريخه القديم، حدّد بداية الحصة تاني من التعديل.";
     render();return true;
   }
@@ -739,6 +741,8 @@
   const AUTO_DONE_MS=48*3600000;
   function autoDone(o){
     if(!o||occurrenceRawStatus(o)!=="default"||!occurrenceHasEnded(o))return false;
+    // حصة من غير تسجيل حضور: بتتحسب أول ما تخلص
+    if(o.lesson?.attendance==="off")return true;
     let start=null;try{start=wallTimeToInstant(o.date,o.time,SCHEDULE_TIMEZONE)}catch{}
     if(!start)return o.date<=addDaysToDateKey(currentDateKey(),-2);
     return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();

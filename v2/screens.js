@@ -88,6 +88,12 @@
       color:String(hash%6)};
   }
   window.V2U.face=face;
+  // الكلام تحت زرار «تسجيل الحضور والغياب»، واحد في الإضافة والتعديل
+  function attNote(group,on){
+    return group?on?"بتسجّل كل طالب: حاضر، غايب أو بعذر.":"مش بتسجّل مين حضر ومين غاب في المجموعة دي."
+      :on?"بعد كل حصة بتسجّل: اتدرست ولا ماحصلتش.":"الحصة بتتحسب «اتدرست» لوحدها أول ما تخلص.";
+  }
+  window.V2U.attNote=attNote;
   // وش الطالب من ملفه هو بس، بنفس الشكل في كل خانات شاشة الحصة
   function studentFace(s){const f=face(s.first_name||s.last_name||s.username,s.id,s.photo_url);return {src:f.avatar?"":f.photo,hasSrc:!!f.photo&&!f.avatar,av:f.avatar,letter:f.photo?"":f.letter}}
   window.V2U.studentFace=studentFace;window.V2U.pickedPhoto=pickedPhoto;
@@ -2117,6 +2123,9 @@
       {type,name:groupName,duration:dur,platform:String(link||"").trim()||place,schedules,subject:allSubjects,...(allTeachers?{teacher:allTeachers}:{}),
        reminderMode:remind.mode,...(remind.sound?{reminderSound:remind.sound}:{})});
     if(remind.mode==="custom")raw.reminderLeads=remind.leads;
+    // تسجيل الحضور: شغال من الأول، وتقدر توقفه وانت بتضيف
+    const attOn=st.a_att!==false,attGroup=raw.studentType==="group";
+    if(teach&&!attGroup&&!attOn)raw.attendance="off";
     const bill=st.a_bill||(T&&T.billing&&T.billing.mode==="package"?{mode:"package",size:T.billing.size,start:""}:{mode:"none"});
     if(teach)raw.billing=billOut(bill,teach,autoStartOf(H,{name:"x",schedules}));
     const newSlots=schedules.filter(x=>!tSlots.some(y=>y.day===x.day&&y.time===x.time));
@@ -2176,6 +2185,7 @@
       srcs:seg([["private","خاص"],["center","مركز"]],src,"a_src"),
       kinds:seg([["individual","فردي"],["group","مجموعة"]],kind,"a_kind"),
       // اللي ليه اختيار جاهز بيستنى تحت «تفاصيل أكتر»، والسطر بيقول هيتحفظ إيه
+      canAtt:teach&&!joining,attSwitch:String(attOn),attWait:"false",attState:attOn?"شغال":"متوقف",attNote:window.V2U.attNote(attGroup,attOn),attToggle:()=>set({a_att:!attOn}),
       moreOpen,moreState:String(moreOpen),moreText,moreLabel:moreOpen?"إخفاء التفاصيل":"تفاصيل أكتر",moreToggle:()=>set({a_more:!moreOpen}),
       whoLabel:!teach?"اسم الدرس":kind==="group"?(groupOptional?"اسم المجموعة (لو حابب)":"المجموعة"):"مين الطالب؟",
       whoText:S?fullName(S):T?lessonTitle(T):q,
@@ -2302,7 +2312,7 @@
         idsP.then(ids=>{
           if(teach&&ids===null){set({a_busy:false,a_fail:true});return null}
           if(Array.isArray(ids))raw.studentIds=ids;
-          return H.addLesson(raw,!joining&&!future&&startInfo.ok?st.a_start:"");
+          return H.addLesson(raw,!joining&&!future&&startInfo.ok?st.a_start:"",attOn);
         }).then(async lesson=>{
           if(lesson===undefined)return;
           if(!lesson){set({a_busy:false,a_fail:true});return}
@@ -2314,7 +2324,7 @@
           }
           // صورة الطالب الجديد راحت لملفه. صورة الحصة نفسها لدروسي أنا، أو لو الاسم لسه مش مربوط بطالب
           else if(isNew&&avPick&&!(raw.studentIds||[]).length)savePic(lesson.id,avPick);
-          closeSaved("اتحفظت: "+(type==="learn"?"درس ":"حصة ")+shownName+" "+whenWords+". "+alertWord);
+          closeSaved("اتحفظت: "+(type==="learn"?"درس ":"حصة ")+shownName+" "+whenWords+". "+(teach&&!attOn?"من غير تسجيل حضور. ":"")+alertWord);
         }).catch(()=>set({a_busy:false,a_fail:true}));
       }
     };
@@ -2344,10 +2354,12 @@
     const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
     // إعداد الحضور للمجموعة
     if(orig&&orig.studentType==="group"&&orig.type==="teach"&&c.__attFor!==orig.id){
-      c.__attFor=orig.id;H.attendanceConfig(orig.id).then(v=>set({lfAtt0:v,lfAtt:st.lfAtt!=null?st.lfAtt:v}));
+      c.__attFor=orig.id;H.attendanceConfig(orig.id).then(v=>set({lfAtt0:v,lfAttRead:true,lfAtt:(c.state||{}).lfAtt!=null?c.state.lfAtt:v}));
     }
-    // المجموعة الجديدة: تسجيل الحضور متفعّل من الأول، وتقدر تقفله من هنا
-    const attOn=st.lfAtt!=null?!!st.lfAtt:!orig;
+    // المجموعة إعدادها في كشوف الحضور، والفردي مكتوب في الحصة نفسها (شغال لحد ما يتوقف)
+    const attTracked=!!orig&&orig.studentType==="group"&&orig.type==="teach";
+    const attWas=attTracked?!!st.lfAtt0:(src?src.attendance:"")!=="off";
+    const attOn=st.lfAtt!=null?!!st.lfAtt:attWas;
     const isLearn=f.ty===3,isGroup=f.ty===1;
     // مادة (وشيخ في «أتعلّم») لكل ميعاد، أو واحدة للحصة كلها
     const each=!!f.each&&!(orig&&orig.singleSession);
@@ -2358,7 +2370,7 @@
       studentTimeZone:f.zone,centerName:f.ty===2||(isGroup&&f.source==="center")?f.center.trim():"",subject:lessonSubject,...(lessonTeacher?{teacher:lessonTeacher}:{}),duration:Number(f.dur)||60,
       platform:f.link.trim()||f.place||"",repeat:"أسبوعيًا",
       reminderMode:f.rem,reminderLeads:f.rem==="custom"?f.leads:(orig?orig.reminderLeads:[15]),...(f.sound?{reminderSound:f.sound}:{}),
-      sessionRecords:orig?orig.sessionRecords:[],...(orig&&orig.pauses?{pauses:orig.pauses}:{}),schedules:f.rows.filter(r=>r.day&&/^\d\d:\d\d$/.test(r.time)).map(r=>({day:r.day,time:r.time,...rowDetails(r)})),notes:f.notes.trim()};
+      sessionRecords:orig?orig.sessionRecords:[],...(orig&&orig.pauses?{pauses:orig.pauses}:{}),...(isLearn||isGroup?{}:{attendance:attOn?"on":"off"}),schedules:f.rows.filter(r=>r.day&&/^\d\d:\d\d$/.test(r.time)).map(r=>({day:r.day,time:r.time,...rowDetails(r)})),notes:f.notes.trim()};
     if(orig?.singleSession)Object.assign(raw,{singleSession:orig.singleSession,schedules:[]});
     const fBill=f.bill||{mode:"none"};
     if(!isLearn)raw.billing=billOut(fBill,true,fBill.mode==="package"&&!fBill.start?autoStartOf(H,raw):"");
@@ -2382,7 +2394,13 @@
     const kinds=segOf([["individual","فردي"],["group","مجموعة"]],curKind,k=>upd(k==="group"?{ty:1,source:curSrc}:{ty:curSrc==="center"?2:0}));
     // «إضافة رابط» بيفتح الفورم والمؤشر في خانة الرابط على طول
     if(p.focus==="link"&&!c.__focLink){c.__focLink=true;setTimeout(()=>{const el=document.getElementById("v2link");if(el){el.scrollIntoView({block:"center"});el.focus()}},350)}
-    window.v2Dirty=()=>!!(c.state&&c.state.lf)&&!c.state.lfBusy&&!c.__lfSaved;
+    // وش الطالب من ملفه، ولو مالوش ملف يبقى أول حرف من اسمه
+    const people=isGroup&&H.students?H.students():[];
+    const memberFace=n=>{
+      const id=(f.memIds||{})[n],s=people.find(x=>id?x.id===id:nrm(fullName(x))===nrm(n))||people.find(x=>!id&&nrm(x.first_name)===nrm(n));
+      return window.V2U.studentFace(s||{first_name:n});
+    };
+    window.v2Dirty=()=>!!(c.state&&(c.state.lf||c.state.lfAtt!=null&&!!c.state.lfAtt!==attWas))&&!c.state.lfBusy&&!c.__lfSaved;
     const v={
       title:orig?(orig.type==="learn"?"تعديل درس ":"تعديل حصة ")+lessonTitle(orig):src?"نسخ الحصة":"حصة جديدة",goBack:e=>{if(e&&e.preventDefault)e.preventDefault();H.back()},
       types,srcs,kinds,isTeach:!isLearn,kindHint:curSrc==="center"?"حصة تبع مركز أو معهد":"حصة خاصة بيك",
@@ -2392,7 +2410,7 @@
       ...(()=>{const list=orig&&H.linkReview?H.linkReview().filter(r=>r.lessonId===orig.id):[];return {hasLfLink:list.length>0,lfLink:linkQuestions(H,c,list)}})(),
       ...billModel(H,fBill,b=>upd({bill:b}),candidate,!!(orig&&orig.billing&&orig.billing.mode==="package"&&fBill.start===orig.billing.start)),
       who:f.name,whoType:e=>upd({name:e.target.value}),whoHint:isLearn?"اسم الدرس":"اسم الطالب",
-      members:f.members.map((n,i)=>({n,a:0,del:()=>upd({members:f.members.filter((_,k)=>k!==i)})})),
+      members:f.members.map((n,i)=>({n,...memberFace(n),del:()=>upd({members:f.members.filter((_,k)=>k!==i)})})),
       memberAdding:!!st.lfAdd,memberOpen:()=>set({lfAdd:true}),memberName:st.lfMem||"",memberType:e=>set({lfMem:e.target.value}),
       memberSave:()=>{const n=String(st.lfMem||"").trim();if(!n)return;if(!f.members.includes(n))upd({members:f.members.concat([n])});set({lfMem:"",lfAdd:false})},
       // اقتراحات من طلابك وانت بتضيف طالب للمجموعة
@@ -2404,7 +2422,16 @@
         return {hasMemSugg:list.length>0,memSugg:list.map(x=>({label:fullName(x),pick:()=>{const n=fullName(x);
           upd({members:f.members.includes(n)?f.members:f.members.concat([n]),memIds:Object.assign({},f.memIds||{},{[n]:x.id})});set({lfMem:"",lfAdd:false})}}))};
       })(),
-      attOn,attToggle:e=>set({lfAtt:!!(e&&e.target?e.target.checked:!attOn)}),
+      // حالة الحضور مكتوبة، ومعاها اللي هيحصل بعد الحفظ
+      ...(()=>{
+        const wait=attTracked&&!st.lfAttRead,unknown=attTracked&&!wait&&st.lfAtt0==null;
+        const was=attTracked&&attWas,off=wait||unknown,said=window.V2U.attNote(isGroup,attOn);
+        return {attSwitch:String(!off&&attOn),attWait:String(off),attState:wait?"…":unknown?"مش معروف":attOn?"شغال":"متوقف",
+          attNote:wait?"بنشوف حالته…":unknown?"ما قدرناش نعرف حالته. اتأكد من النت وافتح الصفحة تاني."
+            :!isGroup?said:attOn?(orig&&!was?"هيشتغل بعد ما تحفظ، وتسجّل كل طالب حاضر أو غايب من النهارده.":said)
+            :was?"هيقف بعد ما تحفظ. الكشوف القديمة هتفضل محفوظة.":said,
+          attToggle:()=>{if(!off)set({lfAtt:!attOn})}};
+      })(),
       center:f.center,centerType:e=>upd({center:e.target.value}),
       link:f.link,linkType:e=>upd({link:e.target.value}),
       lfPlaces:[...new Set(["Zoom","Meet","حضوري",f.place].filter(Boolean))].map(l=>({l,on:String(f.place===l),st:f.place===l?ON:OFF,pick:()=>upd({place:f.place===l?"":l})})),
@@ -2459,7 +2486,7 @@
         const lesson=H.normalizeLesson(Object.assign({},raw,{id:orig?orig.id:H.buildLesson({name:"x",schedules:raw.schedules}).id}));
         const canTrack=lesson.studentType==="group"&&lesson.type==="teach";
         const was=!!st.lfAtt0,enabled=canTrack&&attOn;
-        const change=enabled!==was||(enabled&&orig&&lesson.name!==orig.name)?{lessonId:lesson.id,name:lesson.name,enabled,existing:!!orig}:null;
+        const change=enabled!==was||(enabled&&orig&&lesson.name!==orig.name)?{lessonId:lesson.id,name:lesson.name,enabled,existing:!!orig,fresh:enabled&&!was&&!!orig}:null;
         set({lfBusy:true});
         // أرقام الطلاب: للحصة الجديدة، أو للحصة اللي اتربطت قبل كده (اللي لسه ما اتربطتش بيربطها النقل التلقائي)
         const prevIds=orig&&Array.isArray(orig.studentIds)?orig.studentIds:null;
@@ -2470,7 +2497,7 @@
           if(ids===null)return false;
           if(Array.isArray(ids))lesson.studentIds=ids;else if(lesson.type!=="teach")delete lesson.studentIds;
           return H.saveLesson(lesson,change,!!fBill.resume,!raw.singleSession&&f.start!=null&&startInfo.ok?f.start:"");
-        }).then(ok=>{set({lfBusy:false});if(ok){c.__lfSaved=true;H.savedAndClose("اتحفظت تعديلات "+(lesson.type==="learn"?"درس ":"حصة ")+lessonTitle(lesson),["lesson-form","desk-lesson"])}else toast("مقدرناش نحفظ الحصة. اتأكد من النت وجرّب تاني.")});
+        }).then(ok=>{set({lfBusy:false});if(ok){c.__lfSaved=true;H.savedAndClose("اتحفظت تعديلات "+(lesson.type==="learn"?"درس ":"حصة ")+lessonTitle(lesson)+(orig&&lesson.type==="teach"&&attOn!==attWas?attOn?" · الحضور اشتغل":" · الحضور وقف":""),["lesson-form","desk-lesson"])}else toast("مقدرناش نحفظ الحصة. اتأكد من النت وجرّب تاني.")});
       }
     };
     return v;

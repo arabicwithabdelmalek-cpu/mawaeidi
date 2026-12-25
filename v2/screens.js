@@ -999,7 +999,7 @@
     const pk=(list||[]).filter(L=>L.type==="teach"&&L.billing?.mode==="package").map(L=>H.pkg?.(L)).filter(Boolean),due=pk.filter(i=>i.finished).length;
     const pkgNavText=(pk.length===1?"باقة واحدة":pk.length===2?"باقتين":pk.length+(pk.length<=10?" باقات":" باقة"))+(due?" · "+(due===1?"واحدة خلصت":due+" خلصوا"):"");
     cache={list,minute,at:now,val:{hasPkgNav:pk.length>0,pkgNavText,pkgNavAria:"الباقات، "+pkgNavText,hasPkgDue:due>0,pkgDueCount:String(due),userPhoto:H.avatarUrl?.()||"",userName:name||"حسابي",initial:name?name.trim().replace(/^عبد\s*/,"ع").charAt(0):"م",
-      hasPending:pending>0,pendingCount:String(Math.min(pending,99)),pendingAria:pending+" حصة مستنية تسجيل الحضور",isAdmin:!!H.isAdmin()}};
+      attNavAria:"الحضور"+(pending?"، "+pending+" مستنية تسجيل":""),hasPending:pending>0,pendingCount:String(Math.min(pending,99)),pendingAria:pending+" حصة مستنية تسجيل الحضور",isAdmin:!!H.isAdmin()}};
     return cache.val;
   };
 })();
@@ -2673,7 +2673,7 @@
         const left=Math.max(0,30-Math.floor((Date.now()-Date.parse(it.deletedAt))/864e5));
         const busy=st.v2busy===it.token,armed=st.v2pc===it.token;
         return {kindL:it.kind==="student"?"طالب":it.kind==="world_zone"?"ساعة":"حصة",name:it.label,ago:agoText(it.deletedAt),left:left===0?"النهارده":left===1?"يوم واحد":left===2?"يومين":left+(left<=10?" أيام":" يوم"),leftW:Math.round(left*100/30)+"%",leftBg:left<=5?"var(--bad)":"var(--gold)",
-          i:it.kind==="student"?avatarFor(it.recordId):it.kind==="world_zone"?"icon-self":(it.payload&&it.payload.studentType==="group"?"icon-group":"icon-individual"),
+          i:it.kind==="student"?avatarFor(it.recordId)+".webp":it.kind==="world_zone"?"icon-self.svg":(it.payload&&it.payload.studentType==="group"?"icon-group.svg":"icon-individual.svg"),
           t:(it.kind==="student"?"الطالب ":it.kind==="world_zone"?"ساعة ":"حصة ")+it.label,
           w:(it.kind==="student"?"اتحذف ":"اتحذفت ")+agoText(it.deletedAt)+" · فاضل "+left+" يوم",
           a:busy?"لحظة…":"استرجاع",busy:String(busy),del:true,purgeLabel:armed?"متأكد؟ دوس تاني للحذف":"حذف نهائي",ist:"background:var(--learn-bg);color:var(--learn)",
@@ -2682,7 +2682,7 @@
       });
     }else{
       rows=(st.v2hi||[]).map(h=>{
-        const icon=/^إضافة/.test(h.title)?"hist-add":/^حذف/.test(h.title)?"hist-restore":/حالة/.test(h.title)?"hist-attend":"hist-edit";
+        const icon=/^إضافة/.test(h.title)?"hist-add.svg":/^حذف/.test(h.title)?"hist-restore.svg":/حالة/.test(h.title)?"hist-attend.svg":"hist-edit.svg";
         const armed=st.v2hc===h.id,busy=st.v2busy===h.id;
         return {name:h.title,detail:h.detail,ago:agoText(h.at),i:icon,t:h.title,w:h.detail+" · "+agoText(h.at),a:busy?"لحظة…":armed?"متأكد؟ دوس تاني":"ارجع له",busy:String(busy),del:false,purgeLabel:"",
           ist:"background:var(--soft);color:var(--brand)",purge:()=>{},

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — متابعة الطالب · موبايل</title>
-<script src="./bridge.js?v=59"></script>
+<script src="./bridge.js?v=60"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -89,7 +89,7 @@ tabOpen: st.tab === 'open', tabDone: st.tab === 'done', tabLog: st.tab === 'log'
 open: open.map(([k, kind, due, dueColor, body]) => ({ kind, due, dueColor, body, delAria: 'حذف المتابعة: ' + body, done: () => this.setState({ closed: st.closed.concat(k) }) })),
 noOpen: !open.length,
 doneList: [['تواصل', 'خلصت 10 ديسمبر', 'اتفقنا نزوّد حصة يوم السبت.'], ['تذكير', 'خلصت 2 ديسمبر', 'أرجّع لها تصحيح الواجب.']].map(([kind, when, body]) => ({ kind, when, body })),
-log: [['غيّرت المستوى من مبتدئ لمتوسط', '12 ديسمبر · 9:20 م', 'assets/hist-edit.webp'], ['غيّرت صورة الطالبة', '3 ديسمبر · 4:05 م', 'assets/hist-edit.webp'], ['غيّرت كلمة سر الطالبة', '28 نوفمبر · 7:40 م', 'assets/hist-edit.webp'], ['نقلتها لمجموعة «النحو»', '14 أكتوبر · 6:10 م', 'assets/hist-restore.webp'], ['إضافة الطالبة', '14 سبتمبر · 11:00 ص', 'assets/hist-add.webp']].map(([what, when, img]) => ({ what, when, img }))
+log: [['غيّرت المستوى من مبتدئ لمتوسط', '12 ديسمبر · 9:20 م', 'assets/hist-edit.svg'], ['غيّرت صورة الطالبة', '3 ديسمبر · 4:05 م', 'assets/hist-edit.svg'], ['غيّرت كلمة سر الطالبة', '28 نوفمبر · 7:40 م', 'assets/hist-edit.svg'], ['نقلتها لمجموعة «النحو»', '14 أكتوبر · 6:10 م', 'assets/hist-restore.svg'], ['إضافة الطالبة', '14 سبتمبر · 11:00 ص', 'assets/hist-add.svg']].map(([what, when, img]) => ({ what, when, img }))
 };
 }
 }

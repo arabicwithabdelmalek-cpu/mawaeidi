@@ -1,0 +1,36 @@
+/* إحساس الاستخدام في كل الشاشات: رد فوري على الدوسة، وزراير تساع الصباع، وفتح وقفل ناعم للنوافذ.
+   المقاسات الموحدة: الخط 12 13 14 15 16 18 20 22 24 28 · الزوايا 8 10 12 16 22 · عنوان الصفحة 24 موبايل و28 كمبيوتر. */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.still :is(button,a,.press,.lift,[role=button],[role=tab],[role=radio],[role=switch]){transition-duration:.16s!important}
+/* الدوسة بتبان في نفس اللحظة، من غير تصغير علشان الكلام ما يغبّش */
+html.still :is(button,a,.press,[role=button],[role=tab],[role=radio]):active:not(:disabled,[aria-disabled=true],:has(:is(button,a,[role=button]):active)){opacity:.62;transition-duration:0s!important}
+:is(button,[role=button],[role=tab],[role=radio],[role=switch]){touch-action:manipulation}
+
+/* الموبايل: أقل مقاس للمس 44، وخانات الكتابة 16 علشان الآيفون ما يعملش زوم لوحده */
+@media(max-width:1023px){
+  #v2root :is(button,[role=tab],[role=radio],[role=button],select):not([role=switch],.dense){min-height:44px!important}
+  #v2root :is(button,[role=button])[aria-label]:not([role=switch],.dense){min-width:44px!important}
+  #v2root [role=button]{box-sizing:border-box}
+  :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){font-size:16px!important}
+}
+
+/* النوافذ: التعتيم هو اللي بيظهر بهدوء، والنافذة نفسها عمرها ما تبقى شفافة فوق الكلام.
+   الموبايل: بتطلع من تحت وبترجع لتحت. الكمبيوتر: بتفتح وتقفل في مكانها. */
+@property --veil{syntax:"<percentage>";inherits:false;initial-value:42%}
+@keyframes veilIn{from{--veil:0%;background-color:transparent}}
+@keyframes veilOut{to{--veil:0%;background-color:transparent}}
+@keyframes sheetIn{from{transform:translateY(100%)}}
+@keyframes sheetOut{to{transform:translateY(100%)}}
+html.v2-sheet body #v2root:has(> [role=dialog],> [role=alertdialog]){background:color-mix(in srgb,#0b1220 var(--veil),transparent)!important}
+html.v2-sheet body :is(#v2root,.fade,.st-back,#v2root>[style*="inset"]:not([role])){animation:veilIn .2s ease-out!important}
+html.v2-sheet body :is([role=dialog],[role=alertdialog]){animation:sheetIn .3s cubic-bezier(.32,.72,0,1)!important}
+html.v2-sheet.closing body{pointer-events:none}
+html.v2-sheet.closing body :is(#v2root,.fade,.st-back,#v2root>[style*="inset"]:not([role])){animation:veilOut .18s ease-out both!important}
+html.v2-sheet.closing body :is([role=dialog],[role=alertdialog]){animation:sheetOut .2s ease-out both!important}
+@media(min-width:1024px){
+  html.v2-sheet body :is([role=dialog],[role=alertdialog]){animation:none!important}
+  html.v2-sheet.closing body :is([role=dialog],[role=alertdialog]){animation:none!important;visibility:hidden!important}
+}
+@media(prefers-reduced-motion:reduce){html.v2-sheet body *,html.v2-sheet body{animation:none!important}}
+
+:where(small){font-size:12px}

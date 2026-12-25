@@ -497,7 +497,7 @@
       o.sections.map(sec=>'<h2>'+esc(sec.title)+'</h2>'+(sec.table?table(sec.table.head,sec.table.rows):
         (sec.lines.length?'<ul>'+sec.lines.map(l=>'<li><b>'+esc(l.name)+':</b> '+l.items.map(esc).join("، ")+'</li>').join("")+'</ul>':'<p class="s">مفيش غياب في الفترة دي.</p>'))).join("");
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(heading)+'</title>'+
-      '<style>body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;max-width:900px;margin:0 auto;padding:28px;color:#1b1b1d;line-height:1.6}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:24px 0 8px}'+
+      '<style>body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;max-width:900px;margin:0 auto;padding:28px;color:#1b1b1d;line-height:1.6}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}'+
       '.s{color:#555;font-size:13px;margin:0}.sum{font-weight:700;margin:10px 0 0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;text-align:right;font-size:14px}th{background:#f2f2f2}'+
       'ul{padding-inline-start:20px}li{margin:6px 0}@media print{body{padding:0}}</style></head><body>'+body+
       '<p class="s" style="margin-top:24px">اتعمل من مواعيدي · '+esc(new Date().toLocaleDateString("ar-EG-u-nu-latn"))+'</p></body></html>';

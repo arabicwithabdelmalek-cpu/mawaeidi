@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=60";
+    frame.src="./v2/D-"+name+".dc.html?v=61";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -249,15 +249,24 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=60&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=61&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
+  // القفل العادي بيقفل النافذة بنعومة؛ لو رايحين صفحة تانية النافذة بتتشال على طول
+  function dropSheet(old,now){
+    let page=null;
+    try{page=old.contentDocument?.documentElement}catch{}
+    if(now||!page?.classList||!window.setTimeout){old.remove();return}
+    old.id="v2SheetOut";old.inert=true;old.style.pointerEvents="none";
+    page.classList.add("closing");
+    setTimeout(()=>old.remove(),190);
+  }
   function closeSheet(silent){
     if(!sheet)return false;
-    sheet.remove();sheet=null;sheetName=null;sheetParams=null;sheetState=null;
+    dropSheet(sheet,silent);sheet=null;sheetName=null;sheetParams=null;sheetState=null;
     if(!silent)frame?.contentWindow?.focus?.();
     if(!silent)notify();
     return true;
@@ -329,7 +338,7 @@
     clearTimeout(flashTimer);document.getElementById("v2Flash")?.remove();
     const box=document.createElement("div");
     box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");box.textContent="✓ "+text;
-    box.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:"+(isDesk()?"32px":"calc(104px + env(safe-area-inset-bottom))")+";z-index:2147483001;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:16px;background:#1d2b3e;color:#fff;border:1px solid rgba(231,201,132,.55);box-shadow:0 14px 34px rgba(15,23,42,.32);font:600 14.5px/1.7 'IBM Plex Sans Arabic','Cairo',sans-serif;text-align:center;pointer-events:none";
+    box.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:"+(isDesk()?"32px":"calc(104px + env(safe-area-inset-bottom))")+";z-index:2147483001;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:16px;background:#1d2b3e;color:#fff;border:1px solid rgba(231,201,132,.55);box-shadow:0 14px 34px rgba(15,23,42,.32);font:600 15px/1.7 'IBM Plex Sans Arabic','Cairo',sans-serif;text-align:center;pointer-events:none";
     document.body.appendChild(box);
     flashTimer=setTimeout(()=>box.remove(),4500);
   }
@@ -1302,7 +1311,7 @@
   function pvToast(text){
     if(!pvNote){
       pvNote=document.createElement("div");pvNote.id="v2PreviewNote";pvNote.setAttribute("role","status");
-      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483004;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:#1d2b3e;color:#fff;font:700 14px "+pvFont+";text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
+      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483004;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:16px;background:#1d2b3e;color:#fff;font:700 14px "+pvFont+";text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
       document.body.appendChild(pvNote);
     }
     pvNote.textContent=text;pvNote.hidden=false;
@@ -1338,7 +1347,7 @@
   function pvFail(code){
     pvPaintBar("");
     const box=document.createElement("div");box.id="v2ViewError";box.setAttribute("role","alert");
-    box.style.cssText="position:fixed;inset:52px 0 0 0;z-index:2147483002;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;background:#f4f5f8;color:#1f2a3a;font:700 17px "+pvFont+";direction:rtl";
+    box.style.cssText="position:fixed;inset:52px 0 0 0;z-index:2147483002;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;background:#f4f5f8;color:#1f2a3a;font:700 16px "+pvFont+";direction:rtl";
     const msg=document.createElement("p");msg.style.margin="0";msg.textContent=PV_ERR[code]||"مقدرناش نفتح الحساب ده دلوقتي. جرّب تاني.";
     const back=document.createElement("button");back.type="button";back.textContent="رجوع للوحة الإدارة";
     back.style.cssText="justify-self:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#1f2a3a;color:#fff;font:700 15px "+pvFont+";cursor:pointer";

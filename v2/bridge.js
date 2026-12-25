@@ -174,7 +174,7 @@ html.v2-sheet[style*="color-scheme: dark"] body{color-scheme:dark}
 html.v2-sheet,html.v2-sheet body,html.v2-sheet #v2root{background:transparent!important}
 html.v2-sheet [data-v2hide]{visibility:hidden!important}
 html.v2-sheet #v2root:has(> [role=dialog]){background:color-mix(in srgb,#0b1220 42%,transparent)!important}
-html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp .28s cubic-bezier(.2,.8,.2,1)}
+html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp .28s cubic-bezier(.23,1,.32,1)}
 @keyframes v2SheetUp{from{transform:translateY(40px);opacity:0}}
 @media (min-width:1024px){
   html.v2-sheet [role=dialog][style*="bottom: 0"]{inset:0!important;margin:auto!important;height:fit-content!important;width:540px!important;max-width:calc(100vw - 48px);border-radius:22px!important;animation:none}
@@ -241,7 +241,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     if(!href||!host?.isDesk?.()||warmed.has(href))return;
     warmed.add(href);
     const link=document.createElement("link");
-    link.rel="prefetch";link.as="document";link.href="./"+href+"?v=60";
+    link.rel="prefetch";link.as="document";link.href="./"+href+"?v=61";
     document.head.appendChild(link);
   });
   let addDate=null;
@@ -296,10 +296,10 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   // Only the current screen's adapter needs to run after the shared model.
   const page=screen.replace(/^desk-/,"");
   let extra="";
-  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=14";
+  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=15";
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=7";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=8";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=7";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=7"><link rel="stylesheet" href="./shell.css?v=1"><script src="./time-picker.js?v=1"><\/script><script src="./river.js?v=5"><\/script><script src="./screens.js?v=56"><\/script>'+
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=8"><link rel="stylesheet" href="./shell.css?v=2"><link rel="stylesheet" href="./feel.css?v=1"><script src="./time-picker.js?v=2"><\/script><script src="./river.js?v=5"><\/script><script src="./screens.js?v=56"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

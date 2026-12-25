@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تعارض الحفظ</title>
-<script src="./bridge.js?v=60"></script>
+<script src="./bridge.js?v=61"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -39,21 +39,21 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 </div>
 </aside>
 <div aria-hidden="true" style="flex: 1; padding: 28px 32px; display: flex; flex-direction: column; gap: 14px; opacity: .5">
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 30px; color: var(--brand)">اليوم</h1>
-<div style="height: 120px; border-radius: 18px; background: var(--ink)"></div>
+<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 28px; color: var(--brand)">اليوم</h1>
+<div style="height: 120px; border-radius: 16px; background: var(--ink)"></div>
 <div style="height: 64px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"></div>
 <div style="height: 64px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"></div>
 </div>
 <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(15,20,30,.38)"></div>
 <div role="alertdialog" aria-labelledby="cfT" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 540px; box-sizing: border-box; padding: 16px 20px 22px; border-radius: 22px; background: var(--card); display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; align-items: center; gap: 12px"><i aria-hidden="true" style="display: inline-block; width: 72px; height: 72px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/conflict.svg) center/contain no-repeat; mask: url(assets/conflict.svg) center/contain no-repeat"></i><h2 id="cfT" style="margin: 0; flex: 1; font-family: 'Reem Kufi', sans-serif; font-size: 21px; color: var(--brand)">{{title}}</h2></div>
+<div style="display: flex; align-items: center; gap: 12px"><i aria-hidden="true" style="display: inline-block; width: 72px; height: 72px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/conflict.svg) center/contain no-repeat; mask: url(assets/conflict.svg) center/contain no-repeat"></i><h2 id="cfT" style="margin: 0; flex: 1; font-family: 'Reem Kufi', sans-serif; font-size: 20px; color: var(--brand)">{{title}}</h2></div>
 <p style="margin: 0; font-size: 14px; line-height: 1.8; color: var(--muted)">{{body}}</p>
-<div style="padding: 12px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px"><b style="color: var(--brand)">تعديلك اللي ما اتحفظش</b><span>{{draftText}}</span></div>
+<div style="padding: 12px 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px"><b style="color: var(--brand)">تعديلك اللي ما اتحفظش</b><span>{{draftText}}</span></div>
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
-<li><button type="button" onClick="{{download}}" style="width: 100%; min-height: 56px; border-radius: 14px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 13px">1</span>{{dlLabel}}</button></li>
-<li><button type="button" onClick="{{reload}}" disabled="{{reloadOff}}" style="width: 100%; min-height: 56px; border-radius: 14px; border: 1px solid var(--ink); background: var(--card); color: var(--brand); font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 13px">2</span>{{reloadLabel}}</button></li>
+<li><button type="button" onClick="{{download}}" style="width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 13px">1</span>{{dlLabel}}</button></li>
+<li><button type="button" onClick="{{reload}}" disabled="{{reloadOff}}" style="width: 100%; min-height: 56px; border-radius: 16px; border: 1px solid var(--ink); background: var(--card); color: var(--brand); font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 13px">2</span>{{reloadLabel}}</button></li>
 </ol>
-<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: {{msgBg}}; color: {{msgColor}}; font-size: 13.5px; font-weight: 700">{{msg}}</div></sc-if><button type="button" onClick="{{later}}" style="min-height: 44px; border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">بعدين</button>
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: {{msgBg}}; color: {{msgColor}}; font-size: 14px; font-weight: 700">{{msg}}</div></sc-if><button type="button" onClick="{{later}}" style="min-height: 44px; border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">بعدين</button>
 </div>
 </div>
 

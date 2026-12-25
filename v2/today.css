@@ -25,11 +25,11 @@
 .day-clock{font-size:16px;font-weight:600;color:var(--text);white-space:nowrap;text-shadow:0 0 6px var(--paper)}
 :root[data-color-scheme="dark"] .day-clock{text-shadow:none}
 .day-clock bdi{
-  font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:500;font-size:26px;
+  font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:500;font-size:24px;
   font-variant-numeric:tabular-nums;letter-spacing:-.018em;line-height:1.25;margin-inline-end:2px
 }
 .day-date button{display:inline-flex;align-items:center;gap:5px;min-height:36px;border:1px solid var(--edge);
-  border-radius:11px;background:var(--card);padding:2px 12px;color:var(--brand);font-weight:600}
+  border-radius:12px;background:var(--card);padding:2px 12px;color:var(--brand);font-weight:600}
 
 /* The shore fills the entire header. The foreground keeps its aspect ratio,
    and meets the water line at 81/110 even when the title wraps. */
@@ -41,7 +41,7 @@
   --water:color-mix(in srgb,var(--soft) 64%,#66c0c4);
   --view-width:min(44cqi,306px);
   color:color-mix(in srgb,var(--ink) 64%,#578f8e);
-  position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:18px;overflow:hidden;
+  position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:16px;overflow:hidden;
   background:linear-gradient(var(--sky),var(--haze) 67%,var(--haze) 73.64%,var(--water) 73.64%,var(--sky));
   mask-image:linear-gradient(to right,#000 20%,rgba(0,0,0,.86) 32%,rgba(0,0,0,.36) 53%,rgba(0,0,0,.14) 76%,rgba(0,0,0,.08))
 }
@@ -70,10 +70,10 @@
 .day-metrics>span:nth-child(even) svg{color:var(--learn)}
 .day-strip{display:grid;container:week / inline-size;flex:1 1 280px;min-width:0;
   background:var(--card);padding:5px;box-sizing:border-box;
-  border:1px solid var(--edge);border-radius:18px}
+  border:1px solid var(--edge);border-radius:16px}
 .day-strip button[role=tab]{
   display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;
-  gap:3px;position:relative;min-height:70px;border-radius:13px;color:var(--dim);
+  gap:3px;position:relative;min-height:70px;border-radius:12px;color:var(--dim);
   font-size:13px;font-weight:500;line-height:1.32;text-align:center;
   transition:background-color .2s,color .2s,box-shadow .2s;animation:none
 }
@@ -83,13 +83,13 @@
 .day-strip button[aria-selected=true]{background:var(--ink);color:var(--on-ink);box-shadow:none}
 .day-strip [aria-selected=true] b{color:inherit;animation:day-in .22s ease-out}
 @keyframes day-in{from{transform:translateY(3px);opacity:.55}to{transform:none;opacity:1}}
-.day-table,.today-panel{background:var(--card);border:1px solid var(--edge);border-radius:18px;overflow:hidden}
+.day-table,.today-panel{background:var(--card);border:1px solid var(--edge);border-radius:16px;overflow:hidden}
 .day-table-head,.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .day-table-head{padding:14px 20px}
 .day-table-head>div{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;color:var(--dim);font-size:14px}
 .day-table-head h2,.panel-heading h2{margin:0;display:flex;align-items:center;gap:9px;font:700 18px/1.5 "IBM Plex Sans Arabic",sans-serif;color:var(--brand)}
 .day-table-head button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--edge);
-  border-radius:11px;font-size:14px;color:var(--brand);font-weight:600;background:var(--card)}
+  border-radius:12px;font-size:14px;color:var(--brand);font-weight:600;background:var(--card)}
 .day-table{container-name:table;container-type:inline-size}
 .today-panel{padding:16px 18px;box-sizing:border-box}
 .panel-heading{min-height:32px;flex-wrap:wrap;margin-bottom:10px}
@@ -124,7 +124,7 @@
 }
 @media(min-width:1024px) and (max-width:1259px){
   .day-strip{gap:1px;padding-inline:4px}
-  .day-strip button[role=tab]{font-size:11.5px}
+  .day-strip button[role=tab]{font-size:12px}
 }
 @media(min-width:1024px) and (max-width:1077px){
   .today-header{row-gap:12px}
@@ -132,7 +132,7 @@
 }
 @container (max-width:630px){
   .day-clock{font-size:14px}
-  .day-clock bdi{font-size:23px}
+  .day-clock bdi{font-size:22px}
   .day-metrics{font-size:13px}
   .day-metrics b{font-size:14px}
   .day-metrics>span+span{padding-inline-start:6px;margin-inline-start:6px}
@@ -150,15 +150,15 @@
   .mobile-head>a{grid-area:account;border-color:var(--edge)!important}
   .day-intro h1{font-size:20px}
   .day-greeting{font-size:15px}
-  .nile-scene{--view-width:245px;border-radius:15px}
+  .nile-scene{--view-width:245px;border-radius:16px}
   .nile-view{left:56px}
   .nile-scene::after{mask-image:linear-gradient(to right,transparent 40%,#000 70%)}
   .day-date{justify-self:center;padding-bottom:22px}
   .day-clock{display:inline;font-size:14px}
   .day-clock bdi{font-size:22px}
   .day-date button{min-height:30px;font-size:13px;padding-inline:9px}
-  .day-strip{margin-top:12px;width:100%;padding:4px;gap:1px;border-radius:15px}
-  .day-strip button[role=tab]{min-height:58px;gap:2px;font-size:12px;border-radius:11px}
+  .day-strip{margin-top:12px;width:100%;padding:4px;gap:1px;border-radius:16px}
+  .day-strip button[role=tab]{min-height:58px;gap:2px;font-size:12px;border-radius:12px}
   .day-strip b{font-size:16px}
   .day-strip i{height:4px;width:4px}
   .day-metrics{font-size:13px;justify-content:space-between;margin-top:8px;flex-wrap:wrap}
@@ -168,7 +168,7 @@
   .day-metrics>span+span{padding-inline-start:0;margin-inline-start:0;border:0}
   .day-mobile{margin:14px 20px 0;display:flex;flex-direction:column;gap:10px}
   .day-mobile .day-table-head{padding:0}
-  .day-table-head>div{flex-direction:column;font-size:12.5px}
+  .day-table-head>div{flex-direction:column;font-size:13px}
   .day-table-head button{padding:0 12px}
   .mobile-extra{display:grid;gap:14px;margin:16px 20px 14px;grid-template-columns:minmax(0,1fr)}
 }
@@ -190,7 +190,7 @@
 @media(max-width:375px){
   .mobile-head{padding-inline:8px}
   .mobile-head>a{width:36px!important;height:36px!important}
-  .day-intro h1{font-size:17px}
+  .day-intro h1{font-size:16px}
 }
 @media(max-width:410px){
   .day-metrics{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr}
@@ -199,7 +199,7 @@
   .day-metrics b{font-size:15px}
 }
 @media(max-width:359px){
-  .day-strip button[role=tab]{font-size:11px}
+  .day-strip button[role=tab]{font-size:12px}
   .today-panel{padding:13px 12px}
   .panel-heading h2{font-size:16px}
 }
@@ -212,7 +212,7 @@
 .week-rail{grid-template-columns:30px minmax(0,1fr) 30px}
 .day-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
 .week-range{display:none}
-.week-rail>button{display:grid;place-items:center;border-radius:11px;color:var(--dim)}
+.week-rail>button{display:grid;place-items:center;border-radius:12px;color:var(--dim)}
 .week-rail>button:hover{color:var(--brand);background:var(--wash)}
 .day-strip [data-load="2"] i{transform:translateX(-3px);box-shadow:7px 0}
 .day-strip [data-load="3"] i{box-shadow:7px 0,-7px 0}
@@ -261,17 +261,17 @@
 .today-slot button.slot-open{display:flex;align-items:center;gap:15px;flex:1 1 200px;min-width:0;min-height:46px;color:var(--brand)}
 .slot-time{font-size:16px;min-width:67px;white-space:nowrap}
 .slot-copy{min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere;line-height:1.55}
-.slot-copy bdi{font-size:17px;text-align:right;font-weight:700}
+.slot-copy bdi{font-size:16px;text-align:right;font-weight:700}
 .slot-copy small{font-size:14px;color:var(--dim)}
 .slot-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto;font-size:14px;font-weight:600;color:var(--brand)}
 .slot-actions:empty{display:none}
 .slot-actions>button,.slot-actions>span,.mark-actions button{
   padding:0 14px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;
-  min-height:40px;border:0;border-radius:11px;gap:5px;line-height:1.5
+  min-height:40px;border:0;border-radius:12px;gap:5px;line-height:1.5
 }
 .slot-actions .slot-study{background:var(--tint);color:var(--learn)}
 .slot-roll,.rest-add,.quick-dialog button.quick-submit{color:var(--on-ink);background:var(--ink)}
-.day-now{background:var(--wash);font-size:13.5px;color:var(--dim);--dot:var(--ink);padding-block:9px;gap:6px 10px}
+.day-now{background:var(--wash);font-size:14px;color:var(--dim);--dot:var(--ink);padding-block:9px;gap:6px 10px}
 .day-now b{color:var(--brand);white-space:nowrap}
 .day-now i{flex:1;min-width:8px;height:1px;background:var(--edge)}
 .day-now span:empty{display:none}
@@ -291,8 +291,8 @@
   .today-slot,.day-now{padding-inline-start:29px;gap:7px}
   .today-slot button.slot-open{gap:8px;flex-basis:145px}
   .slot-time{flex:none;min-width:62px;font-size:14px}
-  .slot-copy bdi{font-size:15.5px}
-  .slot-copy small,.day-now{font-size:12.5px}
+  .slot-copy bdi{font-size:16px}
+  .slot-copy small,.day-now{font-size:13px}
   .slot-actions>button,.slot-actions>span{font-size:13px;padding-inline:10px}
   .slot-actions:has(.mark-actions),.slot-actions .mark-actions{width:100%}
 }
@@ -305,7 +305,7 @@
 
 /* Attendance and the rolling seven-day outlook. */
 .pending-groups{display:grid;gap:8px;max-height:540px;overflow-y:auto;scrollbar-width:thin;grid-template-columns:minmax(0,1fr)}
-.pending-one,.pending-many{background:var(--wash);border-radius:13px;overflow:hidden}
+.pending-one,.pending-many{background:var(--wash);border-radius:12px;overflow:hidden}
 .pending-one,.pending-session{padding:10px 12px;display:grid;gap:8px}
 .pending-many .pending-who{padding:11px 12px;cursor:pointer;list-style:none}
 .pending-who::-webkit-details-marker{display:none}
@@ -313,12 +313,12 @@
 .pending-initial{background:var(--card);border:1px solid var(--edge);border-radius:50%;display:grid;place-items:center;color:var(--brand);font-size:18px;font-weight:700;flex:0 0 40px;height:40px}
 .pending-name{flex:1;min-width:0;display:grid;line-height:1.5;overflow-wrap:anywhere}
 .pending-name bdi{font-weight:600;font-size:16px;color:var(--text);text-align:right}
-.pending-name small,.pending-who>svg,.pending-session>button{font-size:13.5px;color:var(--dim)}
+.pending-name small,.pending-who>svg,.pending-session>button{font-size:14px;color:var(--dim)}
 .pending-many summary svg{transition:transform .2s}
 .pending-many[open] summary svg{transform:rotate(180deg)}
 .pending-session{border-top:1px solid var(--edge);animation:day-in .2s ease-out}
 .pending-session>button{text-decoration:underline;text-underline-offset:4px;min-height:32px}
-.pending-groups .mark-actions button{font-size:13.5px;padding-inline:7px}
+.pending-groups .mark-actions button{font-size:14px;padding-inline:7px}
 .attendance-done{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-decoration:none;color:var(--success);background:var(--success-wash);padding:12px;border-radius:12px}
 .attendance-done small{margin-inline-start:auto;color:var(--brand);text-decoration:underline;text-underline-offset:4px;font-size:13px}
 .week-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;padding:8px 12px;border-radius:10px;background:var(--wash);color:var(--dim);margin-bottom:6px}
@@ -338,7 +338,7 @@
 .agenda-day[data-busy=true] .agenda-more{background:var(--ink);color:var(--on-ink)}
 .agenda-day svg{width:16px}
 @media(max-width:1023px){
-  .day-table-head h2,.panel-heading h2{font-size:17px;gap:6px}
+  .day-table-head h2,.panel-heading h2{font-size:16px;gap:6px}
   .pending-groups{max-height:none}
   .today-panel{padding:13px 14px}
   .mark-actions button,.slot-actions>button,.agenda-day{min-height:44px}
@@ -360,7 +360,7 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 }
 .quick-dialog[open]{display:flex;flex-direction:column;animation:day-in .22s ease-out}
 .quick-dialog::backdrop{background:rgba(13,23,40,.46);backdrop-filter:blur(3px)}
-.quick-dialog :is(input,select,button){box-sizing:border-box;min-width:0;min-height:44px;padding:6px 12px;font:inherit;color:var(--text);border-radius:11px;border:1px solid var(--line);background:var(--card)}
+.quick-dialog :is(input,select,button){box-sizing:border-box;min-width:0;min-height:44px;padding:6px 12px;font:inherit;color:var(--text);border-radius:12px;border:1px solid var(--line);background:var(--card)}
 .quick-dialog :is(input,select){width:100%;font-size:16px;font-weight:500}
 .quick-dialog :focus-visible,.day-notice button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .quick-head,.quick-footer{display:flex;align-items:center;gap:10px;justify-content:space-between;flex:none;padding:17px var(--pad)}
@@ -381,7 +381,7 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 .quick-footer button.quick-submit{flex:1;border:0}
 .day-notice{
   position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:80;display:flex;gap:10px;align-items:center;
-  border-radius:15px;background:var(--ink);color:var(--on-ink);padding:8px 15px;box-sizing:border-box;
+  border-radius:16px;background:var(--ink);color:var(--on-ink);padding:8px 15px;box-sizing:border-box;
   font-size:14px;line-height:1.5;width:max-content;min-height:52px;max-width:min(90vw,560px);overflow-wrap:anywhere;
   box-shadow:0 5px 25px #09112120
 }
@@ -422,7 +422,7 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
  isolation:isolate
 }
 .river-page::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--brand);opacity:.025;mask:url(assets/sidebar-ornament.webp) left bottom/420px auto no-repeat,url(assets/sidebar-ornament.webp) right top/520px auto no-repeat}
-.day-strip,.today-panel,.day-table{border-color:color-mix(in srgb,var(--line) 44%,var(--card));border-radius:18px;box-shadow:0 4px 15px color-mix(in srgb,var(--text) 3%,transparent)}
+.day-strip,.today-panel,.day-table{border-color:color-mix(in srgb,var(--line) 44%,var(--card));border-radius:16px;box-shadow:0 4px 15px color-mix(in srgb,var(--text) 3%,transparent)}
 .day-table-head h2,.panel-heading h2,.day-finale h2,.day-rest h3{font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:700;line-height:1.5}
 .day-table :is(.slot-time,.slot-copy small,.day-now),.day-metrics b,.day-strip b,.agenda-date small,.agenda-name,.week-range,.pending-name small,.day-finale p,.week-total,.free-break{font-family:"IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums}
 .day-strip{touch-action:pan-y pinch-zoom}
@@ -432,7 +432,7 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 .week-rail .day-tabs button{min-height:54px;gap:2px;border-radius:12px}
 .day-tabs [aria-current=date]:not([aria-selected=true]){background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .day-metrics{position:relative;width:fit-content;max-width:100%;padding-bottom:4px}
-.day-metrics>span>button{font:inherit;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:7px;cursor:pointer;min-height:26px;width:100%;color:inherit}
+.day-metrics>span>button{font:inherit;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:8px;cursor:pointer;min-height:26px;width:100%;color:inherit}
 .day-metrics button[aria-pressed=true]{background:var(--tint);box-shadow:0 0 0 3px var(--tint);color:var(--brand)}
 .progress-line{position:absolute;inset:auto 0 -3px;height:3px;border-radius:5px;background:var(--edge);overflow:hidden}
 .progress-line i{height:100%;display:block;background:var(--gold);border-radius:5px;transition:width .35s ease-out}
@@ -442,7 +442,7 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 }
 .day-table .lesson-more{margin-inline-end:-6px}
 .day-table .previous-toggle,.day-table .free-break{width:100%;border-radius:0!important;min-height:42px!important;border-top:1px solid var(--soft)!important}
-.previous-toggle b{background:var(--wash);border-radius:7px;padding:0 8px}
+.previous-toggle b{background:var(--wash);border-radius:8px;padding:0 8px}
 .previous-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 .timeline .free-break{position:relative;color:var(--dim)!important;font-size:13px!important}
 .timeline .free-break:after{display:none}
@@ -456,7 +456,7 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 .today-slot{gap:7px}
 .slot-copy{line-height:1.6}
 .pending-name bdi,.slot-copy bdi{font-weight:700;color:var(--brand)}
-.day-agenda button.agenda-day{padding:7px 6px;border-color:var(--wash);border-radius:11px}
+.day-agenda button.agenda-day{padding:7px 6px;border-color:var(--wash);border-radius:12px}
 .agenda-day[data-tomorrow=true]:not([data-picked=true]){background:var(--tint)}
 .agenda-date{align-items:center;gap:7px;min-width:79px}
 .agenda-date small{order:-1;display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:var(--wash);color:var(--brand);font-weight:600}
@@ -509,7 +509,7 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  .day-metrics>span>button{flex-direction:column-reverse;gap:0}
  .mobile-tools{flex-direction:column-reverse;gap:4px}
  .mobile-tools .user-portrait{--size:34px}
- .day-table .day-now button{padding-inline:5px;font-size:12.5px}
+ .day-table .day-now button{padding-inline:5px;font-size:13px}
  .agenda-date{min-width:73px}
 }
 @media(max-width:365px){
@@ -589,7 +589,7 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 }
 .upcoming .count-value{
  display:inline-flex;align-items:baseline;line-height:1.24!important;
- font:inherit;font-size:30px;letter-spacing:0!important
+ font:inherit;font-size:28px;letter-spacing:0!important
 }
 .upcoming .count-value bdi{
  font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:500;
@@ -614,15 +614,15 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 }
 @media(max-width:1023px){
  .river-page .mobile-head .day-greeting{font-size:14px}
- .river-page .mobile-head .day-intro h1{font-size:19px}
+ .river-page .mobile-head .day-intro h1{font-size:18px}
  .river-page .mobile-head .day-clock{font-size:12px}
  .river-page .mobile-tools :is(button,a){box-shadow:0 1px 5px #1b2c4114}
  .river-page .mobile-tools .user-portrait{background:color-mix(in srgb,var(--card) 90%,transparent)}
  .river-page .upcoming{padding:14px 16px!important;gap:9px!important}
  .upcoming .next-content{align-items:center!important}
- .upcoming .next-student{font-size:23px!important}
+ .upcoming .next-student{font-size:22px!important}
  .upcoming .next-label>span{font-weight:600!important}
- .upcoming .next-clock{gap:2px;font-size:12.5px}
+ .upcoming .next-clock{gap:2px;font-size:13px}
  .upcoming .count-value{font-size:clamp(23px,7.3vw,31px)!important}
  .upcoming .wait-track{margin:2px 0 3px}
  .river-page .scroll{scroll-padding-block-end:36px}
@@ -633,5 +633,5 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  .river-page .upcoming{padding:12px!important;gap:8px!important}
  .upcoming .next-clock{font-size:12px}
  .upcoming .count-value{font-size:22px!important}
- .river-page .mobile-head .day-intro h1{font-size:17px}
+ .river-page .mobile-head .day-intro h1{font-size:16px}
 }

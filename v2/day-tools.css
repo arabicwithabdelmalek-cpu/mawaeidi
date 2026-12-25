@@ -33,10 +33,10 @@
 .river-page .week-range button{min-height:30px;font:600 13px/1.4 var(--digit);text-align:center;padding:2px 5px;gap:4px}
 .river-page .week-range .this-week{font-size:12px;color:var(--learn);background:var(--tint);padding:1px 8px}
 .week-range svg{width:13px;color:var(--learn);flex:none}
-.week-rail .day-load{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--dim);font:600 11px/14px var(--digit);min-height:14px}
+.week-rail .day-load{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--dim);font:600 12px/14px var(--digit);min-height:14px}
 .day-strip .day-tabs .day-load i{box-shadow:none;transform:none;width:5px;height:5px}
 .day-strip .day-tabs [data-weight=rest] .day-load i{display:none}
-.day-strip .day-tabs [data-weight=busy] .day-load{color:var(--learn);background:var(--tint);padding:0 5px;border-radius:7px}
+.day-strip .day-tabs [data-weight=busy] .day-load{color:var(--learn);background:var(--tint);padding:0 5px;border-radius:8px}
 .day-strip .day-tabs [aria-selected=true] .day-load{color:var(--on-ink);background:transparent}
 .day-strip .day-tabs button[aria-selected=true][aria-current=date]{box-shadow:inset 0 -3px 0 var(--gold)}
 .river-page .day-strip{padding-top:3px}
@@ -51,9 +51,9 @@
 .river-page .portrait-button{border-radius:50%;flex:none}
 .river-page .portrait-button .river-face,.river-page .lesson-info>.river-face,.river-page .pending-who .river-face{--size:38px;font-size:16px}
 .river-page .portrait-button:hover{box-shadow:0 0 0 3px var(--honey)}
-.river-page .today-slot button.lesson-more{background:transparent;border-radius:11px;width:35px;min-height:36px;flex:none;color:var(--sub);border:1px solid var(--rim);padding:0}
+.river-page .today-slot button.lesson-more{background:transparent;border-radius:12px;width:35px;min-height:36px;flex:none;color:var(--sub);border:1px solid var(--rim);padding:0}
 .river-page .today-slot button.lesson-more svg{width:18px}
-.river-page .today-slot .move-grip{position:absolute;right:calc(var(--rail) - 14px);top:50%;translate:0 -50%;width:28px;height:36px;z-index:1;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;color:var(--sub);background:var(--card);border:1px solid var(--rim);border-radius:9px}
+.river-page .today-slot .move-grip{position:absolute;right:calc(var(--rail) - 14px);top:50%;translate:0 -50%;width:28px;height:36px;z-index:1;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;color:var(--sub);background:var(--card);border:1px solid var(--rim);border-radius:8px}
 .river-page .today-slot:has(.move-grip)::after{display:none}
 .river-page .today-slot[data-phase=next] .move-grip{background:var(--honey);color:var(--learn)}
 .river-page .today-slot[data-phase=live]{border-inline-start:3px solid var(--sage)}
@@ -72,7 +72,7 @@
 .day-notes .note-entry:focus-within{border-color:var(--gold)}
 .note-entry input{background:none;color:var(--text);font:500 calc(15px + var(--type-step))/1.5 "IBM Plex Sans Arabic",sans-serif;padding:4px 5px;flex:1;min-width:0;outline:none;border:0}
 .note-entry input::placeholder{color:var(--sub)}
-.river-page .note-entry .note-add{background:var(--ink);color:var(--on-ink);height:33px;width:33px;flex:none;border-radius:9px}
+.river-page .note-entry .note-add{background:var(--ink);color:var(--on-ink);height:33px;width:33px;flex:none;border-radius:8px}
 .river-page .note-add svg{width:19px;height:19px}
 .note-list{max-height:260px;overflow:auto}
 .note-row{gap:5px;align-items:flex-start;border-top:1px solid var(--mist);min-height:41px}
@@ -122,7 +122,7 @@
 @container week (max-width:330px){
  .river-page .week-rail{grid-template-columns:31px minmax(0,1fr) 31px}
  .river-page .week-rail .week-range{gap:2px}
- .river-page .week-range button{font-size:11.5px;padding-inline:3px}
+ .river-page .week-range button{font-size:12px;padding-inline:3px}
  .river-page .week-range svg{display:none}
 }
 @container table (max-width:650px){
@@ -166,7 +166,7 @@ dialog.river-dialog.day-dialog{width:min(446px,calc(100% - 24px));padding:19px;o
 .day-dialog .sheet-actions button.primary{margin:0}
 .day-dialog button.delete-note{color:var(--bad)}
 .day-dialog .carry-list{padding-inline-start:24px;overflow-wrap:anywhere}
-.day-dialog .cards-order{background:var(--mist);border-radius:14px;padding:3px 10px;margin-bottom:6px}
+.day-dialog .cards-order{background:var(--mist);border-radius:16px;padding:3px 10px;margin-bottom:6px}
 .day-dialog .order-entry+.order-entry{border-top:1px solid var(--rim)}
 .order-entry .option-toggle{flex:1;min-width:0}
 .day-dialog .panel-body button.sort-card{width:34px;min-height:32px;padding:2px;background:var(--card);font-size:18px;color:var(--brand)}
@@ -175,7 +175,7 @@ dialog.river-dialog.day-dialog{width:min(446px,calc(100% - 24px));padding:19px;o
 .day-dialog .choice-row{justify-content:space-between;border-block-start:1px solid var(--mist);padding:5px 0}
 .day-dialog .choice-row select{width:130px}
 .day-dialog .device-note{padding:8px 12px;font-size:13px;line-height:1.6;background:var(--honey);color:var(--brand);border-radius:10px}
-.day-dialog .month-shift{justify-content:space-between;color:var(--brand);font:700 17px var(--digit)}
+.day-dialog .month-shift{justify-content:space-between;color:var(--brand);font:700 16px var(--digit)}
 .month-picker .panel-body .month-shift button{width:40px;padding:0;font-size:24px;background:var(--mist)}
 .month-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;padding-block:8px}
 .month-days>b{padding:5px;font-size:14px;color:var(--sub)}
@@ -186,7 +186,7 @@ dialog.river-dialog.day-dialog{width:min(446px,calc(100% - 24px));padding:19px;o
 .month-picker .month-days button.month-day[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
 .day-dialog .move-fields label{flex:1;min-width:0;color:var(--brand)}
 .day-dialog .move-fields input{margin:4px 0}
-.day-dialog .move-summary,.last-attended{color:var(--brand);background:var(--mist);padding:12px;margin-top:10px;border-radius:11px;font:600 15px/1.65 var(--digit)}
+.day-dialog .move-summary,.last-attended{color:var(--brand);background:var(--mist);padding:12px;margin-top:10px;border-radius:12px;font:600 15px/1.65 var(--digit)}
 .day-dialog .move-summary:empty{display:none}
 .day-dialog.instant-roll{width:min(498px,calc(100% - 20px))}
 .day-dialog .roll-bar{justify-content:space-between;color:var(--brand)}
@@ -202,10 +202,10 @@ dialog.river-dialog.day-dialog{width:min(446px,calc(100% - 24px));padding:19px;o
 .roster{max-height:44dvh;overflow:auto;overscroll-behavior:contain;padding-inline:2px}
 .day-dialog .roll-warning{color:var(--learn)}
 .snapshot-row{gap:15px}
-.attendance-ring{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;flex:none;color:var(--brand);background:radial-gradient(closest-side,var(--card) 84%,transparent 87%),conic-gradient(var(--gold) var(--portion),var(--mist) 0);font:700 19px var(--digit)}
+.attendance-ring{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;flex:none;color:var(--brand);background:radial-gradient(closest-side,var(--card) 84%,transparent 87%),conic-gradient(var(--gold) var(--portion),var(--mist) 0);font:700 18px var(--digit)}
 html.day-drag{user-select:none;cursor:grabbing}
 .day-drag .today-slot.moving{opacity:.6}
-.move-dock,.move-ghost{position:fixed;z-index:101;background:var(--card);border:1px solid var(--rim);border-radius:18px;box-shadow:0 8px 36px #08183329;color:var(--brand);font:500 14px/1.4 "IBM Plex Sans Arabic",sans-serif}
+.move-dock,.move-ghost{position:fixed;z-index:101;background:var(--card);border:1px solid var(--rim);border-radius:16px;box-shadow:0 8px 36px #08183329;color:var(--brand);font:500 14px/1.4 "IBM Plex Sans Arabic",sans-serif}
 .move-dock{top:9px;left:50%;translate:-50% 0;width:min(96vw,510px);text-align:center;padding:10px;box-sizing:border-box}
 .move-dock strong{font-size:13px}
 .move-days{margin-top:6px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}

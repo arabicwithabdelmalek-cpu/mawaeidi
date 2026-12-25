@@ -9,7 +9,7 @@ html.still :is(button,a,.press,[role=button],[role=tab],[role=radio]):active:not
 /* الموبايل: أقل مقاس للمس 44، وخانات الكتابة 16 علشان الآيفون ما يعملش زوم لوحده */
 @media(max-width:1023px){
   #v2root :is(button,[role=tab],[role=radio],[role=button],select):not([role=switch],.dense){min-height:44px!important}
-  #v2root :is(button,[role=button])[aria-label]:not([role=switch],.dense){min-width:44px!important}
+  #v2root :is(button,[role=button])[aria-label]:not([role=switch],.dense,.move-grip){min-width:44px!important}
   #v2root [role=button]{box-sizing:border-box}
   :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){font-size:16px!important}
 }

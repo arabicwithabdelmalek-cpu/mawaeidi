@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>مواعيدي — حالة الحصة</title>
 <link rel="stylesheet" href="../styles/lesson-recap.css?v=1">
-<link rel="stylesheet" href="./status.css?v=3">
-<script src="./bridge.js?v=61"></script>
+<link rel="stylesheet" href="./status.css?v=4">
+<script src="./bridge.js?v=62"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -137,6 +137,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="st-field"><span>الساعة</span><button type="button" class="mw-time" aria-haspopup="dialog" onClick="{{openTime}}" aria-label="الساعة الجديدة: {{newTimeLabel}}">{{newTimeLabel}}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
 <p class="wide">{{xMoveNote}}</p>
 <sc-if value="{{hasConflict}}" hint-placeholder-val="{{ false }}"><p class="wide" role="alert">{{conflictText}}</p></sc-if>
+<sc-if value="{{hasFree}}" hint-placeholder-val="{{ false }}"><button type="button" class="wide st-line st-free" onClick="{{useFree}}">{{freeLabel}}</button></sc-if>
 </div></sc-if>
 <sc-if value="{{hasNote}}" hint-placeholder-val="{{ true }}"><label class="st-field"><span>ملاحظة (اختياري)</span><input placeholder="{{notePh}}" value="{{note}}" onChange="{{setNote}}" maxlength="500"></label></sc-if>
 <sc-if value="{{statusHasRecap}}" hint-placeholder-val="{{ false }}"><button type="button" class="st-line" onClick="{{openRecap}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h3"/></svg><span>اكتب وقفنا فين في الدرس</span></button></sc-if>

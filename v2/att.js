@@ -130,7 +130,7 @@
     const known=new Set(rows.map(g=>g.lessonId));
     const off=data.rows&&typeof H.lessons==="function"?(H.lessons()||[]).filter(L=>L&&L.type==="teach"&&L.studentType==="group"&&!known.has(L.id)).map(L=>({
       name:title(L.name),meta:studentsAr((L.groupStudents||[]).length)+(scheduleText(L)?" · "+scheduleText(L):""),
-      open:e=>{prevent(e);H.go("lesson-form",{l:L.id})}})):[];
+      open:async e=>{prevent(e);if(c.__offBusy)return;c.__offBusy=true;const ok=await H.attendanceEnable(L.id);c.__offBusy=false;if(ok){c.__aggYm=null;H.flash("اتفعّل كشف الحضور من النهارده · "+title(L.name))}else H.flash("ما اتفعّلش. راجع الاتصال وجرّب تاني.",null,true);c.setState({})}})):[];
     const src=tab==="active"?active:archive;
     const groups=src.map(g=>{
       const isActive=tab==="active",t=g.summary;
@@ -222,7 +222,7 @@
         countSt:i.finished?"background:var(--bad-bg);color:var(--bad)":low?"background:color-mix(in srgb,var(--gold2) 40%,var(--card));color:var(--brand)":"background:var(--soft);color:var(--brand)",
         finished:i.finished,canRenew:i.finished||paused,renewLabel:busy?"بيتحفظ…":paused?(i.finished?"جدّد واستأنف":"استأنف الحصص"):"جدّد ("+i.size+" "+hw(i.size)+")",
         renew:e=>{prevent(e);if(st.pkgBusy)return;c.setState({pkgBusy:L.id,pkgErr:""});
-          Promise.resolve(paused&&!i.finished?H.pauseLessons([L.id],false):H.pkgRenew(L.id,i.size)).then(ok=>c.setState({pkgBusy:"",pkgErr:ok?"":"ما اتحفظتش. راجع تعارض المواعيد والاتصال، وجرّب تاني."}))},
+          Promise.resolve(H.packageAction(L.id,paused&&!i.finished?"resume":"renew",i.size)).then(ok=>c.setState({pkgBusy:"",pkgErr:ok?"":"ما اتحفظتش. راجع تعارض المواعيد والاتصال، وجرّب تاني."}))},
         open:e=>{prevent(e);H.go("lesson-form",{l:L.id})}};
     });
     const running=packages.filter(x=>!x.finished&&!x.paused),done=packages.filter(x=>x.finished),paused=packages.filter(x=>x.paused&&!x.finished);

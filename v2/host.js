@@ -700,11 +700,11 @@
     const times=lesson.schedules.map(s=>s.day+"|"+s.time);
     return new Set(times).size!==times.length;
   }
-  async function addLesson(raw,startOn=""){
+  async function addLesson(raw,startOn="",track=true){
     const lesson=buildLesson(raw);
     if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
-    // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها على طول (والإيقاف من تعديل الحصة)
-    if(lesson.type==="teach"&&lesson.studentType==="group")
+    // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها، إلا لو المعلم اختار من غيره وهو بيضيفها
+    if(track&&lesson.type==="teach"&&lesson.studentType==="group")
       return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn)?lesson:null;
     return await commit([...lessons,startOn?window.MawaeidiLessonModel.withLessonStart(lesson,startOn):lesson])?lesson:null;
   }
@@ -741,6 +741,8 @@
   const AUTO_DONE_MS=48*3600000;
   function autoDone(o){
     if(!o||occurrenceRawStatus(o)!=="default"||!occurrenceHasEnded(o))return false;
+    // حصة من غير تسجيل حضور: بتتحسب أول ما تخلص
+    if(o.lesson?.attendance==="off")return true;
     let start=null;try{start=wallTimeToInstant(o.date,o.time,SCHEDULE_TIMEZONE)}catch{}
     if(!start)return o.date<=addDaysToDateKey(currentDateKey(),-2);
     return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();

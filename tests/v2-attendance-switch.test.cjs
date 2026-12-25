@@ -54,5 +54,29 @@ function open(config){
   // النت وقع: ما بنقولش متوقف
   s=open(null);s.view();await tick();v=s.view();
   assert.equal(v.attState,"مش معروف");v.attToggle();assert.equal(s.view().attState,"مش معروف");
+  // فردي: الإعداد جوه الحصة نفسها
+  const solo=M.normalizeLesson({id:"g1",name:"نور",type:"teach",studentIds:["n"],attendance:"off",duration:60,schedules:group.schedules});
+  assert.equal(solo.attendance,"off");
+  assert.equal(M.reviseSchedule(solo,{...solo,duration:45},today).attendance,"off","other edits keep the choice");
+  assert.equal("attendance" in M.normalizeLesson({...solo,studentType:"group"}),false);
+  assert.equal("attendance" in M.normalizeLesson({...solo,type:"learn"}),false);
+  assert.equal(M.normalizeLessons(JSON.parse(JSON.stringify([solo])))[0].attendance,"off","survives storage and backup");
+  s=open(null);s.H.lessons=()=>[solo];v=s.view();
+  assert.equal(v.attState,"متوقف");assert.equal(window.v2Dirty(),false);
+  s.H.saveLesson=async(L,change)=>{s.H.saved=M.reviseSchedule(solo,L,today);s.H.change=change;return true};
+  v.attToggle();v=s.view();assert.equal(v.attState,"شغال");
+  v.save();await tick();await tick();
+  assert.equal("attendance" in s.H.saved,false,"turning it back on sticks");assert.equal(s.H.change,null);assert.match(s.H.closed,/الحضور اشتغل/);
+  // الإضافة: ظاهر وشغال من الأول، والاختيار بيوصل للحفظ
+  for(const kind of ["ind","group"]){
+    s=open(null);s.H.lessons=()=>[];s.H.students=()=>[];s.H.flash=()=>{};
+    s.H.studentsFor=async()=>["x"];s.H.addLesson=async(raw,start,track)=>{s.H.added=[raw,track];return null};
+    s.view=()=>window.V2A.add(s.c,{},s.H);s.H.params=()=>({});v=s.view();
+    assert.equal(v.canAtt,true);assert.equal(v.attState,"شغال");
+    if(kind==="group"){const g=v.kinds.find(k=>/مجموعة/.test(k.label));g.pick();v=s.view();assert.match(v.attNote,/كل طالب/)}
+    v.attToggle();assert.equal(s.view().attState,"متوقف");
+  }
+  const learn=v.types&&v.types.find(t=>/أتعلّم/.test(t.label));
+  if(learn){learn.pick();assert.equal(s.view().canAtt,false,"my own lessons have no roll")}
   console.log("Attendance switch: state, unsaved warning, on/off save and unknown state passed.");
 })().catch(e=>{console.error(e);process.exit(1)});

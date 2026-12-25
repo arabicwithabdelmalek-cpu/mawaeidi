@@ -190,8 +190,13 @@ async function rosterAndZones(browser,origin){
   await frame.locator(".preview-name").getByText("طالب 13",{exact:true}).first().waitFor({timeout:3500});
   await search.fill("");
   await frame.locator(".preview-name").getByText(chosen,{exact:true}).first().waitFor({timeout:3500});
-  await frame.locator(".roster-scope button").last().click();
+  // A scope with nobody in it is not offered, so the empty state is reached by searching.
+  assert.equal(await frame.locator(".roster-scope button").filter({hasText:"واقفين"}).count(),0);
+  await search.fill("اسم مش موجود");
   await frame.getByText("مفيش نتيجة",{exact:true}).waitFor({timeout:3500});
+  await search.fill("");
+  await frame.locator(".roster-scope button").last().click();
+  await cards.nth(10).waitFor({timeout:3500});
   await frame.locator(".roster-scope button").first().click();
   await cards.nth(10).waitFor({timeout:3500});
   assert.deepEqual(audio,[],"Selecting a student must not preload audio clips");

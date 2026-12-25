@@ -2,7 +2,7 @@
 .roster-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .roster-scope button{
  display:flex;align-items:center;justify-content:center;gap:10px;min-height:42px;
- background:var(--card);border:1px solid var(--panel-line);border-radius:13px;color:var(--muted);
+ background:var(--card);border:1px solid var(--panel-line);border-radius:12px;color:var(--muted);
  line-height:1.5;font-family:inherit;font-size:14px;font-weight:600;
  cursor:pointer;padding:6px 13px;white-space:nowrap
 }
@@ -20,7 +20,7 @@
 .student-grid>.roster-group:not(:first-child){margin-top:14px}
 .roster-group-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:12px 18px 8px;background:var(--paper);border-top:1px solid var(--soft)}
 .roster-divider:after{content:"";height:1px;background:var(--panel-line);flex:1}
-.student-card,.student-pane>.student-preview{box-shadow:var(--panel-shadow);border:1px solid var(--panel-line);border-radius:18px;background:var(--card)}
+.student-card,.student-pane>.student-preview{box-shadow:var(--panel-shadow);border:1px solid var(--panel-line);border-radius:16px;background:var(--card)}
 .student-card{
  position:relative;display:flex;flex-direction:column;gap:10px;padding:16px 15px 11px;
  line-height:1.5;overflow-wrap:anywhere;cursor:pointer;box-sizing:border-box;
@@ -43,16 +43,16 @@
 .student-id>div{display:grid;min-width:0;gap:3px}
 .student-id b{font-weight:700;font-size:16px;color:var(--brand);line-height:1.45}
 .student-meta{font-size:13px;color:var(--muted)}
-.student-next{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;min-height:26px}
+.student-next{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;min-height:26px}
 .student-next svg{flex:none}
 .student-next .student-toggle{margin-inline-start:auto}
 .student-card[data-today=true] .student-next{color:var(--learn)!important;font-weight:700}
-.student-credit{border-radius:9px;font-weight:500;font-size:12.5px;padding:6px 9px;text-wrap:pretty}
+.student-credit{border-radius:8px;font-weight:500;font-size:13px;padding:6px 9px;text-wrap:pretty}
 .student-foot{
  display:flex;align-items:center;justify-content:space-between;gap:10px;
  border-top:1px solid var(--panel-line);padding-top:8px;margin-top:auto
 }
-.student-rate{flex:1;min-width:0;display:grid;gap:5px;color:var(--muted);font-size:12.5px}
+.student-rate{flex:1;min-width:0;display:grid;gap:5px;color:var(--muted);font-size:13px}
 .student-rate b{margin-inline-start:4px}
 .rate-track,.rate-track i{display:block;height:5px;border-radius:5px;background:var(--line2)}
 .student-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;
@@ -65,7 +65,7 @@
  border-color:var(--panel-line)!important;overflow-wrap:anywhere
 }
 .student-preview>.swap{padding:0 0 14px;border-bottom:1px solid var(--panel-line)}
-.student-preview .preview-name{font-size:21px!important;line-height:1.55}
+.student-preview .preview-name{font-size:20px!important;line-height:1.55}
 .recent-lessons{display:grid;gap:7px;font-size:14px;color:var(--brand)}
 .preview-line{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.7}
 .preview-line>span{color:var(--muted)}.preview-line>b{font-weight:600;text-align:end}
@@ -78,7 +78,7 @@
 @media(max-width:1023px){
  .student-grid,.roster-scope{margin:12px 20px 0}
  .student-grid{gap:12px}
- .student-id b{font-size:17px}
+ .student-id b{font-size:16px}
  .student-card{gap:7px;padding:13px 15px 10px}
  .roster-scope{gap:5px}
  .roster-scope button{flex:1;gap:5px;padding:4px 6px;font-size:13px}

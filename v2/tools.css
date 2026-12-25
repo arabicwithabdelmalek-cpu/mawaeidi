@@ -36,7 +36,7 @@ body.v2-active :is(#toolDialog,#studentEditor,#importPreview) :is(input:not([typ
   border-radius:12px;border:1px solid var(--v2-line,#d2d6df);color:var(--v2-text,#1e293b);
   background:var(--v2-card,white);font:inherit;min-width:0;max-width:100%;box-sizing:border-box;
 }
-body.v2-active #toolDialog :is(h2,#toolTitle){font:700 21px "Reem Kufi",system-ui;color:var(--v2-brand,#334155)}
+body.v2-active #toolDialog :is(h2,#toolTitle){font:700 20px "Reem Kufi",system-ui;color:var(--v2-brand,#334155)}
 body.v2-active #toolDialog :is(.tool-head,#toolBody,.ev-form,.ev-form label){background:var(--v2-card,white);color:var(--v2-text,#1e293b)}
 body.v2-active #toolDialog :is(#toolIntro,.ev-help){color:var(--v2-muted,#58687b)}
 body.v2-active :is(#toolDialog,#studentEditor,#importPreview) :is(.save,.btn.primary){background:var(--v2-ink,#334155);color:var(--v2-on-ink,white);border-radius:12px}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تصدير تقرير الحضور · كمبيوتر</title>
-<script src="./bridge.js?v=60"></script>
+<script src="./bridge.js?v=61"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -50,7 +50,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
 <legend style="padding: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--brand)">التقرير لمين؟</legend>
 <div role="radiogroup" aria-label="نوع التقرير" style="display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--soft)">
-<sc-for list="{{kinds}}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{k.sel}}" onClick="{{k.pick}}" style="flex: 1; height: 42px; border: 0; border-radius: 9px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; {{k.st}}">{{k.l}}</button></sc-for>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{k.sel}}" onClick="{{k.pick}}" style="flex: 1; height: 42px; border: 0; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; {{k.st}}">{{k.l}}</button></sc-for>
 </div>
 </fieldset>
 
@@ -58,7 +58,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 <sc-if value="{{isStudent}}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">الطالب</span>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{people}}" as="p" hint-placeholder-count="5"><button type="button" aria-pressed="{{p.sel}}" onClick="{{p.pick}}" style="min-height: 40px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; {{p.st}}">{{p.l}}</button></sc-for></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{people}}" as="p" hint-placeholder-count="5"><button type="button" aria-pressed="{{p.sel}}" onClick="{{p.pick}}" style="min-height: 40px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; {{p.st}}">{{p.l}}</button></sc-for></div></div>
 </sc-if>
 
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">الفترة</span>
@@ -69,13 +69,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 <fieldset style="margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); display: flex; flex-direction: column; gap: 4px">
 <legend style="padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--brand)">يحتوي على</legend>
-<sc-for list="{{opts}}" as="o" hint-placeholder-count="3"><label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14.5px; cursor: pointer"><input type="checkbox" checked="{{o.on}}" onChange="{{o.flip}}" style="width: 20px; height: 20px; accent-color: var(--ink)"><span style="flex: 1; display: flex; flex-direction: column">{{o.l}}<small style="font-size: 12px; color: var(--muted)">{{o.sub}}</small></span></label></sc-for>
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="3"><label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer"><input type="checkbox" checked="{{o.on}}" onChange="{{o.flip}}" style="width: 20px; height: 20px; accent-color: var(--ink)"><span style="flex: 1; display: flex; flex-direction: column">{{o.l}}<small style="font-size: 12px; color: var(--muted)">{{o.sub}}</small></span></label></sc-for>
 </fieldset>
 
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">شكل الملف</span>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{formats}}" as="f" hint-placeholder-count="3"><button type="button" aria-pressed="{{f.sel}}" onClick="{{f.pick}}" style="min-height: 64px; border-radius: 14px; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; {{f.st}}"><b style="font-size: 14px">{{f.l}}</b><small style="font-size: 11.5px">{{f.sub}}</small></button></sc-for></div></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{formats}}" as="f" hint-placeholder-count="3"><button type="button" aria-pressed="{{f.sel}}" onClick="{{f.pick}}" style="min-height: 64px; border-radius: 16px; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; {{f.st}}"><b style="font-size: 14px">{{f.l}}</b><small style="font-size: 12px">{{f.sub}}</small></button></sc-for></div></div>
 
-<div style="padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 13px; color: var(--brand)">{{preview}}</div>
+<div style="padding: 12px 14px; border-radius: 16px; background: var(--soft); font-size: 13px; color: var(--brand)">{{preview}}</div>
 </div>
 
 <div style="padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px">
@@ -84,8 +84,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </div><aside aria-label="شرح" style="flex: 0 1 320px; min-width: 260px; padding: 22px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
 <i aria-hidden="true" style="display: inline-block; width: 180px; height: 180px; color: var(--brand); background: currentColor; -webkit-mask: url(assets/report-cover.webp) center/contain no-repeat; mask: url(assets/report-cover.webp) center/contain no-repeat"></i>
 <b style="font: 700 20px 'Reem Kufi', sans-serif; color: var(--brand)">تقرير تبعته وإنت مطمّن</b>
-<span style="font-size: 13.5px; color: var(--muted); line-height: 1.7">الطالب أو ولي الأمر يشوف النسبة والتواريخ بوضوح.</span>
-<ol style="margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--soft); list-style: none; display: flex; flex-direction: column; gap: 10px; text-align: right; align-self: stretch"><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">1</span><span>PDF للطباعة أو الإرسال.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">2</span><span>Excel لو عايز تحسب بنفسك.</span></li><li style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">3</span><span>تقدر تختار فترة أكتر من شهر.</span></li></ol>
+<span style="font-size: 14px; color: var(--muted); line-height: 1.7">الطالب أو ولي الأمر يشوف النسبة والتواريخ بوضوح.</span>
+<ol style="margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--soft); list-style: none; display: flex; flex-direction: column; gap: 10px; text-align: right; align-self: stretch"><li style="display: flex; gap: 10px; font-size: 14px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">1</span><span>PDF للطباعة أو الإرسال.</span></li><li style="display: flex; gap: 10px; font-size: 14px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">2</span><span>Excel لو عايز تحسب بنفسك.</span></li><li style="display: flex; gap: 10px; font-size: 14px; line-height: 1.7; color: var(--text)"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">3</span><span>تقدر تختار فترة أكتر من شهر.</span></li></ol>
 </aside></main>
 </div>
 

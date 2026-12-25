@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — كشف شهر المجموعة</title>
-<link rel="stylesheet" href="./pages.css?v=2">
-<script src="./bridge.js?v=60"></script>
+<link rel="stylesheet" href="./pages.css?v=3">
+<script src="./bridge.js?v=61"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -17,12 +17,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .rise{animation:rise .55s cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.rise{animation:none}}
-.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;border:1px solid var(--soft);border-radius:14px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;border:1px solid var(--soft);border-radius:16px}
 .t th,.t td{padding:11px 12px;border-bottom:1px solid var(--soft);font-size:14px;text-align:right}
-.t thead th{background:var(--paper);color:var(--muted);font-size:12.5px;font-weight:700}
+.t thead th{background:var(--paper);color:var(--muted);font-size:13px;font-weight:700}
 .t{display:table;table-layout:fixed}.t .thead{display:table-header-group}.t .tbody{display:table-row-group}.t .tr{display:table-row}
 .t .th,.t .td{display:table-cell;padding:11px 12px;border-bottom:1px solid var(--soft);font-size:14px;text-align:right;vertical-align:middle}
-.t .th{font-weight:700}.t .thead .th{background:var(--paper);color:var(--muted);font-size:12.5px;font-weight:700}
+.t .th{font-weight:700}.t .thead .th{background:var(--paper);color:var(--muted);font-size:13px;font-weight:700}
 .t .tbody .tr:last-child .td,.t .tbody .tr:last-child .th{border-bottom:0}
 .t .who{border:0;padding:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:right}
 .t .who:hover{text-decoration:underline}
@@ -50,18 +50,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </div>
 </aside>
 <main class="pg">
-<a href="D-desk-att-groups.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13.5px; font-weight: 700; text-decoration: none; color: var(--brand)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>كل المجموعات</a>
+<a href="D-desk-att-groups.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; font-weight: 700; text-decoration: none; color: var(--brand)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>كل المجموعات</a>
 
 <header class="rise" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 30px; font-weight: 700; color: var(--brand)">{{groupTitle}}</h1>
+<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 28px; font-weight: 700; color: var(--brand)">{{groupTitle}}</h1>
 <span style="font-size: 14px; color: var(--muted)">{{groupMetaLong}}</span>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
 <div style="display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card); border: 1px solid var(--line)">
-<button type="button" aria-label="الشهر اللي قبله" onClick="{{prevMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">›</button>
+<button type="button" aria-label="الشهر اللي قبله" onClick="{{prevMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">›</button>
 <b style="min-width: 120px; text-align: center; font-size: 15px; color: var(--brand)">{{monthLabel}}</b>
-<button type="button" aria-label="الشهر اللي بعده" onClick="{{nextMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">‹</button>
+<button type="button" aria-label="الشهر اللي بعده" onClick="{{nextMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">‹</button>
 </div>
 <a href="D-desk-att-export.dc.html" style="min-height: 48px; padding: 0 18px; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none">تصدير تقرير المجموعة</a>
 </div>
@@ -71,7 +71,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <section class="pg-card rise" aria-label="حصص الشهر"><div class="pg-bar"><h2 class="pg-title">حصص الشهر</h2><div class="pg-seg" role="tablist" aria-label="فلترة الحصص"><sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{f.sel}}" onClick="{{f.pick}}" style="{{f.st}}">{{f.l}}</button></sc-for></div></div>
 <sc-if value="{{noSessions}}" hint-placeholder-val="{{ false }}"><p class="pg-foot">{{noSessionsText}}</p></sc-if>
 <sc-for list="{{sessions}}" as="s" hint-placeholder-count="6"><div class="pg-row sess-row"><div class="sess-day"><b>{{s.day}}</b><span>{{s.wd}}</span></div><span style="font-weight:600;overflow-wrap:anywhere">{{s.title}}</span><div><span class="pg-tag" style="{{s.pillSt}}">{{s.pill}}</span></div><div class="pg-meter"><sc-if value="{{s.hasAtt}}" hint-placeholder-val="{{ true }}"><span class="track"><i style="width:{{s.attW}};background:{{s.attBg}}"></i></span><b>{{s.att}}</b></sc-if></div><div class="pg-end"><a class="pg-btn small" href="#" onClick="{{s.open}}" style="{{s.btnSt}}">{{s.btn}}</a><sc-if value="{{s.canHide}}" hint-placeholder-val="{{ true }}"><button type="button" class="pg-btn small plain" onClick="{{s.hide}}" aria-label="{{s.hideAria}}">إخفاء</button></sc-if><button type="button" class="pg-btn small" aria-label="{{s.moreAria}}" onClick="{{s.menu}}" style="padding:0 12px">⋯</button></div></div></sc-for>
-<sc-if value="{{hasHidden}}" hint-placeholder-val="{{ false }}"><div class="pg-bar" style="border-top:1px solid var(--soft)"><b style="font-size:14.5px;color:var(--brand)">{{hiddenTitle}}</b><span class="pg-muted">مش محسوبة في أرقام الشهر</span></div><sc-for list="{{hiddenDays}}" as="h" hint-placeholder-count="1"><div class="hid-row"><b>{{h.day}}</b><span>{{h.why}}</span><button type="button" class="pg-btn small" onClick="{{h.back}}">{{h.label}}</button></div></sc-for></sc-if></section>
+<sc-if value="{{hasHidden}}" hint-placeholder-val="{{ false }}"><div class="pg-bar" style="border-top:1px solid var(--soft)"><b style="font-size:15px;color:var(--brand)">{{hiddenTitle}}</b><span class="pg-muted">مش محسوبة في أرقام الشهر</span></div><sc-for list="{{hiddenDays}}" as="h" hint-placeholder-count="1"><div class="hid-row"><b>{{h.day}}</b><span>{{h.why}}</span><button type="button" class="pg-btn small" onClick="{{h.back}}">{{h.label}}</button></div></sc-for></sc-if></section>
 </div><div><section class="pg-card rise" aria-label="كشف الشهر"><div class="pg-bar"><h2 class="pg-title">كشف الطلاب</h2><span class="pg-muted">من الحصص اللي اتسجلت بس</span></div><div style="padding:0 20px 4px"><div style="overflow-x: auto">
 <div class="t" role="table" aria-label="كشف الشهر">
 <div class="thead" role="rowgroup"><div class="tr" role="row"><span class="th" role="columnheader" style="width: 34%">الطالب</span><span class="th" role="columnheader" style="width: 14%">حضر</span><span class="th" role="columnheader" style="width: 14%">غاب بعذر</span><span class="th" role="columnheader" style="width: 16%">غاب من غير عذر</span><span class="th" role="columnheader" style="width: 22%">النسبة</span></div></div>

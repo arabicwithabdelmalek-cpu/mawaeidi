@@ -18,13 +18,13 @@
 .sidebar :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
 .sidebar .brand-row{display:flex;align-items:center;gap:4px;padding-bottom:6px}
-.sidebar a.sidebar-brand{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:2px 8px;border-radius:12px;color:var(--brand);font:700 25px/1.25 "Reem Kufi",sans-serif}
+.sidebar a.sidebar-brand{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:2px 8px;border-radius:12px;color:var(--brand);font:700 24px/1.25 "Reem Kufi",sans-serif}
 .sidebar-brand svg{width:36px;height:36px}
-.sidebar-brand small{display:block;margin-top:1px;color:var(--learn);font:500 12.5px/1.4 "IBM Plex Sans Arabic",sans-serif}
+.sidebar-brand small{display:block;margin-top:1px;color:var(--learn);font:500 13px/1.4 "IBM Plex Sans Arabic",sans-serif}
 .sidebar .rail-toggle{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;color:var(--muted)}
 
 .sidebar .open-finder{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border:1px solid color-mix(in srgb,var(--line) 70%,var(--card));border-radius:12px;color:var(--muted);font-size:14px}
-.open-finder kbd{margin-right:auto;color:var(--muted);font:500 11.5px/1 system-ui,sans-serif}
+.open-finder kbd{margin-right:auto;color:var(--muted);font:500 12px/1 system-ui,sans-serif}
 .sidebar a.sidebar-add{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;background:var(--ink);color:var(--on-ink);font-weight:700}
 .sidebar-add svg{color:var(--gold2)}
 
@@ -32,14 +32,14 @@
 .sidebar a.navl{position:relative;display:flex;align-items:center;gap:12px;min-height:var(--item);padding:0 12px;border-radius:10px;color:var(--side-text)}
 .sidebar a.navl>span:not([class]){flex:1;min-width:0}
 .sidebar .side-gap{height:1px;margin:8px 12px;background:color-mix(in srgb,var(--line) 45%,var(--card))}
-.side-badge{min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:8px;background:var(--learn-bg);color:var(--learn);font-size:12.5px;font-weight:700;line-height:22px;text-align:center}
+.side-badge{min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:8px;background:var(--learn-bg);color:var(--learn);font-size:13px;font-weight:700;line-height:22px;text-align:center}
 
 .side-foot{margin-top:auto;padding-top:10px;display:flex;flex-direction:column;gap:2px;border-top:1px solid color-mix(in srgb,var(--line) 45%,var(--card))}
 .sidebar a.river-account{gap:10px;min-height:54px;padding:6px 8px}
 .river-account .user-portrait{background:var(--learn-bg);color:var(--learn)}
 .river-account .account-lines{display:grid;flex:1;min-width:0}
 .account-lines bdi{overflow:hidden;color:var(--text);font-size:14px;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
-.account-lines small{color:var(--muted);font-size:12.5px;font-weight:400}
+.account-lines small{color:var(--muted);font-size:13px;font-weight:400}
 
 /* المكان اللي أنت فيه: لون هادي من غير ظل. data-going بتتحط أول ما تدوس، قبل ما الصفحة تفتح */
 .sidebar:not(:has([data-going])) a.navl[aria-current],.sidebar a.navl[data-going]{background:var(--side-on);color:var(--brand);font-weight:700}
@@ -58,7 +58,7 @@
 .rail-small .side-badge{position:absolute;top:7px;inset-inline-end:9px;min-width:9px;width:9px;height:9px;padding:0;border-radius:50%;background:var(--gold);font-size:0}
 
 @media(max-height:760px){.sidebar{--item:38px;padding-block:14px 10px;gap:8px}.sidebar .brand-row{padding-bottom:0}.sidebar nav{padding-top:2px}.sidebar .side-gap{margin-block:5px}}
-@media(max-height:660px){.sidebar{--item:34px;padding-block:8px;gap:6px;font-size:14.5px}.sidebar :is(.open-finder,.sidebar-add){height:38px}.sidebar .side-gap{margin-block:3px}.side-foot{padding-top:5px}.sidebar a.river-account{min-height:46px;padding-block:3px}}
+@media(max-height:660px){.sidebar{--item:34px;padding-block:8px;gap:6px;font-size:15px}.sidebar :is(.open-finder,.sidebar-add){height:38px}.sidebar .side-gap{margin-block:3px}.side-foot{padding-top:5px}.sidebar a.river-account{min-height:46px;padding-block:3px}}
 @media(max-height:575px){.sidebar{--item:30px;gap:4px}.sidebar nav{gap:0}.sidebar-brand small{display:none}.sidebar-brand svg{height:28px}.sidebar :is(.open-finder,.sidebar-add){height:34px}.sidebar a.river-account{min-height:42px;padding-block:1px}}
 
 /* الصفحة بتظهر كاملة وثابتة: تكبير وتحريك الكلام بيخليه مغبّش لحد ما الحركة تخلص */

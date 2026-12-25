@@ -10,7 +10,7 @@
 .world-hero :is(path.wclk-h,path.wclk-m){fill:#f9fbff}
 .world-hero :is(g.wclk-h,g.wclk-m) line{stroke:#f9fbff}
 .city-clock>svg{flex:none}
-.city-clock .city-time{margin-top:4px;font-size:25px!important}
+.city-clock .city-time{margin-top:4px;font-size:24px!important}
 .city-clock>div{min-width:0;overflow-wrap:anywhere}
 .lane-heading,.lane-controls{flex-wrap:wrap;align-items:center!important}
 .lane-controls [role=tab]{white-space:nowrap}
@@ -39,7 +39,7 @@
  color:var(--brand);background:color-mix(in srgb,var(--soft) 56%,var(--card));
  font-family:inherit;font-size:14px;line-height:1.15;font-weight:600;white-space:nowrap
 }
-.lane-hours button small{font-size:11px;line-height:1.2;opacity:.93}
+.lane-hours button small{font-size:12px;line-height:1.2;opacity:.93}
 .lane-hours [data-period=eve]{background:var(--learn-bg);color:var(--learn)}
 .lane-hours [data-period=night]{background:#45546b;color:#fff}
 .lane-hours button[data-now=true]{background:var(--gold2);color:#253247}
@@ -63,8 +63,8 @@
  .zone-label b{flex:none}
  .lane-hours{gap:5px}
  .lane-hours button{width:43px;flex:none}
- .world-hero h1{font-size:clamp(17px,5vw,22px)!important}
- .world-hero .world-time{font-size:34px!important}
+ .world-hero h1{font-size:20px!important}
+ .world-hero .world-time{font-size:32px!important}
 }
 @media(max-width:359px){
  .world-hero{padding:12px!important}

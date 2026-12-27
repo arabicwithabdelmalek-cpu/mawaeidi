@@ -23,13 +23,14 @@ A.early=()=>{st().early=true;re()};
 
 /* ================= نافذة الحصة ================= */
 UI.openLesson=(key,mode)=>{const o=D.find(key);if(!o)return;
-  openSheet(render,{key,mode:mode==="roll"?"":mode||"",roll:{...(o.rec.roll||{})},note:o.rec.note||""},{cls:"lsheet",label:D.title(o.lesson),after:(h,s,f)=>{if(f&&s.mode==="note"){const n=document.getElementById("lnote");if(n)n.focus()}}});
+  openSheet(render,{key,mode:mode==="roll"?"":mode||"",roll:{...(o.rec.roll||{})},sn:{...(o.rec.sn||{})},snOpen:!!o.rec.sn,note:o.rec.note||""},{cls:"lsheet",label:D.title(o.lesson),after:(h,s,f)=>{if(f&&s.mode==="note"){const n=document.getElementById("lnote");if(n)n.focus()}}});
 };
 const REASONS=["الطالب اعتذر","الطالب ماجاش","أنا اعتذرت","إجازة"];
 const MARK={p:["حاضر","p"],a:["غايب","a"],e:["بعذر","e"]};
 function rollBox(o,s){
+  const nt=s.snOpen?`<div class="snb">${D.members(o.lesson).map(m=>`<label class="fld"><span>${esc(D.firstName(m.name))}</span><input id="sn-${m.id}" data-in="snote" data-m="${m.id}" value="${esc(s.sn[m.id]||"")}" placeholder="ملاحظة عنه"></label>`).join("")}</div>`:`<button type="button" class="link" data-a="snopen">ملاحظة على طالب بعينه</button>`;
   const ms=D.members(o.lesson),n=ms.filter(m=>(s.roll[m.id]||"p")==="p").length;
-  return `<div class="roll"><p class="hint">الكل حاضر. دوس على اللي غاب، ودوسة كمان لو بعذر.</p><div class="rgrid">${ms.map(m=>{const k=s.roll[m.id]||"p";return `<button type="button" class="rp ${k}" data-a="mark" data-v="${m.id}" aria-label="${esc(m.name)}: ${MARK[k][0]}">${face(m.face,"fill")}<b>${esc(D.firstName(m.name))}</b><small>${MARK[k][0]}</small></button>`}).join("")}</div><button class="btn big" data-a="saveroll">${icon("check")}${o.state==="done"?"عدّل الحضور":"سجّل"}: ${n} من ${ms.length} حضروا</button></div>`;
+  return `<div class="roll"><p class="hint">الكل حاضر. دوس على اللي غاب، ودوسة كمان لو بعذر.</p><div class="rgrid">${ms.map(m=>{const k=s.roll[m.id]||"p";return `<button type="button" class="rp ${k}" data-a="mark" data-v="${m.id}" aria-label="${esc(m.name)}: ${MARK[k][0]}">${face(m.face,"fill")}<b>${esc(D.firstName(m.name))}</b><small>${MARK[k][0]}</small></button>`}).join("")}</div>${nt}<button class="btn big" data-a="saveroll">${icon("check")}${o.state==="done"?"عدّل الحضور":"سجّل"}: ${n} من ${ms.length} حضروا</button></div>`;
 }
 function render(s){
   const o=D.find(s.key);if(!o)return `${shead("الحصة")}<div class="sbody"><p class="none">الحصة دي مابقتش موجودة.</p></div>`;
@@ -53,7 +54,8 @@ function render(s){
 }
 A.lmode=v=>{const s=st(),o=D.find(s.key);s.mode=v;if(v==="move"){s.date=o.date;s.time=o.time;s.weekly="0"}re()};
 A.mark=id=>{const s=st(),k=s.roll[id]||"p";s.roll[id]=k==="p"?"a":k==="a"?"e":"p";if(s.roll[id]==="p")delete s.roll[id];sound(s.roll[id]?"absent":"present");re()};
-A.saveroll=()=>{const s=st(),o=D.find(s.key);UI.refocus();D.setStatus(s.key,"completed",{roll:{...s.roll}});sound("save");closeSheet(true);toast(`${D.shortTitle(o.lesson)}: الحضور اتسجّل`,{undo:1})};
+A.snopen=()=>{st().snOpen=true;re()};IN.snote=(v,el)=>{st().sn[el.dataset.m]=v.trim()};
+A.saveroll=()=>{const s=st(),o=D.find(s.key);UI.refocus();D.setStatus(s.key,"completed",{roll:{...s.roll},...(Object.values(s.sn).some(Boolean)?{sn:{...s.sn}}:{})});sound("save");closeSheet(true);toast(`${D.shortTitle(o.lesson)}: الحضور اتسجّل`,{undo:1})};
 A.sdone=()=>{const s=st(),k=s.key,o=D.find(k),n=s.note.trim();UI.refocus();D.setStatus(k,"completed",n?{note:n}:{});sound("present");closeSheet(true);toast(`${D.shortTitle(o.lesson)}: اتدرست`,{undo:1})};
 A.clearst=()=>{const s=st();UI.refocus();D.setStatus(s.key,null);toast("رجعت من غير تسجيل",{undo:1})};
 IN.lnote=(v,el)=>{const s=st(),had=s.note!==(D.find(s.key).rec.note||"");s.note=v;const has=v!==(D.find(s.key).rec.note||"");if(had!==has)re()};
@@ -88,6 +90,7 @@ UI.openAdd=o=>{
   o=o||{};const s={...BASE,who:[],newS:[],q:"",weekly:"1",days:[],date:o.date||D.today(),time:o.time||"",per:false,times:{},ad:null,step:1,more:false,bstart:D.today()};
   if(o.date)s.days=[D.dow(o.date)];
   s.fixed=!!(o.date&&o.time);
+  if(o.students){s.who=[...o.students];s.step=2;prefill(s)}
   if(o.student){s.who=[o.student];prefill(s);s.step=2}
   const src=o.edit||o.copy;
   if(src){const l=D.lesson(src),sl=D.liveSlots(l),b=l.billing;
@@ -132,7 +135,8 @@ function whenBox(s){
     <h3>المكان</h3>${seg("aplace",PLACES.map(p=>[p,p]),s.place)}${s.place!=="حضوري"?`<label class="fld"><span>رابط الحصة</span><input id="alink" dir="ltr" inputmode="url" data-in="alink" value="${esc(s.link)}" placeholder="https://"></label>`:""}
     ${s.role==="learn"?"":`<div class="line"><span><b>تسجيل الحضور</b><small>${s.attendance?"هنسألك بعد كل حصة":"الحصة بتتحسب لوحدها أول ما تخلص"}</small></span>${sw("aatt",s.attendance,"تسجيل الحضور")}</div>
     <h3>الحساب</h3>${seg("abill",[["none","من غير"],["monthly","شهري"],["package","باقة حصص"]],s.bill)}${s.bill==="package"?`<div class="chips">${[4,8,12,16].map(n=>chip("asize",n,n+" حصص".replace("حصص",n>10?"حصة":"حصص"),s.size===n)).join("")}<label class="num"><input id="asz" type="number" inputmode="numeric" min="1" max="100" data-ch="asizen" value="${s.size}" aria-label="عدد حصص الباقة"><span>حصة</span></label></div><label class="fld"><span>أول يوم في الباقة</span><input id="abs" type="date" data-ch="abstart" value="${s.bstart}"></label>`:""}`}
-    <h3>نبّهني قبلها بـ</h3><div class="chips">${LEADS.map(([m,t])=>chip("alead",m,t,s.leads.includes(m))).join("")}</div>
+    <h3>نبّهني قبلها بـ</h3><div class="chips">${LEADS.map(([m,t])=>chip("alead",m,t,s.leads.includes(m))).join("")}${s.leads.filter(m=>!LEADS.some(l=>l[0]===m)).map(m=>chip("alead",m,D.durLabel(m),true)).join("")}<label class="num"><input id="aleadn" type="number" inputmode="numeric" min="1" max="10080" data-ch="aleadn" aria-label="وقت تاني بالدقايق"><span>دقيقة</span></label></div>
+    ${!s.id&&w?`<h3>الحصة بدأت إمتى؟</h3>${seg("astart",[["now","من دلوقتي"],["old","بدأت قبل كده"]],s.start?"old":"now")}${s.start?`<label class="fld"><span>أول حصة كانت يوم</span><input id="astd" type="date" max="${D.today()}" data-ch="astd" value="${s.start}"></label><p class="hint">الحصص اللي فاتت من اليوم ده هتتسجل «اتدرست» لوحدها.</p>`:""}`:""}
     <label class="fld"><span>ملاحظات</span><textarea id="anotes" rows="2" data-in="anotes">${esc(s.notes)}</textarea></label></div>`:""}</div>`;
 }
 function check(s){
@@ -171,6 +175,8 @@ A.adate=v=>{st().date=v;st().fixed=false;re()};
 A.aper=()=>{const s=st();if(s.per){s.time=s.times[s.ad]||s.time;s.per=false}else{s.per=true;s.days.forEach(d=>s.times[d]=s.times[d]||s.time);s.ad=[...s.days].sort()[0]}re()};
 A.aactive=v=>{st().ad=+v;re()};A.adur=v=>{st().dur=+v;re()};A.amore=()=>{const s=st();s.more=!s.more;re()};
 A.asource=v=>{st().source=v;re()};A.aplace=v=>{st().place=v;re()};A.aatt=()=>{const s=st();s.attendance=!s.attendance;re()};A.abill=v=>{st().bill=v;re()};A.asize=v=>{st().size=+v;re()};
+IN.aleadn=v=>{const s=st(),n=Math.round(+v);if(n>0&&n<=10080&&!s.leads.includes(n)&&s.leads.length<5)s.leads.push(n);re()};
+A.astart=v=>{st().start=v==="old"?D.addDays(D.today(),-28):"";re()};IN.astd=v=>{const s=st();if(v&&v<=D.today())s.start=v;re()};
 A.alead=v=>{const s=st(),n=+v,i=s.leads.indexOf(n);if(i>=0)s.leads.splice(i,1);else if(s.leads.length<5)s.leads.push(n);re()};
 A.savelesson=()=>{
   const s=st(),w=s.weekly==="1",learn=s.role==="learn";
@@ -178,7 +184,7 @@ A.savelesson=()=>{
   const old=s.id&&D.lesson(s.id);
   const bill=s.bill==="none"||learn?null:s.bill==="monthly"?{mode:"monthly"}:{mode:"package",size:s.size,start:s.bstart};
   const grp=!learn&&s.who.length>1,x={studentIds:learn?[]:s.who,studentType:grp?"group":"individual",name:grp||learn?s.name.trim()||(grp?"مجموعة "+s.who.map(i=>D.firstName(person(s,i).name)).slice(0,2).join(" و"):""):"",teacher:s.teacher,role:s.role,subject:s.subject.trim(),place:s.place,link:s.place==="حضوري"?"":s.link,lessonSource:s.source,centerName:s.source==="center"?s.centerName.trim():"",attendance:s.attendance?"on":"off",billing:bill,reminders:s.leads,notes:s.notes,
-    schedules:w?s.days.map(d=>{const time=s.per?s.times[d]:s.time;/* ميعاد فات النهارده بيبدأ من الأسبوع الجاي */return {day:d,time,duration:s.dur,...(!s.id&&d===D.dow(D.today())&&D.toMin(time)<D.now().min?{from:D.addDays(D.today(),1)}:{})}}):[{day:D.dow(s.date),time:s.time,duration:s.dur}],...(w?(old&&old.once?{once:undefined}:{}):{once:s.date})};
+    schedules:w?s.days.map(d=>{const time=s.per?s.times[d]:s.time;/* ميعاد فات النهارده بيبدأ من الأسبوع الجاي */return {day:d,time,duration:s.dur,...(!s.id&&!s.start&&d===D.dow(D.today())&&D.toMin(time)<D.now().min?{from:D.addDays(D.today(),1)}:{})}}):[{day:D.dow(s.date),time:s.time,duration:s.dur}],...(!s.id&&w&&s.start?{start:s.start}:{}),...(w?(old&&old.once?{once:undefined}:{}):{once:s.date})};
   if(grp&&!(old&&old.color))x.color=person(s,s.who[0]).face.color;
   if(s.id)x.id=s.id;
   const first=w?s.days.map(d=>!s.id&&d===D.dow(D.today())&&D.toMin(s.per?s.times[d]:s.time)<D.now().min?D.addDays(D.today(),7):D.nextDate(d)).sort()[0]:s.date,label=whoText(s);

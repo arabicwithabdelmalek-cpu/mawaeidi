@@ -13,10 +13,12 @@ function chrome(){
   document.getElementById("rail").innerHTML=`<a class="mark" href="#today" aria-label="مواعيدي، اليوم">${LOGO}<b>مواعيدي</b></a><button class="radd" data-a="add">${icon("plus",24)}<span>حصة</span></button><div class="links">${NAV.map(([r,t,i])=>{const b=badge(r);return `<a href="#${r}" ${on===r?'aria-current="page"':""}>${icon(i,24)}<span>${t}</span>${b?`<i>${b}</i>`:""}</a>`}).join("")}</div><button class="rs" data-a="search" aria-label="بحث">${icon("search",22)}</button><a class="acc" href="#account" ${on==="account"?'aria-current="page"':""} aria-label="الحساب والإعدادات">${face(me(),"s40")}</a>`;
   document.getElementById("bar").innerHTML=[NAV[0],NAV[1],null,NAV[2],NAV[3]].map(n=>n?`<a href="#${n[0]}" ${on===n[0]?'aria-current="page"':""}>${icon(n[2],24)}<span>${n[1]}</span>${badge(n[0])?`<i>${badge(n[0])}</i>`:""}</a>`:`<button data-a="add" aria-label="إضافة حصة">${icon("plus",28)}</button>`).join("");
   const el=document.getElementById("demo");
-  el.innerHTML=`<span><b>${D.fmt(D.s.clock)}</b> · نسخة تجربة بأسماء تجريبية</span><button data-a="clock" data-v="30">+ نص ساعة</button><button data-a="clock" data-v="reset">من الأول</button>`;
+  const vw=D.viewing;document.documentElement.classList.toggle("ro",!!vw);
+  el.innerHTML=vw?`<span><b>جوه حساب ${esc(vw.name)}</b> · للقراية بس، ومفيش حاجة بتتغيّر عنده</span><button data-a="leavem">اخرج</button>`:`<span><b>${D.fmt(D.s.clock)}</b> · نسخة تجربة بأسماء تجريبية</span><button data-a="clock" data-v="30">+ نص ساعة</button><button data-a="clock" data-v="reset">من الأول</button>`;
 }
 UI.phoneTop=(t,extra)=>`<header class="ptop"><h1>${t}</h1>${extra||""}<button class="ib only-p" data-a="menu" aria-label="باقي الصفحات">${icon("menu")}</button></header>`;
 function render(enter){
+  if(enter){UI.hidePass();if(location.hash!=="#students")UI.picked=null}
   [cur,param]=parse();
   if(!V[cur]){cur="today";param=""}
   const bare=cur==="login"||cur==="welcome";
@@ -31,14 +33,16 @@ UI.render=render;UI.go=h=>{if(location.hash==="#"+h)render(true);else location.h
 addEventListener("hashchange",()=>{closeSheet(true);render(true)});
 D.on(()=>{UI.theme();render();if(UI.stack.length)UI.paintSheet()});
 
+// جوه حساب عضو: أي حاجة بتكتب بتقف هنا، والبيانات نفسها بترفض كمان
+const RO=/^(add|addAt|addtoday|addon|addtime|addfor|addrow|done|miss|sdone|lmode|saveroll|savenote|clearst|mark|editlesson|copylesson|dellesson|editl|editst|editpk|renew|stopl|pause|resume|finishst|delst|fdone|fback|newevent|event|alldone|mode|theme|alerts|snd|lead|tone|empty|purge|purgeall|restoreit|backup|restorefile|password|acct|omiss|oev|oh24|addzone|delzone|mename|mephoto|tz|lnote|nadd|ndone|ndel|ncarry)$/;
 function fire(ev,attr,map){
   const el=ev.target.closest(`[${attr}]`);if(!el||el.disabled)return;
-  const f=map[el.getAttribute(attr)];if(f){f(attr==="data-in"?el.value:el.dataset.v,el,ev);return true}
+  const n=el.getAttribute(attr),f=map[n];if(f&&D.viewing&&RO.test(n)){UI.roMsg();return true}if(f){f(attr==="data-in"?el.value:el.dataset.v,el,ev);return true}
 }
 document.addEventListener("click",ev=>{if(fire(ev,"data-a",A)&&ev.target.closest("a[data-a]"))ev.preventDefault()});
 document.addEventListener("input",ev=>fire(ev,"data-in",IN));
 document.addEventListener("change",ev=>{const el=ev.target.closest("[data-ch]");if(el&&IN[el.dataset.ch])IN[el.dataset.ch](el.value,el,ev)});
-document.addEventListener("submit",ev=>{ev.preventDefault();const f=A[ev.target.dataset.submit];if(f)f(null,ev.target,ev)});
+document.addEventListener("submit",ev=>{ev.preventDefault();const n=ev.target.dataset.submit,f=A[n];if(f&&D.viewing){UI.roMsg();return}if(f)f(null,ev.target,ev)});
 document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){if(UI.stack.length){closeSheet();ev.preventDefault()}else if(UI.moving){UI.moving=null;render()}}
   if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault();if(!UI.stack.length)A.search()}

@@ -31,7 +31,8 @@ const today=()=>zoneParts(new Date(),S?home():"Africa/Cairo").date;
 // ساعة التجربة ثابتة وبتتحرك بإيدك، عشان تشوف قبل وأثناء وبعد الحصة في أي وقت تفتح فيه
 const now=()=>({date:today(),min:S.clock});
 const nowAt=()=>instant(today(),S.clock,home());
-function fmt(t,short){const m=typeof t==="number"?t:toMin(t),h=Math.floor(m/60)%24;return `${h%12||12}:${pad(m%60)}${short?"":h<12?" ص":" م"}`}
+const ap=t=>S.settings.h24?"":(typeof t==="number"?t:toMin(t))%1440<720?"ص":"م";
+function fmt(t,short){const m=typeof t==="number"?t:toMin(t),h=Math.floor(m/60)%24;if(S.settings.h24)return pad(h)+":"+pad(m%60);return `${h%12||12}:${pad(m%60)}${short?"":h<12?" ص":" م"}`}
 function range(o){const a=toMin(o.time),b=a+o.dur,same=(a<720)===(b%1440<720&&b<1440);return `${fmt(a,same)} – ${fmt(b)}`}
 const dayNum=d=>+d.slice(8);
 const dateLabel=(d,y)=>`${dayNum(d)} ${MONTHS[d.slice(5,7)-1]}${y?" "+d.slice(0,4):""}`;
@@ -134,13 +135,16 @@ const norm=s=>String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/
 
 /* ---------- كتابة ---------- */
 const subs=[];
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// جوه حساب عضو: قراية بس، ومفيش حاجة بتتحفظ
+let own=null,viewing=null;
+function persist(){if(own)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function mutate(label,fn){
+  if(own)throw {readonly:true};
   undo.push(JSON.stringify(S));if(undo.length>30)undo.shift();
   const r=fn(S);if(label)S.log.unshift({at:Date.now(),clock:S.clock,text:label});S.log.length=Math.min(S.log.length,80);
   persist();subs.forEach(f=>f());return r;
 }
-function undoLast(){const c=S.clock;if(!undo.length)return false;S=JSON.parse(undo.pop());S.clock=c;persist();subs.forEach(f=>f());return true}
+function undoLast(){if(own)return false;const c=S.clock;if(!undo.length)return false;S=JSON.parse(undo.pop());S.clock=c;persist();subs.forEach(f=>f());return true}
 const rec=(l,o)=>{const k=o.baseDate+"|"+o.baseTime;return l.records[k]||(l.records[k]={})};
 const clean=(l,o)=>{const k=o.baseDate+"|"+o.baseTime,r=l.records[k];if(r&&!Object.keys(r).length)delete l.records[k]};
 function setStatus(key,status,extra){
@@ -200,12 +204,12 @@ function setClock(m){S.clock=Math.max(0,Math.min(1439,m));persist();subs.forEach
 /* ---------- البيانات التجريبية ---------- */
 function seed(){
   const t=zoneParts(new Date(),"Africa/Cairo").date,w=dow(t),D=o=>(w+o)%7,past=n=>addDays(t,-n);
-  S={v:1,seeded:t,clock:CLOCK0,settings:{name:"عبد الملك",tz:"Africa/Cairo",theme:"slate",mode:"auto",sounds:true,alerts:true,leads:[60,15],tone:"marimba",zones:["Asia/Riyadh","Europe/Istanbul","Europe/Berlin","America/New_York"]},students:[],lessons:[],events:[],log:[],members:[]};
+  S={v:1,seeded:t,clock:CLOCK0,settings:{name:"عبد الملك",tz:"Africa/Cairo",theme:"slate",mode:"auto",sounds:true,alerts:true,leads:[60,15],tone:"marimba",zones:["Asia/Riyadh","Europe/Istanbul","Europe/Berlin","America/New_York"]},students:[],lessons:[],events:[],notes:[{id:"n1",date:t,text:"أجهّز ورقة عمل المستوى الأول",done:false}],log:[],members:[]};
   const F=(kind,color,skin,hair,cloth,clothDark,acc,accDark)=>({kind,color,skin,hair,cloth,clothDark,acc,accDark});
   const st=(id,name,country,tz,level,face,x)=>S.students.push({id,name,country,tz,level,face,phone:"",email:"",book:"العربية بين يديك 1",notes:"",source:"private",center:"",joined:past(120),follow:[],...x});
-  st("ahmed","أحمد محمود","السعودية","Asia/Riyadh","متوسط",F("short","slate","b","k","#f4efe6","#d9d1c2"),{phone:"+966555010101",book:"العربية بين يديك 2",notes:"بيحب الأمثلة من الكورة."});
+  st("ahmed","أحمد محمود","السعودية","Asia/Riyadh","متوسط",F("short","slate","b","k","#f4efe6","#d9d1c2"),{acct:{user:"ahmed.m",pass:"tagroba-1001"},phone:"+966555010101",book:"العربية بين يديك 2",notes:"بيحب الأمثلة من الكورة."});
   st("yusuf","يوسف كايا","تركيا","Europe/Istanbul","مبتدئ",F("wavy","petrol","a","n","#e7c984","#c9a55a"),{phone:"+905555010102"});
-  st("omar","عمر الشامي","بريطانيا","Europe/London","متقدم",F("beard","indigo","a","n","#d9b98a","#bd9a68"),{phone:"+447555010103",book:"النحو الواضح"});
+  st("omar","عمر الشامي","بريطانيا","Europe/London","متقدم",F("beard","indigo","a","n","#d9b98a","#bd9a68"),{acct:{user:"omar.sh",pass:"tagroba-1003"},phone:"+447555010103",book:"النحو الواضح"});
   st("maryam","مريم علي","مصر","Africa/Cairo","متوسط",F("hijab","brick","b","k","#23303f","#17212d","#f1ebe0","#d3cabb"),{phone:"+201005550104"});
   st("fatima","فاطمة الزهراء","ألمانيا","Europe/Berlin","متوسط",F("hijab","pine","a","k","#23303f","#17212d","#e7c984","#c9a55a"),{phone:"+495555010105"});
   st("sara","سارة يلماز","تركيا","Europe/Istanbul","مبتدئ",F("long","ochre","a","r","#23303f","#17212d"),{phone:"+905555010106"});
@@ -249,16 +253,28 @@ function seed(){
   S.members=[{id:"m1",name:"منى سالم",email:"mona@example.com",last:"من ساعتين",device:"iPhone",lessons:18,students:9,newLook:false},{id:"m2",name:"طارق حسني",email:"tarek@example.com",last:"امبارح",device:"Android",lessons:31,students:14,newLook:false},{id:"m3",name:"هالة فؤاد",email:"hala@example.com",last:"من 5 أيام",device:"Windows",lessons:7,students:4,newLook:false},{id:"m4",name:"سامي درويش",email:"samy@example.com",last:"من 3 أسابيع",device:"Android",lessons:0,students:0,newLook:false}];
   S.log=[{at:0,clock:13*60+58,text:"مريم علي: اتدرست"}];
 }
+const NM=[["نور عادل","hijab"],["سيف كمال","short"],["ليلى يلدز","long"],["آدم كونراد","boy"],["هاجر صالح","hijab2"],["طه الأنصاري","beard"],["مايا لوران","girl"],["ياسين بركات","wavy"],["دينا فوزي","long"],["إلياس دوران","glasses"],["رحمة ناصر","hijab"],["مازن شريف","cap"],["كلارا بيكر","girl"],["أنس الدوسري","ghutra"]];
+function enter(m){
+  if(own)return;own=S;viewing=m;const t=today();
+  S={...S,settings:{...S.settings,name:m.name,photo:"",tz:"Africa/Cairo"},students:[],lessons:[],events:[],notes:[],log:[],members:[]};
+  const C=Object.keys(Faces.COLORS),h0=Faces.hash(m.id),T=["10:00","12:00","15:00","16:30","18:00","19:15","20:30"],Z=[["مصر","Africa/Cairo"],["تركيا","Europe/Istanbul"],["السعودية","Asia/Riyadh"],["ألمانيا","Europe/Berlin"]];
+  for(let i=0;i<m.students;i++){const[n,k]=NM[(i+h0)%NM.length],z=Z[(i+h0)%4];S.students.push({id:"v"+i,name:n,country:z[0],tz:z[1],level:["مبتدئ","متوسط","متقدم"][i%3],face:Faces.make(k,C[(i*3+h0)%C.length],i*7+h0),phone:"",email:"",book:"",notes:"",source:"private",center:"",joined:addDays(t,-90),follow:[]})}
+  const per=m.students?Math.max(1,Math.round(m.lessons/m.students)):0;
+  S.students.forEach((s,i)=>{const sl=[];for(let j=0;j<per;j++)sl.push({day:(i+j*3+h0)%7,time:T[(i+Math.floor(i/7)*3)%T.length],duration:60});const l={id:"vl"+i,studentIds:[s.id],name:"",studentType:"individual",lessonSource:"private",centerName:"",role:"teach",subject:"",place:"Zoom",link:"",attendance:"on",billing:i%4===1?{mode:"package",size:8,start:addDays(t,-18)}:null,reminders:[15],notes:"",start:addDays(t,-56),records:{},schedules:sl};
+    for(let d=addDays(t,-56);d<t;d=addDays(d,1))for(const x of sl)if(x.day===dow(d))l.records[d+"|"+x.time]=Faces.hash(l.id+d)%9===4?{status:"cancelled_unpaid",reason:"الطالب اعتذر"}:{status:"completed"};S.lessons.push(l)});
+}
+function leave(){if(own){own.clock=S.clock;S=own;own=viewing=null}}
 function load(){
   try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.v===1){S=x;const t=today();if(S.day!==t){S.day=t;S.clock=CLOCK0;}
     // عينة قديمة: أيامها عدّت، فبنبدأ عينة جديدة على تاريخ النهارده
     if(diffDays(S.seeded,t)>=1&&!S.log.some(l=>l.at))seed()}}catch(e){S=null}
-  if(!S||!S.lessons)seed();S.day=today();persist();
+  if(!S||!S.lessons)seed();S.notes=S.notes||[];S.day=today();persist();
 }
-function reset(){const keep=S&&S.settings;seed();if(keep)S.settings={...S.settings,theme:keep.theme,mode:keep.mode,sounds:keep.sounds,tz:keep.tz};undo.length=0;persist();subs.forEach(f=>f())}
-function clear(){const s=S.settings;seed();S.settings=s;S.students=[];S.lessons=[];S.events=[];S.log=[];persist();subs.forEach(f=>f())}
+function reset(){leave();const keep=S&&S.settings;seed();if(keep)S.settings={...S.settings,theme:keep.theme,mode:keep.mode,sounds:keep.sounds,h24:keep.h24,hideMiss:keep.hideMiss,hideEv:keep.hideEv,tz:keep.tz};undo.length=0;persist();subs.forEach(f=>f())}
+function clear(){leave();const s=S.settings;seed();S.settings=s;S.students=[];S.lessons=[];S.events=[];S.notes=[];S.log=[];persist();subs.forEach(f=>f())}
 
-window.D={get s(){return S},DAYS,DAYS_S,MONTHS,AUTO_DAYS,on:f=>subs.push(f),load,reset,clear,mutate,undoLast,persist,setClock,
+const roll=()=>{const t=today();return S.notes.filter(n=>!n.done&&n.date<t)};
+window.D={get s(){return S},get viewing(){return viewing},enter,leave,ap,lateNotes:roll,DAYS,DAYS_S,MONTHS,AUTO_DAYS,on:f=>subs.push(f),load,reset,clear,mutate,undoLast,persist,setClock,
   toMin,toTime,addDays,dow,diffDays,weekStart,makeId,zoneParts,offset,instant,today,now,nowAt,fmt,range,dayNum,dateLabel,dayLabel,durLabel,inWords,plural,lessonsN,studentsN,norm,
   student,lesson,students,lessons,events,members,firstName,title,shortTitle,lessonFaces,lessonColor,occ,occRange,lessonOn,find,eventsOn,pending,lessonsOf,nextOf,pkg,packages,lastNote,studentMark,clash,nextDate,weekTimes,monthStats,search,liveSlots,lastLessonOf,activeOn,counts,
   setStatus,setNote,move,saveStudent,saveLesson,trash,restore,purge,trashed};

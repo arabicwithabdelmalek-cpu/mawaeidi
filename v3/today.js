@@ -31,7 +31,7 @@ function buttons(o){
   const l=o.lesson,det=`<button class="hb" data-a="lesson" data-v="${o.key}">التفاصيل</button>`;
   if(o.state==="pending")return l.studentType==="group"?`<button class="hb main" data-a="lesson" data-v="${o.key}">${icon("roll")}سجّل الحضور</button><button class="hb" data-a="miss" data-v="${o.key}">ماحصلتش</button>`:`<button class="hb main" data-a="done" data-v="${o.key}">${icon("check")}اتدرست</button><button class="hb" data-a="miss" data-v="${o.key}">ماحصلتش</button>`;
   if((o.state==="live"||o.state==="soon")&&l.link)return `<a class="hb main" href="${esc(l.link)}" target="_blank" rel="noopener">${icon("video")}ادخل الحصة</a>${det}`;
-  if(o.state==="live"||o.state==="soon")return `<button class="hb main" data-a="lesson" data-v="${o.key}">${l.place==="حضوري"?"تفاصيل الحصة":"ضيف رابط الحصة"}</button>`;
+  if(o.state==="live"||o.state==="soon")return `<button class="hb main" data-a="lesson" data-v="${o.key}">${l.place==="حضوري"||D.viewing?"تفاصيل الحصة":"ضيف رابط الحصة"}</button>`;
   return `${det}`;
 }
 function slide(o){
@@ -48,7 +48,7 @@ function finish(list){
   const h=held.reduce((m,o)=>m+o.dur,0);
   return `<article class="slide fin grp" data-k="fin" style="--c:var(--ink);--c2:var(--ink2);--scene:url(assets/time-night-m.webp)"><div class="people all n${fs.length}">${fs.map(s=>art(s.face)).join("")}</div><div class="say"><p class="when"><span>${t.length?"خلصت يومك":"النهارده فاضي"}</span></p><h2>${t.length?(held.length?`${D.lessonsN(held.length)}`:"مفيش حصص اتدرست"):"مفيش حصص"}</h2><p class="meta">${held.length?D.durLabel(h)+" تدريس. ":""}${nx?`الجاية ${D.dayLabel(nx.date)} ${D.fmt(nx.time)}، ${esc(D.shortTitle(nx.lesson))}`:"مفيش حصص جاية"}</p></div><div class="hbs"><button class="hb main" data-a="go" data-v="schedule">شوف الجدول</button><button class="hb" data-a="add">+ حصة</button></div></article>`;
 }
-UI.timeCell=o=>`<time><b>${D.fmt(o.time,true)}</b><small>${D.toMin(o.time)<720?"ص":"م"}</small></time>`;
+UI.timeCell=o=>`<time><b>${D.fmt(o.time,true)}</b><small>${D.ap(o.time)}</small></time>`;
 UI.trail=o=>{
   if(o.state==="pending")return `<button class="tick" data-a="done" data-v="${esc(o.key)}" aria-label="${esc(D.title(o.lesson))}: ${o.lesson.studentType==="group"?"سجّل الحضور":"اتدرست"}">${icon(o.lesson.studentType==="group"?"roll":"check",24)}</button>`;
   if(o.state==="done"||o.state==="auto")return `<span class="tick on" title="اتدرست">${icon("check",22)}</span>`;
@@ -72,9 +72,9 @@ V.today=()=>{
   return `<div class="today"><section class="stage" aria-label="الحصة اللي قدامك"><header class="stop"><span>${D.DAYS[D.dow(t)]} ${D.dateLabel(t)}</span><button class="ib" data-a="search" aria-label="بحث">${icon("search")}</button><button class="ib only-p" data-a="menu" aria-label="باقي الصفحات">${icon("menu")}</button></header>
   <div class="track" tabindex="0" aria-label="حصص اليوم، اسحب أو استخدم الأسهم">${list.map(slide).join("")}${end?finish(list):""}</div>
   ${keys.length>1?`<div class="pips" aria-hidden="true">${keys.map(k=>`<i data-p="${esc(k)}" class="${k===sel?"on":""}"></i>`).join("")}</div><button class="arr prev only-d" data-a="step" data-v="-1" aria-label="الحصة اللي قبلها">${icon("prev",26)}</button><button class="arr next only-d" data-a="step" data-v="1" aria-label="الحصة اللي بعدها">${icon("next",26)}</button>`:""}</section>
-  <section class="day"><header class="dh"><h1>${list.length?D.lessonsN(list.length)+" النهارده":"النهارده"}</h1></header>${items?`<ol class="rows">${items}</ol>`:`<p class="none">يومك فاضي. ارتاح، أو ضيف حصة.</p>`}
+  <section class="day"><header class="dh"><h1>${list.length?D.lessonsN(list.length)+" النهارده":"النهارده"}</h1></header>${items?`<ol class="rows">${items}</ol>`:`${UI.ill("all-done.webp")}<p class="none">يومك فاضي. ارتاح، أو ضيف حصة.</p>`}
   <button class="addrow" data-a="addtoday">${icon("plus",20)}حصة أو موعد النهارده</button>
-  ${old.length?`<button class="nudge" data-a="go" data-v="attendance"><b>${D.lessonsN(old.length)} من الأيام اللي فاتت</b><span>لسه متسجلتش</span>${icon("next",18)}</button>`:""}</section></div>`;
+  ${old.length?`<button class="nudge" data-a="go" data-v="attendance"><b>${D.lessonsN(old.length)} من الأيام اللي فاتت</b><span>لسه متسجلتش</span>${icon("next",18)}</button>`:""}${D.lessons().length?UI.todayExtras():""}</section></div>`;
 };
 A.addtoday=()=>UI.openAdd({date:D.today()});
 V.today.after=(m,enter)=>{

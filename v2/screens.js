@@ -970,11 +970,9 @@
               op:"1",ring:next?"0 8px 20px color-mix(in srgb,var(--ink) 22%,transparent)":"none",
               open:openStatus(H,o)};
           });
-          // حصة ممتدة من الساعة اللي قبلها: الإضافة بتبدأ بعدها، ولو واخدة الساعة كلها مفيش «+ إضافة»
-          const free=byDay[i].reduce((m,o)=>{const s=toMin(o.time),e=s+(o.lesson.duration||60);return !H.inactive(o)&&s<h*60&&e>m?e:m},h*60);
-          return {cards,empty:!cards.length&&free<h*60+60,late:String(past),addAria:"إضافة حصة، "+fmtDay(key,{weekday:"long"})+" "+h12(free),now:isT&&h===Math.floor(NOW),nowTop:((NOW-h)*100)+"%",
+          return {cards,empty:!cards.length,now:isT&&h===Math.floor(NOW),nowTop:((NOW-h)*100)+"%",
             bg:isT?"background:color-mix(in srgb,var(--ink) 4%,transparent)":"",
-            add:()=>H.go("add",{d:key,t:pad(Math.floor(free/60))+":"+pad(free%60)})};
+            add:()=>H.go("add",{d:key,t:pad(h)+":00"})};
         })});
       if(!full){const nx=shown[idx+1];if(nx===undefined||nx-h>1)gapRow(h+1)}
     });
@@ -1003,7 +1001,7 @@
       xWkFull:!weekEmpty,xWkEmpty:weekEmpty,weekSummary,
       cancelCount:String(cancelCount),cancelSel:String(onlyCancelled),cancelToggle:()=>c.setState({v2cancel:!onlyCancelled}),
       cancelStyle:onlyCancelled?"background:var(--ink)!important;color:var(--on-ink)!important;border-color:var(--ink)!important":"",
-      hint:full?"كل ساعات اليوم ظاهرة، والخانات الفاضية وقتك الفاضي. دوس على أي خانة عشان تضيف حصة.":"ظاهر بس الساعات اللي فيها حصص. دوس «+ إضافة» في أي خانة فاضية، أو على ساعة زي «+ 7:00 ص» عشان تفتحها وتضيف فيها."};
+      hint:full?"كل ساعات اليوم ظاهرة، والخانات الفاضية وقتك الفاضي. دوس على أي خانة عشان تضيف حصة.":"ظاهر بس الساعات اللي فيها حصص. دوس على «+ ساعة» عشان تفتح ساعة فاضية وتضيف فيها."};
   };
 })();
 

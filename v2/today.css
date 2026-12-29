@@ -636,3 +636,50 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  .upcoming .count-value{font-size:22px!important}
  .river-page .mobile-head .day-intro h1{font-size:16px}
 }
+
+/* الموبايل: التاريخ في سطر واحد، وبعده الحصص على طول، واللي مش مستعجل تحتها */
+.day-bar{display:flex;align-items:center;gap:8px;margin:12px 20px 0;min-height:48px}
+.day-bar-text{flex:1;min-width:0;display:grid}
+.day-bar h1{margin:0;font:700 20px/1.4 "IBM Plex Sans Arabic",sans-serif}
+.day-bar h1 button{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-height:32px;padding:0;border:0;background:none;color:var(--brand);font:inherit;text-align:start}
+.day-bar h1 svg{flex:none;color:var(--learn)}
+.only-read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.day-sum{font-size:15px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.day-bar>button{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font:600 14px/1.4 "IBM Plex Sans Arabic",sans-serif}
+.day-bar button:focus-visible,.day-dock button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.river-page .day-bar .mobile-tools{flex-direction:row;gap:8px}
+.river-page .day-bar .mobile-tools .open-finder{width:44px;height:44px;border-radius:50%}
+.river-page .day-bar .mobile-tools .user-portrait{--size:44px}
+.river-page .day-mobile{margin-top:8px}
+.river-page .mobile-extra{gap:16px}
+.mobile-extra>:is(.today-glance,.day-controls,.day-finale,.pkg-ended,.upcoming){margin:0!important;min-width:0}
+.river-page .mobile-extra .rc-target:not(:empty){margin:0}
+.river-page .today-glance .mobile-head{min-height:80px}
+.river-page .today-glance .day-greeting{font-size:16px;font-weight:600;color:var(--brand)}
+.mobile-extra>.day-controls:has(>[data-visible=false]){display:none}
+/* في نص اليوم الواحد زرار واحد بارز، وفوق شريط التنقل */
+.day-dock{position:absolute;inset-inline:12px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:7;display:flex;align-items:center;gap:12px;padding:8px;padding-inline-start:16px;border-radius:16px;background:var(--ink);color:var(--on-ink);box-shadow:0 6px 20px color-mix(in srgb,#0b1626 26%,transparent)}
+:root[data-color-scheme=dark] .day-dock{box-shadow:0 0 0 1px color-mix(in srgb,var(--on-ink) 16%,transparent),0 6px 20px #0008}
+.day-dock button{border:0;font-family:inherit;cursor:pointer}
+.dock-who{flex:1;min-width:0;min-height:48px;padding:0;display:grid;align-content:center;background:none;color:inherit;text-align:start;line-height:1.45}
+.dock-who small{font-size:13px;color:color-mix(in srgb,var(--on-ink) 82%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-who bdi{font-size:16px;font-weight:700;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-do{flex:none;min-width:116px;min-height:48px;padding:0 18px;border-radius:12px;background:var(--gold2);color:#1E242C;font-size:16px;font-weight:700}
+.river-page:has(.day-dock)>.scroll{padding-bottom:112px!important;scroll-padding-block-end:112px}
+.river-page:has(.day-dock) .day-notice{bottom:calc(188px + env(safe-area-inset-bottom,0px))}
+.river-page:has(.day-dock) button.back-now{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+.river-page[data-focus=true] .day-dock{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.river-page[data-focus=true]:has(.day-dock) .day-notice{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media(max-width:359px){
+ .day-bar{margin-inline:16px}
+ .day-bar h1{font-size:18px}
+ .dock-do{min-width:96px;padding-inline:12px}
+}
+.river-page>.scroll{z-index:0}
+/* مفيش حاجة مستنية: الكارت ينزل تحت بدل ما ياخد مكان بعد الحصص */
+.mobile-extra>.day-pending:not(:has(.pending-groups)){order:4!important}
+.river-page .day-mobile .today-slot[data-phase=live] .slot-actions:not(:has(button)){display:none}
+@media(min-width:600px){.day-dock{inset-inline:0;margin-inline:auto;width:480px}}
+/* نفس الزرار ما يتكررش مرتين قدام العين */
+.river-page:has(.day-dock[data-kind=next]) .upcoming .hero-enter{display:none!important}
+.river-page:has(.day-dock[data-kind=next]) .upcoming .hero-enter+button{flex:1}

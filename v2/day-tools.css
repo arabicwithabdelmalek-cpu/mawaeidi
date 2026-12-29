@@ -92,7 +92,7 @@
  .river-page .day-controls button:not([aria-pressed=true]):hover,.river-page .week-range button:hover,.note-row .task-edit:hover,.river-page .today-slot button.lesson-more:hover,.river-page .move-grip:hover,.river-page .day-table .free-break:hover{background:var(--honey);color:var(--brand)}
 }
 .river-page .day-table{scroll-margin-top:58px}
-.river-page[data-sidebar=false] .day-side,.river-page[data-sidebar=false] .mobile-extra{display:none}
+.river-page[data-sidebar=false] .day-side{display:none}
 .river-page[data-sidebar=false] main,.river-page[data-focus=true] main{max-width:1200px;margin-inline:auto}
 .river-page[data-focus=true] :is(.sidebar,.day-side,.mobile-extra,.mobile-tools,.day-brief,.day-strip,.day-metrics,.customize-day,nav,.day-controls .day-brief){display:none!important}
 .river-page[data-focus=true] .day-controls{position:sticky;top:8px;justify-content:flex-end;z-index:6;pointer-events:none}

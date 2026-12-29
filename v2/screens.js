@@ -219,9 +219,7 @@
         }
         c.setState({v2day:key,v2mark:null,metric:"",past:false,bulk:null,menuId:null,quick,quickDays,quickError:"",markError:"",quickNotice:""});
       }
-      // على الموبايل شريط الأسبوع تحت الجدول، فاختيار يوم منه بيرجّعك لحصصه
-      const above=typeof document!=="undefined"&&fromAgenda==="strip"&&document.querySelector(".day-table")?.getBoundingClientRect().top<0;
-      if(above||fromAgenda===true&&typeof document!=="undefined"){
+      if(fromAgenda&&typeof document!=="undefined"){
         const scroller=document.querySelector(".scroll")||document.scrollingElement;
         scroller?.scrollTo({top:0,behavior:reduced()?"instant":"smooth"});
         requestAnimationFrame(()=>document.querySelector('.day-strip [aria-selected="true"]')?.focus({preventScroll:true}));
@@ -239,7 +237,7 @@
         load:String(Math.min(busy,3)),hint,
         current:isT?"date":"false",tabIndex:picked?0:-1,
         dot:busy?(picked?"var(--gold2)":past?"var(--line)":"var(--gold)"):"transparent",
-        pick:()=>pickDay(key,"strip")};
+        pick:()=>pickDay(key)};
     });
 
     const studentFor=window.V2U.studentResolver(H.students?.()||[]);
@@ -294,7 +292,7 @@
         nextMetaDesk:[briefDetails(H,next),place,durText(L.duration||60),zone?zone.time+" في "+zone.label:"",pkgTag(next)].filter(Boolean).join(" · "),
         hasNextZone:!!zone,nextZone:zone?zone.time+" في "+zone.label:"",
         ...countdownAt(c.__countdown,new Date().getSeconds()),
-        hasLink:!!link,enterLabel:link?"دخول الحصة":L.platform==="حضوري"?"حالة الحصة":"إضافة رابط",
+        enterLabel:link?"دخول الحصة":L.platform==="حضوري"?"حالة الحصة":"إضافة رابط",
         enter:()=>{if(link)window.open(link,"_blank","noopener");else if(L.platform==="حضوري")openStatus(H,next)();else H.go("lesson-form",{l:L.id,focus:"link"})},
         details:openStatus(H,next)
       });
@@ -497,8 +495,7 @@
         c.setState({metric:metric===key?"":key});
         if(typeof document!=="undefined")requestAnimationFrame(()=>{
           const table=document.querySelector(".day-table");
-          const top=table?.getBoundingClientRect().top;
-          if(top>window.innerHeight*.60||top<0)table.scrollIntoView({block:"start"});
+          if(table&&table.getBoundingClientRect().top>window.innerHeight*.60)table.scrollIntoView({block:"start"});
         });
       };
     }
@@ -566,26 +563,6 @@
       group.sessions.push({...attendanceActions(o),age,cx:ctxOf(o),uid:uid(o),name:L.name,when,aria:"تسجيل حصة "+group.name+"، "+when,go:openStatus(H,o)});
     }
     // حصص اليوم المفتوح ليها زرايرها في الجدول نفسه، فهنا بيظهر اللي فات من أيام تانية بس
-    // زرار واحد قريب من الصباع: الحصة اللي شغالة أو قرّبت، وبعدها اللي مستنية تسجيل، وبعدها القادمة
-    const dock={hasDock:false};
-    if(isToday&&!st.quick){
-      const todays=unmarked.filter(x=>x.o.date===today);
-      const waiting=todays.at(-1)||unmarked[0];
-      const wait=next?toMin(next.time)-nowMin:0;
-      const urgent=next&&nextVals.hasLink&&(nextOngoing||wait<=15);
-      if(waiting&&!urgent){
-        const o=waiting.o,isRoll=o.lesson.studentType==="group",act=attendanceActions(o);
-        const label=isRoll?"سجّل الكشف":"اتدرست";
-        const record=isRoll?e=>{stop(e);H.go("attendance",{l:o.lesson.id,d:o.date,t:o.time})}:act.present;
-        Object.assign(dock,{hasDock:true,dockKind:"record",dockNote:"مستنية تسجيل · "+(o.date===today?"":waiting.age+" ")+h12(toMin(o.time)),dockName:lessonTitle(o.lesson),
-          dockLabel:label,dockAria:label+"، "+lessonTitle(o.lesson)+"، "+waiting.when,dockOpen:openStatus(H,o),
-          // بعد التسجيل الزرار بينقل للحصة اللي بعدها، فضغطتين ورا بعض ما يسجّلوش حصتين
-          dockGo:e=>{const now=Date.now();if(now-(c.__dockAt||0)<1000){stop(e);return}c.__dockAt=now;return record(e)}});
-      }else if(next){
-        Object.assign(dock,{hasDock:true,dockKind:"next",dockNote:nextOngoing?"شغّالة دلوقتي":"القادمة "+h12(toMin(next.time))+(wait>0&&wait<=90?" · بعد "+hmLong(wait):""),
-          dockName:nextVals.nextName,dockLabel:nextVals.enterLabel,dockAria:nextVals.enterLabel+"، "+nextVals.nextName,dockOpen:nextVals.details,dockGo:nextVals.enter});
-      }
-    }
     const elsewhere=Array.from(byStudent.values(),g=>({...g,sessions:metric?g.sessions:g.sessions.filter(s=>s.cx.date!==sel)})).filter(g=>g.sessions.length);
     const elsewhereCount=elsewhere.reduce((n,g)=>n+g.sessions.length,0);
     const pendingList=elsewhere.map(g=>({
@@ -797,8 +774,7 @@
       askText:ask?"تسجيل حصة "+ask.lesson.name+" · "+h12(toMin(ask.time)):"",
       doneText:mark?mark.text:"",
       markPresent:doMark(ask,"completed"),markAbsent:doMark(ask,"cancelled_counted"),markExcused:doMark(ask,"cancelled_unpaid"),undo,
-      daySummary:countAr(active.length)+(isToday&&doneCount&&metrics.leftCount?" · فاضل "+metrics.leftCount:isToday&&doneCount?" · خلصوا":""),
-      ...dock,...view,...actions,...batch,...recap,
+      ...view,...actions,...batch,...recap,
       restDay:isToday&&!appts.hasAppointments,freshWeek:sel===monday&&sel>today,
       emptyCalendar:!(isToday&&!appts.hasAppointments)&&!(sel===monday&&sel>today),
       rows,noRows:!metric&&!occ.length,listTitle,summary,

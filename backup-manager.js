@@ -35,11 +35,16 @@ function concatBytes(parts){
   for(const part of parts){output.set(part,offset);offset+=part.length}
   return output;
 }
+// The file a teacher picks comes from the screen's own frame, where Blob is a
+// different constructor, so "instanceof Blob" is false for a perfectly good file.
+function isBlob(value){
+  return /^\[object (Blob|File)\]$/.test(Object.prototype.toString.call(value));
+}
 async function toBytes(value){
   if(typeof value==="string")return encoder.encode(value);
   if(value instanceof Uint8Array)return value;
   if(value instanceof ArrayBuffer)return new Uint8Array(value);
-  if(typeof Blob!=="undefined"&&value instanceof Blob)return new Uint8Array(await value.arrayBuffer());
+  if(isBlob(value))return new Uint8Array(await value.arrayBuffer());
   fail("unsupported_value");
 }
 function safeEntryName(value){
@@ -69,7 +74,7 @@ async function createZip(files){
     const nameBytes=encoder.encode(name);
     if(nameBytes.length>65535)fail("entry_too_large");
     const headerBytes=76+2*nameBytes.length;
-    const knownSize=typeof Blob!=="undefined"&&file.data instanceof Blob?file.data.size:file.data instanceof Uint8Array||file.data instanceof ArrayBuffer?file.data.byteLength:null;
+    const knownSize=isBlob(file.data)?file.data.size:file.data instanceof Uint8Array||file.data instanceof ArrayBuffer?file.data.byteLength:null;
     if(knownSize!==null){
       if(knownSize>MAX_ENTRY_BYTES)fail("entry_too_large");
       if(archiveBytes+headerBytes+knownSize>MAX_ARCHIVE_BYTES)fail("archive_too_large");
@@ -150,7 +155,7 @@ function findEndRecord(bytes){
   fail("missing_end_record");
 }
 async function readZip(input){
-  if(typeof Blob!=="undefined"&&input instanceof Blob&&input.size>MAX_ARCHIVE_BYTES)fail("archive_too_large");
+  if(isBlob(input)&&input.size>MAX_ARCHIVE_BYTES)fail("archive_too_large");
   const bytes=await toBytes(input);
   if(bytes.length>MAX_ARCHIVE_BYTES)fail("archive_too_large");
   if(bytes.length<22)fail("invalid_zip");
@@ -253,7 +258,7 @@ async function backupKey(password,salt){
 }
 async function encryptBackup(input,password){
   if(typeof password!=="string"||password.length<12||password.length>1024)fail("weak_backup_password");
-  if(input instanceof Blob&&input.size>MAX_ARCHIVE_BYTES)fail("archive_too_large");
+  if(isBlob(input)&&input.size>MAX_ARCHIVE_BYTES)fail("archive_too_large");
   const bytes=await toBytes(input);
   if(bytes.length<22||bytes.length>MAX_ARCHIVE_BYTES)fail("invalid_backup_size");
   const api=cryptoProvider(),header=new Uint8Array(ENCRYPTED_HEADER_BYTES);
@@ -265,7 +270,7 @@ async function encryptBackup(input,password){
   return new Blob([header,ciphertext],{type:"application/octet-stream"});
 }
 async function decryptBackup(input,password){
-  if(input instanceof Blob&&input.size>MAX_ARCHIVE_BYTES+ENCRYPTED_OVERHEAD)fail("archive_too_large");
+  if(isBlob(input)&&input.size>MAX_ARCHIVE_BYTES+ENCRYPTED_OVERHEAD)fail("archive_too_large");
   const bytes=await toBytes(input);
   if(!isEncryptedBackup(bytes)||bytes.length<ENCRYPTED_OVERHEAD+22||bytes.length>MAX_ARCHIVE_BYTES+ENCRYPTED_OVERHEAD)fail("invalid_encrypted_backup");
   if(bytes[8]!==1)fail("unsupported_backup_version");
@@ -277,7 +282,7 @@ async function decryptBackup(input,password){
   return new Blob([plaintext],{type:"application/zip"});
 }
 function download(blob,filename){
-  if(!(blob instanceof Blob)||typeof filename!=="string"||!filename)fail("invalid_download");
+  if(!isBlob(blob)||typeof filename!=="string"||!filename)fail("invalid_download");
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url;
@@ -285,7 +290,8 @@ function download(blob,filename){
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  // iPhone asks before it saves; the link has to outlive the time spent answering.
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 window.MawaeidiBackup=Object.freeze({
   createZip,

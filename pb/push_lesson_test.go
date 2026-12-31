@@ -98,7 +98,7 @@ func TestReminderLeadsAcceptAnyMinuteUpToADay(t *testing.T) {
 }
 
 func TestReminderTitles(t *testing.T) {
-	for remaining, want := range map[int]string{0: "موعد الحصة الآن", 10: "حصة بعد 10 دقيقة", 60: "حصة بعد ساعة", 80: "حصة بعد ساعة و20 دقيقة", 120: "حصة بعد ساعتين", 180: "حصة بعد 3 ساعات", 1440: "حصة بعد يوم", 1438: "حصة بعد يوم"} {
+	for remaining, want := range map[int]string{0: "موعد الحصة الآن", 2: "حصة بعد دقيقتين", 10: "حصة بعد 10 دقائق", 60: "حصة بعد ساعة", 80: "حصة بعد ساعة و20 دقيقة", 120: "حصة بعد ساعتين", 180: "حصة بعد 3 ساعات", 1440: "حصة بعد يوم", 1438: "حصة بعد يوم"} {
 		if got := lessonReminderTitle(remaining); got != want {
 			t.Fatalf("%d: %q, want %q", remaining, got, want)
 		}
@@ -128,5 +128,15 @@ func TestReminderNamesTheSubjectOfTheDay(t *testing.T) {
 	plain := map[string]any{"subject": "تجويد", "schedules": []any{map[string]any{"day": "الأحد", "time": "09:00"}}}
 	if got := lessonDetailsSuffix(plain, "الأحد", "09:00", "2026-12-13"); got != " · تجويد" {
 		t.Fatalf("one subject for all days: %q", got)
+	}
+}
+
+func TestVapidContactHasOnePrefix(t *testing.T) {
+	// webpush-go adds "mailto:" itself, so the contact must reach it bare.
+	for set, want := range map[string]string{"": "admin@mawaeidi.online", "mailto:a@b.co": "a@b.co", "a@b.co": "a@b.co", "https://b.co": "https://b.co"} {
+		t.Setenv("VAPID_SUBJECT", set)
+		if _, _, sub, _ := vapidConfig(); sub != want {
+			t.Fatalf("%q: %q, want %q", set, sub, want)
+		}
 	}
 }

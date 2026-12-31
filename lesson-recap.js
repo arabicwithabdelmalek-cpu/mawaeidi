@@ -174,7 +174,7 @@ function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
       input.oninput=()=>input.setCustomValidity("");
       fields[name]=input;wrap.append(input);form.append(wrap);
     }
-    add("topic","وقفتم عند إيه؟","مثلاً صفحة ٤٢ · حوار في السوق",180,true);
+    add("topic","وقفتم عند إيه؟","مثلاً صفحة 42 · حوار في السوق",180,true);
     add("homework","الواجب (اختياري)","إيه اللي هتراجعه المرة الجاية؟",600);
     add("next_step","هتبدأ بإيه المرة الجاية؟ (خاص بيك)","اكتب لنفسك تذكير صغير…",1000);
     const status=node("p","rc-error");status.setAttribute("role","alert");

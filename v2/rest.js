@@ -5,7 +5,7 @@
   const prevent=e=>{try{e&&e.preventDefault&&e.preventDefault()}catch{}};
   const act=fn=>e=>{prevent(e);fn(e)};
   const val=e=>String(e&&e.target?e.target.value:"");
-  const TRACK=on=>on?"background: var(--ink); justify-content: flex-start":"background: #CBD1DA; justify-content: flex-end";
+  const TRACK=on=>on?"background: var(--ink); justify-content: flex-end":"background: var(--line); justify-content: flex-start";
   const CHIP=on=>on?"background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink)":"background: var(--card); color: var(--text); border: 1px solid var(--line)";
   const SEG=on=>on?"background: var(--card); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.12)":"background: transparent; color: var(--muted)";
   const toaster=c=>t=>{c.setState({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>{try{c.setState({x_toast:""})}catch{}},3200)};

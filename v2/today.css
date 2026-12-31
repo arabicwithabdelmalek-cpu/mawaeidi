@@ -512,7 +512,7 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 @media(max-width:430px){
  .day-metrics>span>button{flex-direction:column-reverse;gap:0}
  .mobile-tools{flex-direction:column-reverse;gap:4px}
- .mobile-tools .user-portrait{--size:34px}
+ .mobile-tools .user-portrait{--size:44px}
  .day-table .day-now button{padding-inline:5px;font-size:13px}
  .agenda-date{min-width:73px}
 }

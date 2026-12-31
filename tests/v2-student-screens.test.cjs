@@ -90,9 +90,9 @@ const view=(name,c)=>A[name](c,{},H);
   a.flip(ev);a=view("student-account",c);assert.equal(a.pass,"Pa$$-1234");
   a.copyPass(ev);await tick();assert.equal(calls.copied.pop(),"Pa$$-1234");
   assert.ok(a.rows.some(r=>r.k==="واتساب"&&r.v==="+20 100"));
-  assert.equal(a.hasUrl,false);
+  assert.equal(a.hasUrl,false);assert.equal(a.hasPass,true);assert.equal(a.hasUser,true);
   clearTimeout(c.__hide);
-  H.p={id:"s2"};a=view("student-account",component());assert.equal(a.pass,"مفيش كلمة سر محفوظة");
+  H.p={id:"s2"};a=view("student-account",component());assert.equal(a.pass,"مفيش كلمة سر محفوظة");assert.equal(a.hasPass,false);assert.equal(a.hasUser,false);
 
   // النموذج: التحقق، الحفظ بنفس السجل، والسلة بخطوتين
   H.p={};c=component();

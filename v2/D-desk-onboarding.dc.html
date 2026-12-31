@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — شاشات التعريف</title>
-<script src="./bridge.js?v=66"></script>
+<script src="./bridge.js?v=67"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -59,16 +59,9 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </helmet>
 <div dir="rtl" style="width:1440px;height:900px;box-sizing:border-box;position:relative;overflow:hidden;background:var(--paper);font-family:'IBM Plex Sans Arabic',sans-serif;color:var(--text);display:flex;justify-content:center">
 <div style="width: 600px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: transparent; font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 36px 40px 56px; gap: 14px; text-align: center">
-<div style="align-self: stretch; display: flex; align-items: center"><sc-if value="{{hasPrev}}" hint-placeholder-val="{{ false }}"><button type="button" class="press" onClick="{{prev}}" aria-label="الشريحة اللي فاتت" style="min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--brand); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">→ رجوع</button></sc-if><a class="press" href="D-desktop.dc.html" style="margin-inline-start: auto; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 700; color: var(--brand); text-decoration: none">تخطّي</a></div>
-<sc-for list="{{steps}}" as="p" hint-placeholder-count="1"><sc-if value="{{p.on}}" hint-placeholder-val="{{ true }}">
-<div class="swap" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px">
-<div aria-hidden="true" class="pop" style="width: min(400px, 40vh); height: min(400px, 40vh); flex: none; background: var(--brand); -webkit-mask: url(assets/{{p.img}}.webp) center/contain no-repeat; mask: url(assets/{{p.img}}.webp) center/contain no-repeat"></div>
-<h1 style="margin: 8px 0 0; font-family: 'Reem Kufi', sans-serif; font-size: 35px; color: var(--brand)">{{p.t}}</h1>
-<p style="margin: 0; max-width: 440px; font-size: 17px; color: var(--muted); line-height: 1.7">{{p.d}}</p>
-</div>
-</sc-if></sc-for>
-<div aria-hidden="true" style="display: flex; gap: 6px"><sc-for list="{{dots}}" as="d" hint-placeholder-count="3"><i style="height: 8px; border-radius: 8px; background: var(--brand); transition: width .3s, opacity .3s; {{d.st}}"></i></sc-for></div>
-<button class="press" onClick="{{next}}" style="align-self: center; width: 340px; height: 56px; border: 0; border-radius: 15px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 16px; font-weight: 700">{{cta}}</button>
+<div style="align-self: stretch; display: flex; align-items: center"><a class="press" href="D-desktop.dc.html" style="margin-inline-start: auto; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 700; color: var(--brand); text-decoration: none">بعدين</a></div>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;min-height:0"><div aria-hidden="true" style="width:min(280px,32vh);height:min(280px,32vh);flex:none;background:var(--brand);-webkit-mask:url(assets/onboard-week.webp) center/contain no-repeat;mask:url(assets/onboard-week.webp) center/contain no-repeat"></div><h1 style="margin:0;font-family:'Reem Kufi',sans-serif;font-size:28px;color:var(--brand)">أهلًا بيك في مواعيدي</h1><ul style="list-style:none;margin:0;padding:0;width:320px;max-width:100%;display:flex;flex-direction:column;gap:16px;text-align:start"><li style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="width:44px;height:44px;flex:none;border-radius:12px;background:var(--soft);color:var(--brand);display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M8 3v4m8-4v4M5 5h14v15H5z"/></svg></span><span style="display:flex;flex-direction:column"><b style="font-size:16px;color:var(--brand)">كل حصصك في مكان واحد</b><span style="font-size:14px;color:var(--muted)">وتذكير قبل كل حصة</span></span></li><li style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="width:44px;height:44px;flex:none;border-radius:12px;background:var(--soft);color:var(--brand);display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><span style="display:flex;flex-direction:column"><b style="font-size:16px;color:var(--brand)">الحضور بضغطة</b><span style="font-size:14px;color:var(--muted)">وتعرف مين بيغيب</span></span></li><li style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="width:44px;height:44px;flex:none;border-radius:12px;background:var(--soft);color:var(--brand);display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span><span style="display:flex;flex-direction:column"><b style="font-size:16px;color:var(--brand)">الساعة عند كل طالب</b><span style="font-size:14px;color:var(--muted)">في بلده، من غير حسابات</span></span></li></ul></div>
+<button type="button" class="press" onClick="{{first}}" style="width:340px;height:56px;border:0;border-radius:16px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">ضيف أول حصة</button>
 </div>
 </div>
 </x-dc>
@@ -209,16 +202,7 @@ setTimeout(function(){scan(document.body);},0);})();
 /*/mwa*/
 class Component extends DCLogic {
 /*v2x*/renderVals() { const d = this._rv0(); return window.V2X ? window.V2X(this, d) : d; }
-constructor(props) { super(props); this.state = { i: 0 }; }
-_rv0() {
-const S = [['onboard-week', 'نظّم مواعيدك', 'كل حصصك في مكان واحد، وتذكير قبل كل حصة.'], ['onboard-2', 'تابع حضور طلابك', 'سجّل الحضور بضغطة، واعرف مين بيغيب.'], ['onboard-3', 'اعرف وقت كل طالب', 'الساعة عند كل طالب في بلده، من غير حسابات.']];
-const i = this.state.i, last = i === S.length - 1;
-return { steps: S.map(([img, t, d], k) => ({ img, t, d, on: k === i })),
-dots: S.map((_, k) => ({ st: k === i ? 'width:22px;opacity:1' : 'width:8px;opacity:.3' })),
-cta: last ? 'ابدأ' : 'التالي',
-next: () => { if (last) { this.setState({ i: 0 }); } else this.setState({ i: i + 1 }); },
-hasPrev: i > 0, prev: () => this.setState({ i: Math.max(0, i - 1) }) };
-}
+_rv0() { return { first: () => {} }; }
 }
 </script>
 </body>

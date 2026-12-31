@@ -27,9 +27,7 @@
 .river-dialog .batch-save{background:var(--ink);color:var(--on-ink);justify-content:center;margin-top:12px}
 .river-dialog .batch-save[aria-disabled=true]{opacity:.6;cursor:default}
 .river-dialog .batch-select{color:var(--learn)}
-.river-dialog [role=alert],.river-dialog .stop-lesson{color:var(--bad)}
-.river-dialog.lesson-menu{width:min(330px,92vw)}
-.lesson-menu>small{display:block;border-bottom:1px solid var(--soft);padding-bottom:11px}
+.river-dialog [role=alert]{color:var(--bad)}
 .batch-list,.finder-results{max-height:45dvh;overflow:auto;overflow-wrap:anywhere}
 .batch-list i{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--line);border-radius:6px;color:transparent;flex:none}
 .batch-list [aria-checked=true] i{background:var(--ink);color:var(--on-ink)}
@@ -170,3 +168,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .title-find>h1{min-width:0}
 .title-find>.page-find{flex:none;width:44px;height:44px;margin-block:-6px;padding:0;border:0;border-radius:12px;background:none;color:var(--brand);display:grid;place-items:center;cursor:pointer}
 @media(max-width:369px){[data-screen=month] #v2root>header{flex-wrap:wrap;gap:8px!important}.title-find>h1{white-space:nowrap}}
+
+/* أول الإضافة على الموبايل: سطرين بس، علشان الطالب واليوم والساعة يبانوا مع بعض */
+.add-kind{display:grid;gap:8px}.add-kind>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* عدد الباقات اللي خلصت، جنب كلمة «الباقات» */
+.due-dot{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:99px;display:inline-grid;place-items:center;font:700 12px/1 inherit;font-family:inherit;font-style:normal;background:var(--gold2);color:#283548}

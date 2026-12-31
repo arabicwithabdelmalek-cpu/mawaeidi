@@ -157,8 +157,8 @@
     const back=q(".back-now"),now=q(".day-now");
     if(!back)return;
     const scroller=q(".scroll")||document.scrollingElement;
-    const top=now?.getBoundingClientRect().top;
-    back.hidden=!now||!scroller?.scrollTop||top>Math.min(140,innerHeight*.20);
+    // طول ما سطر «الآن» باين قدامك مالوش لازمة، وكان بيغطي الحصص
+    back.hidden=!now||!scroller?.scrollTop||now.getBoundingClientRect().bottom>0;
   }
   document.addEventListener("scroll",()=>{dismiss();updateBack()},{capture:true,passive:true});
   window.addEventListener("resize",updateBack);

@@ -14,7 +14,7 @@
   const weekday=d=>fmtDay(d,{weekday:"long"});
   // أسماء الطلاب في المجموعات القديمة ممكن تبدأ بشرطة أو نقطة من القائمة، نشيلها في العرض بس
   const nm=x=>String(x||"").replace(/^[\s\-–—•*·.]+/,"").trim()||String(x||"").trim();
-  const title=name=>{name=String(name||"").trim();return !name?"مجموعة":/^مجموع/.test(name)?name:/["«»“”]/.test(name)?"مجموعة "+name:"مجموعة «"+name+"»"};
+  const title=name=>{name=String(name||"").trim();return !name?"مجموعة":/^(?:ال)?مجموع/.test(name)?name:/["«»“”]/.test(name)?"مجموعة "+name:"مجموعة «"+name+"»"};
   const quoted=name=>{name=String(name||"").trim().replace(/^مجموعة\s*/,"");const bare=name.replace(/^["“«]+|["”»]+$/g,"");return /["«»“”]/.test(bare)?bare:"«"+bare+"»"};
   const studentsAr=n=>n===0?"مفيش طلاب":n===1?"طالب واحد":n===2?"طالبين":n<=10?n+" طلاب":n+" طالبًا";
   const timesAr=n=>n===1?"مرة واحدة":n===2?"مرتين":n<=10?n+" مرات":n+" مرة";

@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -54,20 +55,33 @@ func main() {
 	}
 }
 
+// nativeAppOrigins is where the Android app (Capacitor) serves its bundled
+// pages from. MAWAEIDI_ALLOWED_ORIGINS replaces the website list below, so
+// these are always added: without them every sign-in from the app is blocked
+// by the browser engine and looks like a wrong password.
+var nativeAppOrigins = []string{"https://localhost"}
+
+func withNativeApp(origins []string) []string {
+	for _, native := range nativeAppOrigins {
+		if !slices.Contains(origins, native) {
+			origins = append(origins, native)
+		}
+	}
+	return origins
+}
+
 func allowedOrigins() []string {
 	raw := strings.TrimSpace(os.Getenv("MAWAEIDI_ALLOWED_ORIGINS"))
 	if raw == "" {
-		return []string{
+		return withNativeApp([]string{
 			"https://mawaeidi.online",
 			"https://www.mawaeidi.online",
 			"https://arabicwithabdelmalek-cpu.github.io",
-			// The Android app (Capacitor) serves its bundled pages from this origin.
-			"https://localhost",
 			"http://localhost:3000",
 			"http://127.0.0.1:3000",
 			"http://localhost:8080",
 			"http://127.0.0.1:8080",
-		}
+		})
 	}
 	parts := strings.Split(raw, ",")
 	out := make([]string, 0, len(parts))
@@ -76,7 +90,7 @@ func allowedOrigins() []string {
 			out = append(out, s)
 		}
 	}
-	return out
+	return withNativeApp(out)
 }
 
 func ensureAppMetaFromEnv(app core.App) error {

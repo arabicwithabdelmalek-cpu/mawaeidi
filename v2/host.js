@@ -1502,7 +1502,9 @@
       await submitAuth();
       p.value="";
       const m=document.getElementById("authMessage");
-      return {ok:!!currentUser,text:m?m.textContent.trim():"",error:!!(m&&m.classList.contains("error"))};
+      // «مش صح» تتقال بس لما السيرفر يفحص البيانات فعلًا؛ غير كده بنعرض السبب نفسه (قفل مؤقت، أو السيرفر ما ردّش).
+      const checked=signInFailure!=="locked"&&signInFailure!=="unreachable";
+      return {ok:!!currentUser,text:m?m.textContent.trim():"",error:checked&&!!(m&&m.classList.contains("error"))};
     },
     forgot:()=>{loginSkip=true;unmount();startPasswordRecovery()},
     legacy,

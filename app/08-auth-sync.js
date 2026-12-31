@@ -302,7 +302,15 @@ function signInLockedText(error){
   const minutes=Math.max(1,Math.min(60,Number(error?.details?.retry_minutes)||15));
   return "محاولات دخول خاطئة كثيرة لهذا البريد. انتظر "+minutes+" دقيقة ثم حاول مرة أخرى، أو استخدم «نسيت كلمة المرور؟» لتعيين كلمة جديدة.";
 }
+// السيرفر ما ردّش أصلًا (نت مقطوع، أو الطلب اتمنع): ما نقولش إن كلمة المرور غلط واحنا ما فحصناهاش.
+function serverUnreachable(error){
+  const status=Number(error?.status)||0;
+  return error?.code==="network_error"||status>=500;
+}
+const serverUnreachableText="تعذّر الوصول إلى الخادم، فلم نتمكن من فحص كلمة المرور. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.";
+let signInFailure="";
 async function submitAuth(){
+  signInFailure="";
   if(!cloud){setAuthMessage("تعذّر تحميل خدمة الحساب. تحقق من اتصال الإنترنت ثم حدّث الصفحة.",true);return}
   const mode=authMode;
   const email=document.getElementById("authEmail").value.trim();
@@ -340,7 +348,9 @@ async function submitAuth(){
   }catch(error){
     console.error("تعذّر إكمال عملية الحساب.",error);
     const locked=mode==="signin"&&(error?.status===429||error?.code==="too_many_attempts");
-    const errorMessage=locked?signInLockedText(error):mode==="signin"?"البريد أو كلمة المرور غير صحيحين.":mode==="recover"?"تعذّر إرسال رابط الاستعادة الآن. انتظر قليلًا ثم حاول مرة أخرى.":"تعذّر تغيير كلمة المرور. اطلب رابط استعادة جديدًا ثم حاول مرة أخرى.";
+    const unreachable=!locked&&serverUnreachable(error);
+    if(mode==="signin")signInFailure=locked?"locked":unreachable?"unreachable":"credentials";
+    const errorMessage=locked?signInLockedText(error):mode==="signin"&&unreachable?serverUnreachableText:mode==="signin"?"البريد أو كلمة المرور غير صحيحين.":mode==="recover"?"تعذّر إرسال رابط الاستعادة الآن. انتظر قليلًا ثم حاول مرة أخرى.":"تعذّر تغيير كلمة المرور. اطلب رابط استعادة جديدًا ثم حاول مرة أخرى.";
     setAuthMessage(errorMessage,true);
   }finally{
     setAuthBusy(false);

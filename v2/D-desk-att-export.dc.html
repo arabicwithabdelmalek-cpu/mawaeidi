@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تصدير تقرير الحضور · كمبيوتر</title>
-<script src="./bridge.js?v=63"></script>
+<script src="./bridge.js?v=64"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -54,9 +54,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </div>
 </fieldset>
 
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">المجموعة<select value="{{groupVal}}" onChange="{{groupSet}}" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"><sc-for list="{{groupOpts}}" as="o"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
+<sc-if value="{{showGroup}}" hint-placeholder-val="{{ true }}"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--brand)">المجموعة<select value="{{groupVal}}" onChange="{{groupSet}}" style="min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; font-size: 15px"><sc-for list="{{groupOpts}}" as="o"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label></sc-if>
 
-<sc-if value="{{isStudent}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{showPeople}}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">الطالب</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{people}}" as="p" hint-placeholder-count="5"><button type="button" aria-pressed="{{p.sel}}" onClick="{{p.pick}}" style="min-height: 40px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; {{p.st}}">{{p.l}}</button></sc-for></div></div>
 </sc-if>
@@ -75,11 +75,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">شكل الملف</span>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{formats}}" as="f" hint-placeholder-count="3"><button type="button" aria-pressed="{{f.sel}}" onClick="{{f.pick}}" style="min-height: 64px; border-radius: 16px; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; {{f.st}}"><b style="font-size: 14px">{{f.l}}</b><small style="font-size: 12px">{{f.sub}}</small></button></sc-for></div></div>
 
-<div style="padding: 12px 14px; border-radius: 16px; background: var(--soft); font-size: 13px; color: var(--brand)">{{preview}}</div>
+<sc-if value="{{isReady}}" hint-placeholder-val="{{ true }}"><div style="padding: 12px 14px; border-radius: 16px; background: var(--soft); font-size: 13px; color: var(--brand)">{{preview}}</div></sc-if>
 </div>
 
 <div style="padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px">
-<button type="button" onClick="{{run}}" disabled="{{runOff}}" style="width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; {{runSt}}">{{cta}}</button>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--brand)">{{preview}}</p></sc-if><button type="button" onClick="{{run}}" disabled="{{runOff}}" style="width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; {{runSt}}">{{cta}}</button>
 </div>
 </div><aside aria-label="شرح" style="flex: 0 1 320px; min-width: 260px; padding: 22px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
 <i aria-hidden="true" style="display: inline-block; width: 180px; height: 180px; color: var(--brand); background: currentColor; -webkit-mask: url(assets/report-cover.webp) center/contain no-repeat; mask: url(assets/report-cover.webp) center/contain no-repeat"></i>

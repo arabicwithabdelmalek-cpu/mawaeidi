@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — ملف الطالب</title>
-<link rel="stylesheet" href="./profile.css?v=2">
-<script src="./bridge.js?v=63"></script>
+<link rel="stylesheet" href="./profile.css?v=3">
+<script src="./bridge.js?v=64"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -67,7 +67,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <div class="pf-acts"><sc-if value="{{hasWa}}" hint-placeholder-val="{{ false }}"><a class="pf-btn" href="{{waHref}}" target="_blank" rel="noopener">واتساب</a></sc-if><sc-if value="{{hasMail}}" hint-placeholder-val="{{ false }}"><a class="pf-btn" href="{{mailHref}}">إيميل</a></sc-if><button type="button" class="pf-btn main" onClick="{{addSlot}}">+ {{slotLabel}}</button></div></div>
 <sc-if value="{{picking}}" hint-placeholder-val="{{ false }}"><div class="pf-bar"><h2>اختار صورة</h2><button type="button" class="pf-btn small" onClick="{{uploadPhoto}}">رفع صورة من الجهاز</button></div><div class="pf-avs"><sc-for list="{{avs}}" as="a" hint-placeholder-count="12"><button type="button" onClick="{{a.pick}}" aria-pressed="{{a.sel}}" aria-label="صورة جاهزة" style="{{a.st}}"><i style="-webkit-mask:url(assets/{{a.id}}.webp) center/contain no-repeat;mask:url(assets/{{a.id}}.webp) center/contain no-repeat"></i></button></sc-for></div></sc-if></section>
 <div class="pf-facts"><div class="next"><small>الحصة الجاية</small><b>{{nextText}}</b><span>{{nextSub}}</span></div>
-<sc-if value="{{hasPack}}" hint-placeholder-val="{{ false }}"><div class="pack"><small>الباقة</small><b>{{packText}}</b><div class="pf-track" aria-hidden="true"><i style="width:{{packPct}}"></i></div><span>{{packSub}}</span></div></sc-if>
+<sc-if value="{{hasPack}}" hint-placeholder-val="{{ false }}"><div class="pack"><small>الباقة</small><b>{{packText}}</b><div class="pf-track" aria-hidden="true"><i style="width:{{packPct}};{{packTrack}}"></i></div><span>{{packSub}}</span><sc-if value="{{packEnd}}" hint-placeholder-val="{{ false }}"><button type="button" class="pack-renew press" onClick="{{packRenew}}">{{packRenewLabel}}</button></sc-if></div></sc-if>
 <div><small>الشهر ده</small><b>{{monthText}}</b><span>{{monthSub}}</span></div>
 <sc-if value="{{hasZone}}" hint-placeholder-val="{{ false }}"><div><small>الساعة عنده دلوقتي</small><b>{{pTime}}</b><span>{{zoneText}}</span></div></sc-if></div>
 <div class="pf-cols"><div>

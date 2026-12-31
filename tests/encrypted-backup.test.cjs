@@ -40,6 +40,11 @@ async function main(){
   await assert.rejects(()=>api.decryptBackup(bytes.slice(0,45),password),{code:"invalid_encrypted_backup"});
   await assert.rejects(()=>api.encryptBackup(zip,"too-short"),{code:"weak_backup_password"});
   assert.equal(api.readJson(await api.readZip(zip),"students.json").password,secret);
+  // The file comes from the screen's iframe: a real File, but not this window's Blob.
+  const frameFile=blob=>({get [Symbol.toStringTag](){return "File"},size:blob.size,arrayBuffer:()=>blob.arrayBuffer()});
+  assert.equal(frameFile(a) instanceof Blob,false);
+  assert.equal(api.readJson(await api.readZip(await api.decryptBackup(frameFile(a),password)),"students.json").password,secret);
+  assert.equal(api.readJson(await api.readZip(frameFile(zip)),"students.json").password,secret);
   const app=require("./helpers/app-source.cjs").appSource();
   const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   const sw=fs.readFileSync(path.join(__dirname,"../sw.js"),"utf8");
@@ -52,8 +57,8 @@ async function main(){
   assert.match(app,/pendingBackupRestorePlan!==plan/);
   assert.match(app,/password===null\?result\.blob:await window\.MawaeidiBackup\.encryptBackup/);
   assert.match(app,/تم إلغاء الاستعادة/);
-  assert.match(html,/backup-manager\.js\?v=3/);
-  assert.match(sw,/backup-manager\.js\?v=3/);
+  assert.match(html,/backup-manager\.js\?v=4/);
+  assert.match(sw,/backup-manager\.js\?v=4/);
   assert.doesNotThrow(()=>new Function(app));
   console.log("Encrypted backup round trip, randomization, wrong password, tampering and legacy compatibility passed.");
 }

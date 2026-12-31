@@ -182,6 +182,8 @@
   // ===== استرجاع نسخة =====
   const sizeText=b=>b>=1048576?(b/1048576).toFixed(1).replace(/\.0$/,"")+" ميجا":Math.max(1,Math.round(b/1024))+" ك.ب";
   const nAr=(n,one,two,few,many)=>n===1?one:n===2?two:n>=3&&n<=10?n+" "+few:n+" "+many;
+  // سطر لكل حاجة رجعت، من غير الأصفار
+  const doneLines=t=>String(t||"").split("\n").flatMap(l=>/\d/.test(l)?l.replace(/^تمت إضافة /,"").split(/ و(?=\d)/):[l]).filter(l=>l.trim()&&!/^0 /.test(l)).join("\n");
   function restoreModel(c,H){
     const st=c.state||{},set=o=>c.setState(o);
     const step=st.rs||1,file=c.__file||null;
@@ -210,7 +212,7 @@
       set({busy:true,msg:""});
       H.restoreRun(sp1).then(r=>{
         set({busy:false,sp1:"",sp2:""});
-        if(r&&r.ok){c.__done=r.text;set({rs:3});return}
+        if(r&&r.ok){c.__done=doneLines(r.text);set({rs:3});return}
         set({msg:(r&&r.text)||"ما اتغيّرش حاجة.",msgBad:true});
       });
     };
@@ -226,6 +228,7 @@
       p.photos!=null?["الصور",nAr(p.photos,"صورة واحدة","صورتين","صور","صورة")+(p.missingPhotos?" (ناقص "+p.missingPhotos+")":"")]:null,
       p.related?["المجموعات والكشوف",p.related.groups+" مجموعة · "+p.related.sessions+" كشف، والموجود محفوظ"]:null,
       p.related?["المواعيد الشخصية والمتابعات",p.related.events+" موعد · "+p.related.followups+" متابعة"]:null,
+      p.related&&p.related.recaps?["وقفنا فين؟",nAr(p.related.recaps,"ملاحظة واحدة","ملاحظتين","ملاحظات","ملاحظة")]:null,
       p.legacyFull?["نسخة قديمة","من غير كشوف أو متابعات أو مواعيد شخصية"]:null,
       p.settings?["الإعدادات","عرض الجدول والساعة"]:null,
       p.trash!=null?["سلة المحذوفات",nAr(p.trash,"عنصر واحد","عنصرين","عناصر","عنصر")]:null].filter(Boolean).map(([l,v])=>({l,v}));

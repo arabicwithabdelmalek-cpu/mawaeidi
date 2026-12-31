@@ -2,7 +2,11 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 require("../schedule-time.js");
 const store=new Map();
-const cloud={from(name){
+const cloud={async rpc(name,row){
+  assert.equal(name,"mawaeidi_save_lesson_recap");
+  if(!store.has("mawaeidi_lesson_recaps"))store.set("mawaeidi_lesson_recaps",[]);
+  store.get("mawaeidi_lesson_recaps").push(row);return {data:{status:"saved"},error:null};
+},from(name){
   if(!store.has(name))store.set(name,[]);
   const table=store.get(name);
   return {select(){return this},eq(){return this},order(){return {data:table}},insert(r){table.push(r);return {error:null}}};
@@ -33,6 +37,15 @@ assert.throws(()=>ctx.inspectRelatedBackup(related,counts,{items:[]}),/invalid_f
  assert.equal(store.get("mawaeidi_events")[0].id,undefined);
  const exported=await ctx.createRelatedBackup("new-owner",[{id:"new"}]);
  assert.equal(exported.counts.followups,1);
+ // Lesson notes: linked to the restored student, never doubled, and absent from older files.
+ const note={lesson_id:"lesson",student_id:"old",source_slot:"2026-12-20 10:00",session_slot:"2026-12-20 10:00",topic:"المضارع",homework:"تمرين",next_step:""};
+ const withNotes=ctx.inspectRelatedBackup({...related,recaps:[note]},{...counts,recaps:1},plan);
+ assert.equal(checked.recaps.length,0);
+ assert.equal((await ctx.mergeRelatedBackup(withNotes,ids,"new-owner",()=>{})).recaps,1);
+ assert.equal(store.get("mawaeidi_lesson_recaps")[0].student_id,"new");
+ assert.equal((await ctx.mergeRelatedBackup(withNotes,ids,"new-owner",()=>{})).recaps,0);
+ assert.throws(()=>ctx.inspectRelatedBackup({...related,recaps:[{...note,source_slot:"bad"}]},{...counts,recaps:1},plan),/invalid_recap/);
+ assert.throws(()=>ctx.inspectRelatedBackup(related,{...counts,recaps:1},plan),/invalid_related_count/);
  ctx.currentUser.id="changed";
  await assert.rejects(merge(),/backup_account_changed/);
  console.log("Related backup validation, owner binding, remapping and repeat merge passed.");

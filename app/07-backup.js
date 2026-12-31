@@ -58,7 +58,8 @@ const backupSections={
   groups:{table:"mawaeidi_attendance_groups",fields:"lesson_id,name,active_since",key:["lesson_id"]},
   sessions:{table:"mawaeidi_attendance_sessions",fields:"lesson_id,source_date,source_time,session_date,session_time,topic,students,revision",key:["lesson_id","source_date","source_time"]},
   events:{table:"mawaeidi_events",fields:"title,starts_at,meeting_url,location,notes,reminder_leads,updated_at",key:["title","starts_at","meeting_url","location","notes","reminder_leads"]},
-  followups:{table:"mawaeidi_student_followups",fields:"student_id,kind,body,due_on,done_at,created_at",key:["student_id","created_at","kind","body","due_on"]}
+  followups:{table:"mawaeidi_student_followups",fields:"student_id,kind,body,due_on,done_at,created_at",key:["student_id","created_at","kind","body","due_on"]},
+  recaps:{table:"mawaeidi_lesson_recaps",fields:"lesson_id,student_id,source_slot,session_slot,topic,homework,next_step",key:["lesson_id","source_slot"]}
 };
 async function backupSectionRows(section,owner){
   const {data,error}=await cloud.from(section.table).select(section.fields).eq("user_id",owner).order("id");
@@ -75,10 +76,13 @@ function inspectRelatedBackup(raw,counts,students){
   const checked={};
   const id=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,120}$/.test(v);
   const time=v=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d(:00)?$/.test(v);
+  const slot=v=>typeof v==="string"&&v.length===16&&v[10]===" "&&validDateKey(v.slice(0,10))&&time(v.slice(11));
   const text=(v,n)=>typeof v==="string"&&v.trim().length&&v.length<=n;
   const userIds=new Set(students.items.map(x=>x.student.id));
   if(userIds.size!==students.items.length)throw new Error("duplicate_student_id");
   for(const [name,section] of Object.entries(backupSections)){
+    // Files made before the lesson notes were included have no recaps list.
+    if(name==="recaps"&&raw.recaps===undefined&&counts.recaps===undefined){checked.recaps=[];continue}
     const rows=raw[name];
     if(!Array.isArray(rows)||rows.length!==counts[name]||rows.length>100000)throw new Error("invalid_related_count");
     checked[name]=rows.map(item=>{
@@ -96,6 +100,8 @@ function inspectRelatedBackup(raw,counts,students){
       if(name==="events"&&(!text(row.title,140)||!Number.isFinite(Date.parse(row.starts_at))||
         row.meeting_url&&!/^https?:\/\//i.test(row.meeting_url)||row.reminder_leads!=null&&!Array.isArray(row.reminder_leads)))throw new Error("invalid_event");
       if(name==="followups"&&(!userIds.has(row.student_id)||!text(row.body,2000)))throw new Error("invalid_followup");
+      if(name==="recaps"&&(!id(row.lesson_id)||!slot(row.source_slot)||!slot(row.session_slot)||!text(row.topic,180)||
+        String(row.homework||"").length>600||String(row.next_step||"").length>1000))throw new Error("invalid_recap");
       return row;
     });
   }
@@ -138,6 +144,15 @@ async function mergeRelatedBackup(related,ids,owner,checkAccount){
       const k=key(row);
       if(remaining.get(k)){remaining.set(k,remaining.get(k)-1);continue}
       checkAccount();
+      if(name==="recaps"){
+        // Notes are written through the server only; a slot that already has one keeps it.
+        const {data,error}=await cloud.rpc("mawaeidi_save_lesson_recap",{id:"",revision:0,remove:false,
+          lesson_id:item.lesson_id,student_id:ids.get(item.student_id)||"",source_slot:item.source_slot,
+          session_slot:item.session_slot,topic:item.topic,homework:item.homework||"",next_step:item.next_step||""});
+        if(error)throw error;
+        if(data?.status==="saved")added[name]++;
+        continue;
+      }
       const {error}=await cloud.from(section.table).insert(row);
       if(error)throw error;
       added[name]++;
@@ -145,6 +160,7 @@ async function mergeRelatedBackup(related,ids,owner,checkAccount){
   }
   checkAccount();
   attendanceWorkspace?.reset();
+  if(typeof lessonRecaps!=="undefined")lessonRecaps?.reset();
   await eventsWorkspace?.refresh(true);
   return added;
 }
@@ -201,7 +217,7 @@ async function createFullBackupPackage(){
     `عدد صور الطلاب: ${studentsPayload.photo_count}`,
     `عدد العناصر في السلة (المواعيد والمدن): ${archivedItems.length}`,
     "",
-    "تحتوي النسخة على كشوف الحضور والمجموعات والمتابعات والمواعيد الشخصية، وسجل الطلاب، وصورهم الاختيارية، وإعدادات عرض الجدول والساعة العالمية، والعناصر المحذوفة التي لم تنته مدة الاحتفاظ بها.",
+    "تحتوي النسخة على كشوف الحضور والمجموعات والمتابعات وملاحظات «وقفنا فين؟» والمواعيد الشخصية، وسجل الطلاب، وصورهم الاختيارية، وإعدادات عرض الجدول والساعة العالمية، والعناصر المحذوفة التي لم تنته مدة الاحتفاظ بها.",
     "لا تحتوي النسخة على كلمة مرور حساب مواعيدي أو جلسة تسجيل الدخول أو معرّف الحساب.",
     "تنبيه أمني: قد تحتوي النسخة على كلمات سر الطلاب المحفوظة، والملف ZIP غير مشفّر. لا تشاركه أو ترفعه لخدمات غير موثوقة.",
     "لاستعادتها: سجّل الدخول إلى مواعيدي، ثم افتح الأدوات واختر «استعادة نسخة احتياطية».",
@@ -396,7 +412,7 @@ function backupRestorePreviewMarkup(plan){
   const rows=[];
   if(plan.scheduleLessons)rows.push(`<p><strong>المواعيد:</strong> ${scheduleCount}</p>`);
   if(plan.studentPlan)rows.push(`<p><strong>الطلاب:</strong> ${studentCount} · <strong>الصور:</strong> ${photoCount}</p>`);
-  if(plan.related)rows.push(`<p>المجموعات ${plan.related.groups.length} · الكشوف ${plan.related.sessions.length} · المواعيد الشخصية ${plan.related.events.length} · المتابعات ${plan.related.followups.length}</p><p>الكشوف الموجودة في الحساب هتفضل زي ما هي.</p>`);
+  if(plan.related)rows.push(`<p>المجموعات ${plan.related.groups.length} · الكشوف ${plan.related.sessions.length} · المواعيد الشخصية ${plan.related.events.length} · المتابعات ${plan.related.followups.length} · ملاحظات «وقفنا فين؟» ${plan.related.recaps.length}</p><p>الكشوف الموجودة في الحساب هتفضل زي ما هي.</p>`);
   else if(plan.source==="full")rows.push("<p>نسخة قديمة لا تحتوي على كشوف المجموعات أو المتابعات أو المواعيد الشخصية.</p>");
   if(plan.settings)rows.push("<p><strong>الإعدادات:</strong> عرض الجدول والساعة العالمية</p>");
   if(plan.trashItems)rows.push(`<p><strong>سلة المحذوفات:</strong> ${plan.trashItems.length} عنصر لم تنته مدة الاحتفاظ به</p>`);
@@ -512,7 +528,7 @@ async function confirmBackupRestore(){
     if(scheduleResult)summary.push(`${scheduleResult.added} موعد جديد و${scheduleResult.updated} موعد محدّث`);
     if(studentResult)summary.push(`${studentResult.inserted} طالب جديد و${studentResult.updated} طالب محدّث`);
     if(studentResult)summary.push(`${studentResult.restoredPhotos} صورة مستعادة`);
-    if(counts)summary.push(`تمت إضافة ${counts.groups} مجموعة و${counts.sessions} كشف و${counts.events} موعد شخصي و${counts.followups} متابعة`);
+    if(counts)summary.push(`تمت إضافة ${counts.groups} مجموعة و${counts.sessions} كشف و${counts.events} موعد شخصي و${counts.followups} متابعة و${counts.recaps} ملاحظة «وقفنا فين؟»`);
     if(settingsApplied)summary.push("تم استعادة إعدادات العرض");
     if(plan.trashItems)summary.push(`${trashAdded} عنصر جديد في سلة المحذوفات`);
     const photoWarning=studentResult?.photoFailures?.length?`\nتعذّر رفع ${studentResult.photoFailures.length} صورة، وبقيت البيانات الحالية دون حذف.`:"";

@@ -150,7 +150,7 @@
       return mobilePlugin().saveScheduleDraft({filename,json});
     },
     async saveBackupFile({filename,blob}){
-      if(!native||platform!=="android"||!(blob instanceof Blob))throw new Error("native_backup_save_unavailable");
+      if(!native||platform!=="android"||!/^\[object (Blob|File)\]$/.test(Object.prototype.toString.call(blob)))throw new Error("native_backup_save_unavailable");
       const target=mobilePlugin();
       if(!target||typeof target.beginBackupSave!=="function")throw new Error("native_backup_save_unavailable");
       const result=await target.beginBackupSave({filename,size:blob.size});

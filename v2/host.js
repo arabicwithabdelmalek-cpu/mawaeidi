@@ -82,7 +82,7 @@
     attendance:"desk-attendance","att-report":"desk-report",students:"desk-students","student-profile":"desk-profile",
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
     "account-m":"account","admin-m":"admin",states:"desk-states",
-    "att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
+    packages:"desk-packages","att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
     "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"desk-admin-stats",
     "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
     "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
@@ -99,7 +99,7 @@
 
   // الشاشات اللي بقت بالبيانات الحقيقية
   const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
-    "att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
+    "packages","desk-packages","att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
     "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats","desk-admin-stats",
     "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
     "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
@@ -139,7 +139,8 @@
   function adminPage(){if(window.MawaeidiNative?.isNative)window.open("https://mawaeidi.online/admin.html","_blank","noopener");else location.href="./admin.html"}
 
   let frame=null,current=null,params={},pill=null,inLegacy=false,autoReturn=false,closedTicks=0;
-  let cover=null,retry=null,retryTimer=null;
+  // الصفحة اللي ظاهرة بتفضل ظاهرة (cover) لحد ما الصفحة الجديدة تجهز تحتها كاملة: البيانات والخط والصور.
+  let cover=null,shown=false,retry=null,retryTimer=null,slowTimer=null;
   // نافذة قديمة مفتوحة (نموذج الحصة، حالة الحصة، التنبيهات، السلة...)؛ لما تتقفل بنرجع للشكل الجديد لوحدنا
   function modalOpen(){
     const byId=id=>document.getElementById(id);
@@ -165,8 +166,13 @@
     current=name;
     if(!frame)return;
     clearRetry();
-    frame.src="./v2/D-"+name+".dc.html?v=54";
+    if(shown)keepCover("v2Leaving");
+    else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
+    shown=false;
+    frame.src="./v2/D-"+name+".dc.html?v=68";
     if(cover||/splash$/.test(name)){
+      // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
+      if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
       retryTimer=window.setTimeout?.(()=>{
         retry=document.createElement("button");
         retry.id="v2Retry";retry.type="button";
@@ -176,14 +182,26 @@
       },15000);
     }
   }
+  function keepCover(id){
+    cover?.remove();
+    cover=frame;cover.id=id;cover.inert=true;cover.style.zIndex="2147483001";
+    frame=createFrame();
+  }
+  // الصفحة اللي ماشية بتثبت على آخر رسمة ليها، فما تترسمش ببيانات الصفحة الجديدة
+  const leaving=view=>!!cover&&cover.contentWindow===view;
   function clearRetry(){
+    if(slowTimer)clearTimeout(slowTimer);
+    slowTimer=null;
     if(retryTimer)clearTimeout(retryTimer);
     retryTimer=null;retry?.remove();retry=null;
   }
   function screenReady(source,name){
     if(!frame||source!==frame.contentWindow||name!==current)return;
     clearRetry();
+    shown=true;
+    const focused=!!cover&&document.activeElement===cover;
     cover?.remove();cover=null;
+    if(focused&&!sheet)frame.contentWindow.focus();
   }
   function showPill(on){
     if(on&&!pill){
@@ -202,6 +220,7 @@
     if(name==="backup-restore"){chooseBackupFile();return}
     const fn=LEGACY[MOBILE_NAME(name)];
     inLegacy=true;
+    cover?.remove();cover=null;
     if(frame)frame.style.display="none";
     document.documentElement.style.overflow="";
     showPill(true);
@@ -224,27 +243,57 @@
   // الشاشات اللي هي نافذة من تحت (الفلتر، التثبيت، عرض الجدول، تعارض الحفظ) بتتفتح فوق الصفحة الحالية
   // في إطار شفاف، فالصفحة الحقيقية تفضل باينة وراها بدل المربعات الرمادي اللي في ملف التصميم.
   const SHEETS=new Set(["install","desk-install","students-filter","desk-students-filter","sync-conflict","desk-sync-conflict","week-settings","student-import","desk-student-import"]);
-  let sheet=null,sheetName=null;
-  function openSheet(name){
-    closeSheet(true);sheetName=name;
+  // ودي نوافذ بتشتغل على حاجة بعينها (حصة أو يوم)، فليها بيانات فتح خاصة بيها غير بيانات الصفحة اللي وراها
+  const FORM_SHEETS=new Set(["status","desk-status","desk-add"]);
+  let sheet=null,sheetName=null,sheetParams=null,sheetState=null;
+  function openSheet(name,p=null,state=null){
+    closeSheet(true);sheetName=name;sheetParams=p;sheetState=state;
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=54&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=68&sheet=1";
+    // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
+    sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
     try{history.pushState({v2:name},"")}catch{}
   }
+  // القفل العادي بيقفل النافذة بنعومة؛ لو رايحين صفحة تانية النافذة بتتشال على طول
+  function dropSheet(old,now){
+    let page=null;
+    try{page=old.contentDocument?.documentElement}catch{}
+    if(now||!page?.classList||!window.setTimeout){old.remove();return}
+    old.id="v2SheetOut";old.inert=true;old.style.pointerEvents="none";
+    page.classList.add("closing");
+    setTimeout(()=>old.remove(),190);
+  }
   function closeSheet(silent){
     if(!sheet)return false;
-    sheet.remove();sheet=null;sheetName=null;
+    dropSheet(sheet,silent);sheet=null;sheetName=null;sheetParams=null;sheetState=null;
+    if(!silent)frame?.contentWindow?.focus?.();
     if(!silent)notify();
     return true;
   }
+  // النافذة المفتوحة دلوقتي بكل اللي اتكتب فيها، علشان نرجّعها زي ما كانت
+  function sheetDraft(){
+    if(!sheet||!FORM_SHEETS.has(sheetName))return null;
+    let state=sheetState;
+    try{const w=sheet.contentWindow;if(w?.V2_SCREEN===sheetName&&w.v2Snapshot)state=w.v2Snapshot(true)}catch{}
+    return {name:sheetName,params:sheetParams,state};
+  }
+  function reopenSheet(d){
+    if(!d)return;
+    const name=variant(d.name);
+    if(FORM_SHEETS.has(name)){openSheet(name,d.params,d.state);return}
+    // نفس الشاشة على المقاس التاني صفحة كاملة مش نافذة
+    stack.push({name:current,params,state:snapshot()});params=d.params||{};load(name,d.state);
+  }
   function go(name,p){
-    const fromSheet=closeSheet(true);
+    if(sheet&&!p?.keepDraft&&!leaveOk(sheet))return;
+    const draft=p?.keepDraft?sheetDraft():null,fromSheet=closeSheet(true),has=!!(p&&Object.keys(p).length);
     let next=variant(name);
-    if(fromSheet&&next===current){notify();return}
-    if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!(p&&Object.keys(p).length)){openSheet(next);return}
+    if(fromSheet&&next===current&&!has){notify();return}
+    if(SHEETS.has(next)&&frame&&current&&WIRED.has(next)&&!TRANSIENT.has(current)&&!SHEETS.has(current)&&!has){openSheet(next);return}
+    if(FORM_SHEETS.has(next)&&frame&&current&&!TRANSIENT.has(current)&&!FORM_SHEETS.has(current)){openSheet(next,p||{});return}
     // تبويب «الحضور» من غير حصة محددة بيفتح قائمة المجموعات؛ الكشف السريع لحصة بعينها زي ما هو
     if((next==="attendance"||next==="desk-attendance")&&!(p&&p.l))next=variant("att-groups");
     if(next==="student-new"){window.MawaeidiV2.studentTool("new");return}
@@ -252,7 +301,7 @@
     if((next==="lesson-form"||next==="desk-lesson")&&!(p&&(p.l||p.copy))){const q={};if(p&&p.d)q.d=p.d;if(p&&p.t)q.t=p.t;return go("add",q)}
     if(next!==current&&!SHEETS.has(next)&&!leaveOk())return;
     if(!WIRED.has(next)){legacy(next,p||{});return}
-    if(!p?.fromStatus&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot(!!p?.keepDraft)});try{history.pushState({v2:next},"")}catch{}}
+    if(!(p?.fromStatus&&/status$/.test(current||""))&&current&&current!==next&&!TRANSIENT.has(current)&&!(current==="attendance"&&next==="att-report"&&p?.skipEmpty)){stack.push({name:current,params,state:snapshot(!!p?.keepDraft),sheet:draft});try{history.pushState({v2:next},"")}catch{}}
     params=p||{};load(next);
   }
   // شاشة البداية والترحيب مش بيدخلوا في سجل الرجوع
@@ -263,42 +312,51 @@
   function afterSplash(source){
     if(!frame||source!==frame.contentWindow||!/splash$/.test(current)||!enabled())return;
     // Keep the final frame of the animation on top while the next page renders.
-    cover=frame;cover.id="v2Splash";cover.inert=true;cover.style.zIndex="2147483001";
-    frame=createFrame();params={};
+    keepCover("v2Splash");shown=false;params={};
     // الحساب اللي فيه حصص مش جديد: مفيش داعي للترحيب على كل جهاز جديد
     const known=onboarded()||(Array.isArray(lessons)&&lessons.length>0);
     if(known)markOnboarded();
     load(variant(known?"home":"onboarding"));
     if(known)adminReturn();
   }
-  function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
+  // «ضيف أول حصة» بتفتح شاشة الإضافة فوق «اليوم»، والقفل بيرجّع له
+  function finishOnboarding(next){markOnboarded();stack.length=0;params={};load(variant("home"));if(next)go(next)}
   // الشاشة اللي فيها تعديلات ما اتحفظتش بتسأل قبل ما نسيبها
-  function leaveOk(){
-    try{const w=frame?.contentWindow;if(w&&typeof w.v2Dirty==="function"&&w.v2Dirty())return window.confirm("عندك تعديلات ما اتحفظتش. تخرج من غير حفظ؟")}catch{}
+  function leaveOk(from=frame){
+    try{const w=from?.contentWindow;if(w&&typeof w.v2Dirty==="function"&&w.v2Dirty())return window.confirm("عندك تعديلات ما اتحفظتش. تخرج من غير حفظ؟")}catch{}
     return true;
   }
   function back(){
-    if(closeSheet())return;
+    if(sheet){if(leaveOk(sheet))closeSheet();return}
     if(!leaveOk())return;
     const prev=stack.pop();
     params=prev?.params||{};
     load(variant(prev?.name||"home"),prev?.state);
+    reopenSheet(prev?.sheet);
   }
   // رسالة نجاح قصيرة فوق الصفحة، بتختفي لوحدها
-  let flashTimer=0;
-  function flash(text){
+  let flashTimer=0,flashNote="";
+  function flash(text,action,failed){
+    if(flashNote){text+=" "+flashNote;flashNote=""}
     clearTimeout(flashTimer);document.getElementById("v2Flash")?.remove();
     const box=document.createElement("div");
-    box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");box.textContent="✓ "+text;
-    box.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:"+(isDesk()?"32px":"calc(104px + env(safe-area-inset-bottom))")+";z-index:2147483001;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:16px;background:#1d2b3e;color:#fff;border:1px solid rgba(231,201,132,.55);box-shadow:0 14px 34px rgba(15,23,42,.32);font:600 14.5px/1.7 'IBM Plex Sans Arabic','Cairo',sans-serif;text-align:center;pointer-events:none";
+    box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");box.textContent=(failed?"":"✓ ")+text;
+    box.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:"+(isDesk()?"32px":"calc(104px + env(safe-area-inset-bottom))")+";z-index:2147483001;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:16px;background:#1d2b3e;color:#fff;border:1px solid rgba(231,201,132,.55);box-shadow:0 14px 34px rgba(15,23,42,.32);font:600 15px/1.7 'IBM Plex Sans Arabic','Cairo',sans-serif;text-align:center;pointer-events:none";
+    if(action){
+      const b=document.createElement("button");
+      b.type="button";b.textContent=action.label;
+      b.style.cssText="pointer-events:auto;min-height:44px;margin-inline-start:12px;padding:0 10px;border:0;background:none;color:#e7c984;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer";
+      b.onclick=async()=>{if(b.disabled)return;b.disabled=true;let ok=false;try{ok=await action.run()}catch(error){console.error("[v2] undo",error)}flash(ok?action.done:action.fail,null,!ok)};
+      box.style.paddingBlock="6px";box.appendChild(b);
+    }
     document.body.appendChild(box);
-    flashTimer=setTimeout(()=>box.remove(),4500);
+    flashTimer=setTimeout(()=>box.remove(),action?10000:4500);
   }
   // لو المستخدم ساب الشاشة وهي بتحفظ، منرجعوش من المكان اللي راحه
-  function savedAndClose(text,screens){if(screens.includes(current))back();else notify();flash(text)}
-  window.addEventListener("popstate",()=>{if(sheet){closeSheet();return}if(frame&&!inLegacy&&stack.length)back()});
+  function savedAndClose(text,screens){if(sheet&&screens.includes(sheetName))closeSheet();else if(screens.includes(current))back();else notify();flash(text)}
+  window.addEventListener("popstate",()=>{if(sheet){if(leaveOk(sheet))closeSheet();else try{history.pushState({v2:sheetName},"")}catch{}return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
-  window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;load(variant(current),snapshot(true))}});
+  window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;const open=sheetDraft();load(variant(current),snapshot(true));reopenSheet(open)}});
 
   function userName(){
     const meta=currentUser?.user_metadata||{};
@@ -362,6 +420,17 @@
     const c=rescheduleConflict(context,date,time);
     return c?"عندك حصة مع "+(c.lesson.name||"حد تاني")+" "+fmt(c.time)+"، المواعيد هتتداخل":null;
   }
+  // أقرب وقت فاضي للميعاد المطلوب في نفس اليوم (قبله أو بعده)
+  function nearestFree(o,date,time,scope){
+    if(!o||!validDateKey(date)||!TIME_RE.test(time))return "";
+    const want=mins(time),length=Number(o.lesson.duration||60),soonest=date===currentDateKey()?mins(currentTimeKey()):0;
+    for(let step=15;step<=720;step+=15)for(const at of [want+step,want-step]){
+      if(at<Math.max(8*60,soonest)||at+length>23*60)continue;
+      const clock=String(Math.floor(at/60)).padStart(2,"0")+":"+String(at%60).padStart(2,"0");
+      if(!moveProblem(o,date,clock,scope))return clock;
+    }
+    return "";
+  }
   async function saveOccurrence(o,status,{date="",time="",note="",scope="once",attendanceKind=""}={}){
     if(!o)return false;
     const context={lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||"",day:o.day||dayNameForDateKey(o.date)};
@@ -395,7 +464,7 @@
         .or(`and(source_date.gte.${start},source_date.lte.${end}),and(session_date.gte.${start},session_date.lte.${end})`)
         .order("source_date").order("source_time").range(0,399);
       if(e2)throw e2;
-      const sessions=model.monthlySessions({group,lesson,records:records||[],start,end});
+      const sessions=model.monthlySessions({group,lesson,records:records||[],start,end,hidden:"all"});
       const session=sessions.find(item=>item.date===date&&item.time===time)||sessions.find(item=>item.sourceDate===date&&item.sourceTime===time)||null;
       const {data:prev}=await cloud.from(ATT_SESSIONS).select("topic,source_date").eq("user_id",userId).eq("lesson_id",lessonId)
         .lt("source_date",date).neq("topic","").order("source_date",{ascending:false}).limit(1);
@@ -411,6 +480,7 @@
       return students.map(x=>{if(!x||x.student_id)return x;const r=resolve(x.name);return r&&r.student?Object.assign({},x,{student_id:r.student.id}):x});
     }catch{return students}
   }
+  const attendanceReset=()=>{rollCache.clear();attendanceWorkspace?.reset()};
   async function attendanceSave(ctx,students,topic){
     const userId=cloudReady?currentUser?.id:null;
     if(!ctx||!ctx.session||userId!==ctx.userId)return {ok:false,reason:"account"};
@@ -418,11 +488,35 @@
     students=withStudentIds(ctx.lesson.id,students);
     try{
       const result=await saveAttendanceRoll(userId,ctx.lesson.id,session,students,topic);
-      if(result.ok){attendanceWorkspace?.reset();notify()}
+      if(result.ok){attendanceReset();notify()}
       return result;
     }catch(error){console.error("[v2] attendance save",error);return {ok:false,reason:"network"}}
   }
 
+  // إخفاء يوم من كشف الشهر. الحصة نفسها بتاخد حالتها في الجدول (اتلغت / اتدرست) في نفس الحفظ.
+  async function hideSession(lessonId,session,reason){
+    const lesson=lessons.find(x=>x.id===lessonId),o=session&&session.schedule;
+    if(!lesson||!session)return false;
+    let next=lesson;
+    try{
+      const status=occurrenceRawStatus({record:session.schedule?.record});
+      const want=reason==="cancelled"?(session.cancelled?"":"cancelled_unpaid"):status==="default"?"completed":"";
+      if(o&&want)next=lessonWithSessionStatus(lesson,{lessonId,date:o.date,time:o.time,kind:o.kind||"base",recordId:o.recordId||""},want,"","",o.record?.note||"",want==="cancelled_unpaid"?"excused":"");
+    }catch(error){console.error("[v2] hide session",error);return false}
+    const same=h=>h.date===session.sourceDate&&h.time===session.sourceTime;
+    next={...next,hiddenSessions:(lesson.hiddenSessions||[]).filter(h=>!same(h)).concat({date:session.sourceDate,time:session.sourceTime,reason})};
+    const ok=await commit(lessons.map(x=>x.id===lessonId?next:x));
+    if(ok)attendanceReset();
+    return ok;
+  }
+  async function unhideSession(lessonId,session){
+    const lesson=lessons.find(x=>x.id===lessonId);if(!lesson||!session)return false;
+    const next={...lesson},left=(lesson.hiddenSessions||[]).filter(h=>h.date!==session.sourceDate||h.time!==session.sourceTime);
+    if(left.length)next.hiddenSessions=left;else delete next.hiddenSessions;
+    const ok=await commit(lessons.map(x=>x.id===lessonId?next:x));
+    if(ok)attendanceReset();
+    return ok;
+  }
   // حذف الأرشيف والكشوف معًا بعد التأكد أن المجموعة لم تُفعّل من جديد
   async function attendanceGroupDelete(lessonId){
     const userId=cloudReady?currentUser?.id:null;
@@ -430,7 +524,7 @@
     try{
       const {data,error}=await cloud.rpc("mawaeidi_delete_attendance_archive",{p_lesson_id:lessonId});
       if(error||!data?.ok)return false;
-      try{attendanceWorkspace?.reset()}catch{}
+      try{attendanceReset()}catch{}
       return true;
     }catch(error){console.error("[v2] attendance group delete",error);return false}
   }
@@ -445,6 +539,12 @@
         .finally(()=>{studentsLoading=null;studentsLoadedFor=uid;notify();Promise.resolve().then(maybeLinkStudents)});
     }
     try{return studentsWorkspace.list().filter(s=>s&&!s.deleted_at)}catch{return []}
+  }
+  async function refreshStudents(){
+    if(!currentUser||studentsLoadedFor!==currentUser.id||studentsLoading)return false;
+    const changed=await studentsWorkspace.refreshQuietly();
+    if(changed)notify();
+    return changed;
   }
   const FOLLOWUPS="mawaeidi_student_followups";
   async function followups(studentId){
@@ -603,13 +703,13 @@
     const times=lesson.schedules.map(s=>s.day+"|"+s.time);
     return new Set(times).size!==times.length;
   }
-  async function addLesson(raw){
+  async function addLesson(raw,startOn="",track=true){
     const lesson=buildLesson(raw);
     if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
-    // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها على طول (والإيقاف من تعديل الحصة)
-    if(lesson.type==="teach"&&lesson.studentType==="group")
-      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false})?lesson:null;
-    return await commit([...lessons,lesson])?lesson:null;
+    // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها، إلا لو المعلم اختار من غيره وهو بيضيفها
+    if(track&&lesson.type==="teach"&&lesson.studentType==="group")
+      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn)?lesson:null;
+    return await commit([...lessons,startOn?window.MawaeidiLessonModel.withLessonStart(lesson,startOn):lesson])?lesson:null;
   }
 
   // تعديل حصة: نفس مسار الحفظ بتاع المحرر القديم (ومعاه إعداد الحضور للمجموعات)
@@ -617,26 +717,55 @@
     try{return currentUser&&attendanceWorkspace?!!await attendanceWorkspace.configuration(currentUser.id,lessonId):false}
     catch(error){console.warn("[v2] attendance config",error);return null}
   }
-  async function saveLesson(lesson,attendanceChange,resume=false){
+  async function saveLesson(lesson,attendanceChange,resume=false,startOn=""){
     if(!scheduleWriteAllowed()||duplicateTime(lesson))return false;
     const previous=lessons,exists=lessons.some(l=>l.id===lesson.id);
     if(resume){lesson=changePause(lesson,false);if(conflicts(lesson).length)return false}
     lesson=window.MawaeidiLessonModel.reviseSchedule(previous.find(l=>l.id===lesson.id),lesson);
+    if(startOn)lesson=window.MawaeidiLessonModel.withLessonStart(lesson,startOn);
     lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
     try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
+    // تشغيل الحضور لمجموعة قديمة بيبدأ من النهارده، مش من أول الشهر
+    if(!startOn&&attendanceChange?.fresh&&!await attendanceSince(lesson.id,currentDateKey()))flashNote="بس كشف الحضور ممكن يبدأ من أول الشهر.";
+    if(startOn&&isGroupLesson(lesson)&&!await attendanceSince(lesson.id,startOn))flashNote="بس كشف الحضور لسه من تاريخه القديم، حدّد بداية الحصة تاني من التعديل.";
     render();return true;
+  }
+  // كشف المجموعة بيبدأ من يوم بداية الحصة، عشان الأسابيع اللي فاتت تظهر وتتسجل
+  async function attendanceSince(lessonId,start){
+    try{
+      const {error}=await cloud.from(ATT_GROUPS).update({active_since:start}).eq("user_id",currentUser.id).eq("lesson_id",lessonId).neq("active_since","");
+      if(error)throw error;
+      attendanceReset();return true;
+    }catch(error){console.error("[v2] attendance start",error);return false}
   }
   // الحصة اللي عدّت ولسه ما اتسجلتش «مستنية تسجيل» لمدة يومين من آخرها،
   // وبعدها بتتحسب «اتدرست» لوحدها (في الباقة والأرقام) وبتختفي من «محتاج تسجّله».
   const AUTO_DONE_MS=48*3600000;
   function autoDone(o){
     if(!o||occurrenceRawStatus(o)!=="default"||!occurrenceHasEnded(o))return false;
+    // حصة من غير تسجيل حضور: بتتحسب أول ما تخلص
+    if(o.lesson?.attendance==="off")return true;
     let start=null;try{start=wallTimeToInstant(o.date,o.time,SCHEDULE_TIMEZONE)}catch{}
     if(!start)return o.date<=addDaysToDateKey(currentDateKey(),-2);
     return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
   }
   function awaiting(o){return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o)}
+  // كشف المجموعة: الحضور بتاعها متخزن في كشوف لوحدها، فبنحمّل كشوف الشهر مرة ونعرف منها مين لسه من غير كشف
+  const rollCache=new Map();
+  function rollMonth(ym){
+    const key=(currentUser?.id||"")+":"+ym,old=rollCache.get(key);
+    if(old&&(old.loading||Date.now()-old.at<5*60000))return old.rows;
+    const entry={loading:true,at:Date.now(),rows:old?old.rows:null};rollCache.set(key,entry);
+    Promise.resolve().then(()=>attendanceMonth(ym)).then(rows=>{entry.rows=rows},()=>{}).then(()=>{entry.loading=false;entry.at=Date.now();if(rollCache.get(key)===entry)notify()});
+    return entry.rows;
+  }
+  // بيرجع true بس لو الكشوف اتحمّلت، والمجموعة شغالة في الحضور، والحصة دي من غير كشف
+  function rollWaiting(o){
+    if(!o||o.lesson?.type!=="teach"||!isGroupLesson(o.lesson)||!awaiting(o))return false;
+    const rows=rollMonth(o.date.slice(0,7)),group=rows&&rows.find(g=>g.lessonId===o.lesson.id);
+    return !!group&&!!group.active&&!group.records.some(r=>r.session_date===o.date&&String(r.session_time||"").slice(0,5)===o.time);
+  }
   // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة، وبتتجدد كل دقيقة)
   const pkgCache=new WeakMap();
   function pkg(lesson){
@@ -670,6 +799,26 @@
     const next=lessons.map(L=>ids.includes(L.id)?changePause(L,on):L);
     if(!on&&next.some((L,i)=>L!==lessons[i]&&conflicts(L).length))return false;
     return next.every((L,i)=>L===lessons[i])||commit(next);
+  }
+  // تجديد الباقة أو توقيف الحصص، ومعاهم رسالة وزرار «تراجع» بيرجّع الحصة زي ما كانت
+  async function packageAction(id,kind,size){
+    const before=lessons.find(l=>l.id===id);if(!before)return false;
+    const ok=await (kind==="renew"?pkgRenew(id,size):pauseLessons([id],kind==="pause"));
+    if(!ok)return false;
+    const after=lessons.find(l=>l.id===id),snap=JSON.stringify(after),name=String(before.name||"").trim();
+    flash(kind==="renew"?"اتجددت باقة "+name:kind==="pause"?"وقفت حصص "+name:"رجعت حصص "+name,{label:"تراجع",done:"رجعت زي ما كانت",fail:"ما قدرناش نرجّعها. راجع الاتصال وجرّب تاني.",
+      run:()=>{const now=lessons.find(l=>l.id===id);return now&&JSON.stringify(now)===snap?commit(lessons.map(l=>l.id===id?before:l)):false}});
+    return true;
+  }
+  // مجموعة قديمة من غير كشف: بنفعّل الحضور من نفس المكان، ويبدأ من يوم الحصة
+  async function attendanceEnable(id,since=""){
+    const L=lessons.find(l=>l.id===id);
+    if(!L||!isGroupLesson(L)||L.type!=="teach")return false;
+    if(!await saveLesson(L,{lessonId:L.id,name:L.name,enabled:true,existing:true}))return false;
+    // من غير كده السيرفر بيبدأ الكشف من أول الشهر، فتظهر حصص قديمة مستنية تسجيل
+    const today=currentDateKey();
+    if(!await attendanceSince(id,since&&since<today?since:today))return false;
+    attendanceReset();notify();return true;
   }
   async function pkgRenew(id,size){
     const cur=lessons.find(l=>l.id===id),P=window.MawaeidiPackage;
@@ -971,6 +1120,32 @@
     await permanentlyDeleteUnifiedTrash(token,null);
     return unifiedTrashItems.length<before||!unifiedTrashItems.some(i=>i.token===token);
   }
+  // حذف نهائي لمجموعة من المحذوفات مرة واحدة. بيتنفذ على دفعات، وبيرجّع اللي اتحذف واللي لسه.
+  async function trashPurgeMany(tokens){
+    const userId=cloudReady?currentUser?.id:null,wanted=new Set(tokens);
+    const items=unifiedTrashItems.filter(i=>wanted.has(i.token));
+    if(!userId||VIEWING||!items.length)return {done:0,failed:items.length};
+    let done=0;
+    for(const [table,list] of [[STUDENTS_TABLE,items.filter(i=>i.kind==="student")],["mawaeidi_trash",items.filter(i=>i.kind!=="student")]]){
+      for(let i=0;i<list.length;i+=40){
+        try{
+          let query=cloud.from(table).delete().in("id",list.slice(i,i+40).map(x=>x.recordId)).eq("user_id",userId);
+          if(table===STUDENTS_TABLE)query=query.not("deleted_at","is",null);
+          const {data,error}=await query.select("id");
+          if(error)throw error;
+          done+=(data||[]).length;
+        }catch(error){console.error("[v2] empty trash",error)}
+        if(currentUser?.id!==userId)return {done,failed:items.length-done};
+      }
+    }
+    // العدد النهائي من السلة نفسها بعد الحذف، عشان دفعة وقفت في النص ما تتحسبش غلط
+    try{
+      if(items.some(i=>i.kind==="student"))await studentsWorkspace.refresh();
+      await loadUnifiedTrash();
+      const failed=unifiedTrashItems.filter(i=>wanted.has(i.token)).length;
+      return {done:items.length-failed,failed};
+    }catch{return {done,failed:items.length-done}}
+  }
   async function historyLoad(){
     const {data,error}=await cloud.from(HISTORY_TABLE).select("id,before_lessons,after_lessons,created_at")
       .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
@@ -1116,7 +1291,10 @@
       .eq("user_id",userId).gte("session_date",start).lte("session_date",end)
       .order("session_date").order("session_time").order("lesson_id").order("source_date").order("source_time"));
     const byId=new Map(groups.map(g=>[g.lesson_id,{lessonId:g.lesson_id,name:g.name,active:!!g.active_since,records:[]}]));
+    const hiddenOf=new Map(),attModel=window.MawaeidiAttendanceModel;
     for(const record of records){
+      if(!hiddenOf.has(record.lesson_id))hiddenOf.set(record.lesson_id,attModel.hiddenKeys(lessons.find(l=>l.id===record.lesson_id)));
+      if(hiddenOf.get(record.lesson_id).has(attModel.recordKey(record)))continue;
       if(!byId.has(record.lesson_id))byId.set(record.lesson_id,{lessonId:record.lesson_id,name:"مجموعة سابقة",records:[]});
       byId.get(record.lesson_id).records.push(record);
     }
@@ -1156,7 +1334,8 @@
       const sessions=model.monthlySessions({group,lesson,records:saved,start,end});
       const summary=model.summarize(sessions,today,active?lesson.groupStudents:[],time);
       const overall={present:0,excused:0,absent:0,unrecorded:0};
-      const recorded=saved.filter(r=>Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
+      const hidden=model.hiddenKeys(lesson);
+      const recorded=saved.filter(r=>!hidden.has(model.recordKey(r))&&Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
       recorded.forEach(r=>{const counts=model.sessionCounts({students:r.students});for(const k in overall)overall[k]+=counts[k]});
       const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
       const last=saved[saved.length-1];
@@ -1182,8 +1361,9 @@
       const row=group||{lesson_id:lessonId,name:"",active_since:null};
       const active=!!row.active_since&&isGroupLesson(lesson);
       const sessions=model.monthlySessions({group:row,lesson,records,start,end});
+      const hiddenSessions=model.monthlySessions({group:row,lesson,records,start,end,hidden:true});
       const today=currentDateKey(),time=currentTimeKey();
-      return {state:"ok",userId,group:row,lesson,active,name:(active&&lesson.name)||row.name||lesson?.name||"",sessions,
+      return {state:"ok",userId,group:row,lesson,active,name:(active&&lesson.name)||row.name||lesson?.name||"",sessions,hiddenSessions,
         summary:model.summarize(sessions,today,active?lesson.groupStudents:[],time),today,time};
     }catch(error){console.error("[v2] attendance group",error);return {state:"error"}}
   }
@@ -1207,7 +1387,7 @@
   function pvToast(text){
     if(!pvNote){
       pvNote=document.createElement("div");pvNote.id="v2PreviewNote";pvNote.setAttribute("role","status");
-      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483004;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:#1d2b3e;color:#fff;font:700 14px "+pvFont+";text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
+      pvNote.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483004;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:16px;background:#1d2b3e;color:#fff;font:700 14px "+pvFont+";text-align:center;direction:rtl;box-shadow:0 12px 28px rgba(0,0,0,.25)";
       document.body.appendChild(pvNote);
     }
     pvNote.textContent=text;pvNote.hidden=false;
@@ -1220,7 +1400,7 @@
     if(!VIEWING)return;
     if(!pvBar){
       const css=document.createElement("style");
-      css.textContent="body.v2-viewing #v2Frame,body.v2-viewing #v2Splash{top:52px!important;height:calc(100% - 52px)!important}";
+      css.textContent="body.v2-viewing #v2Frame,body.v2-viewing #v2Splash,body.v2-viewing #v2Leaving{top:52px!important;height:calc(100% - 52px)!important}";
       document.head.appendChild(css);
       document.body.classList.add("v2-viewing");
       pvBar=document.createElement("div");pvBar.id="v2PreviewBar";
@@ -1243,7 +1423,7 @@
   function pvFail(code){
     pvPaintBar("");
     const box=document.createElement("div");box.id="v2ViewError";box.setAttribute("role","alert");
-    box.style.cssText="position:fixed;inset:52px 0 0 0;z-index:2147483002;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;background:#f4f5f8;color:#1f2a3a;font:700 17px "+pvFont+";direction:rtl";
+    box.style.cssText="position:fixed;inset:52px 0 0 0;z-index:2147483002;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;background:#f4f5f8;color:#1f2a3a;font:700 16px "+pvFont+";direction:rtl";
     const msg=document.createElement("p");msg.style.margin="0";msg.textContent=PV_ERR[code]||"مقدرناش نفتح الحساب ده دلوقتي. جرّب تاني.";
     const back=document.createElement("button");back.type="button";back.textContent="رجوع للوحة الإدارة";
     back.style.cssText="justify-self:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#1f2a3a;color:#fff;font:700 15px "+pvFont+";cursor:pointer";
@@ -1291,7 +1471,7 @@
     accountMessage:()=>{const m=document.getElementById("accountMessage");return m?{text:m.textContent.trim(),error:/error/.test(m.className)}:{text:"",error:false}},
     syncInfo,encryptedBackup,apkInfo,restoreIsEncrypted,restoreInspect,restoreRun,restoreCancel,changePassword,changeEmail,userEmail:()=>currentUser?.email||"",refreshCloud:()=>refreshFromCloud(false),
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
-    trashLoad,trashRestore,trashPurge,historyLoad,historyRestore,
+    trashLoad,trashRestore,trashPurge,trashPurgeMany,historyLoad,historyRestore,
     eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,
     notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,nativePermission,choosePhoneTone,notifSaveLeads,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),maxLeads:()=>MAX_NOTIFICATION_LEADS,detailsForSlot:(l,s)=>detailsForSlot(l,s),
@@ -1303,27 +1483,28 @@
     attendanceConfig,saveLesson,trashLesson,zones,normalizeLesson:l=>normalizeLesson(l),
     reviseSchedule:(previous,draft)=>window.MawaeidiLessonModel.reviseSchedule(previous,draft),buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
+    refreshStudents,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
-    followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,
+    hideSession,unhideSession,lessonStart:l=>window.MawaeidiLessonModel.lessonStart(l),followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,
     studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),
     studentPlanImport:file=>registry()?registry().planImport(file):Promise.resolve({ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."}),
     studentCsvTemplate:()=>registry()?registry().csvTemplate():"",
     studentOptions:()=>registry()?registry().options():null,
     studentFilter,setStudentFilter,savedStudentFilter,saveStudentFilter,emptyStudentFilter:()=>({...SF_EMPTY}),
     attendanceLoad,attendanceSave,
-    findOccurrence,moveProblem,saveOccurrence,
+    findOccurrence,moveProblem,nearestFree,saveOccurrence,flash,
     dateLabel:d=>formatSessionDate(d),
     ready:()=>!!currentUser&&cloudReady,
     user:()=>currentUser,
     userName,
     isAdmin:()=>isAdmin,
-    prepareSession,screenReady,afterSplash,finishOnboarding,markOnboarded,
+    prepareSession,screenReady,leaving,afterSplash,finishOnboarding,markOnboarded,
     adminUsage,openAdminOld:adminPage,
     adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
-    pkg,pkgRenew,autoDone,awaiting,firstUpcoming,pauseLessons,lessonPaused,
+    pkg,pkgRenew,packageAction,attendanceEnable,viewing:()=>VIEWING,autoDone,awaiting,rollWaiting,firstUpcoming,pauseLessons,lessonPaused,
     occurrences:date=>datedOccurrencesForDate(date,lessons),
     status:o=>occurrenceStatus(o),
     rawStatus:o=>occurrenceRawStatus(o),
@@ -1339,10 +1520,11 @@
     setStatus,setStatuses,
     commit,
     takeViewState(name){
+      if(name===sheetName&&sheetState){const state=sheetState;sheetState=null;return state}
       if(name!==current)return null;
       const state=restoring;restoring=null;return state;
     },
-    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,screen:()=>sheetName||current,isDesk,wired:name=>WIRED.has(variant(name)),
+    go,back,rememberDay:selectedDay=>{params={...params,selectedDay}},params:()=>params,sheetParams:()=>sheetParams||params,screen:()=>sheetName||current,isDesk,wired:name=>WIRED.has(variant(name)),
     logout:()=>logout(),
     oldUI:()=>{try{localStorage.setItem(FLAG,"0")}catch{};unmount()},
     login:async(email,password)=>{
@@ -1367,7 +1549,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();
@@ -1413,7 +1595,7 @@
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
   function unmount(){
     if(!frame)return;
-    clearRetry();cover?.remove();cover=null;
+    clearRetry();cover?.remove();cover=null;shown=false;
     document.body.classList.remove("v2-active");
     if(frame.inert)closeToolDialog();
     studentsLoadedFor=null;params={};restoring=null;stack.length=0;

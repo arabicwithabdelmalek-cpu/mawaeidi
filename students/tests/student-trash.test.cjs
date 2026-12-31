@@ -27,7 +27,7 @@ assert.doesNotMatch(softDelete,/\.delete\(/);
 assert.doesNotMatch(softDelete,/\.storage\./);
 assert.match(js,/Detached student photo queued for cleanup/);
 assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v[1-9]\d*"/);
-assert.match(sw,/student-registry\.js\?v=25/);
+assert.match(sw,/student-registry\.js\?v=26/);
 const fnText=js.match(/function isTrashExpired\(student\)\{[\s\S]*?\n\}/)[0];
 const expired=new Function("TRASH_RETENTION_MS",fnText+"; return isTrashExpired;")(30*24*60*60*1000);
 assert.equal(expired({deleted_at:new Date(Date.now()-31*86400000).toISOString()}),true);

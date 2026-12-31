@@ -6,7 +6,7 @@ const slot=o=>o.date+" "+o.time;
 const source=o=>(o.sourceDate||o.date)+" "+(o.sourceTime||o.time);
 const student=L=>L.studentType!=="group"&&L.studentIds?.length===1?L.studentIds[0]:"";
 const key=o=>JSON.stringify([o.lesson.id,student(o.lesson),o.lesson.studentType,source(o),slot(o)]);
-const dateText=d=>new Date(d+"T12:00Z").toLocaleDateString("ar-EG",{day:"numeric",month:"long",timeZone:"UTC"});
+const dateText=d=>new Date(d+"T12:00Z").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",timeZone:"UTC"});
 const connected=el=>el.isConnected&&el.ownerDocument.defaultView?.document===el.ownerDocument;
 
 function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
@@ -174,7 +174,7 @@ function create({cloud,account,lessons,occurrences,inactive,started,timeLabel}){
       input.oninput=()=>input.setCustomValidity("");
       fields[name]=input;wrap.append(input);form.append(wrap);
     }
-    add("topic","وقفتم عند إيه؟","مثلاً صفحة ٤٢ · حوار في السوق",180,true);
+    add("topic","وقفتم عند إيه؟","مثلاً صفحة 42 · حوار في السوق",180,true);
     add("homework","الواجب (اختياري)","إيه اللي هتراجعه المرة الجاية؟",600);
     add("next_step","هتبدأ بإيه المرة الجاية؟ (خاص بيك)","اكتب لنفسك تذكير صغير…",1000);
     const status=node("p","rc-error");status.setAttribute("role","alert");

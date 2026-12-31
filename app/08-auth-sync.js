@@ -229,6 +229,7 @@ function requestAutoRefresh(){
   const now=Date.now();
   if(now-lastAutoRefreshAt<AUTO_REFRESH_THROTTLE_MS)return;
   lastAutoRefreshAt=now;
+  window.MawaeidiV2?.refreshStudents?.();
   if(currentSection==="world"){
     refreshWorldClockFromCloud();
   }else{

@@ -51,7 +51,7 @@ const view=(name,c)=>A[name](c,{},H);
   let v=view("students-filter",c);await tick();v=view("students-filter",c);
   assert.equal(v.applyLabel,"اعرض 3 طلاب");
   assert.ok(v.groups.some(o=>o.v==="مجموعة الأحد"));assert.ok(v.insts.some(o=>o.v==="معهد قرطبة"));
-  v.statuses.find(s=>s.l==="المتوقفين").pick(ev);v=view("students-filter",c);
+  v.statuses.find(s=>s.l==="واقفين").pick(ev);v=view("students-filter",c);
   assert.equal(v.applyLabel,"اعرض طالب واحد");
   assert.equal(v.noSaved,"true");
   v.save(ev);v=view("students-filter",c);assert.match(v.savedText,/اتحفظت/);assert.equal(saved.status,"pause");
@@ -75,12 +75,12 @@ const view=(name,c)=>A[name](c,{},H);
   c=component();
   let s=view("students-summary",c);
   assert.equal(s.headText,"3 طلاب في السجل · من بلدين");
-  same(s.statuses.map(x=>x.v),["1","1","1","0"]);
+  same(s.statuses.map(x=>x.v),["2","1","0"]);
   assert.equal(s.countries[0].l,"مصر");assert.equal(s.countries[0].v,"2");
   same(s.levels.map(x=>x.v),["1","0","0","1"]);
   s.scopes[1].pick(ev);s=view("students-summary",c);same(s.levels.map(x=>x.v),["1","1","0","1"]);
   assert.ok(s.insts.some(x=>x.l==="معهد قرطبة"));
-  s.statuses[2].open(ev);assert.equal(filter.status,"pause");same(calls.go.pop(),["students",{}]);
+  s.statuses[1].open(ev);assert.equal(filter.status,"pause");same(calls.go.pop(),["students",{}]);
   filter=H.emptyStudentFilter();
 
   // حساب الطالب: كلمة السر مستخبية لحد ما تدوس، والنسخ بالقيم الحقيقية
@@ -90,16 +90,17 @@ const view=(name,c)=>A[name](c,{},H);
   a.flip(ev);a=view("student-account",c);assert.equal(a.pass,"Pa$$-1234");
   a.copyPass(ev);await tick();assert.equal(calls.copied.pop(),"Pa$$-1234");
   assert.ok(a.rows.some(r=>r.k==="واتساب"&&r.v==="+20 100"));
-  assert.equal(a.hasUrl,false);
+  assert.equal(a.hasUrl,false);assert.equal(a.hasPass,true);assert.equal(a.hasUser,true);
   clearTimeout(c.__hide);
-  H.p={id:"s2"};a=view("student-account",component());assert.equal(a.pass,"مفيش كلمة سر محفوظة");
+  H.p={id:"s2"};a=view("student-account",component());assert.equal(a.pass,"مفيش كلمة سر محفوظة");assert.equal(a.hasPass,false);assert.equal(a.hasUser,false);
 
   // النموذج: التحقق، الحفظ بنفس السجل، والسلة بخطوتين
   H.p={};c=component();
   let f=view("student-form",c);await tick();f=view("student-form",c);
   assert.equal(f.isEdit,false);
   f.save(ev);assert.equal(c.state.msg,"الاسم الأول مطلوب.");
-  f.set_first_name(input("نور"));f=view("student-form",c);f.set_country(input("مصر"));f=view("student-form",c);
+  f.set_first_name(input("نور"));f=view("student-form",c);
+  same(f.statuses.map(x=>x.l),["بيدرس","واقف مؤقتًا","خلّص معايا"]);assert.equal(f.askPause,false);
   f.save(ev);await tick();await tick();
   assert.equal(calls.saves[0][0],null);assert.equal(calls.saves[0][1].first_name,"نور");same(calls.go.pop(),["student-profile",{id:"new1"}]);
   H.p={id:"s1"};c=component();f=view("student-form",c);await tick();f=view("student-form",c);
@@ -108,6 +109,18 @@ const view=(name,c)=>A[name](c,{},H);
   f.save(ev);await tick();await tick();assert.equal(store.get("mawaeidi.v2.avatar.s1"),"avatar-2");
   f=view("student-form",c);f.trash(ev);assert.equal(calls.trash.length,0);view("student-form",c).trash(ev);await tick();
   same(calls.trash,["s1"]);clearTimeout(c.__ta);
+  // المهملات: «احذف الكل» بيمسح اللي ظاهر بالفلتر، وبعد التأكيد بس
+  {
+    const wiped=[],D=new Date().toISOString();
+    let trash=[{token:"l1",kind:"lesson",label:"أ",deletedAt:D},{token:"s1",kind:"student",recordId:"1",label:"ب",deletedAt:D},{token:"s2",kind:"student",recordId:"2",label:"ج",deletedAt:D}];
+    Object.assign(H,{historyLoad:async()=>[],trashLoad:async()=>trash.slice(),trashPurgeMany:async t=>{wiped.push(t);trash=trash.filter(x=>!t.includes(x.token));return {done:t.length,failed:0}}});
+    const c=component({t:"trash",f:"student"});view("trash",c);await tick();
+    let v=view("trash",c);assert.equal(v.canWipe,true);assert.equal(v.wipeOpen,false);
+    v.wipeAsk();v=view("trash",c);assert.equal(v.wipeOpen,true);assert.match(v.wipeTitle,/طالبين/);assert.equal(wiped.length,0);
+    v.wipeCancel();assert.equal(view("trash",c).wipeOpen,false);assert.equal(wiped.length,0);
+    v.wipeAsk();view("trash",c).wipe();await tick();await tick();
+    assert.equal(JSON.stringify(wiped),'[["s1","s2"]]');assert.equal(trash.length,1);clearTimeout(c.__tt);
+  }
 
   // الاستيراد: مراجعة قبل الإضافة، والموجودين والمشاكل بيتخطّوا
   c=component();let im=view("student-import",c);

@@ -32,7 +32,13 @@
       .map(item => [key(item.sourceDate, item.sourceTime), item]));
   }
 
-  function monthlySessions({group, lesson, records, start, end}){
+  // الأيام المتخفية من الكشف، بمفتاح ميعادها الأصلي
+  function hiddenKeys(lesson){
+    return new Map((lesson?.hiddenSessions || []).map(item => [key(item.date, item.time), item.reason]));
+  }
+
+  // hidden: false = the sheet as counted, true = only the days hidden from it, "all" = both.
+  function monthlySessions({group, lesson, records, start, end, hidden = false}){
     const schedule = root.MawaeidiScheduleTime;
     const state = root.MawaeidiSessionState;
     const moved = replacements(lesson);
@@ -72,7 +78,8 @@
     }
 
     const names = roster(lesson?.groupStudents);
-    return [...visible.entries()].map(([id, occurrence]) => ({
+    const hiddenDays = hiddenKeys(lesson);
+    return [...visible.entries()].filter(([id]) => hidden === "all" || hiddenDays.has(id) === hidden).map(([id, occurrence]) => ({
       id,
       date: occurrence.date,
       time: occurrence.time,
@@ -81,6 +88,7 @@
       schedule: scheduled.get(id),
       status: occurrence.record?.status || "default",
       cancelled: cancelledStatuses.includes(occurrence.record?.status),
+      hiddenReason: hiddenDays.get(id) || "",
       topic: occurrence.saved?.topic || "",
       students: occurrence.saved?.students || names,
       revision: occurrence.saved?.revision || 0
@@ -153,5 +161,5 @@
       students: [...students.values()].sort((a,b) => a.name.localeCompare(b.name,"ar"))};
   }
 
-  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, monthlySessions, sessionCounts, markedCount, attendanceRate, needsRecording, studentAbsences, weeklyAttendance, summarize});
+  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, hiddenKeys, recordKey, monthlySessions, sessionCounts, markedCount, attendanceRate, needsRecording, studentAbsences, weeklyAttendance, summarize});
 })(typeof window !== "undefined" ? window : globalThis);

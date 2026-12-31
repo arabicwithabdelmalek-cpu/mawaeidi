@@ -278,7 +278,7 @@
     const noop=act(()=>{});
     const empty={back,initial:"…",hasPhoto:false,photo:"",name:"…",email:"",role:"",last:"",lastLine:"",lastSt:"",created:"",countsLine:"",hasCounts:false,
       canEnter:false,enter:noop,enterLabel:"ادخل حسابه",enterBusy:"false",enterNote:"",isMine:false,v2On:"false",v2Label:"",
-      trackSt:"background: #CBD1DA; justify-content: flex-end",flipV2:noop,newPass:noop,resetLink:noop,canPass:false,
+      trackSt:"background: var(--line); justify-content: flex-start",flipV2:noop,newPass:noop,resetLink:noop,canPass:false,
       visits:"…",activeTime:"…",bars:[],barsTotal:"",actSummary:"…",
       secPass:false,secDev:false,secAct:false,secLog:false,secPassS:"false",secDevS:"false",secActS:"false",secLogS:"false",
       flipPass:noop,flipDev:noop,flipAct:noop,flipLog:noop,chevPass:"",chevDev:"",chevAct:"",chevLog:"",
@@ -352,7 +352,7 @@
       canEnter,enter,enterLabel:st.enterBusy?"بنفتح حسابه…":"ادخل حسابه",enterBusy:String(!!st.enterBusy),
       enterNote:mine?"ده حسابك إنت":!canPreview?ERR.other_admin_protected:"تشوف موقعه كله زي ما هو شايفه، للقراية بس",
       isMine:mine,v2On:String(v2&&!st.v2adOff),v2Label:"الشكل الجديد على الجهاز ده",
-      trackSt:v2&&!st.v2adOff?"background: var(--ink); justify-content: flex-start":"background: #CBD1DA; justify-content: flex-end",flipV2,
+      trackSt:v2&&!st.v2adOff?"background: var(--ink); justify-content: flex-end":"background: var(--line); justify-content: flex-start",flipV2,
       newPass:goPass("pw"),resetLink:goPass("link"),canPass,
       visits:s?String(s.visits):"…",activeTime:s?durAr(s.secs):"…",
       bars,barsTotal:total+" زيارة",actSummary,

@@ -17,7 +17,7 @@ function occurrence(time,duration=60,group=false){
 }
 function fixture(list,events=[]){
   const H={
-    ready:()=>true,params:()=>({}),today:()=>today,nowTime:()=>"11:30",userName:()=>"علي",
+    ready:()=>true,buildLesson:raw=>raw,lessonConflicts:()=>[],params:()=>({}),today:()=>today,nowTime:()=>"11:30",userName:()=>"علي",
     occurrences:key=>key===today?list:[],lessons:()=>list.map(o=>o.lesson),studentTime:()=>null,
     rawStatus:state.occurrenceRawStatus,status:o=>H.started(o)&&!H.ended(o)?"ongoing":state.occurrenceRawStatus(o),
     started:o=>o.time<="11:30",ended:o=>window.V2U.toMin(o.time)+o.lesson.duration<=690,
@@ -58,15 +58,13 @@ async function test(){
       assert.match(c.state.quickError,/الفراغ/);
       view().xQaToggle();
       slot.actions();
-      assert.equal(view().showLessonMenu,true);
-      view().menuCancel();
-      assert.equal(host.destination[1].initialAction,"unpaid");
+      // النقط والاسم بيفتحوا نفس نافذة الحصة
+      assert.equal(host.destination[0],"status");
       assert.equal(host.destination[1].l,first.lesson.id);
-      assert.equal(first.record.status,"default","cancel requires confirmation");
-      slot.actions();view().menuMove();
-      assert.equal(host.destination[1].initialAction,"move");
-      slot.actions();view().menuEdit();
-      assert.equal(host.destination[0],"lesson-form");
+      const viaDots=JSON.stringify(host.destination);
+      view().visibleRows.find(x=>x.uid===slot.uid).open();
+      assert.equal(JSON.stringify(host.destination),viaDots);
+      assert.equal(first.record.status,"default","opening the menu changes nothing");
       view().filterTeach();view().nextWeek();
       assert.equal(view().filtered,false);
       assert.match(view().weekRange,/2026/);
@@ -106,10 +104,17 @@ async function test(){
         }
         return true;
       };
+      // حصص اليوم المفتوح ليها زرايرها في الجدول، فالقسم ما بيكررهاش. مع الفلترة بيظهر الكل
+      assert.equal(view().pendingList.length,0,"today's lessons are not repeated below the schedule");
+      assert.equal(view().pendingVisible,"false");
+      assert.equal(view().rows.filter(r=>r.showAsk).length,3);
+      assert.equal(view().hasManyPending,true,"mark-all stays reachable above the schedule");
+      c.setState({metric:"All"});
       const group=view().pendingList[0];
       assert.equal(group.face.photo,host.students()[0].photo_url);
       assert.equal(group.face.color,view().rows[0].face.color);
       group.beginBatch();
+      c.setState({metric:""});
       assert.equal(view().bulkDisabled,"true");
       view().toggleAll();view().bulkRows[1].toggle();
       await view().saveBulk();
@@ -165,13 +170,17 @@ async function test(){
       return (key===sunday?[sibling,student]:[student]).map(o=>({...o,date:key}));
     };
     agenda.students=()=>[{id:"a",first_name:"سارة"},{id:"b",first_name:"سارة"}];
+    assert.equal(dashboard().pendingList.length,1,"only lessons from other days");
+    day.setState({metric:"All"});
     assert.equal(dashboard().pendingList.length,2,"ambiguous names stay separate");
+    day.setState({metric:""});
     agenda.students=()=>[{id:"a",first_name:"سارة"}];
     const model=dashboard();
     assert.equal(model.shortName,"Abdelmalek");
     assert.equal(model.pendingCount,8);
     assert.equal(model.pendingList.length,1);
-    assert.equal(model.pendingList[0].sessions.length,8,"no four-slot truncation");
+    assert.equal(model.elsewhereCount,6);
+    assert.equal(model.pendingList[0].sessions.length,6,"no four-slot truncation");
     model.pendingList[0].sessions.at(-1).go();
     assert.equal(agenda.destination[1].d,"2026-12-21");
     assert.equal(agenda.destination[1].l,student.lesson.id);
@@ -250,7 +259,7 @@ async function test(){
     modelForDay().quickNameSet({target:{value:"حصة منفردة"}});
     modelForDay().quickTimeSet({target:{value:"08:15"}});
     await modelForDay().xQaSave();
-    assert.match(draft.state.quickError,/تعارض/);
+    assert.match(draft.state.quickError,/الوقت ده فيه/);assert.equal(draft.state.quickAlt,"08:30","suggests the next free time");
     assert.equal(saved,undefined);
     modelForDay().quickTimeSet({target:{value:"08:00"}});
     await modelForDay().xQaSave();

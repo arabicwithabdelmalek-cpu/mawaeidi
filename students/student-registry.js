@@ -1232,6 +1232,24 @@ async function loadCloudData(showSuccess=false){
     return false;
   }finally{if(sequence===cloudLoadSequence)setLoading(false)}
 }
+// تحديث في الخلفية لما المستخدم يرجع للموقع: لو حصل حفظ من هنا أثناء التحميل نسيب اللي عندنا
+async function refreshQuietly(){
+  if(!cloud||!currentUser||!summaryLoaded||mode!=="cloud")return false;
+  const userId=currentUser.id,sequence=cloudLoadSequence,before=students.slice();
+  const untouched=()=>currentUser?.id===userId&&sequence===cloudLoadSequence
+    &&students.length===before.length&&students.every((student,index)=>student===before[index]);
+  try{
+    const response=await cloud.from(STUDENTS_TABLE).select("*").order("created_at",{ascending:false});
+    if(response.error||!untouched())return false;
+    const records=await hydrateStudentPhotos(response.data||[]);
+    if(!untouched())return false;
+    students=records.filter(student=>!student.deleted_at);
+    trashedStudents=records.filter(student=>Boolean(student.deleted_at));
+    refreshCountryFilter();
+    renderAll();
+    return true;
+  }catch(error){console.warn("Quiet student refresh failed.",error);return false}
+}
 function enterApp(){
   mode="cloud";
   byId("authGate").hidden=true;
@@ -1949,6 +1967,7 @@ return Object.freeze({
   deactivate,
   reset,
   refresh:()=>loadCloudData(),
+  refreshQuietly,
   openNew,
   exportByIds(ids){
     const selected=new Set(ids);

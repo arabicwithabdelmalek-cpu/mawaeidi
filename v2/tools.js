@@ -97,7 +97,7 @@
   }
   function studentBatch(action,ids,onSaved){
     if(!ready())return;
-    if(!ids.length){overlay(()=>openToolDialog("الطلاب","حدّد طالبًا واحدًا على الأقل.",""));return}
+    if(!ids.length){overlay(()=>openToolDialog("الطلاب","حدّد طالب واحد على الأقل.",""));return}
     if(action==="export"){studentsWorkspace.exportByIds(ids);return}
     if(!["status","study_group"].includes(action))return;
     if(currentSection!=="students")setSection("students");

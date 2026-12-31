@@ -63,7 +63,7 @@
         const name=[s.first_name,s.last_name].filter(Boolean).join(" ");
         const sk=window.V2U&&window.V2U.skel,tk=sk?sk(term):"";
         if(name&&(normalize([name,s.username,s.study_group].join(" ")).includes(term)||(tk.length>=3&&(" "+sk(name)).includes(" "+tk))))
-          result(name,["طالب",s.study_group||s.username].filter(Boolean).join(" · "),"student-profile",{id:s.id});
+          result(name,["طالب",s.study_group||s.country].filter(Boolean).join(" · "),"student-profile",{id:s.id});
       }
       for(const L of H.lessons()){
         if(!normalize([L.name,L.subject,L.centerName].join(" ")).includes(term))continue;
@@ -115,7 +115,7 @@
     if(!el||el.contains(e.relatedTarget))return;
     dismiss();
     const label=el.getAttribute("aria-label");
-    if(!label||el.title||el.closest("dialog")||(el.textContent.trim()&&!(el.closest(".sidebar")&&root.classList.contains("rail-small"))))return;
+    if(!label||el.title||el.matches(".student-open")||el.closest("dialog")||(el.textContent.trim()&&!(el.closest(".sidebar")&&root.classList.contains("rail-small"))))return;
     timer=setTimeout(()=>{
       if(!el.isConnected||!el.matches(":hover"))return;
       tip=element("div",label,"river-tip");

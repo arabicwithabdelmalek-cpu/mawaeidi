@@ -12,7 +12,7 @@ assert.ok(keysMatch, "bridge.js lists FLAG_KEYS");
 const keys = new Set(JSON.parse("[" + keysMatch[1] + "]"));
 
 // The adapter result must pass through V2Flags before it reaches the template.
-assert.match(bridge, /return window\.V2Flags\(Object\.assign\(\{\},d,chrome,o\)\)/);
+assert.match(bridge, /return c\.__v2last=window\.V2Flags\(Object\.assign\(\{\},d,chrome,o\)\)/);
 
 // Every top-level disabled binding in the screens is covered.
 for (const file of fs.readdirSync(dir).filter((f) => /^D-.*\.dc\.html$/.test(f))) {

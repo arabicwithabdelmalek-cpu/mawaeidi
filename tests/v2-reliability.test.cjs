@@ -81,7 +81,7 @@ async function reports(){
 async function pagination(){
  let size,fail=false;
  const context={console,URLSearchParams,window:{innerWidth:390,addEventListener(){}},setInterval(){},render(){},
-  sessionSequence:1,currentUser:{id:"owner"},cloudReady:true,monthBounds:()=>({start:"2026-12-01",end:"2026-12-31"}),
+  lessons:[],sessionSequence:1,currentUser:{id:"owner"},cloudReady:true,monthBounds:()=>({start:"2026-12-01",end:"2026-12-31"}),
   cloud:{from:table=>({
    select(){return this},eq(field,id){assert.equal(field,"user_id");assert.equal(id,"owner");return this},
    gte(){return this},lte(){return this},order(){return this},
@@ -91,6 +91,7 @@ async function pagination(){
     return {data:Array.from({length:Math.min(size,end+1)-start},(_,i)=>({lesson_id:"g",id:start+i}))};
    }
   })}};
+ context.window.MawaeidiAttendanceModel={hiddenKeys:()=>new Map(),recordKey:r=>r.id};
  vm.runInNewContext(source("host"),context);
  const H=context.window.MawaeidiV2;
  for(size of [999,1000,1001]){

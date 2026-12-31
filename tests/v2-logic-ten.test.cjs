@@ -25,7 +25,7 @@ function host(lessonsIn,studentsIn){
   const awaiting=o=>S.occurrenceRawStatus(o)==="default"&&ended(o)&&!autoDone(o);
   const H={
     closed:[],savedAndClose:(...a)=>H.closed.push(a),
-    ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
+    lessonStart:l=>globalThis.MawaeidiLessonModel?.lessonStart(l)||"",ready:()=>true,isAdmin:()=>false,params:()=>H._params||{},today:()=>today,nowTime:()=>NOW,userName:()=>"عبد الملك",user:()=>({id:"me"}),
     lessons:()=>lessons,occurrences:d=>S.datedOccurrencesForDate(d,lessons),
     rawStatus:S.occurrenceRawStatus,status:o=>S.occurrenceRawStatus(o)!=="default"?S.occurrenceRawStatus(o):ended(o)?"completed":absMin(o.date,o.time)<=nowAbs?"ongoing":"upcoming",
     started:o=>absMin(o.date,o.time)<=nowAbs,ended,inactive:S.occurrenceIsInactive,studentTime:()=>null,eventsList:()=>[],
@@ -44,7 +44,7 @@ function host(lessonsIn,studentsIn){
       for(const s of cand.schedules||[])if(s.day===T.dayNameForDateKey(d)&&toMin(s.time)<toMin(o.time)+o.lesson.duration&&toMin(o.time)<toMin(s.time)+cand.duration)out.push({name:o.lesson.name,day:s.day,exTime:o.time})}}return out},
     saveLesson:async L=>{lessons=lessons.some(x=>x.id===L.id)?lessons.map(x=>x.id===L.id?L:x):lessons.concat(L);H.saved=L;return true},
     addLesson:async raw=>{const L=H.buildLesson(raw);lessons=lessons.concat(L);H.added=L;return L},
-    pkgRenew:async(id,size)=>{H.renewed=[id,size];return true},
+    packageAction:async(id,kind,size)=>{H.renewed=[id,kind,size];return true},
     setStatus:async()=>true,setStatuses:async()=>true,
     go:(...a)=>{H.dest=a},studentTool:a=>{H.tool=a},attendanceMonth:async()=>[],attModel:()=>({}),attState:{},
     attendanceGroups:async()=>[],linkReview:()=>[],linkStatus:()=>({}),
@@ -78,26 +78,66 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
       assert.equal(v.pendingCount,1);
       const p=v.pendingList[0];
       p.miss({});assert.equal(H.dest[0],"status");assert.equal(H.dest[1].initialAction,"miss");
-      assert.equal(v.allPresentLabel,"كلهم اتدرسوا (1)");
+      assert.equal(v.allPresentLabel,"كلهم اتدرسوا");
       assert.equal(v.hasFirstSteps,false);
     }
     // بعد الباقة: حصة ياسين الأسبوع الجاي
     const c=component({v2day:D(4)}),v=A.home(c,{},H);
     assert.match(v.rows.find(r=>r.isRow&&r.name==="ياسين").meta,/بعد الباقة/);
     // جدّد / وقّف / بعدين
-    let v2=A.home(component(),{},H);v2.pkgEndRenew({});await new Promise(r=>setImmediate(r));assert.deepEqual(H.renewed,["l-sara",2]);
+    let v2=A.home(component(),{},H);v2.pkgEndRenew({});await new Promise(r=>setImmediate(r));assert.deepEqual(H.renewed,["l-sara","renew",2]);
     v2.pkgEndLater({});assert.equal(A.home(component(),{},H).hasPkgEnd,false,"later hides it");
   }
   // 2: صفحة الحضور
   {
     const H=host([yas,sara,omar],studs),v=A["att-groups"](component(),{},H);
     assert.equal(v.solo.length,1,"only the lesson inside the two days");
-    const yasCard=v.packages.find(k=>k.name==="ياسين");
+    // الباقات ليها قسم لوحدها، و«الحضور» فيه الشهري بس
+    const pk=A.packages(component(),{},H),cards=pk.pkgSections.flatMap(x=>x.cards);
+    assert.equal(v.packages.some(k=>k.name==="ياسين"),false,"packages live in their own section");
+    assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت ومستنية تجديد · 1,شغالة · 1");
+    const nav=window.V2C(H);assert.equal(nav.hasPkgNav,true);assert.equal(nav.pkgDueCount,"1");
+    cards.find(k=>k.name==="سارة").renew();await new Promise(r=>setImmediate(r));assert.equal(H.renewed.join(),"l-sara,renew,2");
+    const yasCard=cards.find(k=>k.name==="ياسين");
     assert.match(yasCard.line,/اتخصم 4 · حصة مستنية تسجيل · فاضل حصتين/);
     // 7: الشهري
     const om=v.packages.find(k=>k.name==="عمر");
     assert.ok(om,"monthly card");assert.match(om.line,/الشهر ده: .* اتدرست · 1 اتلغت/);
-    assert.match(v.pkgTitle,/الباقات والشهري/);
+    assert.equal(v.pkgTitle,"الشهري");
+  }
+  // ترتيب الطلاب: كل مجموعة وطلابها، وبعدهم الفردي، ومش بيتغيّر مع المواعيد
+  {
+    const S=(id,first_name,study_group,status="حالي")=>({id,first_name,study_group,status});
+    const people=[S("a","يوسف"),S("b","زيد","النحو"),S("c","بدر","مجموعة «الصرف»"),S("d","أنس","النحو"),S("e","آدم"),S("f","سامي","النحو","سابق")];
+    const G=(day,time)=>({id:"g",name:"مجموعة النحو",type:"teach",studentType:"group",groupStudents:["زيد","أنس"],studentIds:["b","d"],schedules:[{day,time}]});
+    people.forEach(p=>{p.study_type=p.study_group?"مجموعة":"فردي"});
+    const run=(day,time)=>A.students(component(),{},host([G(day,time)],people)).rows;
+    const r=run(dn(1),"18:00");
+    assert.equal(r.map(x=>x.name).join(),"بدر,أنس,زيد,آدم,يوسف,سامي");
+    assert.equal(r.filter(x=>x.secHead).map(x=>x.secTitle).join(),"مجموعة «الصرف»,مجموعة «النحو»,فردي");
+    assert.match(r[1].secMeta,/^طالبين · بكرة/);
+    assert.equal(run(dn(5),"09:00").map(x=>x.name).join(),r.map(x=>x.name).join(),"order does not follow the schedule");
+  }
+  // الحساب اختياري: من غير اختيار مفيش billing ولا أي كلام عن باقة أو شهري
+  {
+    const plain={...omar,id:"l-plain",billing:undefined};
+    const H=host([plain],studs);
+    assert.equal(A["att-groups"](component(),{},H).hasPackages,false,"no packages section");
+    assert.equal(window.V2C(H).hasPkgNav,false,"no sidebar entry without a package");assert.equal(A.packages(component(),{},H).noPkgs,true);
+    const card=A.students(component(),{},H).rows.find(r=>/عمر/.test(r.n||r.name||""));
+    assert.ok(card);assert.equal(card.hasPkg,false,"no billing pill");
+    const c=component({a_type:"teach",a_name:"ليلى",a_q:"ليلى",a_days:{4:true},a_time:toMin("15:00")});
+    let v=A.add(c,{},H);
+    assert.equal(v.bills.map(b=>b.label+":"+b.on).join(),"من غير:true,شهري:false,باقة حصص:false");
+    assert.equal(v.isPkg,false);assert.equal(v.billHint,"اختياري");
+    // تعديل: باقة تتشال، وحصة من غير حساب تفضل من غير
+    H.zones=()=>[];H._params={l:"l-plain"};
+    v=A["lesson-form"](component(),{},H);assert.equal(v.bills[0].on,"true");
+    const H2=host([yas],studs);H2.zones=()=>[];H2.back=()=>{};H2.reviseSchedule=null;H2.attendanceConfig=async()=>false;H2._params={l:"l-yas"};const c2=component();
+    v=A["lesson-form"](c2,{},H2);assert.equal(v.isPkg,true);
+    v.bills[0].pick();v=A["lesson-form"](c2,{},H2);assert.equal(v.isPkg,false);
+    v.save();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
+    assert.equal(H2.saved.id,"l-yas");assert.equal(H2.saved.billing,undefined,"package removed");
   }
   // 3: أول يوم في الباقة = أول حصة جاية
   {

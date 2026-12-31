@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — كشف شهر المجموعة</title>
-<script src="./bridge.js?v=54"></script>
+<link rel="stylesheet" href="./pages.css?v=6">
+<script src="./bridge.js?v=67"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -16,12 +17,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .rise{animation:rise .55s cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.rise{animation:none}}
-.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;border:1px solid var(--soft);border-radius:14px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;border:1px solid var(--soft);border-radius:16px}
 .t th,.t td{padding:11px 12px;border-bottom:1px solid var(--soft);font-size:14px;text-align:right}
-.t thead th{background:var(--paper);color:var(--muted);font-size:12.5px;font-weight:700}
+.t thead th{background:var(--paper);color:var(--muted);font-size:13px;font-weight:700}
 .t{display:table;table-layout:fixed}.t .thead{display:table-header-group}.t .tbody{display:table-row-group}.t .tr{display:table-row}
 .t .th,.t .td{display:table-cell;padding:11px 12px;border-bottom:1px solid var(--soft);font-size:14px;text-align:right;vertical-align:middle}
-.t .th{font-weight:700}.t .thead .th{background:var(--paper);color:var(--muted);font-size:12.5px;font-weight:700}
+.t .th{font-weight:700}.t .thead .th{background:var(--paper);color:var(--muted);font-size:13px;font-weight:700}
 .t .tbody .tr:last-child .td,.t .tbody .tr:last-child .th{border-bottom:0}
 .t .who{border:0;padding:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:right}
 .t .who:hover{text-decoration:underline}
@@ -32,102 +33,54 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </helmet>
 
 <div dir="rtl" style="min-height: 100vh; box-sizing: border-box; background: var(--paper); font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--text); display: flex; flex-wrap: wrap">
-<aside class="sidebar"><div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: var(--ink); opacity: .14; pointer-events: none; -webkit-mask: url(assets/sidebar-ornament.webp) bottom/100% auto no-repeat; mask: url(assets/sidebar-ornament.webp) bottom/100% auto no-repeat"></div>
-<div class="brand-row"><a class="sidebar-brand" href="D-desktop.dc.html" aria-label="مواعيدي — العودة إلى اليوم">
+<aside class="sidebar"><div class="brand-row"><a class="sidebar-brand" href="D-desktop.dc.html" aria-label="مواعيدي — العودة إلى اليوم">
 <svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4a18 18 0 1 0 18 18"/><path d="M22 12v10l7 4"/><path stroke="var(--gold)" d="m29 10 3.5 3.5L40 6"/><circle cx="22" cy="22" r="2.4" fill="var(--gold)" stroke="none"/></svg>
 <span>مواعيدي<small>الوقت أمانة</small></span>
 </a><button type="button" class="rail-toggle" aria-label="تصغير القائمة"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2Zm11 0v18M7 9l3 3-3 3"/></svg></button></div>
-<button class="open-finder" type="button" aria-label="بحث عن طالب أو حصة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/></svg><span>طالب أو حصة</span><kbd dir="ltr">Ctrl K</kbd></button>
-<a class="press sidebar-add" href="D-desk-add.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إضافة حصة</a>
-<nav aria-label="التنقل الرئيسي" style="display: flex; flex-direction: column; gap: 4px"><a class="navl" href="D-desktop.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #344054; font-size: 14.5px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span style="flex: 1">اليوم</span></a><a class="navl" href="D-desk-week.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #344054; font-size: 14.5px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span style="flex: 1">الجدول</span></a><a class="navl" href="D-desk-attendance.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 14.5px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg><span style="flex: 1">الحضور</span><sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span style="min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--fab); color: var(--on-ink); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">{{pendingCount}}</span></sc-if></a><a class="navl" href="D-desk-students.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #344054; font-size: 14.5px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/></svg><span style="flex: 1">الطلاب</span></a><a class="navl" href="D-desk-world.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #344054; font-size: 14.5px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span style="flex: 1">الساعة العالمية</span></a>
+<button class="open-finder" type="button" aria-label="بحث عن طالب أو حصة Ctrl K" aria-keyshortcuts="Control+k Meta+k"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/></svg><span>طالب أو حصة</span><kbd dir="ltr" aria-hidden="true">Ctrl K</kbd></button>
+<a class="press sidebar-add" href="D-desk-add.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>إضافة حصة</span></a>
+<nav aria-label="التنقل الرئيسي"><a class="navl" href="D-desktop.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>اليوم</span></a><a class="navl" href="D-desk-week.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>الجدول</span></a><a class="navl" href="D-desk-attendance.dc.html" aria-current="page" aria-label="{{attNavAria}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/></svg><span>الحضور</span><sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span class="side-badge">{{pendingCount}}</span></sc-if></a><a class="navl" href="D-desk-students.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/></svg><span>الطلاب</span></a><sc-if value="{{hasPkgNav}}" hint-placeholder-val="{{ false }}"><a class="navl sidebar-tool" href="D-desk-packages.dc.html" aria-label="{{pkgNavAria}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span>الباقات</span><sc-if value="{{hasPkgDue}}" hint-placeholder-val="{{ false }}"><span class="side-badge">{{pkgDueCount}}</span></sc-if></a></sc-if><a class="navl" href="D-desk-world.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>الساعة العالمية</span></a>
+<span class="side-gap" aria-hidden="true"></span>
 <a class="navl sidebar-tool" href="D-desk-reminders.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20a2.2 2.2 0 0 0 4 0"/></svg><span>مواعيد شخصية</span></a>
 <a class="navl sidebar-tool" href="D-desk-trash.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg><span>سلة المحذوفات</span></a>
 </nav>
-<div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--soft)">
-<sc-if value="{{isAdmin}}" hint-placeholder-val="{{ true }}"><a class="navl" href="D-admin.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #344054; font-size: 14.5px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span style="flex: 1">لوحة الإدارة</span></a></sc-if>
+<div class="side-foot">
+<sc-if value="{{isAdmin}}" hint-placeholder-val="{{ true }}"><a class="navl" href="D-admin.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>لوحة الإدارة</span></a></sc-if>
 <a class="navl river-account" href="D-account.dc.html" aria-label="إعدادات الحساب"><span class="user-portrait">{{initial}}<sc-if value="{{userPhoto}}" hint-placeholder-val="{{ false }}"><img data-portrait="{{userPhoto}}" referrerpolicy="no-referrer" alt=""></sc-if></span><span class="account-lines"><bdi>{{userName}}</bdi><small>الحساب والأدوات</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l1 3 2 1 3-.5 2 3-2 2v3l2 2-2 3-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3 2-2v-3l-2-2 2-3 3 .5 2-1Zm6 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg></a>
 </div>
 </aside>
-<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 18px">
-
-<a href="D-desk-att-groups.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13.5px; font-weight: 700; text-decoration: none; color: var(--brand)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>كل المجموعات</a>
+<main class="pg">
+<a href="D-desk-att-groups.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; font-weight: 700; text-decoration: none; color: var(--brand)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>كل المجموعات</a>
 
 <header class="rise" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 30px; font-weight: 700; color: var(--brand)">{{groupTitle}}</h1>
+<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 28px; font-weight: 700; color: var(--brand)">{{groupTitle}}</h1>
 <span style="font-size: 14px; color: var(--muted)">{{groupMetaLong}}</span>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
 <div style="display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card); border: 1px solid var(--line)">
-<button type="button" aria-label="الشهر اللي قبله" onClick="{{prevMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">›</button>
+<button type="button" aria-label="الشهر اللي قبله" onClick="{{prevMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">›</button>
 <b style="min-width: 120px; text-align: center; font-size: 15px; color: var(--brand)">{{monthLabel}}</b>
-<button type="button" aria-label="الشهر اللي بعده" onClick="{{nextMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">‹</button>
+<button type="button" aria-label="الشهر اللي بعده" onClick="{{nextMonth}}" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--brand); font-size: 20px; cursor: pointer">‹</button>
 </div>
 <a href="D-desk-att-export.dc.html" style="min-height: 48px; padding: 0 18px; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none">تصدير تقرير المجموعة</a>
 </div>
 </header>
-
-<section class="rise" aria-label="ملخص الشهر" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
-<div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; gap: 14px">
-<div role="img" aria-label="{{ringAria}}" style="position: relative; width: 56px; height: 56px; flex: none"><svg width="56" height="56" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="24" fill="none" stroke="var(--soft)" stroke-width="7"/><circle cx="29" cy="29" r="24" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-dasharray="{{ringDash}}" transform="rotate(-90 29 29)"/></svg><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--brand)">{{rate}}</span></div>
-<div><div style="font-size: 13px; color: var(--muted)">نسبة الحضور</div><div style="font-size: 12.5px; color: var(--muted)">{{rateSub}}</div></div>
-</div>
-<div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">كشوف كاملة</div><div style="font: 700 26px 'Reem Kufi', sans-serif; color: var(--brand)">{{complete}}</div></div>
-<div style="padding: 14px 16px; border-radius: 16px; background: var(--learn-bg); border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card))"><div style="font-size: 13px; color: var(--learn); font-weight: 700">مستنية تسجيل</div><div style="font: 700 26px 'Reem Kufi', sans-serif; color: var(--learn)">{{pending}}</div></div>
-<div style="padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line)"><div style="font-size: 13px; color: var(--muted)">اتلغت</div><div style="font: 700 26px 'Reem Kufi', sans-serif; color: var(--brand)">{{cancelled}} <span style="font: 600 13px 'IBM Plex Sans Arabic', sans-serif; color: var(--muted)">{{cancelledSub}}</span></div></div>
-</section>
-
-<section class="rise" aria-labelledby="chartT" style="padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
-<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="chartT" style="margin: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 18px; color: var(--brand)">الحضور حصة بحصة</h2><span style="font-size: 12.5px; color: var(--muted)">العمود الأصفر مستني تسجيل</span></div>
-<sc-if value="{{noBars}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: var(--muted)">{{noSessionsText}}</p></sc-if>
-<div role="img" aria-label="{{barsAria}}" style="height: 140px; display: flex; gap: 10px; align-items: flex-end">
-<sc-for list="{{bars}}" as="b" hint-placeholder-count="9"><div style="flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px"><span style="font-size: 11.5px; font-weight: 700; color: var(--muted)">{{b.v}}</span><div style="width: 70%; height: {{b.h}}; border-radius: 6px 6px 2px 2px; background: {{b.bg}}"></div><span style="font-size: 11.5px; color: var(--muted)">{{b.d}}</span></div></sc-for>
-</div>
-</section>
-<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
-
-<section class="rise" aria-labelledby="sheetTitle" style="flex: 3 1 520px; min-width: 0; padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><h2 id="sheetTitle" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 20px; color: var(--brand)">كشف الشهر</h2><span style="font-size: 12.5px; color: var(--muted)">من الحصص اللي اتسجلت بس</span></div>
-<div style="overflow-x: auto">
+<section class="pg-stats rise" aria-label="ملخص الشهر"><div>نسبة الحضور<b>{{rate}}</b></div><div>كشوف كاملة<b>{{complete}}</b></div><div class="due">مستنية تسجيل<b>{{pending}}</b></div><div>اتلغت<b>{{cancelled}}</b></div></section>
+<div class="pg-split sess-split"><div>
+<section class="pg-card rise" aria-label="حصص الشهر"><div class="pg-bar"><h2 class="pg-title">حصص الشهر</h2><div class="pg-seg" role="tablist" aria-label="فلترة الحصص"><sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{f.sel}}" onClick="{{f.pick}}" style="{{f.st}}">{{f.l}}</button></sc-for></div></div>
+<sc-if value="{{noSessions}}" hint-placeholder-val="{{ false }}"><p class="pg-foot">{{noSessionsText}}</p></sc-if>
+<sc-for list="{{sessions}}" as="s" hint-placeholder-count="6"><div class="pg-row sess-row"><div class="sess-day"><b>{{s.day}}</b><span>{{s.wd}}</span></div><span style="font-weight:600;overflow-wrap:anywhere">{{s.title}}</span><div><span class="pg-tag" style="{{s.pillSt}}">{{s.pill}}</span></div><div class="pg-meter"><sc-if value="{{s.hasAtt}}" hint-placeholder-val="{{ true }}"><span class="track"><i style="width:{{s.attW}};background:{{s.attBg}}"></i></span><b>{{s.att}}</b></sc-if></div><div class="pg-end"><a class="pg-btn small" href="#" onClick="{{s.open}}" style="{{s.btnSt}}">{{s.btn}}</a><sc-if value="{{s.canHide}}" hint-placeholder-val="{{ true }}"><button type="button" class="pg-btn small plain" onClick="{{s.hide}}" aria-label="{{s.hideAria}}">إخفاء</button></sc-if><button type="button" class="pg-btn small" aria-label="{{s.moreAria}}" onClick="{{s.menu}}" style="padding:0 12px">⋯</button></div></div></sc-for>
+<sc-if value="{{hasHidden}}" hint-placeholder-val="{{ false }}"><div class="pg-bar" style="border-top:1px solid var(--soft)"><b style="font-size:15px;color:var(--brand)">{{hiddenTitle}}</b><span class="pg-muted">مش محسوبة في أرقام الشهر</span></div><sc-for list="{{hiddenDays}}" as="h" hint-placeholder-count="1"><div class="hid-row"><b>{{h.day}}</b><span>{{h.why}}</span><button type="button" class="pg-btn small" onClick="{{h.back}}">{{h.label}}</button></div></sc-for></sc-if></section>
+</div><div><section class="pg-card rise" aria-label="كشف الشهر"><div class="pg-bar"><h2 class="pg-title">كشف الطلاب</h2><span class="pg-muted">من الحصص اللي اتسجلت بس</span></div><div style="padding:0 20px 4px"><div style="overflow-x: auto">
 <div class="t" role="table" aria-label="كشف الشهر">
 <div class="thead" role="rowgroup"><div class="tr" role="row"><span class="th" role="columnheader" style="width: 34%">الطالب</span><span class="th" role="columnheader" style="width: 14%">حضر</span><span class="th" role="columnheader" style="width: 14%">غاب بعذر</span><span class="th" role="columnheader" style="width: 16%">غاب من غير عذر</span><span class="th" role="columnheader" style="width: 22%">النسبة</span></div></div>
 <div class="tbody" role="rowgroup">
 <sc-for list="{{studs}}" as="r" hint-placeholder-count="6"><div class="tr" role="row"><span class="th" role="rowheader" style="{{r.rowSt}}"><span style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 32px; height: 32px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; {{r.av}}">{{r.i}}</span><button type="button" class="who" onClick="{{r.open}}" aria-label="{{r.aria}}">{{r.name}}</button></span></span><span class="td" role="cell" style="{{r.rowSt}}">{{r.p}}</span><span class="td" role="cell" style="{{r.rowSt}}">{{r.e}}</span><span class="td" role="cell" style="{{r.rowSt}}{{r.aSt}}">{{r.a}}</span><span class="td" role="cell" style="{{r.rowSt}}"><b style="color: {{r.pctColor}}">{{r.pct}}</b></span></div></sc-for>
 </div>
 </div>
-</div>
-<p style="margin: 0; font-size: 12.5px; color: var(--muted)">{{sheetNote}}</p>
-</section>
-
-<section class="rise" style="flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
-<div style="padding: 16px 18px; border-radius: 18px; background: var(--learn-bg); border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card)); display: flex; align-items: center; gap: 14px">
-<i aria-hidden="true" style="display: inline-block; width: 84px; height: 84px; flex: none; color: var(--brand); background: currentColor; -webkit-mask: url(assets/report-cover.webp) center/contain no-repeat; mask: url(assets/report-cover.webp) center/contain no-repeat"></i>
-<div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15.5px; color: var(--learn)">{{reportTitle}}</b><span style="font-size: 13px; color: var(--learn)">نسبة كل طالب وتواريخ الغياب، جاهز للطباعة أو الإرسال.</span></div>
-<a href="D-desk-att-export.dc.html" style="min-height: 42px; padding: 0 14px; border-radius: 11px; background: var(--card); color: var(--learn); font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--card))">فتح التقرير</a>
-</div>
-<section aria-labelledby="sessTitle" style="padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><h2 id="sessTitle" style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 20px; color: var(--brand)">حصص الشهر</h2>
-<div role="tablist" aria-label="فلترة الحصص" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--soft)"><sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{f.sel}}" onClick="{{f.pick}}" style="min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; {{f.st}}">{{f.l}}</button></sc-for></div>
-</div>
-<div style="display: flex; flex-direction: column">
-<sc-if value="{{noSessions}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 8px 0; font-size: 13px; color: var(--muted)">{{noSessionsText}}</p></sc-if>
-<sc-for list="{{sessions}}" as="s" hint-placeholder-count="6">
-<div style="display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--soft)">
-<div style="width: 46px; flex: none; text-align: center; display: flex; flex-direction: column"><b style="font: 700 19px 'Reem Kufi', sans-serif; color: var(--brand)">{{s.day}}</b><span style="font-size: 11.5px; color: var(--muted)">{{s.wd}}</span></div>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
-<span style="font-size: 13.5px; font-weight: 600">{{s.title}}</span>
-<span style="align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; {{s.pillSt}}">{{s.pill}}</span>
-</div>
-<a href="#" onClick="{{s.open}}" style="min-height: 38px; padding: 0 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; {{s.btnSt}}">{{s.btn}}</a>
-<button type="button" aria-label="{{s.moreAria}}" onClick="{{s.menu}}" style="width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1">⋯</button>
-</div>
-</sc-for>
-</div>
-<p style="margin: 0; font-size: 12.5px; color: var(--muted)">من ⋯ تقدر تعدّل حالة الحصة أو تلغيها، زي «حالة الحصة» في الجدول.</p>
-</section>
-</section>
-</div>
-</main>
+</div></div><p class="pg-foot">{{sheetNote}}</p></section></div></div>
+<sc-if value="{{hideOpen}}" hint-placeholder-val="{{ false }}"><div class="pg-veil fade"><div class="pg-modal" role="dialog" aria-modal="true" aria-label="إخفاء اليوم من الكشف"><div><h2>{{hideTitle}}</h2><p>اليوم مش هيتحسب في أرقام الشهر ولا التقرير، وتقدر ترجّعه في أي وقت.</p></div><div class="why" role="radiogroup" aria-label="السبب"><sc-for list="{{hideWhy}}" as="w" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{w.on}}" onClick="{{w.pick}}"><b>{{w.l}}</b><span>{{w.d}}</span></button></sc-for></div><sc-if value="{{hideMove}}" hint-placeholder-val="{{ false }}"><div class="when"><input type="date" aria-label="اليوم الجديد" value="{{hideDate}}" onInput="{{hideDateSet}}" onChange="{{hideDateSet}}"><button type="button" class="pg-btn mw-time" style="min-height:48px" aria-haspopup="dialog" aria-label="الساعة الجديدة" onClick="{{hideTimeOpen}}">{{hideTime}}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div></sc-if><sc-if value="{{hasHideErr}}" hint-placeholder-val="{{ false }}"><p class="err" role="alert">{{hideErr}}</p></sc-if><div class="foot"><button type="button" class="pg-btn" onClick="{{hideCancel}}">إلغاء</button><button type="button" class="pg-btn main" aria-disabled="{{hideOff}}" onClick="{{hideSave}}">{{hideGo}}</button></div></div></div></sc-if></main>
 </div>
 
 </x-dc>

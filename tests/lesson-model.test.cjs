@@ -48,4 +48,22 @@ const src=html.match(/src="(\.\/lesson-model\.js\?v=\d+)"/)?.[1];
 assert.ok(src&&html.indexOf("schedule-time.js?v=")<html.indexOf(src)&&html.indexOf(src)<require("./helpers/app-source.cjs").appScriptIndex(html));
 assert.ok(sw.includes(JSON.stringify(src)));
 assert.doesNotThrow(()=>new Function(app));
+{
+ // «بدأت من»: حصة شغالة من قبل ما تتضاف، والأيام المتخفية من الكشف
+ const {withLessonStart,lessonStart,reviseSchedule,normalizeLesson:norm}=model;
+ const fresh=reviseSchedule(null,{id:"g",name:"x",schedules:[{day:"السبت",time:"14:00"}]},{today:"2026-12-23",now:"10:00"});
+ assert.equal(lessonStart(fresh),"2026-12-23");
+ assert.equal(withLessonStart(fresh,"2026-12-09").schedules[0].from,"2026-12-09");
+ const changed={...fresh,schedules:[{day:"السبت",time:"15:00",from:"2026-12-20"}],pastSchedules:[{day:"السبت",time:"14:00",from:"2026-12-10",until:"2026-12-20"}]};
+ const back=withLessonStart(changed,"2026-12-01");
+ assert.equal(back.pastSchedules[0].from,"2026-12-01","the first slot reaches back");
+ assert.equal(back.schedules[0].from,"2026-12-20","a later change keeps its own date");
+ const later=withLessonStart(changed,"2026-12-21");
+ assert.equal(later.pastSchedules,undefined);assert.equal(later.schedules[0].from,"2026-12-21");
+ assert.equal(withLessonStart(norm({id:"u",schedules:[{day:"السبت",time:"14:00"}]}),"2026-12-01").schedules[0].from,"2026-12-01");
+ assert.equal(withLessonStart(fresh,"bad"),fresh);
+ const hidden=norm({...fresh,hiddenSessions:[{date:"2026-12-12",time:"14:00",reason:"cancelled"},{date:"2026-12-12",time:"14:00"},{date:"x",time:"14:00"},{date:"2026-12-19",time:"14:00",reason:"?"}]});
+ assert.deepEqual(hidden.hiddenSessions,[{date:"2026-12-12",time:"14:00",reason:"cancelled"},{date:"2026-12-19",time:"14:00",reason:"private"}]);
+ assert.equal(reviseSchedule(hidden,{...fresh,name:"y"},{today:"2026-12-23",now:"10:00"}).hiddenSessions.length,2,"editing a lesson keeps its hidden days");
+}
 console.log("Shared lesson model: normalization, notes, linked replacements, backup merge and asset wiring passed.");

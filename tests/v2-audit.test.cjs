@@ -45,7 +45,7 @@ async function test(){
     const r=view(name);
     assert.equal(r.studs[0].p,67);assert.equal(r.studs[0].c,"2 من 3");
     assert.equal(r.abs,"1");assert.equal(r.canc,"2");assert.equal(r.done,"2");
-    assert.equal(r.topAbs[0].n,"سارة");assert.ok(r.rsRows.some(x=>x.r==="لم يُسجّل"));
+    assert.equal(r.topAbs[0].n,"سارة");assert.ok(r.rsRows.some(x=>x.r==="مستنية تسجيل"));
     const c=component({x_rep:"student"});
     const group={lessonId:"g",name:"الصف",records:[{session_date:today,students:Array.from({length:14},(_,i)=>({name:"طالب "+(i+1),status:"present"}))}]};
     c.__attFor="2026-12";c.state.v2attYm=c.__attFor;c.state.v2att=[group];

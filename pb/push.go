@@ -39,8 +39,11 @@ func vapidConfig() (pub, priv, sub, appURL string) {
 	pub = strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY"))
 	priv = strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY"))
 	sub = strings.TrimSpace(os.Getenv("VAPID_SUBJECT"))
+	// webpush-go adds "mailto:" itself. A doubled prefix is an invalid contact, and
+	// Apple may refuse such a token, which would silence every iPhone.
+	sub = strings.TrimSpace(strings.TrimPrefix(sub, "mailto:"))
 	if sub == "" {
-		sub = "mailto:admin@mawaeidi.online"
+		sub = "admin@mawaeidi.online"
 	}
 	appURL = strings.TrimRight(strings.TrimSpace(os.Getenv("MAWAEIDI_APP_URL")), "/")
 	if appURL == "" {
@@ -512,7 +515,14 @@ func lessonReminderTitle(remaining int) string {
 	case hours > 10:
 		parts = append(parts, fmt.Sprintf("%d ساعة", hours))
 	}
-	if minutes > 0 {
+	switch {
+	case minutes == 1:
+		parts = append(parts, "دقيقة")
+	case minutes == 2:
+		parts = append(parts, "دقيقتين")
+	case minutes >= 3 && minutes <= 10:
+		parts = append(parts, fmt.Sprintf("%d دقائق", minutes))
+	case minutes > 10:
 		parts = append(parts, fmt.Sprintf("%d دقيقة", minutes))
 	}
 	return "حصة بعد " + strings.Join(parts, " و")

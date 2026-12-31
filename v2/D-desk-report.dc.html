@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تقرير الحضور</title>
-<link rel="stylesheet" href="./pages.css?v=5">
-<script src="./bridge.js?v=66"></script>
+<link rel="stylesheet" href="./pages.css?v=6">
+<script src="./bridge.js?v=67"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -190,7 +190,7 @@ xQaDurs:mk('x_dur',60,[[30,'30 د'],[45,'45 د'],[60,'ساعة'],[90,'ساعة �
 xQaSave:function(){set({x_qa:false});toast('✓ اتضافت الحصة في جدول النهارده')},
 xMoveScopes:mk('x_mv','once',[['once','المرة دي بس'],['weekly','كل أسبوع']]),
 xMoveNote:(s.x_mv||'once')==='once'?'هتتنقل الحصة دي بس، والجدول الأسبوعي يفضل زي ما هو.':'الميعاد هيتغيّر في كل الأسابيع الجاية.',
-xRepTabs:mk('x_rep','class',[['class','تقرير المجموعة'],['student','تقرير طالب']]),
+xRepTabs:mk('x_rep','class',[['class','كل الطلاب'],['student','تقرير طالب']]),
 xRepClass:(s.x_rep||'class')==='class',xRepStudent:s.x_rep==='student',
 xRepStuds:mk('x_rs','f',[['f','فاطمة'],['a','أحمد'],['m','مايكل'],['s','سارة']],chipst),
 xViews:mk('x_view','list',[['list','قائمة'],['cards','بطاقات']]),

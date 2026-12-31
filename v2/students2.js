@@ -175,7 +175,7 @@
     return {close,steps:STEPS.map((l,i)=>({l,n:String(i+1),st:i+1===step?"background: var(--soft); color: var(--brand)":"background: var(--paper); color: var(--muted)",
         numSt:i+1<=step?"background: var(--ink); color: var(--on-ink)":"background: var(--card); color: var(--muted); border: 1px solid var(--line)"})),
       stepPick:step===1,stepPreview:step===2,stepDone:step===3,
-      pickTitle:st.reading?"بنقرا الملف…":"اسحب ملف CSV هنا أو دوس للاختيار",filePicked,hasErr:!!st.err,err:st.err||"",
+      pickTitle:st.reading?"بنقرا الملف…":"اختار ملف الطلاب من جهازك",filePicked,hasErr:!!st.err,err:st.err||"",
       template:act(()=>{const t=H.studentCsvTemplate();if(t&&H.downloadFile(t,"mawaeidi-students-template.csv","text/csv;charset=utf-8"))toast("✓ نزل ملف النموذج")}),
       chips,rows,previewNote:"كلمات السر مش بتتستورد من الملف. الطلاب الموجودين مش بيتغيّروا، واللي فيه مشكلة بيتخطّى."+(plan&&plan.tooMany?" الملف أطول من 2000 سطر، فبنعرض أول 2000 بس.":""),
       back:act(()=>{c.__plan=null;set({impStep:1,impErr:""})}),toDone,busy:String(!!st.busy),importOff:String(!plan||!plan.creates||!!st.busy),
@@ -186,7 +186,7 @@
       showStudents:act(()=>{c.__done=null;H.go("students")}),toastOn:!!st.x_toast,toast:st.x_toast||""};
   }
   A["student-import"]=(c,d,H)=>H.ready()?importModel(c,H):null;
-  A["desk-student-import"]=A["student-import"];
+  A["desk-student-import"]=(c,d,H)=>{const v=A["student-import"](c,d,H);return v&&!c.state?.reading?{...v,pickTitle:"اسحب ملف CSV هنا أو دوس للاختيار"}:v};
 
   // ===== المتابعات وسجل تعديلات الطالب =====
   const FUP_KIND={note:"ملاحظة",contact:"تواصل",reminder:"تذكير"};
@@ -337,7 +337,7 @@
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
     const p=H.params()||{},s=H.students().find(x=>x.id===p.id);
     const back=act(()=>H.back());
-    if(!s)return {back,name:H.studentsReady()?"الطالب ده مش موجود":"بنحمّل…",meta:"",user:"—",pass:"—",shown:"false",showLabel:"إظهار",flip:act(()=>{}),
+    if(!s)return {back,name:H.studentsReady()?"الطالب ده مش موجود":"بنحمّل…",meta:"",user:"—",pass:"—",hasUser:false,hasPass:false,shown:"false",showLabel:"إظهار",flip:act(()=>{}),
       copyUser:act(()=>{}),copyPass:act(()=>{}),hasUrl:false,url:"",rows:[],toProfile:back,toastOn:!!st.x_toast,toast:st.x_toast||""};
     const user=known(s.username),pass=known(s.login_password),url=known(s.student_account_url);
     const safeUrl=/^https?:\/\//i.test(url)?url:"";
@@ -347,7 +347,7 @@
     const rows=[["واتساب",s.whatsapp],["تيليجرام",s.telegram],["البريد",s.email],["المعهد",s.institute],["الكتاب",s.course_book],["لغة التواصل",s.communication_language],["تاريخ الانضمام",dateAr(s.joined_on)]]
       .map(([k,v])=>({k,v:known(v)})).filter(r=>r.v);
     return {back,name:fullName(s)||"الطالب",meta:[known(s.status),known(s.country),known(s.current_level)].filter(Boolean).join(" · "),
-      user:user||"مفيش اسم مستخدم",pass:!pass?"مفيش كلمة سر محفوظة":show?pass:"••••••••••",shown:String(show),showLabel:show?"إخفاء":"إظهار",flip,
+      hasUser:!!user,hasPass:!!pass,user:user||"مفيش اسم مستخدم",pass:!pass?"مفيش كلمة سر محفوظة":show?pass:"••••••••••",shown:String(show),showLabel:show?"إخفاء":"إظهار",flip,
       copyUser:copy(user,"✓ اتنسخ اسم المستخدم"),copyPass:copy(pass,"✓ اتنسخت كلمة السر"),
       hasUrl:!!safeUrl,url:safeUrl||"#",rows:rows.length?rows:[{k:"بيانات التواصل",v:"مفيش بيانات تواصل محفوظة"}],
       toProfile:act(()=>H.go("student-profile",{id:s.id})),toastOn:!!st.x_toast,toast:st.x_toast||""};

@@ -58,15 +58,13 @@ async function test(){
       assert.match(c.state.quickError,/الفراغ/);
       view().xQaToggle();
       slot.actions();
-      assert.equal(view().showLessonMenu,true);
-      view().menuCancel();
-      assert.equal(host.destination[1].initialAction,"unpaid");
+      // النقط والاسم بيفتحوا نفس نافذة الحصة
+      assert.equal(host.destination[0],"status");
       assert.equal(host.destination[1].l,first.lesson.id);
-      assert.equal(first.record.status,"default","cancel requires confirmation");
-      slot.actions();view().menuMove();
-      assert.equal(host.destination[1].initialAction,"move");
-      slot.actions();view().menuEdit();
-      assert.equal(host.destination[0],"lesson-form");
+      const viaDots=JSON.stringify(host.destination);
+      view().visibleRows.find(x=>x.uid===slot.uid).open();
+      assert.equal(JSON.stringify(host.destination),viaDots);
+      assert.equal(first.record.status,"default","opening the menu changes nothing");
       view().filterTeach();view().nextWeek();
       assert.equal(view().filtered,false);
       assert.match(view().weekRange,/2026/);

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — سلة المحذوفات</title>
-<link rel="stylesheet" href="./pages.css?v=5">
-<script src="./bridge.js?v=66"></script>
+<link rel="stylesheet" href="./pages.css?v=6">
+<script src="./bridge.js?v=67"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -138,7 +138,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <main class="pg">
 <header class="pg-head rise"><div><h1>سلة المحذوفات</h1><p>أي حاجة تحذفها بتفضل هنا 30 يوم، وتقدر ترجّعها في أي وقت منهم.</p></div>
 <div class="pg-seg" role="tablist"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.st}}">{{t.l}}</button></sc-for></div></header>
-<sc-if value="{{isTrash}}" hint-placeholder-val="{{ true }}"><div class="pg-chips rise"><sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{f.pick}}" aria-pressed="{{f.sel}}" style="{{f.st}}">{{f.l}}</button></sc-for><sc-if value="{{canWipe}}" hint-placeholder-val="{{ true }}"><button type="button" class="pg-btn warn end" onClick="{{wipeAsk}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>{{wipeLabel}}</button></sc-if></div></sc-if>
+<sc-if value="{{isTrash}}" hint-placeholder-val="{{ true }}"><div class="pg-chips rise"><sc-if value="{{hasFilters}}" hint-placeholder-val="{{ true }}"><sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{f.pick}}" aria-pressed="{{f.sel}}" style="{{f.st}}">{{f.l}}</button></sc-for></sc-if><sc-if value="{{canWipe}}" hint-placeholder-val="{{ true }}"><button type="button" class="pg-btn warn end" onClick="{{wipeAsk}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>{{wipeLabel}}</button></sc-if></div></sc-if>
 <section class="pg-card rise" aria-label="القايمة">
 <sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}"><sc-if value="{{isTrash}}" hint-placeholder-val="{{ true }}"><div class="pg-row cols trash-row" aria-hidden="true"><span>الاسم</span><span>النوع</span><span>اتحذف</span><span>فاضل على المسح</span><span></span></div>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><div class="pg-row trash-row"><div class="pg-who"><span class="pg-ico" style="{{r.ist}}"><i style="-webkit-mask:url(assets/{{r.i}}) center/contain no-repeat;mask:url(assets/{{r.i}}) center/contain no-repeat"></i></span><b>{{r.name}}</b></div><span class="muted">{{r.kindL}}</span><span class="muted">{{r.ago}}</span><div class="pg-meter"><span class="track"><i style="width:{{r.leftW}};background:{{r.leftBg}}"></i></span>{{r.left}}</div><div class="pg-end"><button type="button" class="pg-btn small" onClick="{{r.act}}" aria-disabled="{{r.busy}}">{{r.a}}</button><button type="button" class="pg-btn small plain" style="color:var(--bad)" onClick="{{r.purge}}">{{r.purgeLabel}}</button></div></div></sc-for></sc-if>

@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=67";
+    frame.src="./v2/D-"+name+".dc.html?v=68";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -249,7 +249,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=67&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=68&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -317,7 +317,8 @@
     load(variant(known?"home":"onboarding"));
     if(known)adminReturn();
   }
-  function finishOnboarding(){markOnboarded();stack.length=0;params={};load(variant("home"))}
+  // «ضيف أول حصة» بتفتح شاشة الإضافة فوق «اليوم»، والقفل بيرجّع له
+  function finishOnboarding(next){markOnboarded();stack.length=0;params={};load(variant("home"));if(next)go(next)}
   // الشاشة اللي فيها تعديلات ما اتحفظتش بتسأل قبل ما نسيبها
   function leaveOk(from=frame){
     try{const w=from?.contentWindow;if(w&&typeof w.v2Dirty==="function"&&w.v2Dirty())return window.confirm("عندك تعديلات ما اتحفظتش. تخرج من غير حفظ؟")}catch{}

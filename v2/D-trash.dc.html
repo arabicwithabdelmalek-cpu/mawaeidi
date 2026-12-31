@@ -2,9 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>مواعيدي — السجل والمحذوفات</title>
-<link rel="stylesheet" href="./pages.css?v=5">
-<script src="./bridge.js?v=66"></script>
+<title>مواعيدي — سلة المحذوفات</title>
+<link rel="stylesheet" href="./pages.css?v=6">
+<script src="./bridge.js?v=67"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -64,11 +64,11 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <a href="D-account-m.dc.html" aria-label="رجوع" class="press" style="width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--brand);text-decoration:none;font-size:20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
 <div style="display: flex; flex-direction: column; gap: 1px">
 <span style="font-size: 13px; color: var(--muted)">آخر 30 يوم</span>
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 24px; font-weight: 700; color: var(--brand)">السجل والمحذوفات</h1>
+<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 24px; font-weight: 700; color: var(--brand)">سلة المحذوفات</h1>
 </div>
 </header>
 <div role="tablist" style="margin:16px 20px 0;display:grid;grid-template-columns:repeat(2,1fr);background:var(--soft);border-radius:12px;padding:4px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="min-height:38px;border:0;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;{{t.st}}">{{t.l}}</button></sc-for></div>
-<sc-if value="{{isTrash}}"><div class="rise" style="margin:16px 20px 0;display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.sel}}" style="min-height:36px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;{{f.st}}">{{f.l}}</button></sc-for></div><sc-if value="{{canWipe}}" hint-placeholder-val="{{ false }}"><div style="margin:16px 20px 0;display:flex"><button type="button" class="pg-btn warn" style="flex:1;font-family:inherit" onClick="{{wipeAsk}}">{{wipeLabel}}</button></div></sc-if></sc-if>
+<sc-if value="{{isTrash}}"><sc-if value="{{hasFilters}}" hint-placeholder-val="{{ false }}"><div class="rise" style="margin:16px 20px 0;display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.sel}}" style="min-height:36px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;{{f.st}}">{{f.l}}</button></sc-for></div></sc-if><sc-if value="{{canWipe}}" hint-placeholder-val="{{ false }}"><div style="margin:16px 20px 0;display:flex"><button type="button" class="pg-btn warn" style="flex:1;font-family:inherit" onClick="{{wipeAsk}}">{{wipeLabel}}</button></div></sc-if></sc-if>
 <div class="stagger" style="margin:16px 20px 0;display:flex;flex-direction:column;gap:8px;padding-bottom:110px">
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><div style="display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px">
 <span style="width:44px;height:44px;flex:none;border-radius:16px;display:grid;place-items:center;{{r.ist}}"><i style="width:34px;height:34px;background:currentColor;-webkit-mask:url(assets/{{r.i}}) center/contain no-repeat;mask:url(assets/{{r.i}}) center/contain no-repeat"></i></span>

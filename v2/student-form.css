@@ -8,8 +8,8 @@
 .stf-more summary svg{flex:none;transition:transform .2s}.stf-more[open] summary svg{transform:rotate(180deg)}.stf-more[open] summary>span{visibility:hidden}
 .stf-more>div{padding:4px 18px 18px;display:flex;flex-direction:column;gap:14px}
 .stf-pause{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--paper);font-family:inherit;text-align:start;color:var(--text)}
-.stf-pause i{flex:none;width:44px;height:26px;border-radius:99px;background:var(--line);position:relative}
-.stf-pause i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:var(--card);transition:inset-inline-start .2s}
+.stf-pause i{flex:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative}
+.stf-pause i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
 .stf-pause[aria-checked=true] i{background:var(--ink)}.stf-pause[aria-checked=true] i::after{inset-inline-start:21px}
 .stf-pause b{display:block;font-size:14px;color:var(--brand)}.stf-pause small{font-size:13px;color:var(--muted)}
 .desk-save{flex-wrap:wrap}.desk-save>span{flex:1}

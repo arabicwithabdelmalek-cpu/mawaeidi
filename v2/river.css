@@ -165,3 +165,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .free-list small{font-size:13px;color:var(--muted)}
 .free-list em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--brand)}
 .quick-alt{align-self:flex-start;min-height:42px;margin-top:6px;padding:0 16px;border:1px solid var(--ink);border-radius:12px;background:var(--card);color:var(--brand);font:700 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+/* البحث السريع جنب عنوان الصفحة على الموبايل، من غير ما يزوّد ارتفاع الشريط */
+.title-find{display:flex;align-items:center;gap:2px;min-width:0}
+.title-find>h1{min-width:0}
+.title-find>.page-find{flex:none;width:44px;height:44px;margin-block:-6px;padding:0;border:0;border-radius:12px;background:none;color:var(--brand);display:grid;place-items:center;cursor:pointer}
+@media(max-width:369px){[data-screen=month] #v2root>header{flex-wrap:wrap;gap:8px!important}.title-find>h1{white-space:nowrap}}

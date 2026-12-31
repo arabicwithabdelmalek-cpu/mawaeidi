@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الشهر</title>
-<script src="./bridge.js?v=65"></script>
+<script src="./bridge.js?v=66"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -62,7 +62,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <header class="rise" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 8px">
 <div style="display: flex; flex-direction: column; gap: 1px">
 <span style="font-size: 13px; color: var(--muted)">الجدول · الشهر</span>
-<h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 24px; font-weight: 700; color: var(--brand)">{{monthTitle}}</h1>
+<div class="title-find"><h1 style="margin: 0; font-family: 'Reem Kufi', sans-serif; font-size: 24px; font-weight: 700; color: var(--brand)">{{monthTitle}}</h1><button class="open-finder page-find" type="button" aria-label="بحث عن طالب أو حصة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
 </div>
 <div style="display:flex;gap:6px"><sc-if value="{{notThisMonth}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{thisMonth}}" class="press" style="min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-family:inherit;font-size:14px;font-weight:700;color:var(--brand);cursor:pointer">الشهر ده</button></sc-if><button aria-label="الشهر اللي فات" onClick="{{prevMonth}}" class="press" style="width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--brand);cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><button aria-label="الشهر الجاي" onClick="{{nextMonth}}" class="press" style="width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--brand);cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button></div>
 </header>
@@ -76,7 +76,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <sc-if value="{{isGrid}}"><div class="rise" style="margin:16px 20px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px">
 <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding-bottom:6px"><span>اثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span><span>سبت</span><span>أحد</span></div>
 <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">
-<sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.sel}}" style="height:46px;border:0;border-radius:10px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;{{c.st}}"><span style="font-size:14px;font-weight:700">{{c.n}}</span><span style="display:flex;gap:2px;height:5px"><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="2"><i style="width:5px;height:5px;border-radius:50%;background:{{d.c}}"></i></sc-for></span></button></sc-for>
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button class="dense" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.sel}}" style="height:46px;border:0;border-radius:10px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;{{c.st}}"><span style="font-size:14px;font-weight:700">{{c.n}}</span><span style="display:flex;gap:2px;height:5px"><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="2"><i style="width:5px;height:5px;border-radius:50%;background:{{d.c}}"></i></sc-for></span></button></sc-for>
 </div></div>
 </sc-if>
 <sc-if value="{{isList}}"><div class="stagger" style="margin:16px 20px 0;display:flex;flex-direction:column;gap:8px;padding-bottom:100px"><sc-for list="{{weeks}}" as="w" hint-placeholder-count="5"><div style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;{{w.st}}">

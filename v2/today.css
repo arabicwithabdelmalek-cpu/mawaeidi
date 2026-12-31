@@ -487,7 +487,10 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  .day-metrics{width:100%}
  .day-metrics>span>button{min-height:34px}
  .day-finale{margin:16px 20px 0}
- button.back-now{bottom:calc(118px + env(safe-area-inset-bottom))}
+ /* دايرة في هامش الصفحة، عشان ما تغطيش الكلام. مساحة اللمس 44 */
+ button.back-now{bottom:calc(100px + env(safe-area-inset-bottom));left:2px;transform:none;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%}
+ button.back-now::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+ .back-now span{display:none}
 }
 @container table (max-width:600px){
  .today-slot{padding-inline-end:14px}

@@ -1306,8 +1306,9 @@ async function submitAuth(event){
   }catch(error){
     console.error("Auth failed.",error);
     const locked=error?.status===429||error?.code==="too_many_attempts";
+    const unreachable=error?.code==="network_error"||(Number(error?.status)||0)>=500;
     const minutes=Math.max(1,Math.min(60,Number(error?.details?.retry_minutes)||15));
-    setMessage("authMessage",locked?"محاولات دخول خاطئة كثيرة لهذا البريد. انتظر "+minutes+" دقيقة ثم حاول مرة أخرى.":"البريد أو كلمة المرور غير صحيحين.");
+    setMessage("authMessage",locked?"محاولات دخول خاطئة كثيرة لهذا البريد. انتظر "+minutes+" دقيقة ثم حاول مرة أخرى.":unreachable?"تعذّر الوصول إلى الخادم، فلم نتمكن من فحص كلمة المرور. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.":"البريد أو كلمة المرور غير صحيحين.");
   }finally{setBusy(button,false)}
 }
 let resetMailReady=null;

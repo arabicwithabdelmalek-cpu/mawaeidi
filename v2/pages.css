@@ -77,7 +77,22 @@ a.pg-btn:hover{color:var(--brand)}
 .at-task b{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
 .at-group{grid-template-columns:minmax(210px,2fr) minmax(130px,1.1fr) minmax(130px,1.2fr) auto}
 .sess-split{grid-template-columns:minmax(0,8fr) minmax(340px,5fr)}
-.sess-row{grid-template-columns:54px minmax(150px,1.7fr) minmax(110px,.8fr) minmax(130px,1.1fr) 270px}
+.sess-row{grid-template-columns:54px minmax(150px,1.7fr) minmax(110px,.8fr) minmax(130px,1.1fr) 242px}
+/* زراير الحصة: 3 أماكن ثابتة، فكل زرار تحت اللي زيه في كل الصفوف */
+.sess-row .pg-end{display:grid;grid-template-columns:minmax(116px,1fr) 68px 46px}
+.sess-row .pg-end>:last-child{grid-column:3}
+.sess-row .pg-end>.pg-btn{padding:0 8px}
+/* الكارت أضيق من إنه يشيل الخمس خانات جنب بعض: نسبة الحضور بتنزل تحت الحالة، والزراير تفضل كاملة */
+.sess-split>div:first-child{container:sess/inline-size}
+@container sess (max-width:860px){
+ .sess-row{grid-template-columns:48px minmax(0,1fr) 124px 242px;gap:6px 14px;padding:14px 16px}
+ .sess-row>:nth-child(-n+2),.sess-row>.pg-end{grid-row:1/span 2}
+ .sess-row>:nth-child(3){grid-column:3}
+ .sess-row>.pg-end{grid-column:4}
+ .sess-row>.pg-meter{grid-area:2/3}
+ .sess-row:not(:has(.track))>:nth-child(3){grid-row:1/span 2}
+ .sess-row:not(:has(.track))>.pg-meter{display:none}
+}
 .sess-day{display:flex;flex-direction:column;text-align:center}
 .sess-day b{font:700 20px/1.3 "Reem Kufi",sans-serif;color:var(--brand)}
 .sess-day>span{font-size:12px;color:var(--muted)}
@@ -137,10 +152,12 @@ a.pg-btn:hover{color:var(--brand)}
 .mon-c .mon-day{text-align:center}
 .mon-c.none .mon-day{visibility:hidden}
 .mon-c.today .mon-day{background:var(--ink);color:var(--on-ink)}
-.mon-l{display:flex;align-items:center;gap:6px;width:100%;min-height:26px;padding:2px 7px;border-radius:8px;background:var(--soft);color:var(--brand);font-size:13px;line-height:1.5}
+.mon-l{width:100%;box-sizing:border-box;white-space:normal;min-height:26px;padding:2px 5px;border-radius:8px;background:var(--soft);color:var(--brand);font-size:13px;line-height:1.5}
 .mon-l:hover{filter:brightness(.96)}
-.mon-l span{flex:none;font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
-.mon-l b{min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon-l>span{display:inline-block;margin-inline-end:4px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
+.mon-l b{font-weight:700;overflow-wrap:break-word}
+/* > عشان ما نخفيش الاسم نفسه: القالب بيلف كل قيمة في span */
+@media(max-width:1439px){.mon-l>span{display:none}}
 .mon-l.learn,.mon-l.ev{background:var(--learn-bg);color:var(--learn)}
 .today .mon-l{background:var(--card)}
 .mon-l.wait{box-shadow:inset 3px 0 0 var(--gold)}
@@ -148,7 +165,6 @@ a.pg-btn:hover{color:var(--brand)}
 .mon-l.off{background:none;color:var(--muted);text-decoration:line-through}
 .mon-l.past{background:color-mix(in srgb,var(--soft) 45%,var(--card));color:var(--muted)}
 .mon-c small{padding:0 7px;font-size:13px;font-weight:700;color:var(--muted)}
-@media(max-width:1439px){.mon-l span{display:none}}
 /* كشف الحضور: كل طالب في صف واحد */
 .roll-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px}
 .roll-row>div:first-child{flex:1 1 240px;min-width:0}

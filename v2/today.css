@@ -475,6 +475,8 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 .day-notice>svg{flex:none;color:var(--gold2)}
 button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);border-radius:30px;min-height:42px;box-shadow:0 4px 18px #0002;font-family:inherit;padding:4px 17px;z-index:12;white-space:nowrap}
 .back-now[hidden],.river-page:has(.day-notice) .back-now{display:none}
+/* على الكمبيوتر برضه دايرة في هامش الصفحة: ما بتغطيش أي حصة */
+@media(min-width:1024px){button.back-now{left:1px;transform:none;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%}.back-now span{display:none}}
 @media(hover:hover){
  .day-table button:is(.previous-toggle,.free-break,.lesson-more):hover,.day-now button:hover,.day-agenda button.agenda-day:hover,.day-strip button[role=tab]:not([aria-selected=true]):hover,.day-metrics button:hover,.day-pending button.batch-open:hover{background:var(--tint);color:var(--brand)}
  .slot-open:hover .slot-copy bdi{color:var(--learn)}

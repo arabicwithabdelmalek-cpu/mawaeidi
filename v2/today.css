@@ -298,7 +298,7 @@
   .slot-actions:has(.mark-actions),.slot-actions .mark-actions{width:100%}
 }
 .day-rest{border-top:1px solid var(--soft);display:grid;justify-items:center;gap:8px;padding:18px 20px 24px;text-align:center;font-size:14px;color:var(--dim)}
-.rest-picture{height:100px;width:136px;mask:url(assets/empty-rest-day.webp) center/contain no-repeat;background:var(--brand)}
+.rest-picture{height:100px;width:136px;mask:url(assets/rest-day-books.webp) center/contain no-repeat;background:var(--brand)}
 .day-rest h3{font-size:20px;color:var(--brand);margin:0}
 .day-rest button{margin-top:6px;min-height:44px;border:0;font-size:15px;border-radius:12px;padding:9px 20px;font-weight:600}
 .rest-next{color:var(--brand);background:var(--wash);display:grid;gap:2px;max-width:100%;overflow-wrap:anywhere}

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الكمبيوتر</title>
-<link rel="stylesheet" href="./today.css?v=11">
+<link rel="stylesheet" href="./today.css?v=12">
 <link rel="stylesheet" href="./day-tools.css?v=6">
 <script src="./day-tools.js?v=4"></script>
 <link rel="stylesheet" href="../styles/lesson-recap.css?v=1">
-<script src="./bridge.js?v=64"></script>
+<script src="./bridge.js?v=65"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -118,7 +118,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 <span><button type="button" aria-pressed="{{filterAllOn}}" onClick="{{filterAll}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>الحصص <b>{{slotCount}}</b></button></span>
 <span><button type="button" aria-pressed="{{filterTeachOn}}" onClick="{{filterTeach}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>التدريس <b>{{teachingTime}}</b></button></span>
 <span><button type="button" aria-pressed="{{filterDoneOn}}" onClick="{{filterDone}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>انتهت <b>{{doneCount}}</b></button></span>
-<span><button type="button" aria-pressed="{{filterLeftOn}}" onClick="{{filterLeft}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3v3c0 4 10 8 10 12v3M17 3v3c0 4-10 8-10 12v3"/></svg>المتبقي <b>{{leftCount}}</b></button></span>
+<span><button type="button" aria-pressed="{{filterLeftOn}}" onClick="{{filterLeft}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>المتبقي <b>{{leftCount}}</b></button></span>
 <div class="progress-line" data-finished="{{finished}}" role="progressbar" aria-label="إنجاز اليوم" aria-valuenow="{{progress}}"><i style="width: {{progress}}%"></i></div></div></div>
 <div class="day-strip" data-visible="{{weekVisible}}">
 <div class="week-rail">

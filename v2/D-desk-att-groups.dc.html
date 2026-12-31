@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>مواعيدي — مجموعات الحضور</title>
 <link rel="stylesheet" href="./pages.css?v=5">
-<script src="./bridge.js?v=64"></script>
+<script src="./bridge.js?v=65"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -42,7 +42,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <header class="pg-head rise"><div><h1>الحضور والغياب</h1><p>{{monthLine}}</p></div><div class="pg-actions"><a class="pg-btn" href="D-att-export.dc.html">تقرير الحضور</a><a class="pg-btn main" href="D-desk-add.dc.html">+ حصة مجموعة</a></div></header>
 <sc-if value="{{showStats}}" hint-placeholder-val="{{ true }}"><section class="pg-stats rise" aria-label="ملخص الشهر"><div>مجموعات شغالة<b>{{activeCount}}</b></div><div>نسبة الحضور<b>{{rate}}</b></div><div class="due">كشوف مستنية<b>{{waitText}}</b></div><div>حصص اتلغت<b>{{cancelled}}</b></div></section></sc-if>
 <div class="pg-split at-split"><div>
-<section class="pg-card rise" aria-label="محتاج تسجيل"><div class="pg-bar"><h2 class="pg-title">محتاج تسجيل</h2></div>
+<section class="pg-card rise" aria-label="حصص مستنية تسجيل"><div class="pg-bar"><h2 class="pg-title">مستنية تسجيل</h2></div>
 <sc-if value="{{nothingDue}}" hint-placeholder-val="{{ false }}"><div class="pg-empty" style="padding:26px 20px 34px"><b>{{dueText}}</b></div></sc-if>
 <sc-for list="{{waitGroups}}" as="w" hint-placeholder-count="2"><div class="at-task"><span class="pg-ico"><i style="-webkit-mask:url(assets/icon-group.svg) center/contain no-repeat;mask:url(assets/icon-group.svg) center/contain no-repeat"></i></span><a href="#" onClick="{{w.sheet}}"><b>{{w.name}}</b><span class="pg-muted">{{w.line}}</span></a><button type="button" class="pg-btn small main" onClick="{{w.open}}">سجّل الحضور</button></div></sc-for>
 <sc-if value="{{hasSolo}}" hint-placeholder-val="{{ false }}"><div class="pg-bar" style="border-top:1px solid var(--soft);background:var(--paper)"><div style="flex:1;min-width:200px"><b style="font-size:14px">حصص فردية: اتدرست ولا لأ؟</b><div class="pg-muted">اللي ما يتسجلش في يومين بيتحسب «اتدرست» لوحده.</div></div><button type="button" class="pg-btn small" onClick="{{soloAllDone}}">{{soloAllLabel}}</button></div>

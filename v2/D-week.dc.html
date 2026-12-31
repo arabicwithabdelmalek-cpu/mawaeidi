@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الجدول</title>
-<script src="./bridge.js?v=64"></script>
+<script src="./bridge.js?v=65"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -232,7 +232,7 @@ window.MWS=window.MWS||function(base,f){if(!window.MW_IN_CANVAS)return fetch(bas
 var p=window.__mwSndP||(window.__mwSndP=new Promise(function(ok){if(window.MW_SND_DATA)return ok();var s=document.createElement('script');s.src='/_blob/c9451c4f59521a347a2cb7ed13245188';s.onload=ok;s.onerror=ok;document.head.appendChild(s);}));
 return p.then(function(){var b=(window.MW_SND_DATA||{})[f];if(!b)throw 0;var x=atob(b),u=new Uint8Array(x.length);for(var i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u.buffer;});};
 window.MWF=window.MWF||function(fam,id,d){if(!window.MW_IN_CANVAS)return;var k='__mwf_'+fam+id;if(window[k])return;window[k]=1;try{new FontFace(fam,'url(/_blob/'+id+')',d||{}).load().then(function(x){document.fonts.add(x);}).catch(function(){});}catch(e){}};
-(function(){var M=window.MW_IMG=window.MW_IMG||{};var A={'empty-rest-day':'url(assets/empty-rest-day.webp)','state-empty-week':'url(assets/state-empty-week.webp)'};for(var k in A)if(!M[k]||M[k].indexOf('url(assets/')===0)M[k]=A[k];
+(function(){var M=window.MW_IMG=window.MW_IMG||{};var A={'rest-day-books':'url(assets/rest-day-books.webp)','state-week-rest':'url(assets/state-week-rest.webp)'};for(var k in A)if(!M[k]||M[k].indexOf('url(assets/')===0)M[k]=A[k];
 if(!window.MW_IN_CANVAS||window.__mwObs)return;window.__mwObs=1;
 function fix(el){var s=el.getAttribute&&el.getAttribute('style');if(s&&s.indexOf('url(assets/')>=0){var n=s.replace(/url\(assets\/([\w-]+)\.webp\)/g,function(a,k){var v=window.MW_IMG[k];return v&&v!==a?v:a;});if(n!==s)el.setAttribute('style',n);}
 if(el.tagName==='IMG'){var r=el.getAttribute('src')||'',m=/^assets\/([\w-]+)\.webp$/.exec(r),v=m&&window.MW_IMG[m[1]];if(v){v=v.slice(4,-1);if(v!==r)el.setAttribute('src',v);}}}
@@ -271,7 +271,7 @@ const days = DD.map((d, i) => { const n = d[2].filter(vis).length, sel = st.day 
     labelStyle: (!WK && i === TODAY) ? 'color:var(--brand);font-weight:700' : (n ? 'color:var(--muted)' : 'color:var(--muted)'),
     style: sel ? 'background:var(--ink);color:var(--on-ink)' : ((!WK && i === TODAY) ? 'color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--ink)' : ((!WK && i < TODAY) ? 'color:var(--muted)' : 'color:var(--text)')) }; });
 const mins = ls.reduce((s, l) => s + l[1], 0);
-return { range: WK ? '14 – 20 ديسمبر 2026' : '7 – 13 ديسمبر 2026', prevW: () => this.setState({ wk: 0 }), nextW: () => this.setState({ wk: 1, day: 0 }), emptyImg: WK ? 'state-empty-week' : 'empty-rest-day', emptyT: WK ? 'أسبوع فاضي' : 'يوم راحة', emptyD: WK ? 'مفيش حصص الأسبوع ده.' : 'مفيش حصص في اليوم ده.', days, items, blocks, empty: !ls.length, compact: st.mode === 'compact', full: st.mode === 'full',
+return { range: WK ? '14 – 20 ديسمبر 2026' : '7 – 13 ديسمبر 2026', prevW: () => this.setState({ wk: 0 }), nextW: () => this.setState({ wk: 1, day: 0 }), emptyImg: WK ? 'state-week-rest' : 'rest-day-books', emptyT: WK ? 'أسبوع فاضي' : 'يوم راحة', emptyD: WK ? 'مفيش حصص الأسبوع ده.' : 'مفيش حصص في اليوم ده.', days, items, blocks, empty: !ls.length, compact: st.mode === 'compact', full: st.mode === 'full',
   dayTitle: (!WK && st.day === TODAY ? 'النهارده، ' : '') + day[0] + ' ' + day[1] + ' ديسمبر', daySum: ls.length ? ls.length + (ls.length === 1 ? ' حصة' : ls.length === 2 ? ' حصتين' : ' حصص') + '، ' + Math.floor(mins / 60) + ' س' + (mins % 60 ? ' و' + (mins % 60) + ' د' : '') : 'راحة',
   modes: seg('mode', [['compact', 'الحصص فقط'], ['full', 'اليوم كامل']]), kinds: seg('kind', [['all', 'الكل'], ['t', 'أدرّس'], ['l', 'أتعلّم']]),
   axis: Array.from({ length: H1 - H0 }, (_, k) => ({ label: lab(H0 + k), top: (k * PX) + 'px', color: H0 + k === 11 ? '#8A6420' : '#5B6472', w: H0 + k === 11 ? '700' : '400' })),

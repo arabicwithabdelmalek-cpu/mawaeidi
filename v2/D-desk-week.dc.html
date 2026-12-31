@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — الجدول</title>
-<script src="./bridge.js?v=64"></script>
+<script src="./bridge.js?v=65"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -121,7 +121,7 @@ button:active,[role=button]:active,[role=tab]:active,.press:active{transform:sca
 </sc-for>
 </section>
 <p class="rise d3" style="margin: 0; font-size: 13px; color: var(--muted)">{{hint}}</p>
-</sc-if><sc-if value="{{xWkEmpty}}" hint-placeholder-val="{{ false }}"><section class="swap" style="padding:40px 18px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center"><div aria-hidden="true" class="pop" style="width:280px;height:280px;flex:none;background:var(--brand);-webkit-mask:url(assets/state-empty-week.webp) center/contain no-repeat;mask:url(assets/state-empty-week.webp) center/contain no-repeat"></div><b style="font-size:20px;color:var(--text)">{{emptyWeekTitle}}</b><span style="font-size:14px;color:var(--muted)">{{emptyWeekText}}</span><a class="press" href="D-desk-add.dc.html" style="min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:6px">+ إضافة حصة</a></section></sc-if></main>
+</sc-if><sc-if value="{{xWkEmpty}}" hint-placeholder-val="{{ false }}"><section class="swap" style="padding:40px 18px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center"><div aria-hidden="true" class="pop" style="width:280px;height:280px;flex:none;background:var(--brand);-webkit-mask:url(assets/state-week-rest.webp) center/contain no-repeat;mask:url(assets/state-week-rest.webp) center/contain no-repeat"></div><b style="font-size:20px;color:var(--text)">{{emptyWeekTitle}}</b><span style="font-size:14px;color:var(--muted)">{{emptyWeekText}}</span><a class="press" href="D-desk-add.dc.html" style="min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:6px">+ إضافة حصة</a></section></sc-if></main>
 
 <sc-if value="{{xToastOn}}" hint-placeholder-val="{{ false }}"><div class="swap" role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:50;padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 30%,transparent);white-space:nowrap">{{xToast}}</div></sc-if>
 </div>

@@ -199,9 +199,9 @@
       waitLabel:"حصص مجموعات مستنية الشهر ده",
       solo:st.soloAll?solo:solo.slice(0,5),hasSolo:!!solo.length,
       hasTodo:!!(solo.length||waitGroups.length),hasSoloAll:solo.length>1,hasRate:rate!=null,
-      todoTitle:solo.length?waitGroups.length?"حصص مستنية تسجيل":solo.length===1?"حصة مستنية تسجيل":countAr(solo.length)+" مستنية تسجيل":"كشوف مجموعات مستنية",
+      todoTitle:solo.length?waitGroups.length?"حصص مستنية تسجيل":solo.length===1?"حصة مستنية تسجيل":waitAr(solo.length):"كشوف مجموعات مستنية",
       todoSub:solo.length?"اللي ما يتسجلش في يومين بيتحسب «اتدرست» لوحده.":"سجّل مين حضر ومين غاب.",
-      soloTitle:solo.length===1?"حصة واحدة محتاج تقول اتدرست ولا لأ":solo.length===2?"حصتين محتاج تقول اتدرسوا ولا لأ":solo.length+" "+hw(solo.length)+" محتاج تقول اتدرست ولا لأ",
+      soloTitle:waitAr(solo.length),
       soloSub:"آخر يومين · اللي ما يتسجلش في يومين بيتحسب «اتدرست» لوحده · «ماحصلتش» بتسألك السبب",
       hasSoloMore:solo.length>5,soloMore:st.soloAll?"أقل":"عرض الكل ("+solo.length+")",soloMoreToggle:e=>{prevent(e);c.setState({soloAll:!st.soloAll})},
       soloAllDone:e=>{prevent(e);if(st.soloBusy||!solo.length)return;

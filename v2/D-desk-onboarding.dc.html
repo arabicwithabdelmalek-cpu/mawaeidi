@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — شاشات التعريف</title>
-<script src="./bridge.js?v=64"></script>
+<script src="./bridge.js?v=65"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -199,7 +199,7 @@ window.MWS=window.MWS||function(base,f){if(!window.MW_IN_CANVAS)return fetch(bas
 var p=window.__mwSndP||(window.__mwSndP=new Promise(function(ok){if(window.MW_SND_DATA)return ok();var s=document.createElement('script');s.src='/_blob/c9451c4f59521a347a2cb7ed13245188';s.onload=ok;s.onerror=ok;document.head.appendChild(s);}));
 return p.then(function(){var b=(window.MW_SND_DATA||{})[f];if(!b)throw 0;var x=atob(b),u=new Uint8Array(x.length);for(var i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u.buffer;});};
 window.MWF=window.MWF||function(fam,id,d){if(!window.MW_IN_CANVAS)return;var k='__mwf_'+fam+id;if(window[k])return;window[k]=1;try{new FontFace(fam,'url(/_blob/'+id+')',d||{}).load().then(function(x){document.fonts.add(x);}).catch(function(){});}catch(e){}};
-(function(){var M=window.MW_IMG=window.MW_IMG||{};var A={'onboard-1':'url(assets/onboard-1.webp)','onboard-2':'url(assets/onboard-2.webp)','onboard-3':'url(assets/onboard-3.webp)'};for(var k in A)if(!M[k]||M[k].indexOf('url(assets/')===0)M[k]=A[k];
+(function(){var M=window.MW_IMG=window.MW_IMG||{};var A={'onboard-week':'url(assets/onboard-week.webp)','onboard-2':'url(assets/onboard-2.webp)','onboard-3':'url(assets/onboard-3.webp)'};for(var k in A)if(!M[k]||M[k].indexOf('url(assets/')===0)M[k]=A[k];
 if(!window.MW_IN_CANVAS||window.__mwObs)return;window.__mwObs=1;
 function fix(el){var s=el.getAttribute&&el.getAttribute('style');if(s&&s.indexOf('url(assets/')>=0){var n=s.replace(/url\(assets\/([\w-]+)\.webp\)/g,function(a,k){var v=window.MW_IMG[k];return v&&v!==a?v:a;});if(n!==s)el.setAttribute('style',n);}
 if(el.tagName==='IMG'){var r=el.getAttribute('src')||'',m=/^assets\/([\w-]+)\.webp$/.exec(r),v=m&&window.MW_IMG[m[1]];if(v){v=v.slice(4,-1);if(v!==r)el.setAttribute('src',v);}}}
@@ -211,7 +211,7 @@ class Component extends DCLogic {
 /*v2x*/renderVals() { const d = this._rv0(); return window.V2X ? window.V2X(this, d) : d; }
 constructor(props) { super(props); this.state = { i: 0 }; }
 _rv0() {
-const S = [['onboard-1', 'نظّم مواعيدك', 'كل حصصك في مكان واحد، وتذكير قبل كل حصة.'], ['onboard-2', 'تابع حضور طلابك', 'سجّل الحضور بضغطة، واعرف مين بيغيب.'], ['onboard-3', 'اعرف وقت كل طالب', 'الساعة عند كل طالب في بلده، من غير حسابات.']];
+const S = [['onboard-week', 'نظّم مواعيدك', 'كل حصصك في مكان واحد، وتذكير قبل كل حصة.'], ['onboard-2', 'تابع حضور طلابك', 'سجّل الحضور بضغطة، واعرف مين بيغيب.'], ['onboard-3', 'اعرف وقت كل طالب', 'الساعة عند كل طالب في بلده، من غير حسابات.']];
 const i = this.state.i, last = i === S.length - 1;
 return { steps: S.map(([img, t, d], k) => ({ img, t, d, on: k === i })),
 dots: S.map((_, k) => ({ st: k === i ? 'width:22px;opacity:1' : 'width:8px;opacity:.3' })),

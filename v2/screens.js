@@ -957,6 +957,7 @@
             else if(raw==="rescheduled"){status="اتأجلت";stColor="var(--muted)"}
             else if(H.autoDone?.(o)){status="اتحسبت";stColor="var(--muted)"}
             else if(H.ended(o)){status=L.type==="teach"&&L.studentType!=="group"||H.rollWaiting?.(o)?"سجّل؟":"تمت";stColor=status==="تمت"?"var(--brand)":"var(--learn)"}
+            else if(H.status(o)==="ongoing"){status="دلوقتي";stColor="var(--learn)"}
             else{status="قادمة";stColor="var(--muted)"}
             const zone=H.studentTime(o);
             const start=toMin(o.time),dur=L.duration||60;
@@ -1768,7 +1769,7 @@
     const past=profileHistory(c,H,e),limit=st.x_hist?past.length:8;
     const thisMonth=past.filter(x=>x.date.slice(0,7)===H.today().slice(0,7)),count=f=>thisMonth.filter(f).length;
     const held=count(x=>x.key==="done"),missed=count(x=>x.key==="bad"),waiting=count(x=>x.key==="wait"),automatic=count(x=>x.auto);
-    const packs=e.lessons.map(L=>H.pkg?.(L)).filter(Boolean),pack=packs.find(i=>!i.finished)||packs[0]||null;
+    const packs=e.lessons.map(L=>({L,i:H.pkg?.(L)})).filter(x=>x.i),packAt=packs.find(x=>!x.i.finished)||packs[0]||null,pack=packAt&&packAt.i;
     const paused=PAUSED.has(s.status),stopped=e.lessons.some(L=>H.lessonPaused?.(L));
     loadFups(c,H,s.id);
     const fups=(st.v2fups||[]).filter(f=>!f.done_at).slice(0,6).map(f=>({kind:FUP_KIND[f.kind]||"متابعة",body:f.body||"",
@@ -1784,7 +1785,11 @@
       nextText:nextText||(e.lessons.length&&(paused||stopped)?"الحصص واقفة":e.lessons.length?"مفيش قريب":"مفيش ميعاد"),
       nextSub:e.agg.next?[lessonTitle(e.agg.next.lesson)!==name&&e.lessons.length>1?lessonTitle(e.agg.next.lesson):"",detailsText(e.agg.next),hmLong(e.agg.next.lesson.duration||60)].filter(Boolean).join(" · "):e.lessons.length?"في الأسبوعين الجايين":"ضيف ميعاد ويظهر هنا",
       hasPack:!!pack,packText:pack?pack.finished?"خلصت ("+pack.size+" من "+pack.size+")":"فاضل "+pack.left+" من "+pack.size:"",packPct:pack?Math.min(100,Math.round(pack.used*100/pack.size))+"%":"0%",
-      packSub:pack?pack.finished?"جدّدها من صفحة الباقات":pack.end?"آخر حصة "+fmtDay(pack.end,{weekday:"long",day:"numeric",month:"long"}):"":"",
+      packSub:pack?pack.finished?st.packErr||(packAt.L.studentType==="group"?"باقة "+lessonTitle(packAt.L):"كل حصص الباقة اتحسبت"):pack.end?"آخر حصة "+fmtDay(pack.end,{weekday:"long",day:"numeric",month:"long"}):"":"",
+      packTrack:pack&&pack.finished?"background:var(--bad)":"",packEnd:!!pack&&pack.finished,
+      packRenewLabel:!pack?"":st.packBusy?"بيتحفظ…":(H.lessonPaused?.(packAt.L)?"جدّد واستأنف (":packAt.L.studentType==="group"?"جدّد باقة المجموعة (":"جدّد (")+countAr(pack.size)+")",
+      packRenew:()=>{if((c.state||{}).packBusy)return;c.setState({packBusy:true,packErr:""});
+        Promise.resolve(H.packageAction(packAt.L.id,"renew",pack.size)).catch(()=>false).then(ok=>c.setState({packBusy:false,packErr:ok?"":"ما اتجددتش. راجع تعارض المواعيد والاتصال، وجرّب تاني."}))},
       monthText:held||missed?[countAr(held)+" اتدرست",missed?missed+" ما اتدرستش":""].filter(Boolean).join(" · "):month.loading?"جاري التحميل…":"لسه مفيش حصص",
       monthSub:[waiting?countAr(waiting)+" مستنية تسجيل":"",automatic?automatic+" منهم اتحسبوا لوحدهم":"",e.agg.pct!=null?"حضوره "+e.agg.pct+"%":""].filter(Boolean).join(" · "),
       hasZone:!!e.zone,zoneText:e.zone?(H.zones?.().find(z=>z.v===e.zone)||{}).l||known(s.country):"",
@@ -2085,7 +2090,9 @@
     const defDay=p.d?FULL_DAYS.indexOf(H.dayName(p.d)):FULL_DAYS.indexOf(H.dayName(H.today()));
     const daysSel=st.a_days||{[defDay<0?0:defDay]:true};
     const chosen=Object.keys(daysSel).filter(k=>daysSel[k]).map(Number).sort((a,b)=>((a+6)%7)-((b+6)%7));
-    const time=st.a_time!=null?st.a_time:(p.t&&/^\d\d:\d\d$/.test(p.t)?toMin(p.t):13*60);
+    // من غير ساعة محددة بنفتح على أقرب ساعة فاضية، وبنثبّتها عشان ما تتغيرش وانت بتكمّل
+    if(p.t==null&&c.__freeStart==null)c.__freeStart=freeStart(H,p.d||H.today(),p.quick?.duration||60);
+    const time=st.a_time!=null?st.a_time:(p.t&&/^\d\d:\d\d$/.test(p.t)?toMin(p.t):c.__freeStart??13*60);
     // ساعة واحدة لكل الأيام، أو ساعة لكل يوم (السبت 4 والتلات 6 مثلًا)
     const eachTime=chosen.length>1&&st.a_timeMode==="each",ownTimes=st.a_times||{};
     const timeOf=i=>eachTime&&ownTimes[i]!=null?ownTimes[i]:time;
@@ -2342,6 +2349,15 @@
       subject:L.subject||"",source:L.lessonSource||"private",leads:L.reminderMode==="custom"?(L.reminderLeads||[]).slice():[],
       bill:L.billing?Object.assign({},L.billing,copy&&L.billing.mode==="package"?{start:"",startTime:undefined,history:undefined}:{}):{mode:"none"}};
   }
+  // أقرب ساعة فاضية لحصة جديدة: بندوّر حوالين 1 الضهر، ولو اليوم النهارده يبقى من الساعة الجاية
+  function freeStart(H,date,dur){
+    const now=date===H.today()?Math.ceil(toMin(H.nowTime())/60)*60:0,base=Math.max(13*60,now),day=H.dayName(date);
+    const free=at=>!H.lessonConflicts(H.buildLesson({type:"teach",studentType:"individual",name:"x",duration:dur,
+      schedules:[{day,time:hhmm(at),...(date>H.today()?{from:date}:{})}]})).length;
+    for(const least of [Math.max(8*60,now),8*60])for(const half of [0,30])for(let step=0;step<=14*60;step+=60)
+      for(const at of step?[base+half+step,base+half-step]:[base+half])if(at>=least&&at+dur<=23*60&&free(at))return at;
+    return base<=22*60?base:13*60;
+  }
   function lessonFormModel(c,H){
     const p=H.params()||{},st=c.state||{},set=o=>c.setState(o);
     const all=H.lessons();
@@ -2349,7 +2365,8 @@
     const src=orig||(p.copy?all.find(L=>L.id===p.copy):null);
     // من قسم الباقات: «+ باقة» بيفتح التعديل والباقة متختارة
     const withPkg=o=>p.billing==="package"&&orig&&o.bill.mode!=="package"?Object.assign(o,{bill:{mode:"package",size:12,start:"",history:o.bill.history}}):o;
-    const f=st.lf||(src?withPkg(formFromLesson(src,!orig)):{ty:0,name:"",members:[],center:"",link:"",rows:[{day:H.dayName(p.d||H.today()),time:p.t||"13:00"}],each:false,teacher:"",dur:60,zone:"",rem:"default",sound:"",notes:"",subject:"",source:"private",leads:[],bill:{mode:"none"}});
+    const newTime=st.lf||src||p.t?"13:00":hhmm(c.__freeStart??(c.__freeStart=freeStart(H,p.d||H.today(),60)));
+    const f=st.lf||(src?withPkg(formFromLesson(src,!orig)):{ty:0,name:"",members:[],center:"",link:"",rows:[{day:H.dayName(p.d||H.today()),time:p.t||newTime}],each:false,teacher:"",dur:60,zone:"",rem:"default",sound:"",notes:"",subject:"",source:"private",leads:[],bill:{mode:"none"}});
     const upd=o=>set({lf:Object.assign({},f,o),lfErr:""});
     const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
     // إعداد الحضور للمجموعة

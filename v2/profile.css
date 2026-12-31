@@ -28,6 +28,7 @@ a.pf-btn:hover{color:var(--brand)}
 .pf-facts small{font-size:13px;color:var(--muted)}
 .pf-facts b{font-size:18px;line-height:1.5;color:var(--brand);overflow-wrap:anywhere}
 .pf-facts>div>span{font-size:13px;line-height:1.6;color:var(--muted)}
+.pf-facts .pack-renew{min-height:44px;margin-top:8px;padding:0 16px;border:0;border-radius:12px;background:var(--gold2);color:#283548;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .pf-facts .next{background:var(--ink);border-color:var(--ink)}
 .pf-facts .next :is(b,small,span){color:var(--on-ink)}
 .pf-track{height:6px;margin:4px 0;border-radius:8px;background:var(--soft);overflow:hidden}

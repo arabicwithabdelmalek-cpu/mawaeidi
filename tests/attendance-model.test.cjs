@@ -22,6 +22,16 @@ assert.equal(original[0].students.length,2);
 assert.deepEqual(sessionCounts(original[0]),{present:0,excused:0,absent:0,unrecorded:2});
 assert.equal(summarize(original,"2026-12-02").pending,1);
 
+{
+  // يوم متخفي: بيخرج من الأرقام، ومن غير ما يضيع
+  const secret={...lesson,hiddenSessions:[{date:original[0].sourceDate,time:"14:00",reason:"unknown"}]};
+  const shown=monthlySessions({group,lesson:secret,records:[],...december});
+  assert.equal(shown.length,8);assert.equal(summarize(shown,"2026-12-02").pending,0);
+  const only=monthlySessions({group,lesson:secret,records:[],...december,hidden:true});
+  assert.equal(only.length,1);assert.equal(only[0].hiddenReason,"unknown");
+  assert.equal(monthlySessions({group,lesson:secret,records:[],...december,hidden:"all"}).length,9);
+}
+
 const tracked={...original[0],students:original[0].students.map((student,index)=>({
   ...student,status:index?"excused":"present",note:index?"بعذر":""
 }))};

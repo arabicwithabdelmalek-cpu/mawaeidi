@@ -1,3 +1,4 @@
+const {appSource}=require("./helpers/app-source.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -14,7 +15,7 @@ const index=read("index.html");
 assert.match(index,/native-bridge\.js/);
 assert.match(index,/mobile-app\.css/);
 
-assert.match(index,/activity-tracker\.js\?v=2/, "Native app must load usage tracker");
+assert.match(index,/activity-tracker\.js\?v=\d+/, "Native app must load usage tracker");
 const prepareScript=read("scripts/prepare-mobile.mjs");
 assert.match(prepareScript,/"activity-tracker\.js"/, "Native bundle must contain the tracker");
 const tracker=read("activity-tracker.js");
@@ -22,7 +23,7 @@ assert.match(tracker,/mawaeidi_usage_sessions/, "Usage tracking must write to sh
 assert.match(tracker,/getPlatform/, "Usage tracking must identify Android via Capacitor");
 assert.match(tracker,/auth\.onAuthStateChange/, "Usage tracking must react to sign-in");
 
-const app=read("app-main.js");
+const app=appSource();
 assert.match(app,/function nativeAlarmPayload\(/);
 assert.match(app,/NATIVE_ALARM_HORIZON_DAYS=42/);
 assert.match(app,/window\.MawaeidiNative\.syncFromApp/);
@@ -30,16 +31,32 @@ assert.match(app,/function nativeOccurrenceCanAlert/);
 const payloadStart=app.indexOf("function nativeAlarmPayload(");
 const buildPayload=new Function("Date","currentDateKey","addDaysToDateKey","datedOccurrencesForDate",
   "lessons","nativeOccurrenceCanAlert","wallTimeToInstant","SCHEDULE_TIMEZONE","nativeLessonReminderLeads",
-  "notificationLeadText","fmt","currentUser","savedNotificationLeads","NATIVE_ALARM_HORIZON_DAYS","NATIVE_ALARM_LIMIT","eventsWorkspace",
+  "notificationLeadText","fmt","currentUser","savedNotificationLeads","NATIVE_ALARM_HORIZON_DAYS","NATIVE_ALARM_LIMIT","eventsWorkspace","nativeAlarmSound",
   app.slice(payloadStart,app.indexOf("\n}",payloadStart)+2)+"\nreturn nativeAlarmPayload"
 )(
   {now:()=>10000},()=>"2026-12-04",date=>date,
-  ()=>[{time:"08:00",lesson:{id:"near-by",name:"حصة"}}],[],()=>true,
-  ()=>new Date(311000),"Africa/Cairo",()=>[5],String,String,{id:"user"},()=>[5],0,450,{alarms:()=>[{id:"event|fixture",fireAt:10500}],ready:()=>true,versions:()=>({fixture:1})}
+  ()=>[{time:"08:00",subject:"تجويد",teacher:"الشيخ أحمد",lesson:{id:"near-by",name:"حصة",subject:"قرآن، تجويد",reminderSound:"rast"}}],[],()=>true,
+  ()=>new Date(311000),"Africa/Cairo",()=>[5],String,String,{id:"user"},()=>[5],0,450,{alarms:()=>[{id:"event|fixture",fireAt:10500}],ready:()=>true,versions:()=>({fixture:1})},sound=>sound||"bells"
 );
 assert.equal(buildPayload().alarms[0]?.id,"event|fixture");
 assert.equal(buildPayload().eventsReady,true);
 assert.equal(buildPayload().alarms[1]?.fireAt,11000,"sync must include an alarm one second from its trigger");
+assert.equal(buildPayload().alarms[0].sound,"bells","personal events ring with the main tone");
+assert.equal(buildPayload().alarms[1].sound,"rast","a lesson rings with its own tone");
+assert.equal(buildPayload().alarms[1].body,"تجويد · مع الشيخ أحمد · 08:00","only the subject and teacher of that day");
+
+// Every tone the app offers is bundled in the APK, mapped by the alarm service, and identical to the web copy.
+const tones=[...read("v2/alarm-ring.js").match(/const TONES=(\[\[.*?\]\])/)[1].matchAll(/\["([a-z]+)"/g)].map(match=>match[1]);
+assert.equal(tones.length,7);
+const toneSource=read("android/app/src/main/java/com/abdelmalek/mawaeidi/AlarmTone.java");
+for(const tone of tones){
+  assert.match(toneSource,new RegExp(`case "${tone}": return R\\.raw\\.alarm_${tone};`));
+  const bytes=file=>fs.readFileSync(path.join(root,file));
+  assert.ok(bytes(`v2/assets/alarms/${tone}.mp3`).equals(bytes(`android/app/src/main/res/raw/alarm_${tone}.mp3`)),tone+" matches the web tone");
+}
+const ringSource=read("android/app/src/main/java/com/abdelmalek/mawaeidi/AlarmRingService.java");
+assert.match(ringSource,/tones = \{ chosen, selected,/,"the lesson tone falls back to the phone tone");
+assert.match(read("android/app/src/main/java/com/abdelmalek/mawaeidi/MawaeidiAlarmPlugin.java"),/alarm\.put\("sound", safeSound\(source/);
 
 const bridge=read("native-bridge.js");
 for(const method of ["getAlarmState","enableAlarms","disableAlarms","syncFromApp","testAlarm","getAppInfo","checkForUpdates","openUpdate"]){

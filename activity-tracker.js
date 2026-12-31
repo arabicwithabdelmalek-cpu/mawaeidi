@@ -5,6 +5,8 @@
   "use strict";
   const sb = typeof cloud !== "undefined" ? cloud : null;
   if (!sb) return;
+  // «ادخل حسابه» من لوحة الإدارة: مش زيارة من صاحب الحساب، فمفيش تسجيل.
+  if (window.MawaeidiBackend && window.MawaeidiBackend.view) return;
 
   const sessionStore = (() => {
     try { return window.sessionStorage || null; }

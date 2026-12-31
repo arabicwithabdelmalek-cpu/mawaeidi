@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource();
 function extract(n){const m=app.match(new RegExp("^function "+n+"\\(","m"));assert.ok(m,n);return app.slice(m.index,app.indexOf("\n}",m.index)+2)}
 const anchors=[],calls=[],days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const build=new Function("deps",[
@@ -18,5 +18,4 @@ assert.match(render,/dateByDay=new Map\(days\.map\(day=>\[day,weekDateForDay\(da
 assert.match(render,/slot\.dataset\.weekDate=dateByDay\.get\(day\)/);
 assert.equal((render.match(/studentTimeInline\(o\)/g)||[]).length,1);
 assert.equal((render.match(/fmt\(time\)/g)||[]).length,1);
-const native=extract("renderNativeWeekAgenda");assert.equal((native.match(/studentTimeInline\(occurrence\)/g)||[]).length,1);assert.match(native,/weekDateForDay\(day,anchor\)/);assert.match(render,/renderNativeWeekAgenda\(occ,anchor,tn\)/);
 console.log("Weekly rendering reuses one anchor, per-day dates, per-row time labels and per-card student time.");

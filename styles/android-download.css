@@ -1,0 +1,14 @@
+/* مواعيدي — رابط تنزيل تطبيق Android بجوار شريط التنقل. نُقل من <style> داخل index.html دون تغيير. */
+
+/* ===== (بدون معرّف) ===== */
+/* Keep the Android download shortcut beside the navigation, out of the schedule. */
+.app > .workspace-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 0;flex-wrap:wrap}
+.app > .workspace-toolbar > .workspace-switch{margin:0;min-width:0;max-width:100%}
+#mawaeidiDownload[hidden]{display:none!important}
+#mawaeidiDownload{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+#mawaeidiDownload .md-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 14px;border:1px solid #B9D6CC;border-radius:10px;background:#EAF5F0;color:#1D6157;text-decoration:none;font-size:12.5px;font-weight:800;white-space:nowrap;transition:background .15s,border-color .15s}
+#mawaeidiDownload .md-button:hover{background:#DFF0E9;border-color:#83B7A7;color:#1D6157}
+#mawaeidiDownload a:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+#mawaeidiDownload .md-version{font-size:10px;color:var(--muted);text-decoration:none;white-space:nowrap}
+#mawaeidiDownload .md-version:hover{text-decoration:underline}
+@media(max-width:760px){.app > .workspace-toolbar{margin-top:12px;gap:8px}.app > .workspace-toolbar > .workspace-switch{width:100%}#mawaeidiDownload{margin-inline-start:auto;gap:8px}#mawaeidiDownload .md-button{min-height:44px;padding-inline:12px}}

@@ -62,7 +62,10 @@ function dayNameForDateKey(value){
   return ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][new Date(`${value}T12:00:00Z`).getUTCDay()];
 }
 function occurrenceHasEnded(occurrence,nowDate=currentDateKey(),nowTime=currentTimeKey()){
-  if(occurrence.date<nowDate)return true;
+  if(occurrence.date<nowDate){
+    if(addDaysToDateKey(occurrence.date,1)!==nowDate)return true;
+    return mins(occurrence.time)+Number(occurrence.lesson?.duration||60)<=1440+mins(nowTime);
+  }
   if(occurrence.date>nowDate)return false;
   return mins(occurrence.time)+Number(occurrence.lesson?.duration||60)<=mins(nowTime);
 }

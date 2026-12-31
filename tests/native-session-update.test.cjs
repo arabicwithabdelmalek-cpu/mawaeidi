@@ -1,3 +1,4 @@
+const {appSource}=require("./helpers/app-source.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
@@ -54,7 +55,7 @@ vm.runInNewContext(read("native-bridge.js"),{window,document,localStorage:storag
   const cached=await api.checkForUpdates({render:false});
   assert.equal(cached.latestVersion,update.latestVersion);
   assert.equal(requests,1);
-  const app=read("app-main.js");
+  const app=appSource();
   assert.match(app,/persistSession:true,autoRefreshToken:true/);
   assert.match(app,/restoreNativeSession/);
   const java=read("android/app/src/main/java/com/abdelmalek/mawaeidi/MawaeidiMobilePlugin.java");

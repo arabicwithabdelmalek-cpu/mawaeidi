@@ -1,8 +1,9 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const app=fs.readFileSync(path.join(__dirname,"../app-main.js"),"utf8");
+const app=require("./helpers/app-source.cjs").appSource();
 function extract(n){const m=app.match(new RegExp("^(?:async )?function "+n+"\\(","m"));assert.ok(m,n);return app.slice(m.index,app.indexOf("\n}",m.index)+2)}
 const build=new Function("deps",[
+ "const window={};",
  'let currentUser={id:"alice"},cloudReady=true,worldClockBusy=false,worldClockLoadSequence=1,worldClockRefreshRequest=null;',
  'let currentSection="world",backupInFlight=false,lastAutoRefreshAt=0,pendingScheduleConflict=false;',
  'const AUTO_REFRESH_THROTTLE_MS=15000,WORLD_CLOCK_SETTINGS_TABLE="clock";',

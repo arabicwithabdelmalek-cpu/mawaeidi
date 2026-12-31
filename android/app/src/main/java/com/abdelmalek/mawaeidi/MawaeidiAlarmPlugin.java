@@ -18,6 +18,8 @@ import android.database.Cursor;
 import androidx.appcompat.app.AlertDialog;
 import java.util.ArrayList;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
@@ -38,7 +40,11 @@ import org.json.JSONObject;
 )
 public class MawaeidiAlarmPlugin extends Plugin {
     private static final int MAX_ALARMS = 500;
+    private static final long PREVIEW_MILLIS = 5000L;
     private static final long MAX_FUTURE_MILLIS = 370L * 24L * 60L * 60L * 1000L;
+
+    private final Handler previewHandler = new Handler(Looper.getMainLooper());
+    private Ringtone previewTone;
 
     @PluginMethod
     public void getState(PluginCall call) {
@@ -223,6 +229,55 @@ public class MawaeidiAlarmPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void previewAlarmTone(PluginCall call) {
+        String sound = safeSound(call.getString("sound", ""));
+        getBridge().executeOnMainThread(() -> {
+            stopPreview();
+            try {
+                Uri uri = AlarmTone.bundledUri(getContext(), sound);
+                Ringtone tone = RingtoneManager.getRingtone(getContext(), uri == null ? AlarmTone.selectedUri(getContext()) : uri);
+                if (tone == null) {
+                    call.reject("تعذّر تشغيل النغمة.", "alarm_tone_unavailable");
+                    return;
+                }
+                tone.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+                previewTone = tone;
+                tone.play();
+                previewHandler.postDelayed(this::stopPreview, PREVIEW_MILLIS);
+                call.resolve();
+            } catch (RuntimeException error) {
+                stopPreview();
+                call.reject("تعذّر تشغيل النغمة.", "alarm_tone_unavailable", error);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void stopAlarmTonePreview(PluginCall call) {
+        getBridge().executeOnMainThread(() -> {
+            stopPreview();
+            call.resolve();
+        });
+    }
+
+    private void stopPreview() {
+        previewHandler.removeCallbacksAndMessages(null);
+        if (previewTone != null) {
+            previewTone.stop();
+            previewTone = null;
+        }
+    }
+
+    @Override
+    protected void handleOnPause() {
+        stopPreview();
+        super.handleOnPause();
+    }
+
+    @PluginMethod
     public void testAlarm(PluginCall call) {
         if (!AlarmScheduler.canScheduleExact(getContext())) {
             call.reject("اسمح بالمنبّه الدقيق قبل الاختبار.", "exact_alarm_required");
@@ -244,6 +299,7 @@ public class MawaeidiAlarmPlugin extends Plugin {
             alarm.put("title", "اختبار منبّه مواعيدي");
             alarm.put("lessonName", "اختبار صوت المنبّه والاهتزاز");
             alarm.put("body", "جرّب زر الإيقاف أو الغفوة لمدة 5 دقائق.");
+            alarm.put("sound", safeSound(call.getString("sound", "")));
             boolean scheduled;
             synchronized (AlarmStore.class) {
                 scheduled = AlarmScheduler.schedule(getContext(), alarm);
@@ -370,7 +426,12 @@ public class MawaeidiAlarmPlugin extends Plugin {
         alarm.put("title", safeText(source.optString("title", "حان موعد الحصة"), 100));
         alarm.put("lessonName", safeText(source.optString("lessonName", "حصة"), 160));
         alarm.put("body", safeText(source.optString("body", ""), 240));
+        alarm.put("sound", safeSound(source.optString("sound", "")));
         return alarm;
+    }
+
+    private String safeSound(String value) {
+        return value != null && value.matches("[a-z0-9-]{1,24}") ? value : "";
     }
 
     private String safeText(String value, int maxLength) {

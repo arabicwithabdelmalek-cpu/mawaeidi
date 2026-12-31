@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const root=path.join(__dirname,".."),app=fs.readFileSync(path.join(root,"app-main.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const root=path.join(__dirname,".."),app=require("./helpers/app-source.cjs").appSource(root),html=require("./helpers/app-source.cjs").pageSource(root);
 function extract(n){const i=app.indexOf("function "+n+"(");assert.ok(i>=0,n);return app.slice(i,app.indexOf("\n}",i)+2)}
 const state=new Function(extract("nextLessonCardState")+"\nreturn nextLessonCardState")();
 assert.equal(state(null,540),null);
@@ -47,16 +47,3 @@ const rm=reminderModel(Date.parse("2026-11-27T09:50:00Z"),"2026-11-27",d=>d==="2
 assert.equal(rm.alerts.length,2);assert.equal(rm.tight.length,3);assert.equal(rm.tight[0].gap,-120);assert.equal(rm.tight[1].gap,-90);assert.equal(rm.tight[2].gap,5);
 assert.match(html,/aria-controls="monthView"/);assert.match(html,/month-legend/);assert.match(html,/openReminderCenter\(\)/);
 console.log("Monthly calendar and reminder center: leap year, cancellation, ongoing and nested overlap, reminder modes passed.");
-
-const activityMarkup=new Function("esc","reminderCenterDate",extract("nativeReminderActivityMarkup")+"\nreturn nativeReminderActivityMarkup")(
-  value=>String(value).replaceAll("<","&lt;"),
-  timestamp=>String(timestamp)
-);
-const upcoming={lessonName:"<Arabic lesson>",fireAt:2000};
-assert.match(activityMarkup({enabled:true,nextLessonAlarm:upcoming}),/&lt;Arabic lesson> · 2000/);
-assert.match(activityMarkup({enabled:true}),/لا يوجد تنبيه محفوظ لحصة قادمة/);
-assert.match(activityMarkup({enabled:false,nextLessonAlarm:upcoming}),/المنبّه متوقف/);
-assert.match(activityMarkup({enabled:true,lastLessonAlarm:{receivedAt:1000,status:"received"}}),/وصل إلى التطبيق · 1000/);
-assert.match(activityMarkup({enabled:true,lastLessonAlarm:{receivedAt:1000,status:"ringing"}}),/بدأ تشغيل النغمة · 1000/);
-assert.match(activityMarkup({enabled:true,lastLessonAlarm:{receivedAt:1000,status:"sound_failed"}}),/تعذّر تشغيل النغمة · 1000/);
-assert.match(activityMarkup({enabled:true,lastLessonAlarm:{receivedAt:1000,status:"service_failed"}}),/تعذّر تشغيل خدمة المنبّه · 1000/);

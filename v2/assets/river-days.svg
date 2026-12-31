@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <!-- Layered riverbank illustrations. The ink follows the selected theme. -->
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#c2e3e5"/><stop offset="1" stop-color="#fff1ca"/></linearGradient>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#bda9cb"/><stop offset=".53" stop-color="#f8bd92"/><stop offset="1" stop-color="#ffe5af"/></linearGradient>
+    <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#6dacad"/><stop offset="1" stop-color="#c2dfdc"/></linearGradient>
+    <clipPath id="edge"><path d="M28 99C-7 85 17 37 57 32 81-9 164 3 178 37c40 8 44 51 17 63-28 15-142 12-167-1Z"/></clipPath>
+    <g id="palm" fill="#28646a">
+      <path d="M-4 1Q3-36 1-52Q7-37 1 0Z"/>
+      <path d="M1-49Q-15-68-29-44Q-20-51-16-49L-14-53-12-50Q-5-54 1-48Q-15-56-22-29Q-16-38-11-39L-11-43-8-41L1-48Q-8-40-4-29Q-2-40 3-45Q17-38 19-27Q22-42 4-50Q24-51 32-41Q24-61 4-52Q14-62 20-64Q6-66 2-52Q-3-68-19-65Q-5-60 1-49Z"/>
+    </g>
+    <g id="birds" fill="none" stroke="#42606b" stroke-width="1.8" stroke-linecap="round"><path d="M0 4q6-2 9 3 1-6 9-7m4 14q5-2 8 2 1-5 7-6"/></g>
+    <g id="horizon">
+      <path fill="#e5b77c" d="M0 43Q48 47 80 62T182 49L220 31V80H0Z"/>
+      <path fill="#d69b62" d="M0 67Q43 58 75 68T222 52V83H0Z"/>
+      <path fill="#558a83" d="M0 56Q35 58 83 76H0ZM119 75Q173 70 220 50V80Z"/>
+      <path fill="url(#lake)" d="M0 75H220V120H0Z"/>
+      <path d="M5 81h46m19 2h43m-99 7h61m33 8h58m8-11h44M54 103h42m25-24h43" fill="none" stroke="#fff9de" stroke-linecap="round" stroke-width="2"/>
+    </g>
+    <g id="sunrise"><g clip-path="url(#edge)">
+      <path fill="url(#sky)" d="M0 0h220v120H0z"/><circle cx="106" cy="54" r="26" fill="#ffc257"/>
+      <path d="M55 44h45m19-9h35" stroke="#fff9e5" stroke-width="3" stroke-linecap="round"/>
+      <use xlink:href="#birds" transform="translate(65 18) scale(.85)"/><use xlink:href="#horizon"/>
+      <use xlink:href="#palm" transform="translate(42 76) scale(.88)"/><use xlink:href="#palm" transform="translate(25 76) scale(.62)"/>
+      <use xlink:href="#palm" transform="translate(184 73) scale(.62)"/>
+      <path fill="#387179" d="M0 67q35-6 64 10H0zm162 8q33-16 58-6v7z"/>
+      <path d="M82 79h50m-41 9h25m-12 8h22m-30 6h16" stroke="#ffe4a0" stroke-width="3" stroke-linecap="round"/>
+    </g></g>
+    <g id="boat">
+      <path fill="#244d58" d="M-31 0h62L18 8h-38Z"/><path stroke="#704733" stroke-width="2" d="M0 0v-57"/>
+      <path fill="#fffdf1" d="M-2-55Q-21-40-24-6L-2-3Z"/><path fill="#eec485" d="M2-42Q23-23 22-4L2-3Z"/>
+      <path fill="#bb7744" d="M0-57l16 4L1-50Z"/>
+    </g>
+    <g id="pad">
+      <path d="M-34-29h68v54a8 8 0 0 1-8 8h-52q-8 0-8-8Z" fill="#28505c"/>
+      <rect x="-34" y="-33" width="68" height="62" rx="7" fill="#fffcf0" stroke="#28505c" stroke-width="2"/>
+      <path d="M-34-15h68v-11q0-7-7-7h-54q-7 0-7 7Z" fill="#d99642"/>
+      <path stroke="#28505c" stroke-width="4" stroke-linecap="round" d="M-18-38v11m18-11v11m18-11v11"/>
+    </g>
+    <g id="pen"><path fill="#eeb64c" d="M-4 0h8v48L0 58l-4-10Z"/><path fill="#295061" d="M-4 0h8v8h-8zm2 53h4l-2 5Z"/></g>
+  </defs>
+  <symbol id="dawn" viewBox="0 0 220 120">
+    <use xlink:href="#sunrise"/><use xlink:href="#boat" transform="translate(114 86) scale(.42)"/>
+  </symbol>
+  <symbol id="sail" viewBox="0 0 220 120">
+    <g clip-path="url(#edge)">
+      <path fill="url(#dusk)" d="M0 0h220v120H0z"/><circle cx="72" cy="54" r="26" fill="#ffedaf"/>
+      <use xlink:href="#birds" transform="translate(80 19)"/><use xlink:href="#horizon"/>
+      <use xlink:href="#palm" transform="translate(183 75) scale(.8)"/>
+      <path fill="#b47663" d="M0 74h220v44H0Z" opacity=".35"/>
+      <path d="M44 80h55m-36 7h25m-20 8h22m-30 5h17" stroke="#ffdaa2" stroke-width="3" stroke-linecap="round"/>
+      <use xlink:href="#boat" transform="translate(127 88)"/>
+    </g>
+  </symbol>
+  <symbol id="coffee" viewBox="0 0 220 120">
+    <use xlink:href="#sunrise"/><path fill="#a37650" d="M39 94h153l13 10H21Z"/>
+    <path fill="#254958" d="M72 83q27-10 54 1 21-11 58-6l10 19-67 5-66-5Z"/>
+    <path fill="#fff7dd" d="M76 78q28-11 50 4 22-16 55-11l9 22-64 5-61-6Z"/>
+    <path d="M126 82v15m11-13 36-6m-34 12 31-5m-90 1 33 3" stroke="#dcb682" stroke-width="2" fill="none"/>
+    <path d="M79 69q25-2 17 10-3 4-18 4" fill="none" stroke="#f8ecd2" stroke-width="5"/>
+    <path d="M44 63h41q0 29-17 31h-8q-15-2-16-31" fill="#fff7dd"/><ellipse cx="64" cy="63" rx="20" ry="5" fill="#f5ddbb"/><ellipse cx="64" cy="64" rx="17" ry="3.4" fill="#70492f"/>
+    <path d="M45 76h38" stroke="#bd853e" stroke-width="3"/><path d="M60 53c-8-12 8-11 1-21m10 21q-4-5 1-12" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3"/>
+  </symbol>
+  <symbol id="calendar" viewBox="0 0 220 120">
+    <use xlink:href="#sunrise"/><use xlink:href="#pad" transform="translate(111 65) rotate(-8)"/>
+    <path d="M91 66l37-5m-36 16 37-5" stroke="#9fbab2" stroke-width="5" stroke-dasharray="6 5"/>
+    <use xlink:href="#pen" transform="translate(168 37) rotate(22)"/>
+  </symbol>
+  <symbol id="checked" viewBox="0 0 220 120">
+    <use xlink:href="#sunrise"/><use xlink:href="#pad" transform="translate(101 62) rotate(-6)"/>
+    <path d="M79 61l40-4m-39 14 31-3m-29 12 20-2" stroke="#95b6b1" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="140" cy="78" r="26" fill="#278272" stroke="#fffdf0" stroke-width="3"/>
+    <path d="M127 79l9 9 18-20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>

@@ -1,9 +1,10 @@
+const {appSource}=require("./helpers/app-source.cjs");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 require("../attendance-model.js");
 
-const app = readFileSync(resolve(__dirname, "../app-main.js"), "utf8");
+const app = appSource();
 const rosterReader = app.slice(app.indexOf("function readGroupStudentFields(){"), app.indexOf("let attendanceConfigRequest"));
 const validation = app.slice(app.indexOf("function nativeLessonValidateStep(step){"), app.indexOf("function nativeLessonPreviousStep(){"));
 const errorHandling = app.slice(app.indexOf("function nativeLessonReportError("), app.indexOf("function nativeLessonGoToStep("));

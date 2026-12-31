@@ -12,7 +12,7 @@
   const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
     ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[char]);
 
-  function create({view, cloud, account, lessons, today, bounds, monthLabel, dateLabel, timeLabel, openDialog, closeDialog, openSchedule, openStatus, addGroup}){
+  function create({view, cloud, account, lessons, today, bounds, monthLabel, dateLabel, timeLabel, openDialog, closeDialog, openSchedule, openStatus, addGroup, saveRoll}){
     const doc = view.ownerDocument;
     const month = view.querySelector("#attendanceMonth");
     const heading = view.querySelector("#attendanceHeading");
@@ -364,21 +364,15 @@
       }
       button.disabled = true;
       feedback.textContent = "جارٍ الحفظ…";
-      const values = {session_date:session.date,session_time:session.time,topic,students,revision:session.revision + 1};
       try{
-        const table = cloud.from(sessionsTable);
-        const query = session.revision
-          ? table.update(values).eq("user_id", userId).eq("lesson_id", groupId).eq("source_date", session.sourceDate)
-              .eq("source_time", session.sourceTime).eq("revision", session.revision)
-          : table.insert({...values,user_id:userId,lesson_id:groupId,source_date:session.sourceDate,source_time:session.sourceTime});
-        const {data,error} = await query.select("revision").maybeSingle();
+        const result = await saveRoll(userId,groupId,session,students,topic);
         if(context !== editor || account() !== userId || !form.isConnected) return;
-        if(error?.code === "23505" || (!error && !data)){
+        if(result.reason === "changed"){
           feedback.textContent = "اتغيّر الكشف من جهاز آخر. انسخ أي ملاحظات جديدة، ثم أغلق الكشف وحدّثه قبل الحفظ.";
           refresh();
           return;
         }
-        if(error) throw error;
+        if(!result.ok) throw new Error("roll_not_saved");
         editor = null;
         closeDialog();
         refresh();

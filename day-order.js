@@ -48,7 +48,7 @@ function arrangeAgenda(){
  if(byDay.size===7&&arrangement.every(day=>byDay.has(day)))
    arrangement.forEach(day=>agenda.appendChild(byDay.get(day)));
 }
-function arrangeEverywhere(){arrange();arrangeAgenda();arrangeScheduleRows();arrangeDayDialogs()}
+function arrangeEverywhere(){arrange();arrangeAgenda();arrangeScheduleRows();arrangeDayDialogs();window.mawaeidiIPadArrangeAgenda?.()}
 function save(a){
  if(!valid(a))return false;
  try{localStorage.setItem(storageKey(),JSON.stringify(a))}catch{return false}

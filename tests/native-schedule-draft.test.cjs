@@ -1,8 +1,9 @@
+const {appSource}=require("./helpers/app-source.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const read=p=>fs.readFileSync(path.resolve(__dirname,"..",p),"utf8");
-const app=read("app-main.js");
+const app=appSource();
 const start=app.indexOf("async function downloadScheduleConflictDraft(){"),stop=app.indexOf("async function reloadScheduleAfterConflict(){",start);
 assert.ok(start>=0&&stop>start);
 const model=new Function("result",`
@@ -27,7 +28,7 @@ assert.match(read("scripts/prepare-mobile.mjs"),/"schedule-concurrency\.js"/);
 assert.match(read("index.html"),/schedule-concurrency\.js\?v=1/);
 assert.match(read("android/app/src/main/java/com/abdelmalek/mawaeidi/MawaeidiMobilePlugin.java"),/Intent\.ACTION_CREATE_DOCUMENT/);
 const html=read("index.html"),worker=read("sw.js");
-for(const name of ["app-main.js","schedule-concurrency.js"]){
+for(const name of ["schedule-concurrency.js"]){
  const asset=html.split('"').find(x=>x.startsWith("./"+name+"?v="));
  assert.ok(asset,"Missing versioned script "+name);
  assert.ok(worker.includes(JSON.stringify(asset)),"Cached asset must match script: "+asset);

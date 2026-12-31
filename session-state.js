@@ -34,28 +34,44 @@ function sessionStatusInfo(status){
   })[status]||{short:"قادمة",full:"قادمة",className:"upcoming"};
 }
 function occurrenceIsInactive(occurrence){return ["cancelled_unpaid","cancelled_counted","rescheduled"].includes(occurrenceStatus(occurrence))}
+function lessonPausedOn(lesson,date,time){
+  return Array.isArray(lesson?.pauses)&&lesson.pauses.some(p=>p&&(p.from<date||p.from===date&&(!p.fromTime||time>=p.fromTime))&&(!p.to||date<p.to||date===p.to&&(!p.toTime||time<p.toTime)));
+}
 function datedOccurrencesForDate(date,list=[]){
   if(!validDateKey(date))return [];
   const day=dayNameForDateKey(date),occurrences=[];
+  const details=(lesson,slot)=>root.MawaeidiLessonModel.detailsForSlot(lesson,slot);
+  const slotsOn=(lesson,dateKey)=>{const name=dayNameForDateKey(dateKey);
+    return (lesson.schedules||[]).concat(lesson.pastSchedules||[]).filter(s=>s.day===name&&(!s.from||s.from<=dateKey)&&(!s.until||dateKey<s.until))};
   (Array.isArray(list)?list:[]).forEach(lesson=>{
-    (lesson.schedules||[]).filter(schedule=>schedule.day===day).forEach(schedule=>{
+    // الحصة الواقفة: بتختفي في فترة الإيقاف، إلا لو الحصة متسجلة قبل كده (السجل بيفضل)
+    const paused=time=>lessonPausedOn(lesson,date,time);
+    const single=lesson.singleSession;
+    const slots=single?(single.date===date?[single]:[]):slotsOn(lesson,date);
+    // Re-adding a weekly slot before a pending move takes effect must not bill it twice.
+    const seenTimes=new Set();
+    slots.forEach(schedule=>{
+      if(seenTimes.has(schedule.time))return;
+      seenTimes.add(schedule.time);
       const record=baseSessionRecord(lesson,date,schedule.time);
-      occurrences.push({lesson,date,day,time:schedule.time,kind:"base",record,recordId:record?.id||""});
+      if(paused(schedule.time)&&(!record||record.status==="default"))return;
+      occurrences.push({lesson,date,day,time:schedule.time,kind:"base",record,recordId:record?.id||"",...details(lesson,schedule)});
     });
-    (lesson.sessionRecords||[]).filter(record=>record.kind==="replacement"&&record.date===date).forEach(record=>{
-      occurrences.push({lesson,date,day,time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime});
+    (lesson.sessionRecords||[]).filter(record=>record.kind==="replacement"&&record.date===date&&(!paused(record.time)||record.status!=="default")).forEach(record=>{
+      occurrences.push({lesson,date,day,time:record.time,kind:"replacement",record,recordId:record.id,sourceDate:record.sourceDate,sourceTime:record.sourceTime,
+        ...details(lesson,slotsOn(lesson,record.sourceDate).find(s=>s.time===record.sourceTime))});
     });
   });
   return occurrences.sort((a,b)=>a.time.localeCompare(b.time)||a.lesson.name.localeCompare(b.lesson.name,"ar"));
 }
-function lessonWithSessionStatus(lesson,context,status,newDate="",newTime="",note=""){
+function lessonWithSessionStatus(lesson,context,status,newDate="",newTime="",note="",attendanceKind=""){
   let records=(lesson.sessionRecords||[]).map(item=>({...item})),now=new Date().toISOString();
   const cleanNote=textValue(note).trim().slice(0,MAX_SESSION_NOTE_LENGTH);
   if(context.kind==="replacement"){
     const index=records.findIndex(item=>item.kind==="replacement"&&item.id===context.recordId);
     if(index<0)throw new Error("Replacement session not found");
     if(status==="rescheduled")records[index]={...records[index],date:newDate,time:newTime,status:"default",note:cleanNote,updatedAt:now};
-    else records[index]={...records[index],status:status==="automatic"?"default":status,note:cleanNote,updatedAt:now};
+    else records[index]={...records[index],status:status==="automatic"?"default":status,attendanceKind,note:cleanNote,updatedAt:now};
     return normalizeLesson({...lesson,sessionRecords:records});
   }
   const oldBase=records.find(item=>item.kind==="base"&&item.date===context.date&&item.time===context.time)||null;
@@ -69,8 +85,8 @@ function lessonWithSessionStatus(lesson,context,status,newDate="",newTime="",not
     const replacementId=oldReplacement?.id||makeId();
     records.push({id:`base-${context.date}-${context.time.replace(":","")}`,kind:"base",date:context.date,time:context.time,status:"rescheduled",replacementId,note:cleanNote,updatedAt:now});
     records.push({id:replacementId,kind:"replacement",date:newDate,time:newTime,status:"default",sourceDate:context.date,sourceTime:context.time,note:textValue(oldReplacement?.note),updatedAt:now});
-  }else records.push({id:`base-${context.date}-${context.time.replace(":","")}`,kind:"base",date:context.date,time:context.time,status,note:cleanNote,updatedAt:now});
+  }else records.push({id:`base-${context.date}-${context.time.replace(":","")}`,kind:"base",date:context.date,time:context.time,status,attendanceKind,note:cleanNote,updatedAt:now});
   return normalizeLesson({...lesson,sessionRecords:records});
 }
-root.MawaeidiSessionState=Object.freeze({baseSessionRecord,replacementSessionRecord,occurrenceRawStatus,occurrenceStatus,sessionStatusInfo,occurrenceIsInactive,datedOccurrencesForDate,lessonWithSessionStatus});
+root.MawaeidiSessionState=Object.freeze({lessonPausedOn,baseSessionRecord,replacementSessionRecord,occurrenceRawStatus,occurrenceStatus,sessionStatusInfo,occurrenceIsInactive,datedOccurrencesForDate,lessonWithSessionStatus});
 })(typeof window!=="undefined"?window:globalThis);

@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "../..");
-const source = fs.readFileSync(path.join(root,"students/student-registry.js"),"utf8");
+const source = fs.readFileSync(path.join(root,"students/student-registry.js"),"utf8").replace(/\r\n/g,"\n");
 
 // Run the real CSV exporter in a controlled sandbox. Nothing touches Supabase.
 const config = source.match(/const CSV_EXPORT_FIELDS=[^\n]+;\nconst CSV_EXPORT_HEADERS=[^\n]+;/);

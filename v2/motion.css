@@ -1,0 +1,10 @@
+/* لمسات الحركة الصغيرة. الحركة الأساسية في motion.js */
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  html.still :is(.student-card,.pg-card .at-task,.pg-row,.pf-card){transition:border-color .18s,box-shadow .22s,background-color .18s}
+  html.still .student-card:hover{box-shadow:0 3px 6px color-mix(in srgb,var(--brand) 5%,transparent),0 14px 30px color-mix(in srgb,var(--brand) 11%,transparent)}
+}
+@media(prefers-reduced-motion:no-preference){
+  /* منظر «اليوم» بيعيش زي باقي الصفحات */
+  .nile-boat{animation:nile-bob 4s steps(20) infinite alternate;transform-box:fill-box;transform-origin:50% 90%}
+  @keyframes nile-bob{from{rotate:-1.8deg}to{rotate:1.8deg;translate:3px 1px}}
+}

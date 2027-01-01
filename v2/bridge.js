@@ -297,7 +297,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   // Only the current screen's adapter needs to run after the shared model.
   const page=screen.replace(/^desk-/,"");
   let extra="";
-  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=21";
+  if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=22";
   else if(page==="money")extra="./money.js?v=1";
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=9";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=10";

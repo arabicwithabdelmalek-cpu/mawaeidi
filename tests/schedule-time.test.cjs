@@ -40,4 +40,12 @@ const src=html.match(/src="(\.\/schedule-time\.js\?v=\d+)"/)?.[1];
 assert.ok(src&&html.indexOf(src)<require("./helpers/app-source.cjs").appScriptIndex(html));
 assert.ok(sw.includes(JSON.stringify(src)));
 assert.doesNotThrow(()=>new Function(app));
+// المنسّق بيتجهز مرة واحدة مش مع كل حصة: ده اللي كان بيبطّأ الصفحات في الحسابات الكبيرة
+{
+ const real=Intl.DateTimeFormat;let made=0;
+ Intl.DateTimeFormat=function(...args){made++;return new real(...args)};
+ try{for(let i=0;i<300;i++){t.occurrenceHasEnded({date:"2026-12-20",time:"10:00",duration:60});t.wallTimeToInstant("2026-12-20","10:00","Asia/Tokyo")}}finally{Intl.DateTimeFormat=real}
+ assert.ok(made<=5,"time formatters must be reused, got "+made);
+ assert.equal(t.validTimeZone("Nope/Zone"),false);assert.equal(t.validTimeZone("Asia/Tokyo"),true);
+}
 console.log("Shared schedule time: validation, Cairo winter/summer, date boundary, formatting and session state passed.");

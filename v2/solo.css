@@ -1,0 +1,72 @@
+/* الطلاب الفردي في صفحة الحضور، وكشف شهر كل طالب (موبايل + كمبيوتر) */
+.so-month{display:flex;align-items:center;flex:none;border-radius:12px;background:var(--soft)}
+.so-month b{min-width:104px;font-size:14px;text-align:center;color:var(--brand)}
+.so-month button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;color:var(--brand);cursor:pointer}
+.so-month button[aria-disabled=true]{opacity:.3;cursor:default}
+.so-note{margin:0;padding:14px 16px;border-top:1px solid var(--soft);font-size:13px;line-height:1.7;color:var(--muted)}
+.so-note[data-bad=true]{color:var(--bad);font-weight:600}
+
+/* القايمة */
+.pg-row.so-line{padding-block:12px}
+.so-more{min-width:0;display:flex;flex-direction:column;font-size:13px;line-height:1.7}
+.so-more b,.so-who em{font-size:13px;font-style:normal;font-weight:700;color:var(--learn)}
+.so-card{flex:none;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.so-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px}
+.so-top h2{margin:0;font:700 18px/1.5 "Reem Kufi",sans-serif;color:var(--brand)}
+.so-row{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 16px;box-sizing:border-box;border-top:1px solid var(--soft);color:var(--text);text-decoration:none}
+.so-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.6}
+.so-who b{font-size:15px;overflow-wrap:anywhere}
+.so-who small{font-size:13px;color:var(--muted)}
+.so-due{flex:none;width:64px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.so-due b{font-size:13px;color:var(--brand)}
+.so-due .track{width:100%;height:6px;border-radius:8px;background:var(--soft);overflow:hidden}
+.so-due i{display:block;height:100%;border-radius:8px;background:var(--brand)}
+.so-act{flex:none;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--brand);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+/* من غير تسجيل حضور، وواقفين مؤقتًا */
+.so-fold{border-top:1px solid var(--soft)}
+.so-fold>button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:0 16px;border:0;background:none;color:var(--muted);font-family:inherit;font-size:14px;font-weight:700;text-align:start;cursor:pointer}
+.so-fold>button svg{flex:none;transition:rotate .2s}
+.so-fold>button[aria-expanded=true] svg{rotate:180deg}
+.pg-card .so-row,.pg-card .so-fold>button,.pg-card .so-note{padding-inline:24px}
+
+/* الكشف */
+/* بالليل الرابط على صورة غامقة زي العنوان */
+html.scene-night header:first-child .so-back{color:#cdd6e6!important}
+.so-sess{grid-template-columns:54px minmax(0,1fr) auto 200px}
+.so-what{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:14px;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
+.so-what small{font-size:13px;font-weight:400;color:var(--muted)}
+.so-pill{padding:3px 11px;border:1px solid transparent;border-radius:99px;background:var(--soft);color:var(--brand);font-size:13px;font-style:normal;font-weight:700;line-height:1.6;white-space:nowrap}
+.so-pill:is(.auto,.cancel,.next){border-color:var(--line);background:var(--paper);color:var(--muted)}
+.so-pill.absent{background:var(--bad-bg);color:var(--bad)}
+.so-pill.excused{background:color-mix(in srgb,var(--exc) 10%,var(--card));color:var(--exc)}
+.so-pill.wait{background:var(--learn-bg);color:var(--learn)}
+.so-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.so-stats>div{padding:12px 10px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:12px;line-height:1.6;color:var(--muted)}
+.so-stats b{display:block;font:700 22px/1.4 "Reem Kufi",sans-serif;color:var(--brand)}
+.so-stats .due{border-color:transparent;background:var(--learn-bg);color:var(--learn);font-weight:700}
+.so-stats .due b{color:var(--learn)}
+.so-item{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-top:1px solid var(--soft)}
+.so-item:first-child{border-top:0}
+.so-item>.so-what{flex:1}
+.so-day-n{flex:none;width:44px;display:flex;flex-direction:column;text-align:center;line-height:1.4}
+.so-day-n b{font:700 18px/1.4 "Reem Kufi",sans-serif;color:var(--brand)}
+.so-day-n>span{font-size:12px;color:var(--muted)}
+.so-ask{flex-basis:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+/* أيام الشهر */
+.so-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0 20px 16px;text-align:center}
+.so-wd{padding:2px 0 4px;font-size:12px;color:var(--muted)}
+.so-day{display:grid;place-items:center;height:44px;padding:0;box-sizing:border-box;border:1px solid transparent;border-radius:12px;background:none;color:var(--muted);font-family:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+button.so-day{cursor:pointer;color:var(--brand)}
+.so-day:is(.present,.free),.so-dot.present{background:var(--ink);color:var(--on-ink)}
+.so-day.auto,.so-dot.auto{background:var(--soft);border-color:color-mix(in srgb,var(--ink) 22%,var(--card))}
+.so-day.absent,.so-dot.absent{background:var(--bad);color:var(--on-ink)}
+.so-day.excused,.so-dot.excused{background:var(--exc);color:var(--card)}
+.so-day.cancel{border-color:var(--line);color:var(--muted);text-decoration:line-through}
+.so-day.wait,.so-dot.wait{border:2px solid var(--gold);background:var(--learn-bg);color:var(--learn)}
+.so-day.next,.so-dot.next,.so-dot.cancel{border-color:var(--line)}
+.so-day.today{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--gold)}
+.so-keys{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px 24px 16px;border-top:1px solid var(--soft);font-size:13px;color:var(--muted)}
+.so-keys>span{display:inline-flex;align-items:center;gap:6px}
+.so-dot{width:12px;height:12px;box-sizing:border-box;border:1px solid transparent;border-radius:4px}
+@container sess (max-width:640px){.so-sess{grid-template-columns:48px minmax(0,1fr) auto;gap:8px 14px}.so-sess>.pg-end{grid-column:2/-1;justify-content:flex-start}}

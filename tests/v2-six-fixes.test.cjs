@@ -17,7 +17,7 @@ const marks={"2026-12-10":{status:"completed"},"2026-12-03":{status:"cancelled_c
 const H={
   ready:()=>true,today:()=>today,nowTime:()=>now,dayName,addDays:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
   params:()=>H.p||{},attState:{},attModel:()=>globalThis.MawaeidiAttendanceModel,go:(...a)=>{H.went=a},lessons:()=>lessons,
-  occurrences:date=>lessons.flatMap(L=>L.schedules.filter(s=>s.day===dayName(date)).map(s=>({lesson:L,date,time:s.time,kind:"base",record:L.id==="a"?marks[date]:undefined}))),
+  occurrences:date=>lessons.flatMap(L=>L.schedules.filter(s=>s.day===dayName(date)&&(!s.from||s.from<=date)).map(s=>({lesson:L,date,time:s.time,kind:"base",record:L.id==="a"?marks[date]:undefined}))),
   rawStatus:o=>o.record?.status||"default",ended:o=>o.date<today||o.date===today&&min(o.time)+60<=min(now),inactive:()=>false,status:()=>"upcoming",
   autoDone:o=>!o.record&&o.date<"2026-12-15",awaiting:()=>false,
   buildLesson:raw=>raw,lessonConflicts:c=>lessons.filter(L=>L.schedules.some(s=>c.schedules.some(x=>x.day===s.day&&Math.abs(min(x.time)-min(s.time))<60))),
@@ -37,8 +37,11 @@ const H={
   // الحضور: الحصص الجاية بدل كلام المجموعات
   for(const name of ["att-groups","desk-att-groups"]){
     const c=component();A[name](c,{},H);await tick();let v=A[name](c,{},H);
-    assert.equal(v.hasTabNote,false);assert.equal(v.showSoon,true);assert.equal(v.soon.length,3);assert.match(v.soon[0].when,/^النهارده · 3:00/);
-    const keep=lessons;lessons=[];v=A[name](c,{},H);lessons=keep;
+    // عنده حصص عدّت: كل طالب وأرقامه بدل الحصص الجاية
+    assert.equal(v.hasTabNote,false);assert.equal(v.showSoon,false);assert.deepEqual([...v.soloRows].map(x=>x.name),["سارة","منى"]);
+    const keep=lessons;lessons=keep.map(L=>({...L,schedules:L.schedules.map(s=>({...s,from:today}))}));v=A[name](c,{},H);
+    assert.equal(v.showSoon,true);assert.equal(v.soon.length,3);assert.match(v.soon[0].when,/^النهارده · 3:00/);
+    lessons=[];v=A[name](c,{},H);lessons=keep;
     assert.equal(v.noSoon,true);assert.equal(v.soonTitle,"لسه مفيش حصص");v.addLesson();assert.equal(H.went[0],"add");
   }
   console.log("v2 six fixes: ok");

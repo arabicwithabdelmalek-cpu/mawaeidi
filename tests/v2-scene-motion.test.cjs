@@ -26,7 +26,7 @@ test("every listed page exists and has its picture in every light",()=>{
   }
 });
 test("dark mode always gets the night room and a light title",()=>{
-  const r=draw("students","",true);assert.match(r.src,/-night\.webp$/);assert.equal(r.night,true);
+  const r=draw("students","",true);assert.match(r.src,/-night\.webp\?v=\d+$/);assert.equal(r.night,true);
 });
 test("schedule, today, admin and sheets keep their own background",()=>{
   for(const s of ["home","desktop","week","desk-week","month","desk-month","admin","desk-admin-member","login"])assert.equal(draw(s).on,false,s);

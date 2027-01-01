@@ -226,7 +226,7 @@ async function rosterAndZones(browser,origin){
   await page.evaluate(()=>window.MawaeidiV2.go("home"));
   const countdown=frame.locator(".upcoming .count-value bdi");
   await countdown.waitFor({timeout:8000});
-  assert.equal(await countdown.innerText(),"1:00:00");
+  assert.equal(await countdown.innerText(),"60:00");
   const original=await countdown.elementHandle();
   await page.clock.setFixedTime(new Date("2026-12-20T12:00:05Z"));
   await countdown.filter({hasText:"59:55"}).waitFor({timeout:4000});

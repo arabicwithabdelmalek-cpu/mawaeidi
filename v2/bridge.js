@@ -300,6 +300,6 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=8";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=9";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=9";
-  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=11"><link rel="stylesheet" href="./shell.css?v=2"><link rel="stylesheet" href="./feel.css?v=3"><script src="./time-picker.js?v=2"><\/script><script src="./river.js?v=6"><\/script><script src="./screens.js?v=63"><\/script>'+
+  document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=11"><link rel="stylesheet" href="./shell.css?v=2"><link rel="stylesheet" href="./feel.css?v=3"><script src="./time-picker.js?v=2"><\/script><script src="./river.js?v=7"><\/script><script src="./screens.js?v=64"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

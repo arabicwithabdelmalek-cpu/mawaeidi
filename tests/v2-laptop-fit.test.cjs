@@ -46,9 +46,3 @@ test("مجموعة مالهاش كشف ناقص ما يتكتبش عليها «�
   assert.equal(U.autoCounted({autoDone:()=>true,rollWaiting:()=>false},solo),true);
   assert.equal(U.autoCounted({autoDone:()=>false},solo),false);
 });
-
-test("«العودة للوقت الحالي»: يظهر لما سطر الآن يختفي بس، وفي هامش الصفحة",()=>{
-  assert.match(read("river.js"),/back\.hidden=!now\|\|!scroller\?\.scrollTop\|\|now\.getBoundingClientRect\(\)\.bottom>0;/);
-  assert.match(read("today.css"),/@media\(min-width:1024px\)\{button\.back-now\{left:1px;transform:none;width:30px;height:30px/);
-  assert.match(read("D-desktop.dc.html"),/<button title="العودة للوقت الحالي" class="back-now"/);
-});

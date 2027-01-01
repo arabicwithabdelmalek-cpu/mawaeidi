@@ -151,17 +151,8 @@
       labelRail();
     }
     if(e.target.closest(".open-finder"))finder();
-    if(e.target.closest(".back-now"))q(".day-now")?.scrollIntoView({block:"center",behavior:reduced()?"instant":"smooth"});
   },true);
-  function updateBack(){
-    const back=q(".back-now"),now=q(".day-now");
-    if(!back)return;
-    const scroller=q(".scroll")||document.scrollingElement;
-    // طول ما سطر «الآن» باين قدامك مالوش لازمة، وكان بيغطي الحصص
-    back.hidden=!now||!scroller?.scrollTop||now.getBoundingClientRect().bottom>0;
-  }
-  document.addEventListener("scroll",()=>{dismiss();updateBack()},{capture:true,passive:true});
-  window.addEventListener("resize",updateBack);
+  document.addEventListener("scroll",dismiss,{capture:true,passive:true});
   let previous,date,queued=false;
   function sync(){
     queued=false;
@@ -173,7 +164,6 @@
       img.onerror=()=>{img.hidden=true};
       img.src=src;
     }
-    updateBack();
     const metrics=q(".day-metrics");
     if(!metrics||reduced())return;
     const slots=new Map(Array.from(document.querySelectorAll(".today-slot"),el=>[el.dataset.item,el.getBoundingClientRect().top]));

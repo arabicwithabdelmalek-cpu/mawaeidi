@@ -92,7 +92,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
   {
     const H=host([yas,sara,omar],studs),v=A["att-groups"](component(),{},H);
     assert.equal(v.solo.length,1,"only the lesson inside the two days");
-    // الباقات ليها قسم لوحدها، و«الحضور» فيه الشهري بس
+    // الباقات ليها قسم لوحدها، و«الشهري» في «الحضور» للمجموعات بس
     const pk=A.packages(component(),{},H),cards=pk.pkgSections.flatMap(x=>x.cards);
     assert.equal(v.packages.some(k=>k.name==="ياسين"),false,"packages live in their own section");
     assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت ومستنية تجديد · 1,شغالة · 1");
@@ -100,10 +100,12 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     cards.find(k=>k.name==="سارة").renew();await new Promise(r=>setImmediate(r));assert.equal(H.renewed.join(),"l-sara,renew,2");
     const yasCard=cards.find(k=>k.name==="ياسين");
     assert.match(yasCard.line,/اتخصم 4 · حصة مستنية تسجيل · فاضل حصتين/);
-    // 7: الشهري
-    const om=v.packages.find(k=>k.name==="عمر");
-    assert.ok(om,"monthly card");assert.match(om.line,/الشهر ده: .* اتدرست · 1 اتلغت/);
-    assert.equal(v.pkgTitle,"الشهري");
+    // 7: الطالب الشهري: أرقام شهره في قسم «الفردي»، والباقي له في الشهر
+    const om=v.soloRows.find(k=>k.name==="عمر");
+    assert.ok(om,"monthly student");assert.equal(om.due,"2 من 3");assert.equal(om.line,"بعذر 1 · فاضل 2 في الشهر");
+    assert.equal(v.packages.length,0);
+    const group=host([{...omar,studentType:"group",groupStudents:["عمر"]}],studs),monthly=A["att-groups"](component(),{},group);
+    assert.match(monthly.packages[0].line,/الشهر ده: .* اتدرست · 1 اتلغت/);assert.equal(monthly.pkgTitle,"الشهري");
   }
   // ترتيب الطلاب: كل مجموعة وطلابها، وبعدهم الفردي، ومش بيتغيّر مع المواعيد
   {

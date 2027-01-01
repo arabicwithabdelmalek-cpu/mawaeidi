@@ -20,7 +20,7 @@
 .so-due{flex:none;width:64px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .so-due b{font-size:13px;color:var(--brand)}
 .so-due .track{width:100%;height:6px;border-radius:8px;background:var(--soft);overflow:hidden}
-.so-due i{display:block;height:100%;border-radius:8px;background:var(--ink)}
+.so-due i{display:block;height:100%;border-radius:8px;background:var(--brand)}
 .so-act{flex:none;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--brand);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 /* من غير تسجيل حضور، وواقفين مؤقتًا */
 .so-fold{border-top:1px solid var(--soft)}
@@ -38,7 +38,7 @@ html.scene-night header:first-child .so-back{color:#cdd6e6!important}
 .so-pill{padding:3px 11px;border:1px solid transparent;border-radius:99px;background:var(--soft);color:var(--brand);font-size:13px;font-style:normal;font-weight:700;line-height:1.6;white-space:nowrap}
 .so-pill:is(.auto,.cancel,.next){border-color:var(--line);background:var(--paper);color:var(--muted)}
 .so-pill.absent{background:var(--bad-bg);color:var(--bad)}
-.so-pill.excused{background:color-mix(in srgb,var(--so-exc) 15%,var(--card));color:var(--so-exc)}
+.so-pill.excused{background:color-mix(in srgb,var(--exc) 10%,var(--card));color:var(--exc)}
 .so-pill.wait{background:var(--learn-bg);color:var(--learn)}
 .so-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .so-stats>div{padding:12px 10px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:12px;line-height:1.6;color:var(--muted)}
@@ -54,8 +54,6 @@ html.scene-night header:first-child .so-back{color:#cdd6e6!important}
 .so-ask{flex-basis:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 
 /* أيام الشهر */
-:root{--so-exc:#8A6420}
-:root[data-color-scheme=dark]{--so-exc:#E7C984}
 .so-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0 20px 16px;text-align:center}
 .so-wd{padding:2px 0 4px;font-size:12px;color:var(--muted)}
 .so-day{display:grid;place-items:center;height:44px;padding:0;box-sizing:border-box;border:1px solid transparent;border-radius:12px;background:none;color:var(--muted);font-family:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -63,7 +61,7 @@ button.so-day{cursor:pointer;color:var(--brand)}
 .so-day:is(.present,.free),.so-dot.present{background:var(--ink);color:var(--on-ink)}
 .so-day.auto,.so-dot.auto{background:var(--soft);border-color:color-mix(in srgb,var(--ink) 22%,var(--card))}
 .so-day.absent,.so-dot.absent{background:var(--bad);color:var(--on-ink)}
-.so-day.excused,.so-dot.excused{background:var(--so-exc);color:var(--card)}
+.so-day.excused,.so-dot.excused{background:var(--exc);color:var(--card)}
 .so-day.cancel{border-color:var(--line);color:var(--muted);text-decoration:line-through}
 .so-day.wait,.so-dot.wait{border:2px solid var(--gold);background:var(--learn-bg);color:var(--learn)}
 .so-day.next,.so-dot.next,.so-dot.cancel{border-color:var(--line)}

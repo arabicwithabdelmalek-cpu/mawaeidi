@@ -26,6 +26,6 @@ test("العداد: ساعات ودقايق، والثواني في آخر سا�
   assert.ok(last.countShort);assert.equal(last.countdown,"60:00");
   assert.equal(at({atMinute:3600,total:10800},5).countdown,"59:55");
 });
-test("الفردي ليه زرار «الحضور» قبل الميعاد، إلا لو تسجيل الحضور مقفول",()=>{
-  assert.match(read("screens.js"),/if\(!learn&&L\.studentType!=="group"&&L\.attendance!=="off"&&!ended&&!H\.inactive\(o\)&&H\.rawStatus\(o\)==="default"\)\{\s*row\.showAtt=true/);
+test("قبل الميعاد فيه زرار «الحضور» للمجموعة والفردي، إلا لو تسجيل الحضور مقفول",()=>{
+  assert.match(read("screens.js"),/if\(!learn&&L\.attendance!=="off"&&!ended&&!H\.inactive\(o\)&&H\.rawStatus\(o\)==="default"\)\{\s*row\.showAtt=true/);
 });

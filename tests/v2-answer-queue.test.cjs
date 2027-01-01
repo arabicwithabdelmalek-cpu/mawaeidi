@@ -55,7 +55,7 @@ function setup({active=true,records=[]}={}){
       catch{pendingScheduleConflict={reason:"unconfirmed"};return false}finally{saveInFlight=false}
     }
     ${code}
-    return {answer,answerAll,rollOf,rollWaiting,commit,write,rollMonth,lessons:()=>lessons,setLessons:x=>{lessons=x},resolve:()=>{pendingScheduleConflict=null},
+    return {answer,answerAll,rollOf,rollStamp:()=>rollStamp,commit,write,rollMonth,lessons:()=>lessons,setLessons:x=>{lessons=x},resolve:()=>{pendingScheduleConflict=null},
       o:(id,date=env.today)=>datedOccurrencesForDate(date,lessons).find(o=>o.lesson.id===id)};
   `)(env,S,L,P);
   return {...api,server,log};
@@ -66,13 +66,13 @@ const onServer=(t,id,date=today)=>S.datedOccurrencesForDate(date,t.server.lesson
 (async()=>{
   // «أيوه» من غير لمس الكشف: كلهم حاضرين، والحالة والكشف بيتحفظوا في نداء واحد
   let t=setup();t.rollMonth("2027-01");await tick(5);
-  assert.equal(t.rollWaiting(t.o("g")),true);
+  assert.deepEqual([status(t,"g"),marks(t.rollOf(t.o("g")))],["default",","]);
   let saved=t.answer(t.o("g"),yes);
   assert.equal(status(t,"g"),"completed","الإجابة بتبان قبل ما تتحفظ");
   assert.equal(marks(t.rollOf(t.o("g"))),"present,present");
   assert.equal(await saved,true);
   assert.deepEqual([t.server.saves,t.server.rollCalls,onServer(t,"g"),marks(t.server.rolls[0]),t.server.rolls[0].revision],[1,1,"completed","present,present",1]);
-  assert.equal(t.rollWaiting(t.o("g")),false);
+  assert.equal(status(t,"g"),"completed");
   // غاب واحد: الكشف بس، والجدول ما بيتبعتش تاني
   const gone=list=>list.map(s=>({...s,status:s.name==="هالة"?"excused":"present"}));
   assert.equal(await t.answer(t.o("g"),yes,{students:gone(t.rollOf(t.o("g")).students)}),true);
@@ -80,11 +80,13 @@ const onServer=(t,id,date=today)=>S.datedOccurrencesForDate(date,t.server.lesson
   // نفس الإجابة تاني: مفيش حفظ
   await t.answer(t.o("g"),yes);assert.deepEqual([t.server.saves,t.server.rollCalls],[1,2]);
   // «لأ» بتسيب الكشف، ولو رجع «أيوه» بيلاقي اللي علّم عليه
+  const stamp=t.rollStamp();
   await t.answer(t.o("g"),me);assert.deepEqual([onServer(t,"g"),t.server.rollCalls],["cancelled_unpaid",2]);
+  assert.ok(t.rollStamp()>stamp,"صفحة الحضور بتعرف إن أرقام المجموعة اتغيّرت");
   await t.answer(t.o("g"),yes);assert.deepEqual([onServer(t,"g"),marks(t.server.rolls[0])],["completed","present,excused"]);
   // تراجع: الحصة والكشف فاضيين، ومستنية تسجيل تاني
   await t.answer(t.o("g"),null);
-  assert.deepEqual([onServer(t,"g"),marks(t.server.rolls[0]),t.rollWaiting(t.o("g"))],["default",",",true]);
+  assert.deepEqual([onServer(t,"g"),marks(t.server.rolls[0]),status(t,"g")],["default",",","default"]);
 
   // دوس كتير ورا بعض: بتتحفظ آخر إجابة، من غير أي رسالة «انتظر»
   t=setup();let open;t.server.hold=new Promise(done=>{open=done});

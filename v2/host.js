@@ -785,12 +785,8 @@
     return entry.rows;
   }
   const rollFailed=ym=>!!rollCache.get((currentUser?.id||"")+":"+ym)?.failed;
-  // بيرجع true بس لو الكشوف اتحمّلت، والمجموعة شغالة في الحضور، والحصة دي من غير كشف
-  function rollWaiting(o){
-    if(!o||o.lesson?.type!=="teach"||!isGroupLesson(o.lesson)||!awaiting(o))return false;
-    const rows=rollMonth(o.date.slice(0,7)),group=rows&&rows.find(g=>g.lessonId===o.lesson.id);
-    return !!group&&!!group.active&&!group.records.some(r=>r.session_date===o.date&&String(r.session_time||"").slice(0,5)===o.time&&r.students?.length&&r.students.every(s=>s.status));
-  }
+  // الكشوف اللي ما اتحمّلتش: محاولة تانية دلوقتي
+  function rollRetry(ym){const key=(currentUser?.id||"")+":"+ym;if(!rollCache.get(key)?.loading)rollCache.delete(key);rollMonth(ym);notify()}
   // الباقة: «فاضل كام حصة» وآخر حصة (بتتحسب مرة لكل نسخة من الحصة، وبتتجدد كل دقيقة)
   const pkgCache=new WeakMap();
   function pkg(lesson){
@@ -964,6 +960,8 @@
       }
       if(res===true){
         tries=0;
+        // «لأ» في مجموعة بتغيّر أرقام الحضور من غير ما تكتب كشف
+        if(!rolls.length&&jobs.some(ask=>isGroupLesson(lessons.find(l=>l.id===ask.lessonId))))rollStamp++;
         for(const ask of jobs)if(asks.get(ask.key)===ask){asks.delete(ask.key);ask.waiters.forEach(done=>done(true))}
         continue;
       }
@@ -1052,8 +1050,6 @@
     }
     return out;
   }
-  // الكشوف اللي ما اتحمّلتش: محاولة تانية دلوقتي
-  function rollRetry(ym){const key=(currentUser?.id||"")+":"+ym;if(!rollCache.get(key)?.loading)rollCache.delete(key);rollMonth(ym);notify()}
   // ===== حساب الشهر =====
   // الأسعار والفلوس اللي دخلت في جدول لوحده مش جوه الحصة: نسخة قديمة من البرنامج بتمسح من الحصة أي خانة ما تعرفهاش،
   // ومسح الحصة ما يغيّرش اللي دخل في شهر فات. وما بيظهرش لحد غير صاحبه (ولا في «ادخل حسابه»).
@@ -1659,8 +1655,6 @@
     const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId)
       .order("source_date").order("source_time").order("lesson_id"));
     const {start,end}=monthBounds(ym),today=currentDateKey(),time=currentTimeKey();
-    // أول الشهر: كشوف آخر أسبوعين اللي لسه ما اتسجلتش ما تختفيش لمجرد إن الشهر اتغيّر
-    const since=addDaysToDateKey(today,-13),until=addDaysToDateKey(start,-1),lately=ym===today.slice(0,7)&&since<=until;
     const byLesson=new Map();
     for(const record of records){if(!byLesson.has(record.lesson_id))byLesson.set(record.lesson_id,[]);byLesson.get(record.lesson_id).push(record)}
     const ids=[...new Set(groups.map(g=>g.lesson_id).concat([...byLesson.keys()]))];
@@ -1671,7 +1665,6 @@
       const active=!!group.active_since&&isGroupLesson(lesson);
       const sessions=model.monthlySessions({group,lesson,records:saved,start,end,held:true,autoDone});
       const summary=model.summarize(sessions,today,active?lesson.groupStudents:[],time);
-      const earlier=lately&&active?model.monthlySessions({group,lesson,records:saved,start:since,end:until,held:true,autoDone}):[];
       const overall={present:0,excused:0,absent:0,unrecorded:0};
       const hidden=model.hiddenKeys(lesson);
       const recorded=saved.filter(r=>!hidden.has(model.recordKey(r))&&Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
@@ -1679,7 +1672,7 @@
       const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
       const last=saved[saved.length-1];
       const roster=active?model.studentNames(lesson.groupStudents).length:(last&&Array.isArray(last.students)?last.students.length:0);
-      return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,earlier,summary,
+      return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,summary,
         saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,lastDate:last?last.session_date:"",roster};
     }).filter(g=>g.active||g.saved);
   }
@@ -1844,7 +1837,7 @@
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
-    pkg,pkgRenew,packageAction,attendanceEnable,viewing:()=>VIEWING,autoDone,awaiting,rollWaiting,rollMonth,rollFailed,firstUpcoming,pauseLessons,lessonPaused,
+    pkg,pkgRenew,packageAction,attendanceEnable,viewing:()=>VIEWING,autoDone,awaiting,rollMonth,rollFailed,rollRetry,firstUpcoming,pauseLessons,lessonPaused,
     occurrences:date=>datedOccurrencesForDate(date,lessons),occurrencesOf:(date,lesson)=>datedOccurrencesForDate(date,[lesson]),
     status:o=>occurrenceStatus(o),
     rawStatus:o=>occurrenceRawStatus(o),
@@ -1857,7 +1850,7 @@
     addDays:(date,n)=>addDaysToDateKey(date,n),
     dayName:date=>dayNameForDateKey(date),
     fmt:t=>fmt(t),
-    setStatus,setStatuses,answer,answerAll,lessonSpot,freeDays,rollOf,rollRetry,rollStamp:()=>rollStamp,answering:()=>asks.size>0,
+    setStatus,setStatuses,answer,answerAll,lessonSpot,freeDays,rollOf,rollStamp:()=>rollStamp,answering:()=>asks.size>0,
     commit,
     takeViewState(name){
       if(name===sheetName&&sheetState){const state=sheetState;sheetState=null;return state}

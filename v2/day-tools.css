@@ -159,7 +159,7 @@ dialog.river-dialog.day-dialog{width:min(446px,calc(100% - 24px));padding:19px;o
 .day-dialog .panel-body :is(select,input:not([type=checkbox]),textarea){color:inherit;font:500 16px "IBM Plex Sans Arabic",sans-serif;border-radius:10px;box-sizing:border-box;background:var(--mist);padding:8px 10px;border:1px solid var(--rim);min-width:0;min-height:42px;max-width:100%}
 .day-dialog textarea{width:100%;resize:vertical}
 .day-dialog h3{font-size:15px;font-weight:600;margin:0 0 7px;color:var(--brand)}
-.sheet-actions,.order-entry,.option-toggle,.choice-row,.month-shift,.move-fields,.roll-bar,.roll-who,.roll-choices,.snapshot-row{display:flex;align-items:center;gap:8px}
+.sheet-actions,.order-entry,.option-toggle,.choice-row,.month-shift,.move-fields,.snapshot-row{display:flex;align-items:center;gap:8px}
 .day-dialog .sheet-actions{margin-top:12px}
 .day-dialog .sheet-actions button.primary{margin:0}
 .day-dialog button.delete-note{color:var(--bad)}
@@ -186,18 +186,6 @@ dialog.river-dialog.day-dialog{width:min(446px,calc(100% - 24px));padding:19px;o
 .day-dialog .move-fields input{margin:4px 0}
 .day-dialog .move-summary,.last-attended{color:var(--brand);background:var(--mist);padding:12px;margin-top:10px;border-radius:12px;font:600 15px/1.65 var(--digit)}
 .day-dialog .move-summary:empty{display:none}
-.day-dialog.instant-roll{width:min(498px,calc(100% - 20px))}
-.day-dialog .roll-bar{justify-content:space-between;color:var(--brand)}
-.day-dialog .roll-bar button.mark-everyone{width:auto;color:var(--learn)}
-.roll-person{padding:9px 2px;border-top:1px solid var(--rim);overflow-wrap:anywhere}
-.roll-who{font-weight:700;color:var(--brand)}
-.roll-who .river-face{--size:31px;font-size:15px}
-.roll-choices{gap:5px;margin-top:7px}
-.roll-choices button[data-value]{background:var(--mist);padding:5px;font-weight:500}
-.roll-choices button[data-value][aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
-.roll-choices button[data-value=absent][aria-pressed=true]{background:color-mix(in srgb,var(--bad) 10%,var(--card));color:var(--bad);box-shadow:inset 0 0 0 1px currentColor}
-.roll-choices button[data-value=excused][aria-pressed=true]{background:var(--honey);color:var(--learn);box-shadow:inset 0 0 0 1px currentColor}
-.roster{max-height:44dvh;overflow:auto;overscroll-behavior:contain;padding-inline:2px}
 .day-dialog .roll-warning{color:var(--learn)}
 .snapshot-row{gap:15px}
 .attendance-ring{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;flex:none;color:var(--brand);background:radial-gradient(closest-side,var(--card) 84%,transparent 87%),conic-gradient(var(--gold) var(--portion),var(--mist) 0);font:700 18px var(--digit)}
@@ -234,7 +222,7 @@ html.day-drag{user-select:none;cursor:grabbing}
  @keyframes present-pulse{0%,100%{box-shadow:0 0 0 3px var(--foam)}50%{box-shadow:0 0 0 7px var(--foam)}}
 }
 .river-page[data-motion=false] *{transition:none!important;animation:none!important}
-@media(max-height:590px){.day-dialog .roster{max-height:none}.instant-roll .panel-body button.primary,.day-options .sheet-actions{position:sticky;bottom:0}}
+@media(max-height:590px){.day-options .sheet-actions{position:sticky;bottom:0}}
 
 
 .month-shift button{direction:ltr}

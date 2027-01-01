@@ -2,7 +2,7 @@
 // بداية الحصة بتمشي على الباقة، والأيام اللي فاتت، والسعر، وصفحة «حساب الشهر».
 // الحالة الحقيقية: رسول (الاثنين والخميس والجمعة، باقة 12)، بدأ الأحد 27 ديسمبر، وبعدها 28، واعتذر 31، واشتغل 1 يناير.
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
-for(const name of ["schedule-time","lesson-model","session-state","package-model","money-model","attendance-model"])require("../"+name+".js");
+for(const name of ["schedule-time","lesson-model","session-state","package-model","money-model","lesson-answer","attendance-model"])require("../"+name+".js");
 const T=global.MawaeidiScheduleTime,L=global.MawaeidiLessonModel,S=global.MawaeidiSessionState,P=global.MawaeidiPackage,M=global.MawaeidiMoney;
 const hostCode=fs.readFileSync(path.join(__dirname,"../v2/host.js"),"utf8");
 const cut=(a,b)=>{const i=hostCode.indexOf(a),j=hostCode.indexOf(b,i);assert.ok(i>0&&j>i,a);return hostCode.slice(i,j)};
@@ -10,7 +10,7 @@ const real=new Function("env",`with(env){${cut("  function withPast(","  async f
   return {withPast,money,moneyLoad,moneyRefresh,moneyWrite,moneyReport,moneyAccount,moneyPriceOf,moneyPrice,moneyAfterLesson}}`);
 
 const store=new Map(),localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
-const win={MawaeidiPackage:P,MawaeidiMoney:M,MawaeidiLessonModel:L};win.parent=win;
+const win={MawaeidiPackage:P,MawaeidiMoney:M,MawaeidiLessonModel:L,MawaeidiAnswer:global.MawaeidiAnswer};win.parent=win;
 const ctx={window:win,console,setTimeout,clearTimeout,queueMicrotask,localStorage,Intl,Date,Math,JSON,Promise};
 for(const file of ["student-link","screens","att","money"])vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../v2/"+file+".js"),"utf8"),ctx);
 const A=win.V2A;
@@ -181,14 +181,14 @@ const event=value=>({target:{value}});
     rows=[{lessonId:"g1",active:true,records:[roll("2026-12-08",["ليو","present"],["إيما","present"]),roll("2026-12-15",["ليو","present"],["إيما","absent"]),roll("2026-12-22",["ليو","present"])]}];
     assert.equal(label("15 ديسمبر"),"غاب");assert.equal(label("8 ديسمبر"),"حضر");assert.equal(label("22 ديسمبر"),"مش في الكشف");assert.equal(label("29 ديسمبر"),"اتحسبت لوحدها");
   }
-  // 7) أول الشهر: كشوف آخر أسبوعين اللي ما اتسجلتش لسه ظاهرة في صفحة الحضور
+  // 7) أول الشهر: حصة المجموعة اللي خلصت آخر يوم في الشهر اللي فات لسه مستنية في صفحة الحضور، بنفس زرار الفردي
   {
-    const group={id:"g1",name:"النحو",type:"teach",studentType:"group",groupStudents:["ليو"],duration:60,schedules:slots("2026-12-08",["الثلاثاء","19:30"])};
-    const H=host([group]),c=component(),model=global.MawaeidiAttendanceModel,x=H.lessons()[0],sheet=(start,end)=>model.monthlySessions({group:{active_since:"2026-12-08"},lesson:x,records:[],start,end});
-    H.attendanceGroups=async()=>[{lessonId:"g1",name:"النحو",lesson:x,group:{active_since:"2026-12-08"},active:true,sessions:sheet("2027-01-01","2027-01-31"),earlier:sheet("2026-12-19","2026-12-31"),summary:model.summarize(sheet("2027-01-01","2027-01-31"),"2027-01-01",["ليو"],"23:30"),saved:0,recorded:0,recent:[],lastDate:"",roster:1}];
+    const group={id:"g1",name:"النحو",type:"teach",studentType:"group",groupStudents:["ليو"],duration:60,schedules:slots("2026-12-08",["الثلاثاء","19:30"],["الخميس","19:30"])};
+    const H=host([group]),c=component(),model=global.MawaeidiAttendanceModel,x=H.lessons()[0],sheet=model.monthlySessions({group:{active_since:"2026-12-08"},lesson:x,records:[],start:"2027-01-01",end:"2027-01-31",held:true,autoDone:H.autoDone});
+    H.attendanceGroups=async()=>[{lessonId:"g1",name:"النحو",lesson:x,group:{active_since:"2026-12-08"},active:true,sessions:sheet,summary:model.summarize(sheet,"2027-01-01",["ليو"],"23:30"),saved:0,recorded:0,recent:[],lastDate:"",roster:1}];
     A["att-groups"](c,{},H);await wait(20);const v=A["att-groups"](c,{},H);
-    assert.equal(v.waitGroups.length,1);assert.match(v.waitGroups[0].line,/: 29، 22 ديسمبر$/);
-    v.waitGroups[0].open({});assert.equal(H.dest[0],"att-session");assert.equal(H.dest[1].ym,"2026-12");
+    assert.deepEqual(plain(v.todo.map(t=>[t.name,t.when])),[["مجموعة «النحو»","إمبارح · 7:30 م"]]);assert.equal(v.dueCount,"1");assert.equal(v.groups[0].wait,"حصة مستنية تسجيل");
+    v.todo[0].open({});assert.equal(H.dest[0],"status");assert.equal(H.dest[1].d,"2026-12-31");
   }
   console.log("Lesson start, past days, prices, the month account and last month's rolls passed.");
 })().catch(e=>{console.error(e);process.exitCode=1});

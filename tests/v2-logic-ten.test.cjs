@@ -3,6 +3,7 @@
 // «اتدرست / ماحصلتش»، ميعاد لحصة الطالب، رسالة التعارض، «توقف حصصه كمان؟»، نهاية الباقة، الشهري، أول مرة.
 const assert=require("node:assert/strict");
 const vm=require("node:vm"),fs=require("node:fs");
+const monthRolls=require("./helpers/month-rolls.cjs");
 require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../package-model.js");
 const T=global.MawaeidiScheduleTime,M=global.MawaeidiLessonModel,S=global.MawaeidiSessionState,P=global.MawaeidiPackage;
 const store=new Map();
@@ -49,7 +50,7 @@ function host(lessonsIn,studentsIn){
     go:(...a)=>{H.dest=a},studentTool:a=>{H.tool=a},attendanceMonth:async()=>[],attModel:()=>({}),attState:{},
     attendanceGroups:async()=>[],linkReview:()=>[],linkStatus:()=>({}),
   };
-  return H;
+  return monthRolls(H);
 }
 // ياسين: باقة 6 حصص، 3 اتدرسوا، واحدة عدّى عليها 3 أيام من غير تسجيل (تتحسب لوحدها)، وواحدة إمبارح (مستنية)، وحصة النهارده آخر حصة
 const yas={id:"l-yas",name:"ياسين",type:"teach",duration:60,studentIds:["st-yas"],
@@ -93,7 +94,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
   // 2: صفحة الحضور
   {
     const H=host([yas,sara,omar],studs),v=A["att-groups"](component(),{},H);
-    assert.equal(v.solo.length,1,"only the lesson inside the two days");
+    assert.equal(v.todo.length,1,"only the lesson inside the two days");
     // الباقات ليها قسم لوحدها، و«الشهري» في «الحضور» للمجموعات بس
     const pk=A.packages(component(),{},H),cards=pk.pkgSections.flatMap(x=>x.cards);
     assert.equal(v.packages.some(k=>k.name==="ياسين"),false,"packages live in their own section");

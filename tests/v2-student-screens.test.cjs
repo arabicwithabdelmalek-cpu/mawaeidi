@@ -43,6 +43,7 @@ const H={
   copyText:async t=>{calls.copied.push(t);return true},studentTool:()=>{},studentBatch:()=>{},
   zoneEntry:()=>null
 };
+require("./helpers/month-rolls.cjs")(H);
 const view=(name,c)=>A[name](c,{},H);
 
 (async()=>{

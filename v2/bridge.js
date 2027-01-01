@@ -298,7 +298,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   const page=screen.replace(/^desk-/,"");
   let extra="";
   if(/^(packages|att-(groups?|session|export))$/.test(page))extra="./att.js?v=20";
-  else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=8";
+  else if(/^admin(?:-|$)/.test(page))extra="./admin.js?v=9";
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=9";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=9";
   else if(page==="week")extra="./week-room.js?v=1";

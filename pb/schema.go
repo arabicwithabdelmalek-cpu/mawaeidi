@@ -424,6 +424,19 @@ func ensureSchema(app core.App) error {
 		return err
 	}
 
+	// 20b. mawaeidi_admin_board (server-only): each admin's own order and favourites
+	if err := ensureBaseCollection(app, "mawaeidi_admin_board", []core.Field{
+		&core.TextField{Name: "owner_user_id", Required: true, Max: 64},
+		&core.JSONField{Name: "order_ids", MaxSize: 256 * 1024},
+		&core.JSONField{Name: "favorite_ids", MaxSize: 256 * 1024},
+		&core.TextField{Name: "sort_by", Max: 16},
+		&core.TextField{Name: "updated_at", Max: 64},
+	}, []string{
+		"CREATE UNIQUE INDEX idx_mawaeidi_admin_board_owner ON mawaeidi_admin_board (owner_user_id)",
+	}, nil, nil, nil, nil, nil); err != nil {
+		return err
+	}
+
 	// 21. mawaeidi_storage_files (replaces private Storage buckets: mawaeidi-student-photos & mawaeidi-avatars)
 	if err := ensureBaseCollection(app, "mawaeidi_storage_files", []core.Field{
 		&core.TextField{Name: "user_id", Required: true, Max: 64},

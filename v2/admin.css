@@ -1,0 +1,149 @@
+/* لوحة الإدارة: رأس بصورة الأرض بالليل، كروت الحسابات، المفضلة، والترتيب باليد. */
+@property --n{syntax:"<integer>";inherits:false;initial-value:0}
+@keyframes cnt{from{--n:0}}
+@keyframes ahDrift{from{transform:scale(1.02)}to{transform:scale(1.1) translate(-1.5%,1%)}}
+@keyframes ahBar{from{transform:scaleY(0)}}
+@keyframes ahPing{70%,100%{box-shadow:0 0 0 8px transparent}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cnt{display:inline-block;font-variant-numeric:tabular-nums;--n:var(--to);counter-reset:n var(--n);animation:cnt .9s cubic-bezier(.22,1,.36,1) both;transition:--n .5s}
+.cnt::before{content:counter(n)}
+
+/* الرأس */
+.ah{--ah:#15243a;--ah-sub:#c3cfe2;--ah-gold:#e7c984;position:relative;isolation:isolate;overflow:hidden;flex:none;border-radius:22px;background:var(--ah);color:#fff;padding:24px 28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 32px;align-items:end}
+.ah::before{content:"";position:absolute;inset:0;z-index:-2;background:url(assets/world-hero.webp) 30% 55%/cover;mix-blend-mode:screen;opacity:.72;transform-origin:30% 50%;animation:ahDrift 50s ease-in-out infinite alternate}
+.ah::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(270deg,var(--ah) 8%,color-mix(in srgb,var(--ah) 78%,transparent) 48%,color-mix(in srgb,var(--ah) 30%,transparent)),linear-gradient(0deg,color-mix(in srgb,var(--ah) 70%,transparent),transparent 45%)}
+.ah h1{margin:0;font:700 28px/1.35 "Reem Kufi",sans-serif;color:#fff;overflow-wrap:anywhere}
+.ah-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px;color:var(--ah-sub)}
+.ah-live{display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:600}
+.ah-live i{width:8px;height:8px;border-radius:50%;background:#62d39a;box-shadow:0 0 0 0 #62d39a80;animation:ahPing 2s ease-out infinite}
+.ah-do{display:flex;flex-wrap:wrap;gap:8px;align-self:start;justify-content:flex-end}
+.ah-btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #ffffff3d;background:#0d1829a6;color:#fff;font-family:inherit;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none}
+.ah-btn.gold{border-color:transparent;background:var(--ah-gold);color:#1d2b3e}
+.ah-btn[aria-busy=true]{opacity:.7;cursor:progress}
+.ah-nums{display:flex;flex-wrap:wrap;gap:14px 40px;margin:0}
+.ah-nums div{display:flex;flex-direction:column-reverse;gap:2px}
+.ah-nums dt{font-size:13px;color:var(--ah-sub)}
+.ah-nums dd{margin:0;font-size:28px;line-height:1.2;font-weight:700;color:#fff}
+.ah-nums dd small{font-size:14px;font-weight:600;color:var(--ah-gold);margin-inline-start:5px}
+.ah-chart{width:300px;display:grid;gap:8px}
+.ah-chart span{font-size:13px;color:var(--ah-sub)}
+.ah-bars{height:64px;display:flex;align-items:flex-end;gap:5px}
+.ah-bars i{flex:1;border-radius:4px 4px 2px 2px;background:#ffffff66;transform-origin:bottom;animation:ahBar .7s cubic-bezier(.22,1,.36,1) both}
+.ah-bars i:last-child{background:var(--ah-gold)}
+.ah-id{display:flex;align-items:center;gap:16px;min-width:0}
+.ah-id>div{min-width:0;display:grid;gap:2px}
+.ah-av{width:72px;height:72px;flex:none;border-radius:50%;background:#dce0e7;color:#1d2b3e;display:grid;place-items:center;overflow:hidden;font:700 28px/1 "IBM Plex Sans Arabic",sans-serif;box-shadow:0 0 0 3px #ffffff2e}
+.ah-av img,.av img{width:100%;height:100%;object-fit:cover;grid-area:1/1}
+.ah-av>*,.av>*{grid-area:1/1}
+.ah-mail{justify-self:start;font-size:14px;color:var(--ah-sub);overflow-wrap:anywhere}
+
+/* شريط البحث والترتيب */
+.atool{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.atool .grow{flex:1 1 220px;min-width:0}
+.asearch{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted)}
+.asearch input{flex:1;min-width:0;border:0;background:none;font-family:inherit;font-size:15px;color:var(--text);outline:none}
+.asearch:focus-within{outline:2px solid var(--gold);outline-offset:1px}
+.asort{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline-start:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;color:var(--muted)}
+.asort select{min-height:42px;padding:0 4px;border:0;border-radius:12px;background:var(--card);color:var(--brand);font:700 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+.atool .btn svg{margin-inline-end:8px}
+
+/* المجموعات والكروت */
+.abrowse{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.agroup{display:flex;flex-direction:column;gap:12px}
+.agroup>h2{margin:0;display:flex;align-items:center;gap:8px;font:700 18px/1.5 "IBM Plex Sans Arabic",sans-serif;color:var(--brand)}
+.agroup>h2 small{font-size:14px;font-weight:500;color:var(--muted)}
+.agroup>h2 svg{color:var(--gold)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.ac{position:relative;box-sizing:border-box;min-width:0;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 6%,transparent)}
+.ac.fav{border-color:color-mix(in srgb,var(--gold) 55%,var(--line));background:linear-gradient(200deg,color-mix(in srgb,var(--gold) 10%,var(--card)),var(--card) 46%)}
+.ac-top{display:flex;align-items:center;gap:12px}
+.ac-id{flex:1;min-width:0;display:grid;gap:1px}
+.ac-id>b{font-size:16px;line-height:1.5;color:var(--brand);overflow-wrap:anywhere}
+.ac-id>span{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+.av{position:relative;width:48px;height:48px;flex:none;border-radius:50%;color:#1d2b3e;display:grid;place-items:center;font:700 18px/1 "IBM Plex Sans Arabic",sans-serif}
+.av img{border-radius:50%}
+.av.sm{width:38px;height:38px;font-size:16px}
+.av.on::after{content:"";position:absolute;bottom:0;inset-inline-end:0;width:11px;height:11px;border-radius:50%;background:#2f9e63;border:2px solid var(--card)}
+.star{width:40px;height:40px;flex:none;padding:0;border:0;border-radius:10px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.star svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.star[aria-pressed=true]{color:var(--gold);animation:none}
+.star[aria-pressed=true] svg{fill:currentColor}
+.ah .star{width:44px;height:44px;border:1px solid #ffffff3d;border-radius:12px;background:#0d1829a6;color:#fff}
+.ah .star[aria-pressed=true]{color:var(--ah-gold)}
+@media(hover:hover){.star:hover{color:var(--gold)}}
+.ac-use{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.ac-use>div:first-child{min-width:0;display:grid;gap:2px;font-size:13px;color:var(--muted)}
+.ac-use b{font-size:14px;font-weight:600;color:var(--text)}
+.ac-use b.late{color:var(--learn)}
+.spark{flex:none;width:112px;height:34px;display:flex;align-items:flex-end;gap:3px}
+.spark i{flex:1;min-height:3px;border-radius:2px;background:color-mix(in srgb,var(--brand) 26%,var(--card));transform-origin:bottom;animation:ahBar .6s .1s cubic-bezier(.22,1,.36,1) both}
+.spark i.z{background:var(--soft)}
+.spark i:last-child:not(.z){background:var(--gold)}
+.ac-do{display:flex;gap:8px;margin-top:auto}
+.ac-do .btn{flex:1;gap:8px}
+.ac-do .btn-ink svg{color:var(--gold2);transform:scaleX(-1)}
+.ac .chip{justify-self:start}
+
+/* الترتيب باليد */
+.arr{position:relative;width:100%;max-width:760px;display:flex;flex-direction:column;gap:20px}
+.arr-list{display:flex;flex-direction:column;gap:8px}
+.arow{box-sizing:border-box;min-height:60px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;align-items:center;gap:10px;color:var(--text)}
+.arow .ac-id{gap:0}
+.arow .ac-id>b{font-size:15px}
+.arow.fav{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.arow.held{border-style:dashed;background:var(--soft)}
+.arow.held>*{visibility:hidden}
+.arow.ghost{position:fixed;z-index:90;margin:0;pointer-events:none;box-shadow:0 14px 34px color-mix(in srgb,#0b1220 28%,transparent);font-family:"IBM Plex Sans Arabic",sans-serif}
+.agrip{width:44px;height:44px;flex:none;padding:0;border:0;border-radius:10px;background:none;color:var(--muted);display:grid;place-items:center;cursor:grab;touch-action:none!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.amv{width:36px;height:44px;flex:none;padding:0;border:0;border-radius:10px;background:none;color:var(--brand);display:grid;place-items:center;cursor:pointer}
+.amv[aria-disabled=true]{opacity:.25;cursor:default}
+@media(hover:hover){.agrip:hover,.amv:not([aria-disabled=true]):hover{background:var(--soft)}}
+.dropfav{padding:18px;border:1px dashed color-mix(in srgb,var(--gold) 60%,var(--line));border-radius:12px;text-align:center;font-size:14px;color:var(--muted)}
+.dragging,.dragging *{cursor:grabbing!important}
+
+/* صفحة العضو والإحصائيات والسجل */
+.apair{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+.apair>.acc{display:flex;flex-direction:column}
+.apair>.acc>.acc-b{flex:1}
+.abars{height:130px;display:flex;gap:6px;align-items:flex-end}
+.abars>div{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;color:var(--muted)}
+.abars i{width:70%;max-width:34px;border-radius:6px 6px 2px 2px;transform-origin:bottom;animation:ahBar .7s cubic-bezier(.22,1,.36,1) both}
+.apanel{box-sizing:border-box;padding:18px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.apanel>h2,.ahead h2{margin:0;font:700 18px/1.5 "IBM Plex Sans Arabic",sans-serif;color:var(--brand)}
+.ahead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.arank{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:0;border:0;background:none;color:var(--text);font-family:inherit;text-align:start;text-decoration:none}
+.arank b{font-size:14px;overflow-wrap:anywhere}
+.arank{min-height:44px}.arank>.val{font-size:13px;color:var(--muted)}
+.arank .av{grid-row:1/3}
+.arank .meter{grid-column:2/4;height:6px;border-radius:6px;background:var(--soft);display:flex;overflow:hidden}
+.arank .meter i{border-radius:6px;background:var(--gold)}
+.alog{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,42fr) minmax(0,26fr);gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--soft);font-size:14px;color:var(--text);text-decoration:none}
+.alog>:first-child{display:flex;align-items:center;gap:12px;min-width:0}
+.alog b{color:var(--brand);overflow-wrap:anywhere}
+.alog>span:not(:first-child){color:var(--muted)}
+@media(hover:hover){a.alog:hover{background:color-mix(in srgb,var(--brand) 4%,var(--card))}}
+
+@media(max-width:1180px){.ah-chart{width:240px}.ah-nums{gap:14px 28px}}
+@media(max-width:1023px){
+  .ah{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px;align-items:start}
+  .ah h1{font-size:24px}
+  .ah::after{background:linear-gradient(0deg,var(--ah) 6%,color-mix(in srgb,var(--ah) 72%,transparent) 70%,color-mix(in srgb,var(--ah) 45%,transparent))}
+  .ah-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:12px 10px}
+  .ah-nums div{justify-content:flex-end}
+  .ah-nums dt{font-size:12px;line-height:1.5}
+  .ah-nums dd{font-size:22px}.ah-nums dd small{font-size:12px;margin-inline-start:3px}
+  .ah-chart{display:none}
+  .ah-do{justify-content:stretch;align-self:auto}
+  .ah-do>.ah-btn{flex:1 1 auto;padding:0 12px}
+  .ah-do .gold{flex:2 1 auto}
+  .ah-av{width:56px;height:56px;font-size:22px}
+  .ah-id{gap:12px}.ah-id h1{font-size:20px}
+  .agrid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ac{padding:16px;gap:12px}
+  .star{width:44px;height:44px}
+  .asort{flex:1}.asort select{flex:1;min-width:0}
+  .amv{width:44px}.arow .ac-id>span{display:none}
+  .arow{gap:4px;padding-inline:4px 4px}.arow .av{margin-inline-end:6px}
+  .apair{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.ah *,.ah::before,.cnt,.spark i,.abars i{animation:none!important}}

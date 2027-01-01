@@ -85,6 +85,25 @@ const view=(name,c)=>A[name](c,{},H);
   cv=view("admin",component());cv.cards[0].enter(ev);await tick();await tick();same(calls.pvs.pop(),["sara",null]);
   cv.cards[0].open(ev);same(calls.go.pop(),["admin-member",{id:"sara"}]);
 
+  // المفضلة وترتيب المدير: المفضلة فوق دايمًا، والترتيب المحفوظ، والحساب الجديد بعد المترتبين
+  let board={order:[],fav:[],sort:"recent"},saves=0;
+  H.adminBoard=()=>board;H.adminBoardSet=async p=>{saves++;board=Object.assign({},board,p);return true};
+  const bc=component();cv=view("admin",bc);assert.equal(cv.groups.length,1);assert.equal(cv.groups[0].hasT,false);
+  cv.cards[1].star(ev);cv=view("admin",bc);
+  same(cv.groups.map(g=>[g.k,g.cards.map(x=>x.n)]),[["fav",["مدير تاني"]],["rest",["سارة أحمد","عبد الملك"]]]);
+  assert.equal(cv.cards[0].favS,"true");assert.equal(board.sort,"recent");
+  cv.arrange(ev);cv=view("admin",bc);assert.equal(cv.arranging,true);assert.equal(cv.browsing,false);
+  same(cv.zones.map(z=>z.rows.map(x=>x.id)),[["boss2"],["sara","me"]]);
+  cv.zones[1].rows[0].up(ev);assert.equal(saves,1,"the first row cannot go higher");
+  cv.zones[1].rows[1].up(ev);cv=view("admin",bc);
+  same(board,{order:["boss2","me","sara"],fav:["boss2"],sort:"manual"});same(cv.zones[1].rows.map(x=>x.id),["me","sara"]);
+  cv.arrangeDone(ev);cv=view("admin",bc);assert.equal(cv.sortBy,"manual");same(cv.cards.map(x=>x.id),["boss2","me","sara"]);
+  board=Object.assign({},board,{order:["sara"],fav:["gone"]});same(view("admin",bc).cards.map(x=>x.id),["sara","boss2","me"]);
+  cv.sortSet({target:{value:"name"}});same(view("admin",bc).cards.map(x=>x.id),["sara","me","boss2"]);
+  cv.sortSet({target:{value:"bad"}});assert.equal(board.sort,"name");
+  H.adminBoardSet=async()=>false;view("admin",bc).cards[0].star(ev);await tick();assert.match(bc.state.x_toast,/الجهاز ده بس/);
+  delete H.adminBoard;delete H.adminBoardSet;
+
   // تفاصيل العضو: زرار واحد «ادخل حسابه» بيفتح موقعه كله للقراية بس، والباقي أقسام
   H.p={id:"sara"};
   const m=component();
@@ -149,5 +168,5 @@ const view=(name,c)=>A[name](c,{},H);
   av.tabs[2].pick(ev);av=view("admin-activity",ac);assert.ok(av.rows.length>0);assert.match(av.rows[0].b,/تطبيق Android|الموقع/);
   av.qSet({target:{value:""}});av.tabs[3].pick(ev);av=view("admin-activity",ac);assert.equal(av.rows.length,2);
   const dm=view("desk-admin-activity",component());assert.equal(dm.col3,"آخر استخدام وزيارات 30 يوم");assert.ok(dm.rows.length>0);assert.ok(dm.rows[0].who);
-console.log("V2 admin screens: account search, stats page, periods, devices, create/delete guards, account cards + filters, member «ادخل حسابه» + sections/pass/log, one-time password and reset link passed.");
+console.log("V2 admin screens: account search, stats page, periods, devices, create/delete guards, account cards + filters, favourites and hand order, member «ادخل حسابه» + sections/pass/log, one-time password and reset link passed.");
 })().catch(e=>{console.error(e);process.exitCode=1});

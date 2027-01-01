@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=74";
+    frame.src="./v2/D-"+name+".dc.html?v=75";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -249,7 +249,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=74&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=75&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -882,7 +882,7 @@
     if(!data||data.error)throw new Error(data?.error||"service_unavailable");
     return data;
   }
-  const ADMIN_RPC=new Set(["mawaeidi_admin_usage_versions","mawaeidi_admin_support_preview","mawaeidi_admin_support_history","mawaeidi_admin_credentials"]);
+  const ADMIN_RPC=new Set(["mawaeidi_admin_usage_versions","mawaeidi_admin_support_preview","mawaeidi_admin_support_history","mawaeidi_admin_credentials","mawaeidi_admin_board"]);
   async function adminRpc(name,args){
     if(!currentUser||!isAdmin||!ADMIN_RPC.has(name))throw new Error("admin_only");
     const {data,error}=await cloud.rpc(name,args||{});
@@ -924,6 +924,47 @@
   async function adminSavePassword(userId,password,note){
     await adminRpc("mawaeidi_admin_credentials",{p_action:"save",p_user_id:userId,p_password:password,p_website:"مواعيدي",p_note:note||""});
     adminForget("saved");notify();return true;
+  }
+  // ترتيب الحسابات والمفضلة: بيبان على طول من الجهاز، وبيتحفظ في حساب المدير علشان يظهر على كل أجهزته
+  const BOARD_SORTS=["manual","recent","visits","name","new"];
+  const boardIds=v=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==="string"&&x))]:[];
+  const boardClean=v=>({order:boardIds(v&&v.order),fav:boardIds(v&&(v.fav||v.favorites)),sort:BOARD_SORTS.includes(v&&v.sort)?v.sort:"recent"});
+  const board={uid:null,val:null,dirty:false,busy:false,at:0};
+  const boardKey=()=>"mawaeidi.adminBoard."+board.uid;
+  function boardStore(){try{localStorage.setItem(boardKey(),JSON.stringify({...board.val,dirty:board.dirty}))}catch{}}
+  async function boardSync(){
+    if(board.busy)return true;
+    const uid=board.uid,sent=board.dirty?board.val:null;board.busy=true;
+    let ok=true;
+    try{
+      const d=await adminRpc("mawaeidi_admin_board",sent?{p_action:"save",p_order:sent.order,p_favorites:sent.fav,p_sort:sent.sort}:{p_action:"get"});
+      if(board.uid===uid){
+        if(sent){if(board.val===sent)board.dirty=false}
+        else if(!board.dirty)board.val=boardClean(d);
+        boardStore();
+      }
+    }catch{ok=false}
+    board.busy=false;board.at=Date.now();
+    if(board.uid!==uid)return ok;
+    notify();
+    // اتغيّر حاجة وإحنا بنحفظ: نبعت آخر نسخة
+    return ok&&board.dirty?boardSync():ok;
+  }
+  function adminBoard(){
+    if(!currentUser||!isAdmin)return boardClean(null);
+    if(board.uid!==currentUser.id){
+      Object.assign(board,{uid:currentUser.id,dirty:false,at:0});
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(boardKey())||"null")}catch{}
+      board.val=boardClean(saved);board.dirty=!!(saved&&saved.dirty);
+    }
+    if(!board.busy&&Date.now()-board.at>120000)boardSync();
+    return board.val;
+  }
+  // بترجع false لو اتحفظ على الجهاز بس، وهيتبعت لوحده بعدين
+  function adminBoardSet(patch){
+    adminBoard();if(!board.uid||!currentUser||!isAdmin)return Promise.resolve(false);
+    board.val=boardClean({...board.val,...patch});board.dirty=true;boardStore();notify();
+    return boardSync();
   }
   let reportLoad=null;
   function loadReport(){
@@ -1467,7 +1508,7 @@
     isAdmin:()=>isAdmin,
     prepareSession,screenReady,leaving,afterSplash,finishOnboarding,markOnboarded,
     adminUsage,openAdminOld:()=>{location.href="./admin.html"},
-    adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,
+    adminAccounts,adminList,adminVersions,adminSaved,adminHistory,adminPasswordChanges,adminPreview,adminSavePassword,adminForget,adminBoard,adminBoardSet,
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,

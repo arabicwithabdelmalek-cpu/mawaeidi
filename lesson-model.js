@@ -117,18 +117,22 @@ function withLessonStart(lesson,start){
   if(past.length)next.pastSchedules=past;else delete next.pastSchedules;
   return next;
 }
-// مادة أو شيخ خاص بالميعاد ده بس (فاضي = زي الحصة كلها)
+function validDuration(value){const n=Number(value);return Number.isFinite(n)&&n>=15&&n<=720?n:0}
+// مادة أو شيخ أو مدة خاصة بالميعاد ده بس (فاضي = زي الحصة كلها)
 function slotDetails(slot){
   const subject=textValue(slot?.subject).trim().slice(0,MAX_SLOT_TEXT),teacher=textValue(slot?.teacher).trim().slice(0,MAX_SLOT_TEXT);
-  return {...(subject?{subject}:{}),...(teacher?{teacher}:{})};
+  const duration=validDuration(slot?.duration);
+  return {...(subject?{subject}:{}),...(teacher?{teacher}:{}),...(duration?{duration}:{})};
 }
 // مادة وشيخ ميعاد معيّن. لما المواد تبقى لكل يوم، lesson.subject بيبقى فيها كل المواد مع بعض
 // (عشان النسخ القديمة)، فالميعاد اللي من غير مادة بيفضل من غير مادة.
 function detailsForSlot(lesson,slot){
   const slots=[...(lesson?.schedules||[]),...(lesson?.pastSchedules||[])];
   const pick=key=>textValue(slot?.[key])||(slots.some(s=>textValue(s?.[key]))?"":textValue(lesson?.[key]).trim());
-  return {subject:pick("subject"),teacher:pick("teacher")};
+  return {subject:pick("subject"),teacher:pick("teacher"),duration:durationForSlot(lesson,slot)};
 }
+// مدة ميعاد معيّن: مدته هو، أو مدة الحصة كلها
+function durationForSlot(lesson,slot){return validDuration(slot?.duration)||validDuration(lesson?.duration)||60}
 // Keep old slots outside the editable weekly list. "until" is exclusive.
 // Undated legacy slots retain their original range until explicitly changed.
 function cleanSlots(slots,history=false){
@@ -164,7 +168,6 @@ function reviseSchedule(previous,draft,{today=root.MawaeidiScheduleTime.currentD
   return next;
 }
 function normalizeLesson(item){
-  const duration=Number(item.duration);
   const id=textValue(item.id);
   // Older clients retain IDs but strip fields they do not recognize on sync.
   // Never create a recurring schedule as a fallback for a dated lesson.
@@ -185,7 +188,7 @@ function normalizeLesson(item){
     centerName:textValue(item.centerName),
     subject:textValue(item.subject),
     ...(textValue(item.teacher).trim()?{teacher:textValue(item.teacher).trim().slice(0,MAX_SLOT_TEXT*2)}:{}),
-    duration:Number.isFinite(duration)&&duration>=15&&duration<=720?duration:60,
+    duration:validDuration(item.duration)||60,
     platform:textValue(item.platform),
     repeat:once?"مرة واحدة":"أسبوعيًا",
     ...(once?{singleSession:{date:single.date,time:single.time}}:{}),
@@ -242,5 +245,5 @@ function mergeBackupLessons(current,incoming){
   }
   return {lessons:normalizeLessons(merged),added,updated};
 }
-root.MawaeidiLessonModel=Object.freeze({normalizeHiddenSessions,lessonStart,withLessonStart,isNotificationLead,detailsForSlot,reviseSchedule,normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
+root.MawaeidiLessonModel=Object.freeze({normalizeHiddenSessions,lessonStart,withLessonStart,isNotificationLead,detailsForSlot,durationForSlot,reviseSchedule,normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
 })(typeof window!=="undefined"?window:globalThis);

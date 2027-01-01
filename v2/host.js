@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=76";
+    frame.src="./v2/D-"+name+".dc.html?v=77";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -249,7 +249,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=76&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=77&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -421,7 +421,7 @@
   // أقرب وقت فاضي للميعاد المطلوب في نفس اليوم (قبله أو بعده)
   function nearestFree(o,date,time,scope){
     if(!o||!validDateKey(date)||!TIME_RE.test(time))return "";
-    const want=mins(time),length=Number(o.lesson.duration||60),soonest=date===currentDateKey()?mins(currentTimeKey()):0;
+    const want=mins(time),length=Number(o.duration||o.lesson.duration||60),soonest=date===currentDateKey()?mins(currentTimeKey()):0;
     for(let step=15;step<=720;step+=15)for(const at of [want+step,want-step]){
       if(at<Math.max(8*60,soonest)||at+length>23*60)continue;
       const clock=String(Math.floor(at/60)).padStart(2,"0")+":"+String(at%60).padStart(2,"0");
@@ -746,7 +746,7 @@
     if(o.lesson?.attendance==="off")return true;
     let start=null;try{start=wallTimeToInstant(o.date,o.time,SCHEDULE_TIMEZONE)}catch{}
     if(!start)return o.date<=addDaysToDateKey(currentDateKey(),-2);
-    return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
+    return start.getTime()+(Number(o.duration||o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
   }
   function awaiting(o){return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o)}
   // كشف المجموعة: الحضور بتاعها متخزن في كشوف لوحدها، فبنحمّل كشوف الشهر مرة ونعرف منها مين لسه من غير كشف

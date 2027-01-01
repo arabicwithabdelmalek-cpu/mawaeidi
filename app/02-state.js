@@ -19,6 +19,7 @@ function withLessonStart(...args){return window.MawaeidiLessonModel.withLessonSt
 function normalizeNotificationLeads(...args){return window.MawaeidiLessonModel.normalizeNotificationLeads(...args)}
 function isNotificationLead(...args){return window.MawaeidiLessonModel.isNotificationLead(...args)}
 function detailsForSlot(...args){return window.MawaeidiLessonModel.detailsForSlot(...args)}
+function durationForSlot(...args){return window.MawaeidiLessonModel.durationForSlot(...args)}
 function normalizeSessionRecords(...args){return window.MawaeidiLessonModel.normalizeSessionRecords(...args)}
 function reviseSchedule(...args){return window.MawaeidiLessonModel.reviseSchedule(...args)}
 function normalizeLesson(...args){return window.MawaeidiLessonModel.normalizeLesson(...args)}

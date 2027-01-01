@@ -205,8 +205,9 @@ func adminSupportPreview(app core.App, actorID, targetID, reason string) (any, e
 					for _, item := range raw {
 						if entry, ok := item.(map[string]any); ok {
 							schedules = append(schedules, map[string]any{
-								"day":  cast.ToString(entry["day"]),
-								"time": cast.ToString(entry["time"]),
+								"day":      cast.ToString(entry["day"]),
+								"time":     cast.ToString(entry["time"]),
+								"duration": cast.ToString(entry["duration"]),
 							})
 						}
 					}

@@ -123,7 +123,7 @@ function dailyOverviewModel(items,now){
   for(const item of items){
     const raw=occurrenceRawStatus(item);
     if(["cancelled_unpaid","cancelled_counted","rescheduled"].includes(raw))continue;
-    const start=mins(item.time),duration=Math.max(0,Number(item.lesson.duration||60)||0),end=start+duration;
+    const start=mins(item.time),duration=Math.max(0,Number(item.duration||item.lesson.duration||60)||0),end=start+duration;
     const finished=raw==="completed"||raw==="free"||(raw==="default"&&end<=now);
     active.push({item,start,end,finished});
     if(finished)completed++;
@@ -187,7 +187,7 @@ function monthCalendarModel(anchor,today,getItems){
   for(let i=1;i<=count;i++){
     const key=first.slice(0,8)+String(i).padStart(2,"0");
     const items=getItems(key),active=items.filter(x=>!occurrenceIsInactive(x));
-    const duration=active.reduce((sum,x)=>sum+Math.max(0,Number(x.lesson.duration||60)||0),0);
+    const duration=active.reduce((sum,x)=>sum+Math.max(0,Number(x.duration||x.lesson.duration||60)||0),0);
     cells.push({key,day:i,count:active.length,minutes:duration,today:key===today,items});
     total+=active.length;minutes+=duration;if(active.length)busyDays++;
   }
@@ -225,7 +225,7 @@ function renderMonth(){
   const items=selected?.items||[],events=scheduledEvents(monthSelected);
   agenda.innerHTML=items.length?items.map((item,i)=>{
     const status=sessionStatusInfo(occurrenceStatus(item));
-    return '<button type="button" class="month-lesson" data-index="'+i+'"><span><strong>'+esc(item.lesson.name||"حصة")+'</strong><small>'+esc(fmt(item.time))+' · '+esc(dailyDurationText(Number(item.lesson.duration||60)))+'</small></span><span class="month-status '+esc(status.className)+'">'+esc(status.short)+'</span></button>';
+    return '<button type="button" class="month-lesson" data-index="'+i+'"><span><strong>'+esc(item.lesson.name||"حصة")+'</strong><small>'+esc(fmt(item.time))+' · '+esc(dailyDurationText(Number(item.duration||item.lesson.duration||60)))+'</small></span><span class="month-status '+esc(status.className)+'">'+esc(status.short)+'</span></button>';
   }).join(""):events.length?"":'<p class="month-empty-message">لا توجد مواعيد في هذا اليوم حسب التصفية الحالية.</p>';
   events.forEach(event=>agenda.appendChild(eventsWorkspace.card(event)));
   agenda.querySelectorAll("[data-index]").forEach(btn=>btn.onclick=()=>{
@@ -240,7 +240,7 @@ function reminderCenterModel(now,start,getItems,defaultLeads){
       if(occurrenceIsInactive(o)||["completed","free"].includes(occurrenceRawStatus(o)))continue;
       const at=wallTimeToInstant(date,o.time,SCHEDULE_TIMEZONE)?.getTime();
       if(!Number.isFinite(at)||at>now+7*86400000)continue;
-      const lesson=o.lesson,name=lesson.name||"حصة",duration=Math.max(0,Number(lesson.duration||60)||0),end=at+duration*60000;
+      const lesson=o.lesson,name=lesson.name||"حصة",duration=Math.max(0,Number(o.duration||lesson.duration||60)||0),end=at+duration*60000;
       if(end<=now)continue;
       sessions.push({at,end,name});
       if(at<=now)continue;
@@ -332,7 +332,7 @@ function renderNextLessonCard(model,now){
   const l=next.lesson,title=l.name||"بدون اسم",studentTime=studentTimeInline(next);
   const caption=state.ongoing?"الحصة الجارية":"الحصة القادمة",kind=l.type==="teach"?"أُدرِّس":"أدرس";
   const endLabel=dailyLessonEndLabel(next),details=[l.subject,l.platform].filter(Boolean).join(" · ");
-  const key=JSON.stringify([next.date,next.time,l.id,title,l.type,l.duration,details,studentTime,endLabel,state.ongoing]);
+  const key=JSON.stringify([next.date,next.time,l.id,title,l.type,next.duration||l.duration,details,studentTime,endLabel,state.ongoing]);
   if(card.dataset.cardKey!==key){
     card.innerHTML=`
       <div class="next-card-top"><div class="label"><span class="next-status-dot" aria-hidden="true"></span>${caption}</div><span class="next-card-context">بتوقيت مصر</span></div>
@@ -359,7 +359,7 @@ function updateNextLessonClock(card,state){
 }
 
 function dailyLessonEndLabel(occurrence){
-  const end=mins(occurrence.time)+Math.max(0,Number(occurrence.lesson.duration||60)||0);
+  const end=mins(occurrence.time)+Math.max(0,Number(occurrence.duration||occurrence.lesson.duration||60)||0);
   const minute=end%1440;
   const label=fmt(String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0"));
   return end>=1440?label+" (+1 يوم)":label;
@@ -395,7 +395,7 @@ function renderTimeline(items=datedOccurrencesForDate(currentDateKey(),filtered(
             <span class="pill ${l.type}">${l.type==="teach"?"أُدرِّس":"أدرس"}</span>
             <span class="pill">${esc(people)}</span>
             <span class="pill">${esc(src)}</span>
-            <span class="daily-lesson-duration">${esc(String(l.duration||60))} دقيقة</span>
+            <span class="daily-lesson-duration">${esc(String(o.duration||l.duration||60))} دقيقة</span>
           </div>
           ${studentTime?`<div class="daily-lesson-student-time">${esc(studentTime)}</div>`:""}
         </div>
@@ -447,8 +447,8 @@ function weekHoursText(minutes){
 function renderWeekSmartSummary(occurrences){
   const box=document.getElementById("weekSmartSummary");if(!box)return;
   const active=(occurrences||[]).filter(item=>!occurrenceIsInactive(item));
-  const teachMinutes=active.filter(item=>item.lesson.type==="teach").reduce((sum,item)=>sum+Number(item.lesson.duration||60),0);
-  const learnMinutes=active.filter(item=>item.lesson.type==="learn").reduce((sum,item)=>sum+Number(item.lesson.duration||60),0);
+  const teachMinutes=active.filter(item=>item.lesson.type==="teach").reduce((sum,item)=>sum+Number(item.duration||item.lesson.duration||60),0);
+  const learnMinutes=active.filter(item=>item.lesson.type==="learn").reduce((sum,item)=>sum+Number(item.duration||item.lesson.duration||60),0);
   const dayCounts=days.map(day=>({day,count:active.filter(item=>item.day===day).length})).sort((a,b)=>b.count-a.count||days.indexOf(a.day)-days.indexOf(b.day));
   const busiest=dayCounts[0]||{day:"—",count:0};
   box.innerHTML=`

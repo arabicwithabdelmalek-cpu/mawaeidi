@@ -5,7 +5,7 @@ function scheduleRowHTML(day="الاثنين",time="18:00",sequence=0,details={}
   const safeTime=TIME_RE.test(String(time))?String(time):"18:00";
   const safeSequence=Number.isInteger(Number(sequence))&&Number(sequence)>=0?Number(sequence):0;
   const opts=days.map(d=>`<option ${d===safeDay?"selected":""}>${d}</option>`).join("");
-  return `<div class="row" data-schedule-order="${safeSequence}" data-subject="${esc(details.subject||"")}" data-teacher="${esc(details.teacher||"")}">
+  return `<div class="row" data-schedule-order="${safeSequence}" data-subject="${esc(details.subject||"")}" data-teacher="${esc(details.teacher||"")}" data-duration="${Number(details.duration)||""}">
     <select class="schedule-day" aria-label="يوم الحصة" onchange="updateStudentTimeZoneHint()">${opts}</select>
     <input class="schedule-time" type="time" value="${safeTime}" aria-label="وقت الحصة" required oninput="updateStudentTimeZoneHint()">
     <button type="button" class="small-btn remove" onclick="removeScheduleRow(this)">حذف</button>
@@ -48,7 +48,7 @@ function readSchedules(){
   return scheduleRowsInLogicalOrder().map(r=>({
     day:r.querySelector(".schedule-day").value,
     time:r.querySelector(".schedule-time").value,
-    ...(r.dataset.subject?{subject:r.dataset.subject}:{}),...(r.dataset.teacher?{teacher:r.dataset.teacher}:{})
+    ...(r.dataset.subject?{subject:r.dataset.subject}:{}),...(r.dataset.teacher?{teacher:r.dataset.teacher}:{}),...(Number(r.dataset.duration)?{duration:Number(r.dataset.duration)}:{})
   }));
 }
 
@@ -207,7 +207,7 @@ function quickAddCandidate(){
 }
 function quickAddConflictList(){
   const candidate=quickAddCandidate(),basic=conflicts(candidate),schedule=candidate.schedules[0],date=weekDateForDay(schedule.day),start=mins(schedule.time),end=start+candidate.duration;
-  const dated=datedOccurrencesForDate(date,lessons).filter(item=>!occurrenceIsInactive(item)).filter(item=>start<mins(item.time)+Number(item.lesson.duration||60)&&end>mins(item.time)).map(item=>({day:schedule.day,time:schedule.time,name:item.lesson.name||"حصة أخرى",exTime:item.time}));
+  const dated=datedOccurrencesForDate(date,lessons).filter(item=>!occurrenceIsInactive(item)).filter(item=>start<mins(item.time)+Number(item.duration||item.lesson.duration||60)&&end>mins(item.time)).map(item=>({day:schedule.day,time:schedule.time,name:item.lesson.name||"حصة أخرى",exTime:item.time}));
   const seen=new Set();return [...basic,...dated].filter(item=>{const key=`${item.day}|${item.exTime}|${item.name}`;if(seen.has(key))return false;seen.add(key);return true});
 }
 function updateQuickAddConflict(){
@@ -335,39 +335,40 @@ function openEdit(id){
 // Compare weekly slots on a circular week, and dated exceptions on their actual
 // calendar days (including the adjacent day for sessions across midnight).
 function conflicts(candidate){
-  const out=[],dur=Number(candidate.duration||60),own=candidate.schedules||[];
+  const out=[],own=candidate.schedules||[];
   const today=currentDateKey(),week=7*1440;
   const openPause=L=>L.pauses?.some(p=>!p.to&&p.from<=today);
   const weeklyStart=s=>days.indexOf(s.day)*1440+mins(s.time);
-  const weeklyOverlap=(a,b,len)=>{
+  const weeklyOverlap=(a,b,dur,len)=>{
     const delta=weeklyStart(b)-weeklyStart(a);
     return [delta,delta-week,delta+week].some(d=>d<dur&&d+len>0);
   };
   const hit=(slot,name,time,date="")=>out.push({day:slot.day,time:slot.time,name,exTime:time,...(date?{date}:{})});
-  const checkDate=(date,time,list)=>{
+  const checkDate=(date,time,list,dur)=>{
     const start=mins(time);
     for(const offset of [-1,0,1]){
       const day=addDaysToDateKey(date,offset);
       for(const o of datedOccurrencesForDate(day,list)){
         if((o.lesson.id===candidate.id&&o.kind!=="replacement")||occurrenceIsInactive(o))continue;
         const other=mins(o.time)+offset*1440;
-        if(start<other+Number(o.lesson.duration||60)&&other<start+dur)
+        if(start<other+Number(o.duration||o.lesson.duration||60)&&other<start+dur)
           hit({day:dayNameForDateKey(date),time},o.lesson.name,o.time,date);
       }
     }
   };
   if(candidate.singleSession){
-    checkDate(candidate.singleSession.date,candidate.singleSession.time,lessons);
+    checkDate(candidate.singleSession.date,candidate.singleSession.time,lessons,durationForSlot(candidate));
     return out;
   }
   for(const [i,s] of own.entries()){
+    const dur=durationForSlot(candidate,s);
     for(const other of own.slice(i+1)){
-      if(weeklyOverlap(s,other,dur))hit(s,"موعد آخر في الحصة نفسها",other.time);
+      if(weeklyOverlap(s,other,dur,durationForSlot(candidate,other)))hit(s,"موعد آخر في الحصة نفسها",other.time);
     }
     if(openPause(candidate))continue;
     for(const ex of lessons){
       if(ex.id!==candidate.id&&!openPause(ex))for(const es of ex.schedules||[]){
-        if(weeklyOverlap(s,es,Number(ex.duration||60)))hit(s,ex.name||"حصة أخرى",es.time);
+        if(weeklyOverlap(s,es,dur,durationForSlot(ex,es)))hit(s,ex.name||"حصة أخرى",es.time);
       }
       const dates=new Set((ex.sessionRecords||[]).filter(r=>r.kind==="replacement").map(r=>r.date));
       if(ex.singleSession)dates.add(ex.singleSession.date);
@@ -375,7 +376,7 @@ function conflicts(candidate){
         const date=addDaysToDateKey(actual,offset);
         if(date<today||date<s.from||dayNameForDateKey(date)!==s.day||
           window.MawaeidiSessionState.lessonPausedOn(candidate,date,s.time))continue;
-        checkDate(date,s.time,[ex]);
+        checkDate(date,s.time,[ex],dur);
       }
     }
   }
@@ -414,6 +415,8 @@ async function saveLesson(){
     notes:document.getElementById("notes").value.trim()
   };
   if(document.getElementById("studentTimeZoneInput").value.trim()&&!lesson.studentTimeZone){alert("اختر بلد/منطقة الطالب من الاقتراحات. وإذا كانت الدولة فيها أكثر من توقيت، اختر المدينة أو المنطقة.");return}
+  // المدة هنا واحدة لكل المواعيد: لو اتغيّرت بتمشي عليهم كلهم
+  if(existingLesson&&duration!==existingLesson.duration)lesson.schedules=lesson.schedules.map(({duration:own,...s})=>s);
   if(!Number.isFinite(duration)||duration<15||duration>720){alert("اكتب مدة صحيحة بين 15 و720 دقيقة.");return}
   if(reminderMode==="custom"&&!reminderLeads.length){alert("اختر موعد تنبيه واحدًا على الأقل لهذه الحصة.");return}
   if(reminderMode==="custom"&&reminderLeads.length>MAX_NOTIFICATION_LEADS){alert("يمكن اختيار خمسة تنبيهات بحد أقصى للحصة.");return}

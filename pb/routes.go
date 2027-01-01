@@ -429,6 +429,14 @@ func durationMinutes(lesson map[string]any) int {
 	return 60
 }
 
+// slotMinutes returns a weekly slot's own length, or the lesson's when it has none.
+func slotMinutes(slot map[string]any, lessonMinutes int) int {
+	if slot["duration"] == nil {
+		return lessonMinutes
+	}
+	return durationMinutes(slot)
+}
+
 func parseHHMM(value string) (int, bool) {
 	if len(value) != 5 || value[2] != ':' {
 		return 0, false
@@ -524,6 +532,7 @@ func restoreTrashedLesson(app core.App, userID, trashID string) (any, error) {
 				if !okExisting {
 					continue
 				}
+				existingLength := slotMinutes(existing, existingDuration)
 				for _, candidate := range restoredSchedules {
 					candidateDay, _ := candidate["day"].(string)
 					candidateTime, _ := candidate["time"].(string)
@@ -531,7 +540,7 @@ func restoreTrashedLesson(app core.App, userID, trashID string) (any, error) {
 					if !okCandidate || existingDay != candidateDay {
 						continue
 					}
-					if existingStart < candidateStart+restoredDuration && candidateStart < existingStart+existingDuration {
+					if existingStart < candidateStart+slotMinutes(candidate, restoredDuration) && candidateStart < existingStart+existingLength {
 						return errors.New("lesson_time_conflict")
 					}
 				}

@@ -103,7 +103,7 @@
     return {rise,set,riverSky:now>=rise&&now<set?"day":"night",light:dist<48?(now<noon?"dawn":"dusk"):"normal",
       twilight:Math.max(0,1-dist/48).toFixed(3)};
   }
-  const start=o=>minutes(o.time),end=o=>start(o)+Number(o.lesson.duration||60);
+  const start=o=>minutes(o.time),end=o=>start(o)+Number(o.duration||o.lesson.duration||60);
   function schedule({active,H,sel,today,events,isToday,nowMin,dayFinished,uid}){
     const conflicts=new Map();
     const personal=events.filter(e=>e.date===sel);
@@ -487,7 +487,7 @@
       if(!current||H.rawStatus(current)!=="default"||H.started(current)||current.date!==o.date||current.time!==o.time||
         current.lesson.duration!==o.lesson.duration||current.lesson.name!==o.lesson.name||
         (current.record?.note||"")!==(o.record?.note||""))return "الحصة اتغيّرت. راجع الجدول وافتحها تاني.";
-      const from=minutes(hour.value),to=from+Number(o.lesson.duration||60);
+      const from=minutes(hour.value),to=from+Number(o.duration||o.lesson.duration||60);
       if(to>1440)return "الحصة هتدخل في اليوم التالي. اختار وقت أبكر.";
       if(H.eventsList?.().some(e=>e.date===day.value&&minutes(e.time)>=from&&minutes(e.time)<to))return "الميعاد بيتداخل مع موعد شخصي.";
       return H.moveProblem(current,day.value,hour.value,"once")||"";
@@ -495,7 +495,7 @@
     function validate(){
       const problem=check();
       error.textContent=problem;
-      summary.textContent=day.value&&hour.value?dayText(day.value)+" · "+time(minutes(hour.value))+" – "+time(minutes(hour.value)+Number(o.lesson.duration||60)):"";
+      summary.textContent=day.value&&hour.value?dayText(day.value)+" · "+time(minutes(hour.value))+" – "+time(minutes(hour.value)+Number(o.duration||o.lesson.duration||60)):"";
       saveBtn.disabled=!!problem;
       return !problem;
     }

@@ -1582,8 +1582,11 @@
     if(scope&&quick!=="all")shown=shown.filter(scope[2]);
     const nextKey=e=>e.paused||!e.agg.next?"9":e.agg.next.date+e.agg.next.time;
     // الترتيب الأساسي ثابت ومش بيتغيّر مع المواعيد: كل مجموعة وطلابها جنب بعض، وبعدهم الفردي، وكله أبجدي
-    const abc=(a,b)=>a.localeCompare(b,"ar"),secKey=e=>e.kind==="grp"?"g:"+nrm(e.gName):"i";
-    const rank=e=>e.kind!=="grp"?2:e.gName?0:1;
+    const abc=(a,b)=>a.localeCompare(b,"ar"),named=new Set(shown.filter(e=>!e.group).map(e=>nrm(e.gName||"")));
+    // المجموعة اللي كارتها لوحده مالهاش عنوان خاص بيها (كان بيكرر اسمها)؛ كلهم جنب بعض تحت «المجموعات»
+    const lone=e=>!!e.group&&!named.has(nrm(e.gName||""));
+    const secKey=e=>e.kind==="grp"?lone(e)?"lone":"g:"+nrm(e.gName):"i";
+    const rank=e=>e.kind!=="grp"?3:lone(e)?1:e.gName?0:2;
     const sorters={groups:(a,b)=>rank(a)-rank(b)||abc(a.gName||"",b.gName||"")||abc(a.name,b.name)||abc(a.id,b.id),
       next:(a,b)=>nextKey(a)<nextKey(b)?-1:nextKey(a)>nextKey(b)?1:a.name.localeCompare(b.name,"ar"),
       new:(a,b)=>String(b.created).localeCompare(String(a.created)),abc:(a,b)=>a.name.localeCompare(b.name,"ar"),
@@ -1597,8 +1600,8 @@
     if(grouped)active.forEach((e,i)=>{
       const key=secKey(e);if(i&&secKey(active[i-1])===key)return;
       const list=active.filter(x=>secKey(x)===key),people=list.filter(x=>!x.group).length;
-      const next=e.kind==="grp"&&e.gName?list.map(x=>x.agg.next).filter(Boolean).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]:null;
-      heads.set(e.id,{secTitle:e.kind!=="grp"?"فردي":e.gName?/^المجموع/.test(e.gName)?e.gName:"مجموعة «"+e.gName+"»":"مجموعة من غير اسم",
+      const next=e.kind==="grp"&&e.gName&&key!=="lone"?list.map(x=>x.agg.next).filter(Boolean).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]:null;
+      heads.set(e.id,{secTitle:key==="lone"?"المجموعات":e.kind!=="grp"?"فردي":e.gName?/^المجموع/.test(e.gName)?e.gName:"مجموعة «"+e.gName+"»":"مجموعة من غير اسم",
         secMeta:[people?studentsCount(people):"",next?nextLabel(H,next):""].filter(Boolean).join(" · ")});
     });
     const ready=H.studentsReady();

@@ -20,8 +20,8 @@
       const ask=!learn&&L.attendance!=="off"&&!off&&(waiting||now||(o.date===today&&status==="قادمة"));
       const info=[briefDetails(H,o),place(o)==="خاص"?"":place(o)].filter(Boolean).join(" · "),clock=h12(start),name=lessonTitle(L);
       return {name,clock,hm:clock.split(" ")[0],open:openStatus(H,o),
-        range:h12(start,false)+" – "+h12(start+(L.duration||60)),
-        meta:[U.durText(L.duration||60),info].filter(Boolean).join(" · "),info,hasInfo:!!info,
+        range:h12(start,false)+" – "+h12(start+(o.duration||L.duration||60)),
+        meta:[U.durText(o.duration||L.duration||60),info].filter(Boolean).join(" · "),info,hasInfo:!!info,
         hasLocal:!!zone,local:zone?zone.time+" "+zone.label:"",hasTag:learn&&mixed,
         cls:tint(o)+(isNext?" next":"")+(off?" off":"")+(now?" now":"")+(waiting?" wait":""),
         ask,act:waiting?"سجّل":"الحضور",said:!ask&&status!=="قادمة",status,

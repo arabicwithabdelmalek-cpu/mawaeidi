@@ -64,10 +64,10 @@ function dayNameForDateKey(value){
 function occurrenceHasEnded(occurrence,nowDate=currentDateKey(),nowTime=currentTimeKey()){
   if(occurrence.date<nowDate){
     if(addDaysToDateKey(occurrence.date,1)!==nowDate)return true;
-    return mins(occurrence.time)+Number(occurrence.lesson?.duration||60)<=1440+mins(nowTime);
+    return mins(occurrence.time)+Number(occurrence.duration||occurrence.lesson?.duration||60)<=1440+mins(nowTime);
   }
   if(occurrence.date>nowDate)return false;
-  return mins(occurrence.time)+Number(occurrence.lesson?.duration||60)<=mins(nowTime);
+  return mins(occurrence.time)+Number(occurrence.duration||occurrence.lesson?.duration||60)<=mins(nowTime);
 }
 function occurrenceHasStarted(occurrence,nowDate=currentDateKey(),nowTime=currentTimeKey()){
   if(occurrence.date<nowDate)return true;

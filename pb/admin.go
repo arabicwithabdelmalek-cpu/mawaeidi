@@ -205,8 +205,9 @@ func adminSupportPreview(app core.App, actorID, targetID, reason string) (any, e
 					for _, item := range raw {
 						if entry, ok := item.(map[string]any); ok {
 							schedules = append(schedules, map[string]any{
-								"day":  cast.ToString(entry["day"]),
-								"time": cast.ToString(entry["time"]),
+								"day":      cast.ToString(entry["day"]),
+								"time":     cast.ToString(entry["time"]),
+								"duration": cast.ToString(entry["duration"]),
 							})
 						}
 					}
@@ -803,6 +804,7 @@ func purgeUserData(app core.App, userID string) {
 		"mawaeidi_student_history",
 		"mawaeidi_student_followups",
 		"mawaeidi_lesson_recaps",
+		"mawaeidi_money",
 		"mawaeidi_student_photo_cleanup",
 		"mawaeidi_students",
 		"mawaeidi_attendance_sessions",

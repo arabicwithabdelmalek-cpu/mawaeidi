@@ -239,6 +239,27 @@ func ensureSchema(app core.App) error {
 		return err
 	}
 
+	// What the teacher charges and what came in. Kept apart from the lesson: an
+	// older app rewrites lessons without fields it does not know, and deleting a
+	// lesson must not change the income of a past month.
+	if err := ensureBaseCollection(app, "mawaeidi_money", []core.Field{
+		&core.TextField{Name: "user_id", Required: true, Max: 64},
+		&core.TextField{Name: "lesson_id", Required: true, Max: 120},
+		&core.SelectField{Name: "kind", Required: true, MaxSelect: 1, Values: []string{"price", "payment"}},
+		&core.TextField{Name: "per", Max: 16},
+		&core.TextField{Name: "on_date", Required: true, Max: 10, Pattern: `^\d{4}-\d{2}-\d{2}$`},
+		&core.NumberField{Name: "amount", Min: types.Pointer(0.0), Max: types.Pointer(1e9)},
+		&core.TextField{Name: "currency", Required: true, Max: 8},
+		&core.TextField{Name: "title", Max: 300},
+		&core.TextField{Name: "detail", Max: 200},
+		&core.TextField{Name: "note", Max: 500},
+		&core.TextField{Name: "created_at", Max: 64},
+	}, []string{
+		"CREATE INDEX idx_mawaeidi_money_owner ON mawaeidi_money (user_id, lesson_id, on_date)",
+	}, own, own, ownCreate, ownUpdate, own); err != nil {
+		return err
+	}
+
 	// 8. mawaeidi_world_clock_settings
 	if err := ensureBaseCollection(app, "mawaeidi_world_clock_settings", []core.Field{
 		&core.TextField{Name: "user_id", Required: true, Max: 64},

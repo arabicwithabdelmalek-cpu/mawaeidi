@@ -72,16 +72,16 @@ function normalizeSessionRecords(value){
 const DATE_KEY_RE=/^\d{4}-\d{2}-\d{2}$/;
 function normalizeBilling(value){
   if(!value||typeof value!=="object")return null;
-  if(value.mode==="monthly")return {mode:"monthly"};
+  // سجل الباقات القديمة بيفضل حتى لو الحساب بقى شهري أو «من غير»
+  const history=(Array.isArray(value.history)?value.history:[]).filter(h=>h&&DATE_KEY_RE.test(textValue(h.start))&&DATE_KEY_RE.test(textValue(h.end))&&Number(h.size)>=1&&Number(h.size)<=100)
+    .slice(-24).map(h=>({start:h.start,end:h.end,size:Math.round(Number(h.size)),...(TIME_RE.test(h.startTime)?{startTime:h.startTime}:{})}));
+  const kept=history.length?{history}:{};
+  if(value.mode==="monthly")return {mode:"monthly",...kept};
+  if(value.mode==="none")return history.length?{mode:"none",history}:null;
   if(value.mode!=="package")return null;
   const size=Math.round(Number(value.size)),start=textValue(value.start);
   if(!(size>=1&&size<=100)||!DATE_KEY_RE.test(start)||!validDateKey(start))return null;
-  const out={mode:"package",size,start};
-  if(TIME_RE.test(value.startTime))out.startTime=value.startTime;
-  const history=(Array.isArray(value.history)?value.history:[]).filter(h=>h&&DATE_KEY_RE.test(textValue(h.start))&&DATE_KEY_RE.test(textValue(h.end))&&Number(h.size)>=1&&Number(h.size)<=100)
-    .slice(-24).map(h=>({start:h.start,end:h.end,size:Math.round(Number(h.size))}));
-  if(history.length)out.history=history;
-  return out;
+  return {mode:"package",size,start,...(TIME_RE.test(value.startTime)?{startTime:value.startTime}:{}),...kept};
 }
 // إيقاف الحصة (الطالب «واقف»): فترات من/لحد. «لحد» فاضية = لسه واقفة.
 // الحصة في الفترة دي ما بتظهرش في الجدول ولا التنبيهات، والباقة بتتجمد.
@@ -107,28 +107,47 @@ function lessonStart(lesson){
   const from=[...(lesson?.schedules||[]),...(lesson?.pastSchedules||[])].map(s=>s.from||"").sort();
   return from[0]||"";
 }
+// حصة ليوم واحد بره المواعيد الأسبوعية: ميعاد بيبدأ وبيخلص في نفس اليوم، فكل النسخ القديمة بتفهمه
+const nextDay=key=>root.MawaeidiScheduleTime.addDaysToDateKey(key,1);
+const isExtraDay=s=>!!s?.from&&!!s.until&&s.until===nextDay(s.from);
+function withExtraDay(lesson,date,time,details){
+  if(!validDateKey(date)||!TIME_RE.test(textValue(time))||lesson.singleSession)return lesson;
+  const day=root.MawaeidiScheduleTime.dayNameForDateKey(date),past=lesson.pastSchedules||[];
+  if((lesson.schedules||[]).concat(past).some(s=>s.day===day&&s.time===time&&(!s.from||s.from<=date)&&(!s.until||date<s.until)))return lesson;
+  return {...lesson,pastSchedules:past.concat({day,time,...slotDetails(details),from:date,until:nextDay(date)})};
+}
+function withoutExtraDay(lesson,date,time){
+  const past=(lesson.pastSchedules||[]).filter(s=>!(isExtraDay(s)&&s.from===date&&s.time===time));
+  if(past.length===(lesson.pastSchedules||[]).length)return lesson;
+  return normalizeLesson({...lesson,pastSchedules:past,sessionRecords:(lesson.sessionRecords||[]).filter(r=>!(r.kind==="base"&&r.date===date&&r.time===time))});
+}
 // تغيير يوم البداية: لو أبدر، أول مواعيد الحصة بتمتد لحد اليوم ده. لو أحدث، اللي قبله بيختفي من الجدول.
 function withLessonStart(lesson,start){
   if(!validDateKey(start)||lesson.singleSession)return lesson;
-  const first=lessonStart(lesson),earlier=first&&start<first;
+  const weekly=[...(lesson.schedules||[]),...(lesson.pastSchedules||[]).filter(s=>!isExtraDay(s))];
+  const first=weekly.map(s=>s.from||"").sort()[0]||"",earlier=first&&start<first;
   const move=s=>(earlier?s.from===first:(s.from||"")<start)?{...s,from:start}:s;
-  const past=(lesson.pastSchedules||[]).map(move).filter(s=>s.from<s.until||!s.from);
+  const past=(lesson.pastSchedules||[]).map(s=>isExtraDay(s)?s:move(s)).filter(s=>isExtraDay(s)?s.from>=start:s.from<s.until||!s.from);
   const next={...lesson,schedules:(lesson.schedules||[]).map(move)};
   if(past.length)next.pastSchedules=past;else delete next.pastSchedules;
   return next;
 }
-// مادة أو شيخ خاص بالميعاد ده بس (فاضي = زي الحصة كلها)
+function validDuration(value){const n=Number(value);return Number.isFinite(n)&&n>=15&&n<=720?n:0}
+// مادة أو شيخ أو مدة خاصة بالميعاد ده بس (فاضي = زي الحصة كلها)
 function slotDetails(slot){
   const subject=textValue(slot?.subject).trim().slice(0,MAX_SLOT_TEXT),teacher=textValue(slot?.teacher).trim().slice(0,MAX_SLOT_TEXT);
-  return {...(subject?{subject}:{}),...(teacher?{teacher}:{})};
+  const duration=validDuration(slot?.duration);
+  return {...(subject?{subject}:{}),...(teacher?{teacher}:{}),...(duration?{duration}:{})};
 }
 // مادة وشيخ ميعاد معيّن. لما المواد تبقى لكل يوم، lesson.subject بيبقى فيها كل المواد مع بعض
 // (عشان النسخ القديمة)، فالميعاد اللي من غير مادة بيفضل من غير مادة.
 function detailsForSlot(lesson,slot){
   const slots=[...(lesson?.schedules||[]),...(lesson?.pastSchedules||[])];
   const pick=key=>textValue(slot?.[key])||(slots.some(s=>textValue(s?.[key]))?"":textValue(lesson?.[key]).trim());
-  return {subject:pick("subject"),teacher:pick("teacher")};
+  return {subject:pick("subject"),teacher:pick("teacher"),duration:durationForSlot(lesson,slot)};
 }
+// مدة ميعاد معيّن: مدته هو، أو مدة الحصة كلها
+function durationForSlot(lesson,slot){return validDuration(slot?.duration)||validDuration(lesson?.duration)||60}
 // Keep old slots outside the editable weekly list. "until" is exclusive.
 // Undated legacy slots retain their original range until explicitly changed.
 function cleanSlots(slots,history=false){
@@ -157,14 +176,17 @@ function reviseSchedule(previous,draft,{today=root.MawaeidiScheduleTime.currentD
   });
   if(history.length)next.pastSchedules=history;
   if(previous?.hiddenSessions&&!draft.hiddenSessions)next.hiddenSessions=normalizeHiddenSessions(previous.hiddenSessions);
-  if(previous?.billing?.mode==="package"&&next.billing?.mode==="package"){
-    if(previous.billing.start===next.billing.start&&previous.billing.startTime&&!next.billing.startTime)next.billing.startTime=previous.billing.startTime;
-    if(previous.billing.history&&!next.billing.history)next.billing.history=previous.billing.history;
+  const had=previous?.billing;
+  if(had&&next.type==="teach"){
+    const pack=next.billing?.mode==="package";
+    if(pack&&had.mode==="package"&&had.start===next.billing.start&&had.startTime&&!next.billing.startTime)next.billing.startTime=had.startTime;
+    // الباقات القديمة ما بتتمسحش: لا لما الباقة تتغير، ولا لما الحساب يبقى شهري أو «من غير»
+    const history=had.mode==="package"&&!pack?root.MawaeidiPackage?.closeBilling(previous,today,now)||had.history:next.billing?.history||had.history;
+    if(history?.length)next.billing=normalizeBilling({mode:"none",...next.billing,history});
   }
   return next;
 }
 function normalizeLesson(item){
-  const duration=Number(item.duration);
   const id=textValue(item.id);
   // Older clients retain IDs but strip fields they do not recognize on sync.
   // Never create a recurring schedule as a fallback for a dated lesson.
@@ -185,7 +207,7 @@ function normalizeLesson(item){
     centerName:textValue(item.centerName),
     subject:textValue(item.subject),
     ...(textValue(item.teacher).trim()?{teacher:textValue(item.teacher).trim().slice(0,MAX_SLOT_TEXT*2)}:{}),
-    duration:Number.isFinite(duration)&&duration>=15&&duration<=720?duration:60,
+    duration:validDuration(item.duration)||60,
     platform:textValue(item.platform),
     repeat:once?"مرة واحدة":"أسبوعيًا",
     ...(once?{singleSession:{date:single.date,time:single.time}}:{}),
@@ -242,5 +264,5 @@ function mergeBackupLessons(current,incoming){
   }
   return {lessons:normalizeLessons(merged),added,updated};
 }
-root.MawaeidiLessonModel=Object.freeze({normalizeHiddenSessions,lessonStart,withLessonStart,isNotificationLead,detailsForSlot,reviseSchedule,normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
+root.MawaeidiLessonModel=Object.freeze({normalizeHiddenSessions,lessonStart,withLessonStart,withExtraDay,withoutExtraDay,isExtraDay,isNotificationLead,detailsForSlot,durationForSlot,reviseSchedule,normalizeNotificationLeads,validNotificationLead,normalizeSessionRecords,normalizeLesson,normalizeLessons,parseScheduleBackupObject,mergeBackupLessons});
 })(typeof window!=="undefined"?window:globalThis);

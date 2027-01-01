@@ -65,6 +65,10 @@ function datedOccurrencesForDate(date,list=[]){
   return occurrences.sort((a,b)=>a.time.localeCompare(b.time)||a.lesson.name.localeCompare(b.lesson.name,"ar"));
 }
 function lessonWithSessionStatus(lesson,context,status,newDate="",newTime="",note="",attendanceKind=""){
+  const next=changeSession(lesson,context,status,newDate,newTime,note,attendanceKind);
+  return root.MawaeidiPackage?root.MawaeidiPackage.shiftPackages(lesson,next):next;
+}
+function changeSession(lesson,context,status,newDate,newTime,note,attendanceKind){
   let records=(lesson.sessionRecords||[]).map(item=>({...item})),now=new Date().toISOString();
   const cleanNote=textValue(note).trim().slice(0,MAX_SESSION_NOTE_LENGTH);
   if(context.kind==="replacement"){

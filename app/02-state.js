@@ -16,9 +16,13 @@ function validTimeZone(...args){return window.MawaeidiScheduleTime.validTimeZone
 function normalizeHiddenSessions(...args){return window.MawaeidiLessonModel.normalizeHiddenSessions(...args)}
 function lessonStart(...args){return window.MawaeidiLessonModel.lessonStart(...args)}
 function withLessonStart(...args){return window.MawaeidiLessonModel.withLessonStart(...args)}
+function withExtraDay(...args){return window.MawaeidiLessonModel.withExtraDay(...args)}
+function withoutExtraDay(...args){return window.MawaeidiLessonModel.withoutExtraDay(...args)}
+function isExtraDay(...args){return window.MawaeidiLessonModel.isExtraDay(...args)}
 function normalizeNotificationLeads(...args){return window.MawaeidiLessonModel.normalizeNotificationLeads(...args)}
 function isNotificationLead(...args){return window.MawaeidiLessonModel.isNotificationLead(...args)}
 function detailsForSlot(...args){return window.MawaeidiLessonModel.detailsForSlot(...args)}
+function durationForSlot(...args){return window.MawaeidiLessonModel.durationForSlot(...args)}
 function normalizeSessionRecords(...args){return window.MawaeidiLessonModel.normalizeSessionRecords(...args)}
 function reviseSchedule(...args){return window.MawaeidiLessonModel.reviseSchedule(...args)}
 function normalizeLesson(...args){return window.MawaeidiLessonModel.normalizeLesson(...args)}

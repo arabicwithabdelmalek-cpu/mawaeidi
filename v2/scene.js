@@ -2,7 +2,7 @@
 // والنور بيتغير مع وقت اليوم. الصورة الواحدة حوالي 30 كيلوبايت، وبتتحمل صورة الوقت ده بس.
 (function(){
   const PLACE={students:"students",profile:"desk","student-profile":"desk","student-account":"packages","student-followups":"attendance",
-    "att-groups":"attendance","att-group":"attendance",packages:"packages",reminders:"reminders",account:"desk","account-m":"desk",
+    "att-groups":"attendance","att-group":"attendance",packages:"packages",money:"packages",reminders:"reminders",account:"desk","account-m":"desk",
     "account-security":"backup",trash:"trash",backup:"backup","att-report":"attendance",report:"attendance","att-export":"attendance"};
   const page=String(window.V2_SCREEN||"").replace(/^desk-/,""),place=PLACE[page];
   if(!place||!window.H||/[?&]sheet=1(&|$)/.test(location.search)||!document.documentElement?.classList)return;

@@ -93,7 +93,7 @@
     let present=0,marked=0,pending=0,cancelled=0;const waits=[];
     active.forEach(g=>{
       const t=g.summary;present+=t.present;marked+=t.present+t.excused+t.absent;pending+=t.pending;cancelled+=t.cancelled;
-      g.sessions.forEach(s=>{const k=sessionKind(H,model,s);if(k==="wait"||k==="part")waits.push({g,s})});
+      (g.earlier||[]).concat(g.sessions).forEach(s=>{const k=sessionKind(H,model,s);if(k==="wait"||k==="part")waits.push({g,s})});
     });
     waits.sort((a,b)=>(a.s.date+a.s.time).localeCompare(b.s.date+b.s.time));
     const rate=marked?Math.round(present*100/marked):null;
@@ -175,9 +175,9 @@
     const first=waits[0];
     // كمبيوتر: سطر لكل مجموعة فيها كشوف مستنية، الأحدث الأول، والزرار بيفتح أحدث واحد
     const waitGroups=[...per.values()].map(x=>{
-      const mine=waits.filter(w=>w.g===x.g).reverse(),days=mine.map(w=>Number(w.s.date.slice(8,10)));
-      const go=(name,extra)=>e=>{prevent(e);H.attState.l=x.g.lessonId;H.attState.ym=ym;H.go(name,Object.assign({l:x.g.lessonId,ym},extra))};
-      return {name:title(x.g.name),line:waitAr(mine.length)+": "+(days.length>5?days.slice(0,5).join("، ")+"…":days.join("، "))+" "+monthName(ym),
+      const mine=waits.filter(w=>w.g===x.g).reverse(),at=mine[0].s.date.slice(0,7),shown=mine.slice(0,5),months=[...new Set(shown.map(w=>w.s.date.slice(0,7)))];
+      const go=(name,extra)=>e=>{prevent(e);H.attState.l=x.g.lessonId;H.attState.ym=at;H.go(name,Object.assign({l:x.g.lessonId,ym:at},extra))};
+      return {name:title(x.g.name),line:waitAr(mine.length)+": "+months.map(m=>shown.filter(w=>w.s.date.startsWith(m)).map(w=>Number(w.s.date.slice(8,10))).join("، ")+" "+monthName(m)).join("، ")+(mine.length>5?"…":""),
         open:go("att-session",{sd:mine[0].s.sourceDate,st:mine[0].s.sourceTime}),sheet:go("att-group")};
     });
     return {
@@ -196,7 +196,7 @@
       rateLabel:"حضور "+monthName(ym),rateLabelLong:"نسبة الحضور · "+monthName(ym),rate:data.rows?pctText(rate):"…",
       // وهي بتحمّل نعرض «…» بدل صفر، عشان ما يبانش إن مفيش مجموعات
       waitText:data.rows?String(waits.length):"…",activeCount:data.rows?String(active.length):"…",cancelled:data.rows?String(cancelled):"…",
-      waitLabel:"حصص مجموعات مستنية الشهر ده",
+      waitLabel:"حصص مجموعات مستنية تسجيل",
       solo:st.soloAll?solo:solo.slice(0,5),hasSolo:!!solo.length,
       hasTodo:!!(solo.length||waitGroups.length),hasSoloAll:solo.length>1,hasRate:rate!=null,
       todoTitle:solo.length?waitGroups.length?"حصص مستنية تسجيل":solo.length===1?"حصة مستنية تسجيل":waitAr(solo.length):"كشوف مجموعات مستنية",
@@ -230,13 +230,14 @@
       .map(L=>({L,i:H.pkg?H.pkg(L):null})).filter(x=>x.i).sort((a,b)=>(b.i.finished-a.i.finished)||(a.i.left-b.i.left));
     const longDay=k=>k?weekday(k)+" "+dateText(k):"";
     const packages=pkgs.map(({L,i})=>{
-      const paused=!!H.lessonPaused?.(L),busy=st.pkgBusy===L.id,low=!i.finished&&i.left<=2;
+      const paused=!!H.lessonPaused?.(L),busy=st.pkgBusy===L.id,low=!i.finished&&i.left<=2,after=i.finished?(i.extra||[]).length:0,pay=U.payState?U.payState(H,L):null;
       return {name:L.studentType==="group"?title(L.name):String(L.name||"").trim(),face:U.face(L.name,L.id,"",L.studentType==="group"),
         paused,count:paused?"موقوفة":i.finished?"خلصت":"الحصة "+Math.min(i.used+1,i.size)+" من "+i.size,
-        line:i.finished?"اتخصم "+i.size+" من "+i.size+(i.end?" · آخر حصة كانت "+longDay(i.end):""):
+        line:i.finished?"اتخصم "+i.size+" من "+i.size+(i.end?" · آخر حصة كانت "+longDay(i.end):"")+(after?" · وبعدها "+countAr(after)+" هتدخل في الجديدة":""):
           "اتخصم "+i.used+(i.waiting?" · "+(i.waiting===1?"حصة مستنية تسجيل":i.waiting===2?"حصتين مستنيين تسجيل":i.waiting+" "+hw(i.waiting)+" مستنية تسجيل"):"")+" · فاضل "+(i.left===1?"حصة واحدة":i.left===2?"حصتين":i.left+" "+hw(i.left))+(i.end?" · آخر حصة "+longDay(i.end):""),
         bar:Math.round(Math.min(i.used,i.size)*100/i.size)+"%",barBg:i.finished?"var(--bad)":low?"var(--gold)":"var(--ink)",
         countSt:i.finished?"background:var(--bad-bg);color:var(--bad)":low?"background:color-mix(in srgb,var(--gold2) 40%,var(--card));color:var(--brand)":"background:var(--soft);color:var(--brand)",
+        hasPay:!!pay,payText:pay?pay.text:"",payOn:String(!!pay?.paid),openPay:e=>{prevent(e);H.go("money")},
         finished:i.finished,canRenew:i.finished||paused,renewLabel:busy?"بيتحفظ…":paused?(i.finished?"جدّد واستأنف":"استأنف الحصص"):"جدّد ("+i.size+" "+hw(i.size)+")",
         renew:e=>{prevent(e);if(st.pkgBusy)return;c.setState({pkgBusy:L.id,pkgErr:""});
           Promise.resolve(H.packageAction(L.id,paused&&!i.finished?"resume":"renew",i.size)).then(ok=>c.setState({pkgBusy:"",pkgErr:ok?"":"ما اتحفظتش. راجع تعارض المواعيد والاتصال، وجرّب تاني."}))},

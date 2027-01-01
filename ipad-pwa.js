@@ -76,7 +76,7 @@ function sessionMarkup(item){
   const time=typeof fmt==="function"?fmt(item.time):item.time;
   const status=typeof sessionStatusButtonMarkup==="function"?sessionStatusButtonMarkup(item):"";
   const inactive=typeof occurrenceIsInactive==="function"&&occurrenceIsInactive(item);
-  const pieces=[lesson.subject,source,lesson.platform,((Number(lesson.duration)||60)+" دقيقة")].filter(Boolean);
+  const pieces=[lesson.subject,source,lesson.platform,((Number(item.duration||lesson.duration)||60)+" دقيقة")].filter(Boolean);
   const article=document.createElement("article");
   article.className="ipad-agenda-lesson "+mode+(inactive?" is-inactive":"");
   article.innerHTML='<div class="ipad-agenda-hour"><strong>'+htmlEscape(time)+

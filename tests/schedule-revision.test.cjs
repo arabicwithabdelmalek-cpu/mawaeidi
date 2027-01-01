@@ -36,7 +36,7 @@ assert.equal(occurrences(resumed,today).length,2);
 const night=M.normalizeLesson({...old,schedules:[slot("السبت","23:45")]});
 assert.equal(T.occurrenceHasEnded(occurrences(night,"2026-12-19")[0],today,"00:15"),false);
 assert.equal(T.occurrenceHasEnded(occurrences(night,"2026-12-19")[0],today,"00:45"),true);
-const ctx={...T,...S,window:global,days:["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"],currentDateKey:()=>today,lessons:[night]};
+const ctx={...T,...S,window:global,durationForSlot:global.MawaeidiLessonModel.durationForSlot,days:["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"],currentDateKey:()=>today,lessons:[night]};
 vm.runInNewContext(fs.readFileSync(require.resolve("../app/13-lesson-editor.js"),"utf8"),ctx);
 const candidate={id:"b",duration:45,schedules:[slot(sun.day,"00:15")]};
 assert.equal(ctx.conflicts(candidate).length,1);

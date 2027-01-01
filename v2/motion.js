@@ -9,7 +9,7 @@
   const desk=()=>innerWidth>=1024;
 
   /* مكان الصفحة في الشريط بيحدد الحركة جاية منين على الموبايل */
-  const ORDER={home:0,week:1,month:1,add:2,"att-groups":3,packages:3.5,students:4};
+  const ORDER={home:0,week:1,month:1,add:2,"att-groups":3,packages:3.5,money:3.7,students:4};
   const page=String(window.V2_SCREEN||"").replace(/^desk-/,"").replace(/^desktop$/,"home");
   let from=null;
   try{from=window.parent.__mwPage||null;window.parent.__mwPage=page}catch{}
@@ -140,7 +140,7 @@
     // العلامة الدهبي في شريط الموبايل بتمشي من التبويب القديم للجديد
     const now=document.querySelector('#v2root>nav>a[aria-current=page]');
     if(phone&&now&&tabs){
-      const TAB={home:"D-home",week:"D-week",month:"D-week","att-groups":"D-att",packages:"D-att",students:"D-students"}[from];
+      const TAB={home:"D-home",week:"D-week",month:"D-week","att-groups":"D-att",packages:"D-att",money:"D-att",students:"D-students"}[from];
       const old=TAB&&document.querySelector(`#v2root>nav>a[href^="${TAB}"]`);
       if(old&&old!==now){const d=box(old).left+box(old).width/2-box(now).left-box(now).width/2;
         now.animate([{translate:d+"px 0"},{translate:"0 0"}],{duration:340,easing:EASE,pseudoElement:"::before"})}

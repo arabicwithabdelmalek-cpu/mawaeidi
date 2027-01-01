@@ -89,7 +89,7 @@
     const detail = element("div","support-app-lesson-info");
     detail.append(element("strong","",safeText(entry.lesson.name,"حصة بدون عنوان")));
     const secondary = [entry.lesson.subject,entry.lesson.platform,
-      entry.lesson.duration ? String(entry.lesson.duration)+" دقيقة" : null]
+      entry.duration ? String(entry.duration)+" دقيقة" : null]
       .filter(Boolean).map(String).join(" · ");
     if (secondary) detail.append(element("small","",secondary));
     card.append(time,detail,chip(lessonType(entry.lesson.type),
@@ -105,7 +105,7 @@
       const schedules = Array.isArray(lesson.schedules) ? lesson.schedules : [];
       schedules.forEach(s => {
         const day = displayDay(s?.day);
-        const record = { lesson, time:safeText(s?.time,"") };
+        const record = { lesson, duration:s?.duration||lesson.duration, time:safeText(s?.time,"") };
         if (grouped.has(day)) grouped.get(day).push(record);
         else extras.push({day:day||"غير محدد",...record});
       });

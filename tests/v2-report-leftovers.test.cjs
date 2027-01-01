@@ -15,9 +15,13 @@ test("week and month share one day/week/month bar",()=>{
     assert.match(bar,/href="D-(home|desktop)\.dc\.html"[^>]*>اليوم/,f);
   }
 });
-test("packages are one tap from attendance on the phone, with one button colour",()=>{
-  assert.match(body("D-att-groups.dc.html"),/<nav aria-label="الحضور والباقات".*href="D-packages\.dc\.html"/s);
-  assert.match(body("D-packages.dc.html"),/<nav aria-label="الحضور والباقات".*href="D-att-groups\.dc\.html"/s);
+test("attendance, packages and the month account are one tap apart on the phone, with one button colour",()=>{
+  const tabs={"D-att-groups":"D-att-groups","D-packages":"D-packages","D-money":"D-money"};
+  for(const page of Object.keys(tabs)){
+    const nav=body(page+".dc.html").match(/<nav aria-label="الحضور والباقات والحساب"[\s\S]*?<\/nav>/)?.[0]||"";
+    for(const other of Object.keys(tabs))assert.equal(nav.includes('href="'+other+'.dc.html"'),other!==page,page+" → "+other);
+    assert.equal((nav.match(/aria-current="page"/g)||[]).length,1,page+" marks itself");
+  }
   for(const f of ["D-packages","D-desk-packages"])assert.match(body(f+".dc.html"),/onClick="\{\{k\.renew\}\}"[^>]*background:var\(--ink\)/);
 });
 test("the trash has one name and the welcome is one screen",()=>{

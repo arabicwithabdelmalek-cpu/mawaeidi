@@ -82,7 +82,7 @@
     attendance:"desk-attendance","att-report":"desk-report",students:"desk-students","student-profile":"desk-profile",
     world:"desk-world",reminders:"desk-reminders",trash:"desk-trash",backup:"desk-backup",install:"desk-install",
     "account-m":"account","admin-m":"admin",states:"desk-states",
-    packages:"desk-packages","att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
+    packages:"desk-packages",money:"desk-money","att-groups":"desk-att-groups","att-group":"desk-att-group","att-session":"desk-att-session","att-export":"desk-att-export",
     "admin-member":"desk-admin-member","admin-password":"desk-admin-password","admin-stats":"desk-admin-stats",
     "student-form":"desk-student-form","student-import":"desk-student-import","student-followups":"desk-student-followups",
     "students-filter":"desk-students-filter","students-summary":"desk-students-summary","student-account":"desk-student-account",
@@ -99,7 +99,7 @@
 
   // الشاشات اللي بقت بالبيانات الحقيقية
   const WIRED=new Set(["home","desktop","week","desk-week","status","desk-status","attendance","desk-attendance","students","desk-students","student-profile","desk-profile","add","desk-add","lesson-form","desk-lesson","world","desk-world","reminders","desk-reminders","trash","desk-trash","backup","desk-backup","install","desk-install","account","account-m","month","desk-month","att-report","desk-report","admin","admin-m","splash","desk-splash","onboarding","desk-onboarding",
-    "packages","desk-packages","att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
+    "packages","desk-packages","money","desk-money","att-groups","desk-att-groups","att-group","desk-att-group","att-session","desk-att-session","att-export","desk-att-export",
     "admin-member","desk-admin-member","admin-password","desk-admin-password","admin-stats","desk-admin-stats",
     "student-form","desk-student-form","student-import","desk-student-import","student-followups","desk-student-followups",
     "students-filter","desk-students-filter","students-summary","desk-students-summary","student-account","desk-student-account",
@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=76";
+    frame.src="./v2/D-"+name+".dc.html?v=78";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -249,7 +249,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=76&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=78&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -351,7 +351,7 @@
     flashTimer=setTimeout(()=>box.remove(),action?10000:4500);
   }
   // لو المستخدم ساب الشاشة وهي بتحفظ، منرجعوش من المكان اللي راحه
-  function savedAndClose(text,screens){if(sheet&&screens.includes(sheetName))closeSheet();else if(screens.includes(current))back();else notify();flash(text)}
+  function savedAndClose(text,screens,action,failed){if(sheet&&screens.includes(sheetName))closeSheet();else if(screens.includes(current))back();else notify();flash(text,action,failed)}
   window.addEventListener("popstate",()=>{if(sheet){if(leaveOk(sheet))closeSheet();else try{history.pushState({v2:sheetName},"")}catch{}return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
   window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;const open=sheetDraft();load(variant(current),snapshot(true));reopenSheet(open)}});
@@ -421,7 +421,7 @@
   // أقرب وقت فاضي للميعاد المطلوب في نفس اليوم (قبله أو بعده)
   function nearestFree(o,date,time,scope){
     if(!o||!validDateKey(date)||!TIME_RE.test(time))return "";
-    const want=mins(time),length=Number(o.lesson.duration||60),soonest=date===currentDateKey()?mins(currentTimeKey()):0;
+    const want=mins(time),length=Number(o.duration||o.lesson.duration||60),soonest=date===currentDateKey()?mins(currentTimeKey()):0;
     for(let step=15;step<=720;step+=15)for(const at of [want+step,want-step]){
       if(at<Math.max(8*60,soonest)||at+length>23*60)continue;
       const clock=String(Math.floor(at/60)).padStart(2,"0")+":"+String(at%60).padStart(2,"0");
@@ -701,13 +701,20 @@
     const times=lesson.schedules.map(s=>s.day+"|"+s.time);
     return new Set(times).size!==times.length;
   }
-  async function addLesson(raw,startOn="",track=true){
+  // الأيام اللي فاتت قبل ما الحصة تتضاف: حصة في يوم بره المواعيد (extra)، وحالة كل يوم (marks)، كله في حفظة واحدة مع الحصة
+  function withPast(lesson,past,startOn=""){
+    const M=window.MawaeidiLessonModel;let next=startOn?M.withLessonStart(lesson,startOn):lesson;
+    for(const x of past?.extra||[])next=M.withExtraDay(next,x.date,x.time,x);
+    for(const m of past?.marks||[])next=lessonWithSessionStatus(next,{lessonId:next.id,date:m.date,time:m.time,kind:m.kind||"base",recordId:m.recordId||""},m.status,"","",m.note||"",m.why||"");
+    return next;
+  }
+  async function addLesson(raw,startOn="",track=true,past=null){
     const lesson=buildLesson(raw);
     if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
     // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها، إلا لو المعلم اختار من غيره وهو بيضيفها
     if(track&&lesson.type==="teach"&&lesson.studentType==="group")
-      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn)?lesson:null;
-    return await commit([...lessons,startOn?window.MawaeidiLessonModel.withLessonStart(lesson,startOn):lesson])?lesson:null;
+      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn,past)?lesson:null;
+    return await commit([...lessons,withPast(lesson,past,startOn)])?lesson:null;
   }
 
   // تعديل حصة: نفس مسار الحفظ بتاع المحرر القديم (ومعاه إعداد الحضور للمجموعات)
@@ -715,12 +722,11 @@
     try{return currentUser&&attendanceWorkspace?!!await attendanceWorkspace.configuration(currentUser.id,lessonId):false}
     catch(error){console.warn("[v2] attendance config",error);return null}
   }
-  async function saveLesson(lesson,attendanceChange,resume=false,startOn=""){
+  async function saveLesson(lesson,attendanceChange,resume=false,startOn="",past=null){
     if(!scheduleWriteAllowed()||duplicateTime(lesson))return false;
     const previous=lessons,exists=lessons.some(l=>l.id===lesson.id);
     if(resume){lesson=changePause(lesson,false);if(conflicts(lesson).length)return false}
-    lesson=window.MawaeidiLessonModel.reviseSchedule(previous.find(l=>l.id===lesson.id),lesson);
-    if(startOn)lesson=window.MawaeidiLessonModel.withLessonStart(lesson,startOn);
+    lesson=withPast(window.MawaeidiLessonModel.reviseSchedule(previous.find(l=>l.id===lesson.id),lesson),past,startOn);
     lessons=exists?lessons.map(l=>l.id===lesson.id?lesson:l):[...lessons,lesson];
     try{if(!await persist(false,attendanceChange||null)){lessons=previous;notify();return false}}
     catch(error){lessons=previous;console.error("[v2] save lesson",error);notify();return false}
@@ -746,7 +752,7 @@
     if(o.lesson?.attendance==="off")return true;
     let start=null;try{start=wallTimeToInstant(o.date,o.time,SCHEDULE_TIMEZONE)}catch{}
     if(!start)return o.date<=addDaysToDateKey(currentDateKey(),-2);
-    return start.getTime()+(Number(o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
+    return start.getTime()+(Number(o.duration||o.lesson?.duration)||60)*60000+AUTO_DONE_MS<=Date.now();
   }
   function awaiting(o){return !!o&&occurrenceRawStatus(o)==="default"&&occurrenceHasEnded(o)&&!autoDone(o)}
   // كشف المجموعة: الحضور بتاعها متخزن في كشوف لوحدها، فبنحمّل كشوف الشهر مرة ونعرف منها مين لسه من غير كشف
@@ -755,9 +761,10 @@
     const key=(currentUser?.id||"")+":"+ym,old=rollCache.get(key);
     if(old&&(old.loading||Date.now()-old.at<5*60000))return old.rows;
     const entry={loading:true,at:Date.now(),rows:old?old.rows:null};rollCache.set(key,entry);
-    Promise.resolve().then(()=>attendanceMonth(ym)).then(rows=>{entry.rows=rows},()=>{}).then(()=>{entry.loading=false;entry.at=Date.now();if(rollCache.get(key)===entry)notify()});
+    Promise.resolve().then(()=>attendanceMonth(ym)).then(rows=>{entry.rows=rows;entry.failed=false},()=>{entry.failed=true}).then(()=>{entry.loading=false;entry.at=Date.now();if(rollCache.get(key)===entry)notify()});
     return entry.rows;
   }
+  const rollFailed=ym=>!!rollCache.get((currentUser?.id||"")+":"+ym)?.failed;
   // بيرجع true بس لو الكشوف اتحمّلت، والمجموعة شغالة في الحضور، والحصة دي من غير كشف
   function rollWaiting(o){
     if(!o||o.lesson?.type!=="teach"||!isGroupLesson(o.lesson)||!awaiting(o))return false;
@@ -824,6 +831,87 @@
     const active=changePause(cur,false);
     if(active!==cur&&conflicts(active).length)return false;
     return saveLesson({...active,billing:P.renewBilling(active,pkg(cur),size,currentDateKey())});
+  }
+  // ===== حساب الشهر =====
+  // الأسعار والفلوس اللي دخلت في جدول لوحده مش جوه الحصة: نسخة قديمة من البرنامج بتمسح من الحصة أي خانة ما تعرفهاش،
+  // ومسح الحصة ما يغيّرش اللي دخل في شهر فات. وما بيظهرش لحد غير صاحبه (ولا في «ادخل حسابه»).
+  const MONEY="mawaeidi_money",MONEY_COLS="id,lesson_id,kind,per,on_date,amount,currency,title,detail,note,created_at";
+  const MM=()=>window.MawaeidiMoney||null;
+  let moneyBox={user:"",state:"idle",rows:[],at:0},moneyMemo={key:null,map:new Map()};
+  function money(){
+    if(VIEWING||!MM())return {state:"hidden",rows:[]};
+    const user=cloudReady&&currentUser?.id||"";
+    if(moneyBox.user!==user)moneyBox={user,state:"idle",rows:[],at:0};
+    if(user&&moneyBox.state==="idle")moneyLoad();
+    return moneyBox;
+  }
+  async function moneyLoad(){
+    const box=moneyBox;if(!box.user||box.busy)return;
+    box.busy=true;if(box.state!=="ready")box.state="loading";
+    let data=null,error=null;
+    try{({data,error}=await cloud.from(MONEY).select(MONEY_COLS).eq("user_id",box.user).order("on_date").order("created_at"))}catch(e){error=e}
+    box.busy=false;if(moneyBox!==box)return;
+    if(error){console.warn("[v2] money",error);if(box.state!=="ready")box.state="error"}
+    else{const old=JSON.stringify(box.rows);box.rows=MM().cleanRows(data);box.state="ready";box.at=Date.now();if(old===JSON.stringify(box.rows)&&box.told)return;box.told=true}
+    notify();
+  }
+  // فتح الصفحة بيجيب اللي اتسجّل من جهاز تاني (مرة كل دقيقة بالكتير)
+  const moneyRefresh=()=>{const box=money();if(box.state==="error"||box.state==="ready"&&Date.now()-box.at>60000)moneyLoad()};
+  // كل صف رقمه بيتعمل هنا، فلو الرد ضاع في السكة وجرّبنا تاني الفلوس ما بتتسجلش مرتين
+  async function moneyWrite({insert=[],update=[],remove=[]}){
+    const box=money();if(box.state!=="ready")return false;
+    const mine=()=>moneyBox===box&&currentUser?.id===box.user,keep=rows=>{box.rows=MM().cleanRows(rows)};
+    try{
+      for(const r of insert){
+        const row={per:"",title:"",detail:"",note:"",...r,id:r.id||makeId(),user_id:box.user};
+        let {data,error}=await cloud.from(MONEY).insert(row).select(MONEY_COLS).single();
+        if(error){const again=await cloud.from(MONEY).select(MONEY_COLS).eq("user_id",box.user).eq("id",row.id).maybeSingle();if(again.error||!again.data)throw error;data=again.data}
+        if(!mine())return false;
+        keep(box.rows.filter(x=>x.id!==data.id).concat(data));
+      }
+      for(const {id,...values} of update){
+        const {data,error}=await cloud.from(MONEY).update(values).eq("user_id",box.user).eq("id",id).select(MONEY_COLS).maybeSingle();
+        if(error||!data)throw error||new Error("money_row_missing");
+        if(!mine())return false;
+        keep(box.rows.map(x=>x.id===id?data:x));
+      }
+      for(const id of remove){
+        const {error}=await cloud.from(MONEY).delete().eq("user_id",box.user).eq("id",id);
+        if(error)throw error;
+        if(!mine())return false;
+        keep(box.rows.filter(x=>x.id!==id));
+      }
+      notify();return true;
+    }catch(error){console.error("[v2] money save",error);if(mine())moneyLoad();notify();return false}
+  }
+  const moneyEnv=()=>({today:currentDateKey(),occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>autoDone(o)});
+  function moneyCached(name,make){
+    const key=[lessons,money().rows,Math.floor(Date.now()/60000)];
+    if(!moneyMemo.key||key.some((x,i)=>x!==moneyMemo.key[i]))moneyMemo={key,map:new Map()};
+    if(!moneyMemo.map.has(name))moneyMemo.map.set(name,make());
+    return moneyMemo.map.get(name);
+  }
+  const moneyReport=ym=>moneyCached("r"+ym,()=>MM().monthReport(lessons,money().rows,ym,moneyEnv()));
+  const moneyAccount=lesson=>moneyCached("a"+lesson.id,()=>MM().account(lesson,money().rows,moneyEnv()));
+  const moneyPriceOf=(lesson,period)=>money().state==="ready"&&lesson?MM().priceFor(lesson,money().rows,moneyEnv(),period):null;
+  // {kind:"package"|"month",start,amount,currency}
+  async function moneyPrice(lesson,change){
+    if(money().state!=="ready")return false;
+    const plan=MM().planPrice(lesson,money().rows,moneyEnv(),change);
+    return !plan.insert.length&&!plan.update.length||moneyWrite(plan);
+  }
+  // بعد حفظ الحصة: السعر الجديد، ولو الحساب ما بقاش شهري الشهور القديمة بتفضل بسعرها
+  async function moneyAfterLesson(id,price){
+    const box=money(),L=lessons.find(l=>l.id===id);
+    if(!L||box.state!=="ready")return !price;
+    const mode=L.billing?.mode||"none",monthly=box.rows.filter(r=>r.lesson_id===id&&r.kind==="price"&&r.per==="month");
+    if(mode==="none"&&monthly.length&&monthly[monthly.length-1].amount){
+      const ym=MM().monthOf(currentDateKey()),used=moneyEnv();let held=false;
+      for(let d=ym+"-01";d<=used.today&&!held;d=addDaysToDateKey(d,1))held=used.occurrences(d,[L]).some(o=>window.MawaeidiPackage.isUsed(o,used.ended));
+      if(!await moneyWrite({insert:[{lesson_id:id,kind:"price",per:"month",on_date:(held?MM().nextMonth(ym):ym)+"-01",amount:0,currency:monthly[monthly.length-1].currency}]}))return false;
+    }
+    if(!price||mode==="none")return true;
+    return moneyPrice(L,{kind:mode==="package"?"package":"month",start:mode==="package"?L.billing.start:MM().monthOf(currentDateKey())+"-01",...price});
   }
   async function trashLesson(id){
     if(!scheduleWriteAllowed()||!lessons.some(l=>l.id===id))return false;
@@ -1331,6 +1419,8 @@
     const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId)
       .order("source_date").order("source_time").order("lesson_id"));
     const {start,end}=monthBounds(ym),today=currentDateKey(),time=currentTimeKey();
+    // أول الشهر: كشوف آخر أسبوعين اللي لسه ما اتسجلتش ما تختفيش لمجرد إن الشهر اتغيّر
+    const since=addDaysToDateKey(today,-13),until=addDaysToDateKey(start,-1),lately=ym===today.slice(0,7)&&since<=until;
     const byLesson=new Map();
     for(const record of records){if(!byLesson.has(record.lesson_id))byLesson.set(record.lesson_id,[]);byLesson.get(record.lesson_id).push(record)}
     const ids=[...new Set(groups.map(g=>g.lesson_id).concat([...byLesson.keys()]))];
@@ -1341,6 +1431,7 @@
       const active=!!group.active_since&&isGroupLesson(lesson);
       const sessions=model.monthlySessions({group,lesson,records:saved,start,end});
       const summary=model.summarize(sessions,today,active?lesson.groupStudents:[],time);
+      const earlier=lately&&active?model.monthlySessions({group,lesson,records:saved,start:since,end:until}):[];
       const overall={present:0,excused:0,absent:0,unrecorded:0};
       const hidden=model.hiddenKeys(lesson);
       const recorded=saved.filter(r=>!hidden.has(model.recordKey(r))&&Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
@@ -1348,7 +1439,7 @@
       const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
       const last=saved[saved.length-1];
       const roster=active?model.studentNames(lesson.groupStudents).length:(last&&Array.isArray(last.students)?last.students.length:0);
-      return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,summary,
+      return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,earlier,summary,
         saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,lastDate:last?last.session_date:"",roster};
     }).filter(g=>g.active||g.saved);
   }
@@ -1488,7 +1579,8 @@
     instant:(date,time)=>{try{const i=wallTimeToInstant(date,time,SCHEDULE_TIMEZONE);return i?i.getTime():null}catch{return null}},
     zoneEntry:z=>{try{return timeZoneEntry(z)}catch{return null}},
     zoneOffset:(z,d)=>{try{return zoneOffsetMinutes(d||new Date(),z)}catch{return 0}},
-    attendanceConfig,saveLesson,trashLesson,zones,normalizeLesson:l=>normalizeLesson(l),
+    attendanceConfig,saveLesson,withPast,trashLesson,zones,
+    money,moneyLoad,moneyRefresh,moneyWrite,moneyReport,moneyAccount,moneyPriceOf,moneyPrice,moneyAfterLesson,newId:()=>makeId(),normalizeLesson:l=>normalizeLesson(l),
     reviseSchedule:(previous,draft)=>window.MawaeidiLessonModel.reviseSchedule(previous,draft),buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     refreshStudents,
@@ -1512,8 +1604,8 @@
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
-    pkg,pkgRenew,packageAction,attendanceEnable,viewing:()=>VIEWING,autoDone,awaiting,rollWaiting,firstUpcoming,pauseLessons,lessonPaused,
-    occurrences:date=>datedOccurrencesForDate(date,lessons),
+    pkg,pkgRenew,packageAction,attendanceEnable,viewing:()=>VIEWING,autoDone,awaiting,rollWaiting,rollMonth,rollFailed,firstUpcoming,pauseLessons,lessonPaused,
+    occurrences:date=>datedOccurrencesForDate(date,lessons),occurrencesOf:(date,lesson)=>datedOccurrencesForDate(date,[lesson]),
     status:o=>occurrenceStatus(o),
     rawStatus:o=>occurrenceRawStatus(o),
     inactive:o=>occurrenceIsInactive(o),
@@ -1559,7 +1651,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete","moneyWrite","moneyPrice","moneyAfterLesson"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

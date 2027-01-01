@@ -916,9 +916,10 @@
       daySum:active.length?U.countAr(active.length)+"، "+Math.floor(mins/60)+" س"+(mins%60?" و"+(mins%60)+" د":""):appts.hasAppointments?"مواعيد شخصية":"راحة",
       axis:Array.from({length:H1-H0},(_,k)=>({label:lab(H0+k),top:(k*PX)+"px",color:isToday&&H0+k===Math.floor(NOW)?"var(--learn)":"var(--muted)",w:isToday&&H0+k===Math.floor(NOW)?"700":"400",add:addAt((H0+k)*60)})),
       slot:PX+"px",fullH:((H1-H0)*PX)+"px",nowOn:isToday&&NOW>=H0&&NOW<=H1,nowTop:((NOW-H0)*PX)+"px",nowClock:h12(nowMin),
-      addDay:()=>H.go("add",{d:sel})};
+      addDay:()=>H.go("add",{d:sel}),
+      ...window.V2WeekRoom?.(c,H,{keys,today,dayIdx,wk,byDay:keys.map(k=>H.occurrences(k).filter(vis))})};
   };
-  window.V2WeekBase=weekBase;
+  window.V2WeekBase=weekBase;window.V2WeekStatus=statusOf;
 })();
 
 // ===== الجدول الأسبوعي (كمبيوتر: desk-week) =====
@@ -1016,7 +1017,8 @@
       rows,days,srcs,xWkRange:range+(wk===0?" · هذا الأسبوع":wk===1?" · الأسبوع الجاي":wk===-1?" · الأسبوع اللي فات":""),
       wkPrev:()=>c.setState({v2wk:wk-1,v2extra:[]}),wkNext:()=>c.setState({v2wk:wk+1,v2extra:[]}),wkNow:()=>c.setState({v2wk:0,v2extra:[]}),
       otherWeek:wk!==0,xWkFull:!weekEmpty,xWkEmpty:weekEmpty,weekSummary,
-      cancelCount:String(cancelCount),cancelSel:String(onlyCancelled),cancelToggle:()=>c.setState({v2cancel:!onlyCancelled})};
+      cancelCount:String(cancelCount),cancelSel:String(onlyCancelled),cancelToggle:()=>c.setState({v2cancel:!onlyCancelled}),
+      full,compact:!full,...window.V2WeekRoom?.(c,H,{keys,today,dayIdx:base.dayIdx,wk,byDay:shownByDay})};
   };
 })();
 

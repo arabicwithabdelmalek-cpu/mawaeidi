@@ -1,0 +1,109 @@
+/* بداية الحصة والأيام اللي فاتت والسعر (في الإضافة والتعديل)، وصفحة «حساب الشهر» */
+.start-ask,.past-days{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.start-ask{border-color:var(--gold);background:var(--learn-bg)}
+.start-ask>b{font-size:14px;line-height:1.7;color:var(--text)}
+.start-ask>div{display:flex;flex-wrap:wrap;gap:6px}
+.start-ask>div>button{min-height:44px;padding:0 14px;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.start-ask>label{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
+.start-ask .mw-time,.past-add>*{min-height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;font-size:14px}
+.past-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px;font-size:14px;color:var(--text)}
+.past-days button{font-family:inherit;cursor:pointer}
+.past-top button,.past-more{min-height:44px;padding:0 10px;border:0;background:none;color:var(--brand);font-size:13px;font-weight:700}
+.past-top button{margin-block:-8px;text-decoration:underline;text-underline-offset:4px}
+.past-row{display:flex;align-items:center;gap:8px}
+.past-row>span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.5}
+.past-row b{font-size:14px;font-weight:600;color:var(--text)}
+.past-row small{font-size:12px;color:var(--muted)}
+.past-row select{flex:none;width:min(52%,200px);min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;font-size:14px}
+.past-del{width:40px;height:44px;flex:none;border:0;border-radius:12px;background:none;color:var(--bad);font-size:20px}
+.past-more{align-self:flex-start;padding-inline:0}
+.past-add{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px}
+.past-add>*{min-width:0;padding:0 10px}
+.past-add>.past-ok{border-color:var(--ink);background:var(--ink);color:var(--on-ink);font-weight:700}
+.past-add>.past-ok[aria-disabled=true]{opacity:.5;cursor:default}
+.past-days>small{font-size:13px;line-height:1.7;color:var(--muted)}
+.pkg-missed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--gold);border-radius:12px;background:var(--learn-bg);font-size:13px;line-height:1.7;color:var(--text)}
+.pkg-missed button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pkg-missed button[data-quiet=true]{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.price-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+.price-field>label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;font-weight:600;color:var(--muted)}
+.price-field input,.price-field select{width:100%;height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;font-size:16px}
+.price-field select{width:auto;max-width:150px;font-size:14px}
+.price-field input[aria-invalid=true]{border-color:var(--bad)}
+.price-field>small{grid-column:1/-1;font-size:13px;line-height:1.6;color:var(--muted)}
+.price-field>small[data-bad=true]{color:var(--bad);font-weight:600}
+
+/* سطر السعر في كارت الباقة وصفحة الطالب: بيفتح حساب الشهر */
+.pay-line{align-self:flex-start;min-height:32px;padding:0;border:0;background:none;color:var(--brand);font-family:inherit;font-size:13px;font-weight:700;line-height:1.6;text-align:start;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;cursor:pointer}
+.pay-line[data-paid=false]{color:var(--learn)}
+.pay-line:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+@media(max-width:1023px){.pay-line{min-height:44px}}
+
+/* ===== حساب الشهر ===== */
+.mo-month{display:flex;align-items:center;gap:2px;box-sizing:border-box;min-height:54px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.mo-month b{min-width:112px;font-size:15px;text-align:center;color:var(--brand)}
+.mo-month button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:none;color:var(--brand);cursor:pointer}
+.mo-month button[aria-disabled=true]{opacity:.3;cursor:default}
+.mo-now{min-height:54px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.mo-tools{display:flex;align-items:center;gap:6px}
+.mo-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.mo-split>div{display:flex;flex-direction:column;gap:20px;min-width:0}
+.mo-card{box-sizing:border-box;padding:20px 24px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--panel-shadow,none)}
+.mo-card button,.mo-card input,.mo-card select{font-family:inherit}
+.mo-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.mo-head h2{margin:0;font-size:16px;font-weight:700;color:var(--brand)}
+.mo-head>span{font-size:15px;font-weight:700;color:var(--learn)}
+.mo-add{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--brand);font-size:14px;font-weight:700;cursor:pointer}
+.mo-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;color:var(--muted);font-size:15px}
+.mo-sum b{color:var(--brand);font-weight:700;font-variant-numeric:tabular-nums}
+.mo-total b{font-size:28px;line-height:1.5}
+.mo-sub-total b{font-size:18px}
+.mo-sub{margin:0;font-size:14px;line-height:1.7;color:var(--muted)}
+.mo-none{margin:10px 0 0;font-size:14px;line-height:1.8;color:var(--muted)}
+.mo-list{display:flex;flex-direction:column;margin-top:10px}
+.mo-item{border-top:1px solid var(--line2)}
+.mo-dues .mo-list{margin-top:4px}
+.mo-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;border:0;background:none;color:var(--text);text-align:start;cursor:pointer}
+.mo-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.mo-who b{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.mo-who small{font-size:13px;line-height:1.6;color:var(--muted)}
+.mo-n{flex:none;display:flex;align-items:baseline;gap:5px;font-size:13px;color:var(--muted)}
+.mo-n b{font-size:16px;color:var(--brand);font-variant-numeric:tabular-nums}
+.mo-act{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700}
+.mo-act.light{border:1px solid var(--line);background:none;color:var(--brand)}
+.mo-extra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;margin:0 0 10px;padding:2px 12px;border-radius:12px;background:var(--learn-bg);font-size:13px;color:var(--learn)}
+.mo-extra button{min-height:44px;padding:0 6px;border:0;background:none;color:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.mo-form{display:flex;flex-direction:column;gap:12px;margin:4px 0 16px;padding:16px;border-radius:12px;background:var(--paper)}
+.mo-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mo-when>label:last-child:nth-child(odd){grid-column:1/-1}
+.mo-start{margin-top:12px}
+.mo-form label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;font-weight:600;color:var(--muted)}
+.mo-form :is(input,select){width:100%;height:48px;min-width:0;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px}
+.mo-form p{margin:0;font-size:13px;line-height:1.7;color:var(--muted)}
+.mo-err{font-size:14px;font-weight:600;line-height:1.7;color:var(--bad)}
+.mo-foot{display:flex;flex-wrap:wrap;gap:8px}
+.mo-foot button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font-size:14px;font-weight:700;cursor:pointer}
+.mo-foot .main{border-color:var(--ink);background:var(--ink);color:var(--on-ink)}
+.mo-foot .main[aria-disabled=true]{opacity:.6}
+.mo-foot .end{margin-inline-start:auto;border-color:transparent;background:none}
+.mo-foot .del{color:var(--bad)}
+.mo-wait{padding:40px 20px;text-align:center;font-size:15px;line-height:1.8;color:var(--muted)}
+.mo-wait button{display:block;margin:12px auto 0}
+.mo-card :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(hover:hover){button.mo-row:hover b:first-child{color:var(--brand)}.mo-item:hover{background:color-mix(in srgb,var(--paper) 45%,var(--card))}}
+@media(max-width:1023px){
+ .mo-split{grid-template-columns:minmax(0,1fr);gap:16px}
+ .mo-split>div{gap:16px}
+ .mo-card{padding:14px 16px}
+ .mo-month{justify-content:space-between}
+ .mo-month button{width:48px}
+ .mo-when{grid-template-columns:minmax(0,1fr)}
+ .mo-foot .main{flex:1}
+ /* الموبايل: المبلغ فوق زرار «استلمت» عشان الاسم ياخد سطره */
+ .mo-dues .mo-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;padding:10px 0}
+ .mo-dues :is(.river-face,.mo-who){grid-row:1/3}
+ .mo-dues .mo-n{grid-area:1/3;justify-content:center}
+ .mo-dues .mo-act{grid-area:2/3;justify-content:center;min-height:36px}
+}
+/* عناوين أقسام الباقات تحت الصورة، عشان تبان بالليل */
+@media(min-width:1024px){.has-scene .pkg-sections{margin-top:44px}}

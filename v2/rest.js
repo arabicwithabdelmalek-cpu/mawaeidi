@@ -221,6 +221,7 @@
       p.related?["المجموعات والكشوف",p.related.groups+" مجموعة · "+p.related.sessions+" كشف، والموجود محفوظ"]:null,
       p.related?["المواعيد الشخصية والمتابعات",p.related.events+" موعد · "+p.related.followups+" متابعة"]:null,
       p.related&&p.related.recaps?["وقفنا فين؟",nAr(p.related.recaps,"ملاحظة واحدة","ملاحظتين","ملاحظات","ملاحظة")]:null,
+      p.related&&p.related.money?["الأسعار والفلوس",nAr(p.related.money,"سطر واحد","سطرين","سطور","سطر")]:null,
       p.legacyFull?["نسخة قديمة","من غير كشوف أو متابعات أو مواعيد شخصية"]:null,
       p.settings?["الإعدادات","عرض الجدول والساعة"]:null,
       p.trash!=null?["سلة المحذوفات",nAr(p.trash,"عنصر واحد","عنصرين","عناصر","عنصر")]:null].filter(Boolean).map(([l,v])=>({l,v}));

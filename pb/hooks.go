@@ -255,6 +255,14 @@ func registerHooks(app *pocketbase.PocketBase) {
 		return e.Next()
 	})
 
+	// mawaeidi_money
+	app.OnRecordCreate("mawaeidi_money").BindFunc(func(e *core.RecordEvent) error {
+		if strings.TrimSpace(e.Record.GetString("created_at")) == "" {
+			e.Record.Set("created_at", nowISO())
+		}
+		return e.Next()
+	})
+
 	// mawaeidi_events revision bump
 	app.OnRecordCreate("mawaeidi_events").BindFunc(liveRecordHook(func(e *core.RecordEvent) error {
 		if e.Record.GetInt("revision") <= 0 {

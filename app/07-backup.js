@@ -59,10 +59,17 @@ const backupSections={
   sessions:{table:"mawaeidi_attendance_sessions",fields:"lesson_id,source_date,source_time,session_date,session_time,topic,students,revision",key:["lesson_id","source_date","source_time"]},
   events:{table:"mawaeidi_events",fields:"title,starts_at,meeting_url,location,notes,reminder_leads,updated_at",key:["title","starts_at","meeting_url","location","notes","reminder_leads"]},
   followups:{table:"mawaeidi_student_followups",fields:"student_id,kind,body,due_on,done_at,created_at",key:["student_id","created_at","kind","body","due_on"]},
-  recaps:{table:"mawaeidi_lesson_recaps",fields:"lesson_id,student_id,source_slot,session_slot,topic,homework,next_step",key:["lesson_id","source_slot"]}
+  recaps:{table:"mawaeidi_lesson_recaps",fields:"lesson_id,student_id,source_slot,session_slot,topic,homework,next_step",key:["lesson_id","source_slot"]},
+  // الأسعار والفلوس اللي دخلت. السعر واحد لكل تاريخ، فاللي في الحساب بيفضل، والدفعات بتتعدّ بعددها
+  money:{table:"mawaeidi_money",fields:"lesson_id,kind,per,on_date,amount,currency,title,detail,note,created_at",
+    key:r=>r.kind==="price"?[r.kind,r.lesson_id,r.per||"",r.on_date]:[r.kind,r.lesson_id,r.on_date,Number(r.amount),r.currency,r.detail||"",r.note||""]}
 };
+// حاجات اتضافت للنسخة بعد كده: الملفات القديمة من غيرها، وبترجع عادي
+const LATER_SECTIONS=["recaps","money"];
 async function backupSectionRows(section,owner){
   const {data,error}=await cloud.from(section.table).select(section.fields).eq("user_id",owner).order("id");
+  // السيرفر بيتحدّث بعد الموقع بدقايق: لحد ما جدول الفلوس يتعمل مفيش حاجة فيه تتنسخ
+  if(error?.status===404&&section.table==="mawaeidi_money")return [];
   if(error)throw error;
   if(currentUser?.id!==owner||!cloudReady)throw new Error("backup_account_changed");
   if(data?.length>=20000)throw new Error("backup_section_limit");
@@ -81,8 +88,7 @@ function inspectRelatedBackup(raw,counts,students){
   const userIds=new Set(students.items.map(x=>x.student.id));
   if(userIds.size!==students.items.length)throw new Error("duplicate_student_id");
   for(const [name,section] of Object.entries(backupSections)){
-    // Files made before the lesson notes were included have no recaps list.
-    if(name==="recaps"&&raw.recaps===undefined&&counts.recaps===undefined){checked.recaps=[];continue}
+    if(LATER_SECTIONS.includes(name)&&raw[name]===undefined&&counts[name]===undefined){checked[name]=[];continue}
     const rows=raw[name];
     if(!Array.isArray(rows)||rows.length!==counts[name]||rows.length>100000)throw new Error("invalid_related_count");
     checked[name]=rows.map(item=>{
@@ -102,6 +108,12 @@ function inspectRelatedBackup(raw,counts,students){
       if(name==="followups"&&(!userIds.has(row.student_id)||!text(row.body,2000)))throw new Error("invalid_followup");
       if(name==="recaps"&&(!id(row.lesson_id)||!slot(row.source_slot)||!slot(row.session_slot)||!text(row.topic,180)||
         String(row.homework||"").length>600||String(row.next_step||"").length>1000))throw new Error("invalid_recap");
+      if(name==="money"){
+        if(!id(row.lesson_id)||!["price","payment"].includes(row.kind)||!["","month","package"].includes(row.per||"")||!validDateKey(row.on_date)||
+          !(Number.isFinite(row.amount)&&row.amount>=0&&row.amount<=1e9)||!/^[A-Z]{3}$/.test(row.currency)||
+          String(row.title||"").length>300||String(row.detail||"").length>200||String(row.note||"").length>500||String(row.created_at||"").length>64)throw new Error("invalid_money");
+        for(const k of ["per","title","detail","note","created_at"])row[k]=String(row[k]||"");
+      }
       return row;
     });
   }
@@ -129,7 +141,7 @@ async function mergeRelatedBackup(related,ids,owner,checkAccount){
   for(const [name,section] of Object.entries(backupSections)){
     checkAccount();
     const current=await backupSectionRows(section,owner);
-    const key=r=>JSON.stringify(section.key.map(k=>k==="source_time"?r[k].slice(0,5):r[k]??""));
+    const key=r=>JSON.stringify(typeof section.key==="function"?section.key(r):section.key.map(k=>k==="source_time"?r[k].slice(0,5):r[k]??""));
     const remaining=new Map();
     for(const r of current)remaining.set(key(r),(remaining.get(key(r))||0)+1);
     added[name]=0;
@@ -162,6 +174,7 @@ async function mergeRelatedBackup(related,ids,owner,checkAccount){
   attendanceWorkspace?.reset();
   if(typeof lessonRecaps!=="undefined")lessonRecaps?.reset();
   await eventsWorkspace?.refresh(true);
+  if(added.money&&typeof window!=="undefined")window.MawaeidiV2?.moneyLoad?.();
   return added;
 }
 async function createFullBackupPackage(){
@@ -408,7 +421,7 @@ function backupRestorePreviewMarkup(plan){
   const rows=[];
   if(plan.scheduleLessons)rows.push(`<p><strong>المواعيد:</strong> ${scheduleCount}</p>`);
   if(plan.studentPlan)rows.push(`<p><strong>الطلاب:</strong> ${studentCount} · <strong>الصور:</strong> ${photoCount}</p>`);
-  if(plan.related)rows.push(`<p>المجموعات ${plan.related.groups.length} · الكشوف ${plan.related.sessions.length} · المواعيد الشخصية ${plan.related.events.length} · المتابعات ${plan.related.followups.length} · ملاحظات «وقفنا فين؟» ${plan.related.recaps.length}</p><p>الكشوف الموجودة في الحساب هتفضل زي ما هي.</p>`);
+  if(plan.related)rows.push(`<p>المجموعات ${plan.related.groups.length} · الكشوف ${plan.related.sessions.length} · المواعيد الشخصية ${plan.related.events.length} · المتابعات ${plan.related.followups.length} · ملاحظات «وقفنا فين؟» ${plan.related.recaps.length} · الأسعار والفلوس ${plan.related.money.length}</p><p>الكشوف الموجودة في الحساب هتفضل زي ما هي.</p>`);
   else if(plan.source==="full")rows.push("<p>نسخة قديمة لا تحتوي على كشوف المجموعات أو المتابعات أو المواعيد الشخصية.</p>");
   if(plan.settings)rows.push("<p><strong>الإعدادات:</strong> عرض الجدول والساعة العالمية</p>");
   if(plan.trashItems)rows.push(`<p><strong>سلة المحذوفات:</strong> ${plan.trashItems.length} عنصر لم تنته مدة الاحتفاظ به</p>`);
@@ -524,7 +537,7 @@ async function confirmBackupRestore(){
     if(scheduleResult)summary.push(`${scheduleResult.added} موعد جديد و${scheduleResult.updated} موعد محدّث`);
     if(studentResult)summary.push(`${studentResult.inserted} طالب جديد و${studentResult.updated} طالب محدّث`);
     if(studentResult)summary.push(`${studentResult.restoredPhotos} صورة مستعادة`);
-    if(counts)summary.push(`تمت إضافة ${counts.groups} مجموعة و${counts.sessions} كشف و${counts.events} موعد شخصي و${counts.followups} متابعة و${counts.recaps} ملاحظة «وقفنا فين؟»`);
+    if(counts)summary.push(`تمت إضافة ${counts.groups} مجموعة و${counts.sessions} كشف و${counts.events} موعد شخصي و${counts.followups} متابعة و${counts.recaps} ملاحظة «وقفنا فين؟» و${counts.money} من الأسعار والفلوس`);
     if(settingsApplied)summary.push("تم استعادة إعدادات العرض");
     if(plan.trashItems)summary.push(`${trashAdded} عنصر جديد في سلة المحذوفات`);
     const photoWarning=studentResult?.photoFailures?.length?`\nتعذّر رفع ${studentResult.photoFailures.length} صورة، وبقيت البيانات الحالية دون حذف.`:"";

@@ -46,6 +46,20 @@ assert.throws(()=>ctx.inspectRelatedBackup(related,counts,{items:[]}),/invalid_f
  assert.equal((await ctx.mergeRelatedBackup(withNotes,ids,"new-owner",()=>{})).recaps,0);
  assert.throws(()=>ctx.inspectRelatedBackup({...related,recaps:[{...note,source_slot:"bad"}]},{...counts,recaps:1},plan),/invalid_recap/);
  assert.throws(()=>ctx.inspectRelatedBackup(related,{...counts,recaps:1},plan),/invalid_related_count/);
+ // Prices and payments: kept as they are, equal payments keep their number, a price already in the account wins.
+ const price={lesson_id:"lesson",kind:"price",per:"package",on_date:"2026-12-20",amount:1200,currency:"EGP",title:"",detail:"",note:"",created_at:"2026-12-20T12:00:00Z"};
+ const paid={lesson_id:"lesson",kind:"payment",per:"",on_date:"2026-12-27",amount:400,currency:"EGP",title:"رسول",detail:"",note:"",created_at:"2026-12-27T12:00:00Z"};
+ const money=[price,paid,{...paid,created_at:"2026-12-27T13:00:00Z"}],withMoney=ctx.inspectRelatedBackup({...related,recaps:[],money},{...counts,recaps:0,money:3},plan);
+ assert.equal(checked.money.length,0,"older files have no money");
+ assert.equal((await ctx.mergeRelatedBackup(withMoney,ids,"new-owner",()=>{})).money,3);
+ assert.equal((await ctx.mergeRelatedBackup(withMoney,ids,"new-owner",()=>{})).money,0,"restoring again adds nothing");
+ const dearer=ctx.inspectRelatedBackup({...related,money:[{...price,amount:900}]},{...counts,money:1},plan);
+ assert.equal((await ctx.mergeRelatedBackup(dearer,ids,"new-owner",()=>{})).money,0);
+ assert.deepEqual(store.get("mawaeidi_money").map(r=>[r.user_id,r.kind,r.amount]),[["new-owner","price",1200],["new-owner","payment",400],["new-owner","payment",400]]);
+ assert.equal((await ctx.createRelatedBackup("new-owner",[{id:"new"}])).counts.money,3);
+ for(const bad of [{amount:-1},{amount:"400"},{currency:"جنيه"},{on_date:"2026-13-01"},{kind:"gift"},{lesson_id:"<b>"}])
+  assert.throws(()=>ctx.inspectRelatedBackup({...related,money:[{...paid,...bad}]},{...counts,money:1},plan),/invalid_money/);
+ assert.throws(()=>ctx.inspectRelatedBackup(related,{...counts,money:1},plan),/invalid_related_count/);
  ctx.currentUser.id="changed";
  await assert.rejects(merge(),/backup_account_changed/);
  console.log("Related backup validation, owner binding, remapping and repeat merge passed.");

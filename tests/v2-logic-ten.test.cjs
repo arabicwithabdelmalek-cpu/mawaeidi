@@ -145,7 +145,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     c.state.a_bill={mode:"package",size:8,start:""};
     const v=A.add(c,{},H);
     assert.equal(v.pkgStart,D(7),"10:00 today already passed, so next week");
-    assert.match(v.pkgText,/أول حصة جاية/);
+    assert.match(v.pkgText,/^8 حصص من /);
   }
   // 1 + 10: ميعاد لحصة طالب موجود، ومن غير تعارض مع نفسه بعد الحفظ
   {

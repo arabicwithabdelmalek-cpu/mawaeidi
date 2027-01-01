@@ -338,21 +338,25 @@
     if(flashNote){text+=" "+flashNote;flashNote=""}
     clearTimeout(flashTimer);document.getElementById("v2Flash")?.remove();
     const box=document.createElement("div");
-    box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");box.textContent=(failed?"":"✓ ")+text;
+    box.id="v2Flash";box.dir="rtl";box.setAttribute("role","status");
+    box.appendChild(document.createElement("span")).textContent=(failed?"":"✓ ")+text;
     box.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:"+(isDesk()?"32px":"calc(104px + env(safe-area-inset-bottom))")+";z-index:2147483001;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:16px;background:#1d2b3e;color:#fff;border:1px solid rgba(231,201,132,.55);box-shadow:0 14px 34px rgba(15,23,42,.32);font:600 15px/1.7 'IBM Plex Sans Arabic','Cairo',sans-serif;text-align:center;pointer-events:none";
     if(action){
       const b=document.createElement("button");
       b.type="button";b.textContent=action.label;
-      b.style.cssText="pointer-events:auto;min-height:44px;margin-inline-start:12px;padding:0 10px;border:0;background:none;color:#e7c984;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer";
+      b.style.cssText="flex:none;pointer-events:auto;min-height:44px;padding:0 10px;border:0;background:none;color:#e7c984;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer";
       b.onclick=async()=>{if(b.disabled)return;b.disabled=true;let ok=false;try{ok=await action.run()}catch(error){console.error("[v2] undo",error)}flash(ok?action.done:action.fail,null,!ok)};
-      box.style.paddingBlock="6px";box.appendChild(b);
+      // الكلام على اليمين و«تراجع» قدامه في نفس السطر، حتى لو الكلام اتقسم على سطرين
+      Object.assign(box.style,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",textAlign:"start",padding:"6px 20px 6px 10px"});box.appendChild(b);
     }
     document.body.appendChild(box);
     flashTimer=setTimeout(()=>box.remove(),action?10000:4500);
   }
   // لو المستخدم ساب الشاشة وهي بتحفظ، منرجعوش من المكان اللي راحه
   function savedAndClose(text,screens,action,failed){if(sheet&&screens.includes(sheetName))closeSheet();else if(screens.includes(current))back();else notify();flash(text,action,failed)}
-  window.addEventListener("popstate",()=>{if(sheet){if(leaveOk(sheet))closeSheet();else try{history.pushState({v2:sheetName},"")}catch{}return}if(frame&&!inLegacy&&stack.length)back()});
+  // نافذة بتحفظ وهي بتتقفل (v2Close) بتقفل نفسها
+  const shutSheet=()=>{let own=null;try{own=sheet.contentWindow?.v2Close}catch{}if(own)own();else closeSheet()};
+  window.addEventListener("popstate",()=>{if(sheet){if(leaveOk(sheet))shutSheet();else try{history.pushState({v2:sheetName},"")}catch{}return}if(frame&&!inLegacy&&stack.length)back()});
   let lastDesk=isDesk();
   window.addEventListener("resize",()=>{const d=isDesk();if(frame&&d!==lastDesk){lastDesk=d;const open=sheetDraft();load(variant(current),snapshot(true));reopenSheet(open)}});
 
@@ -867,9 +871,11 @@
     const raw=rec?.status||"default",note=String(ask.note??rec?.note??"").trim();
     let next=null;
     if(ask.status){
-      if(ask.status!=="rescheduled"&&(ask.status==="automatic"?"default":ask.status)===raw&&(ask.why||"")===(rec?.attendanceKind||"")&&note===(rec?.note||"")&&!rec?.viaRoll)return list;
       if(ask.kind==="replacement"&&!rec)return list;
-      next=settled(lessonWithSessionStatus(L,ask,ask.status,ask.toDate||"",ask.toTime||"",note,ask.why||""));
+      // ميعاد بديل اتنقل وبعدها الإجابة اتغيّرت: بيرجع لمكانه الأول وبعدين ياخد حالته
+      const home=ask.kind==="replacement"&&ask.status!=="rescheduled"&&!!ask.toDate&&(rec.date!==ask.toDate||rec.time!==ask.toTime);
+      if(!home&&ask.status!=="rescheduled"&&(ask.status==="automatic"?"default":ask.status)===raw&&(ask.why||"")===(rec?.attendanceKind||"")&&note===(rec?.note||"")&&!rec?.viaRoll)return list;
+      next=settled(lessonWithSessionStatus(home?lessonWithSessionStatus(L,ask,"rescheduled",ask.toDate,ask.toTime,note):L,ask,ask.status,ask.toDate||"",ask.toTime||"",note,ask.why||""));
     }else{
       if(note===(rec?.note||""))return list;
       if(rec)next=normalizeLesson({...L,sessionRecords:L.sessionRecords.map(r=>r===rec?{...r,note,updatedAt:new Date().toISOString()}:r)});
@@ -993,7 +999,9 @@
     return new Promise(done=>{
       let left=next.length,all=true;const one=ok=>{all=all&&ok;if(!--left)done(all)};
       for(const ask of next){
-        const old=asks.get(ask.key),now={...old,...ask,waiters:(old?.waiters||[]).concat(one)};
+        const old=asks.get(ask.key);
+        if(ask.roll&&!ask.roll.clear&&!ask.roll.students&&old?.roll?.students)ask.roll=old.roll;
+        const now={...old,...ask,waiters:(old?.waiters||[]).concat(one)};
         asks.set(ask.key,now);
         try{lessons=mine=applyAsk(lessons,now)}catch(error){console.error("[v2] answer",error);asks.delete(ask.key);now.waiters.forEach(tell=>tell(false))}
       }
@@ -1006,6 +1014,46 @@
     });
   }
   const answer=(o,a,more)=>answerAll([{...more,o,a}]);
+  // الحصة دي فين في باقتها وفي حساب شهرها، عشان الإجابة تقول أثرها على طول:
+  // pack {where,size,left,number,end,renewed,next}، month {left,total} للشهري، money {period,index,value,price,currency}
+  function lessonSpot(o){
+    const L=o&&lessons.find(l=>l.id===o.lesson.id),P=window.MawaeidiPackage,out={pack:null,month:null,money:null};
+    if(!L||!P)return out;
+    const mode=L.billing?.mode,ym=o.date.slice(0,7),at=s=>s.date===o.date&&s.time===o.time,on=(d,list)=>datedOccurrencesForDate(d,list),info=pkg(L);
+    if(info){
+      const where=P.sessionPlace(L.billing,info,o.date,o.time);
+      // يوم آخر حصة في باقة ممكن يبقى أول يوم في اللي بعدها، فبنختار اللي الحصة دي منها
+      const old=where==="old"?L.billing.history.filter(h=>o.date>=h.start&&o.date<=h.end).map(h=>({size:h.size,end:h.end,number:P.packageSessions(L,h,on).sessions.findIndex(at)+1})):[];
+      out.pack=old.length?{where,...(old.find(h=>h.number)||old[0])}:
+        {where,size:info.size,left:info.left,end:info.end,number:P.sessionNumber(info,o.date,o.time),renewed:!!L.billing.history?.length,next:""};
+      if(where==="after")for(let i=0,d=o.date;i<120&&!out.pack.next;i++,d=addDaysToDateKey(d,1))
+        if(on(d,[L]).some(x=>(d>o.date||x.time>o.time)&&P.counts(x)))out.pack.next=d;
+    }else if(mode==="monthly"){
+      let total=0,done=0;
+      for(let d=ym+"-01";d.slice(0,7)===ym;d=addDaysToDateKey(d,1))for(const x of on(d,[L])){
+        const raw=occurrenceRawStatus(x);if(raw==="rescheduled")continue;
+        total++;if(raw!=="default"||autoDone(x))done++;
+      }
+      out.month={total,left:total-done};
+    }
+    if((mode==="package"||mode==="monthly")&&money().state==="ready"){
+      const list=moneyAccount(L).periods,part=MM().sessionPart(list,o.date,o.time);
+      const period=part?.period||list.filter(p=>p.month?p.month===ym:mode==="package"&&p.start<=o.date).pop()||null;
+      if(period)out.money={period,index:part?part.index:-1,value:part?part.value:0,price:period.price,currency:period.currency};
+    }
+    return out;
+  }
+  // أقرب الأيام اللي الساعة دي فاضية فيها، لو الحصة هتتدّى في يوم تاني
+  function freeDays(o,count=4){
+    const L=o&&lessons.find(l=>l.id===o.lesson.id),today=currentDateKey(),out=[];if(!L)return out;
+    for(let i=0,d=o.date<today?today:addDaysToDateKey(o.date,1);i<21&&out.length<count;i++,d=addDaysToDateKey(d,1)){
+      if(d===today&&mins(o.time)<=mins(currentTimeKey())||datedOccurrencesForDate(d,[L]).length||moveProblem(o,d,o.time,"once"))continue;
+      out.push(d);
+    }
+    return out;
+  }
+  // الكشوف اللي ما اتحمّلتش: محاولة تانية دلوقتي
+  function rollRetry(ym){const key=(currentUser?.id||"")+":"+ym;if(!rollCache.get(key)?.loading)rollCache.delete(key);rollMonth(ym);notify()}
   // ===== حساب الشهر =====
   // الأسعار والفلوس اللي دخلت في جدول لوحده مش جوه الحصة: نسخة قديمة من البرنامج بتمسح من الحصة أي خانة ما تعرفهاش،
   // ومسح الحصة ما يغيّرش اللي دخل في شهر فات. وما بيظهرش لحد غير صاحبه (ولا في «ادخل حسابه»).
@@ -1058,6 +1106,21 @@
       notify();return true;
     }catch(error){console.error("[v2] money save",error);if(mine())moneyLoad();notify();return false}
   }
+  // دفعة بتتكتب من نافذة الحصة: كل لمسة بتغيّر المطلوب، وآخر مبلغ هو اللي بيتحفظ (من غير مبلغ = الدفعة تتشال)
+  const payJobs=new Map();
+  function paySet(id,row){
+    const job=payJobs.get(id)||{};job.want=row;payJobs.set(id,job);
+    return job.run||=(async()=>{
+      try{
+        for(;;){
+          const want=job.want,now=money().rows.find(r=>r.id===id);
+          const plan=!want?.amount?now&&{remove:[id]}:!now?{insert:[{...want,id}]}:now.amount!==want.amount||now.currency!==want.currency?{update:[{id,amount:want.amount,currency:want.currency}]}:null;
+          if(plan&&!await moneyWrite(plan))return false;
+          if(job.want===want)return true;
+        }
+      }finally{payJobs.delete(id)}
+    })();
+  }
   const moneyEnv=()=>({today:currentDateKey(),occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>autoDone(o)});
   function moneyCached(name,make){
     const key=[lessons,money().rows,Math.floor(Date.now()/60000)];
@@ -1072,6 +1135,12 @@
   async function moneyPrice(lesson,change){
     if(money().state!=="ready")return false;
     const plan=MM().planPrice(lesson,money().rows,moneyEnv(),change);
+    return !plan.insert.length&&!plan.update.length||moneyWrite(plan);
+  }
+  // {kind:"package"|"month",start,when:"late"|"end"}: متأخر، أو بيدفع في الآخر
+  async function moneyWhen(lesson,change){
+    if(money().state!=="ready")return false;
+    const plan=MM().planWhen(lesson,money().rows,moneyEnv(),change);
     return !plan.insert.length&&!plan.update.length||moneyWrite(plan);
   }
   // بعد حفظ الحصة: السعر الجديد، ولو الحساب ما بقاش شهري الشهور القديمة بتفضل بسعرها
@@ -1751,7 +1820,7 @@
     zoneEntry:z=>{try{return timeZoneEntry(z)}catch{return null}},
     zoneOffset:(z,d)=>{try{return zoneOffsetMinutes(d||new Date(),z)}catch{return 0}},
     attendanceConfig,saveLesson,withPast,trashLesson,zones,
-    money,moneyLoad,moneyRefresh,moneyWrite,moneyReport,moneyAccount,moneyPriceOf,moneyPrice,moneyAfterLesson,newId:()=>makeId(),normalizeLesson:l=>normalizeLesson(l),
+    money,moneyLoad,moneyRefresh,moneyWrite,moneyReport,moneyAccount,moneyPriceOf,moneyPrice,moneyWhen,paySet,moneyAfterLesson,newId:()=>makeId(),normalizeLesson:l=>normalizeLesson(l),
     reviseSchedule:(previous,draft)=>window.MawaeidiLessonModel.reviseSchedule(previous,draft),buildLesson,lessonConflicts,addLesson,weekDays:()=>days.slice(),
     students:studentsList,
     refreshStudents,
@@ -1788,7 +1857,7 @@
     addDays:(date,n)=>addDaysToDateKey(date,n),
     dayName:date=>dayNameForDateKey(date),
     fmt:t=>fmt(t),
-    setStatus,setStatuses,answer,answerAll,rollOf,rollStamp:()=>rollStamp,answering:()=>asks.size>0,
+    setStatus,setStatuses,answer,answerAll,lessonSpot,freeDays,rollOf,rollRetry,rollStamp:()=>rollStamp,answering:()=>asks.size>0,
     commit,
     takeViewState(name){
       if(name===sheetName&&sheetState){const state=sheetState;sheetState=null;return state}
@@ -1822,7 +1891,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","answer","answerAll","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete","moneyWrite","moneyPrice","moneyAfterLesson"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete","moneyWrite","moneyPrice","moneyWhen","paySet","moneyAfterLesson"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

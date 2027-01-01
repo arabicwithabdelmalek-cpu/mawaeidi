@@ -63,6 +63,22 @@
   const calledOff=s=>s==="teacher"||s==="students"||s==="paid"||s==="unpaid";
   const labelFor=(H,o)=>o.lesson.type==="learn"?H.rawStatus(o)==="cancelled_counted"?"فاتتك":"اتلغت":
     outcomeText[attendance(H,o)]||outcomeText[o.record?.attendanceKind]||(H.rawStatus(o)==="cancelled_counted"?"غاب":"اتلغت");
+  // «الحصة دي اتاخدت؟»: قواعد الإجابة (lesson-answer.js) في الصفحة الأم
+  const answerRules=()=>{try{return window.parent.MawaeidiAnswer||null}catch{return null}};
+  const sizeWord=n=>n===1?"حصة واحدة":n===2?"حصتين":n+(n<=10?" حصص":" حصة");
+  const dayWords=(key,month=true)=>fmtDay(key,{weekday:"long"})+" "+Number(key.slice(8))+(month?" "+fmtDay(key,{month:"long"}):"");
+  const movedTo=o=>o.record?.status==="rescheduled"?(o.lesson.sessionRecords||[]).find(r=>r.kind==="replacement"&&r.id===o.record.replacementId)||null:null;
+  // أثر الإجابة على الباقة في كلمتين: «فاضل 2 من 8»
+  const packText=p=>!p||p.where==="before"?"":p.where==="old"?p.number?"حصة "+p.number+" من "+p.size:"باقة قديمة":p.where==="after"?"لسه ما بدأتش":
+    p.number===1&&p.renewed?"1 من "+p.size+" جديدة":"فاضل "+p.left+" من "+p.size;
+  // الرسالة اللي بتظهر بعد الإجابة: «مجموعة 11: فاضل 2 من 8 في الباقة»
+  function answerText(H,o,moved){
+    const R=answerRules(),L=o.lesson,to=moved||movedTo(o),pack=to?null:H.lessonSpot?.(o).pack,name=iso(lessonTitle(L))+": ";
+    if(to)return name+"بقت يوم "+dayWords(to.date)+" "+h12(toMin(to.time));
+    if(!pack||pack.where==="before")return name+(R?.word(o)||"رجعت زي ما كانت");
+    return name+(pack.where==="after"?"الباقة الجديدة لسه ما بدأتش":pack.where==="old"?packText(pack)+(pack.number?" في باقة قديمة":""):
+      pack.number===1&&pack.renewed?"1 من "+pack.size+" في الباقة الجديدة":pack.left?packText(pack)+" في الباقة":"دي آخر حصة في الباقة");
+  }
   function attendanceHistory(H,date,current=H.occurrences(date)){
     const result=current.slice();
     const seen=new Set(current.map(o=>JSON.stringify([o.lesson.id,o.kind,o.time])));
@@ -85,7 +101,7 @@
         open:()=>e.id?H.eventEditor(e.id):H.go("reminders")}));
     return {hasAppointments:!!rows.length,appointments:rows};
   }
-  window.V2U={timeOpener,timeLabel,detailsText,briefDetails,appointments,attendanceHistory,attendance,countedOutcome,calledOff,outcomeText,labelFor,pad,toMin,h12,durText,hm,hmLong,countAr,waitAr,fmtDay,lessonTitle,placeOf,ctxOf,openStatus,stop,iso,shortTitle,autoCounted};
+  window.V2U={timeOpener,timeLabel,detailsText,briefDetails,appointments,attendanceHistory,attendance,countedOutcome,calledOff,outcomeText,labelFor,answerRules,sizeWord,dayWords,movedTo,packText,answerText,pad,toMin,h12,durText,hm,hmLong,countAr,waitAr,fmtDay,lessonTitle,placeOf,ctxOf,openStatus,stop,iso,shortTitle,autoCounted};
 
   // صورة جاهزة اختارها المعلم للطالب أو للحصة (محفوظة على الجهاز)
   function pickedAvatar(key){try{const v=key&&localStorage.getItem("mawaeidi.v2.avatar."+key);return /^avatar-(\d|1[0-2])$/.test(v||"")?v:""}catch{return ""}}
@@ -1062,110 +1078,6 @@
       attNavAria:"الحضور"+(pending?"، "+window.V2U.waitAr(pending):""),hasPending:pending>0,pendingCount:String(Math.min(pending,99)),pendingAria:window.V2U.waitAr(pending),isAdmin:!!H.isAdmin()}};
     return cache.val;
   };
-})();
-
-// ===== حالة الحصة (موبايل: status، كمبيوتر: desk-status) =====
-(function(){
-  const A=window.V2A,U=window.V2U;
-  const {toMin,h12,fmtDay,lessonTitle,timeOpener,timeLabel,detailsText}=U;
-  // The fourth value is the existing billing status. Persist the distinct reason too.
-  // اتدرست / ماحصلتش (وتحتها السبب)، والحصة اللي لسه ما جاتش بتسأل عن الإلغاء بس. النقل ليه زرار لوحده فوق
-  const OPTS=[["done","اتدرست ✓","تتحسب حصة","completed"],["absent","غاب","تتحسب عليه","cancelled_counted"],
-    ["excused","غاب بعذر","ما تتحسبش","cancelled_unpaid"],["paid","اتلغت وتتحسب","اعتذر متأخر مثلًا","cancelled_counted"],["unpaid","اتلغت وما تتحسبش","تتعوّض بعدين","cancelled_unpaid"],
-    ["free","اتدرست مجانًا","تجربة أو هدية، ما تتحسبش","free"],["move","انقلها لوقت تاني","المرة دي أو كل أسبوع","rescheduled"]];
-  const OPT=Object.fromEntries(OPTS.map(x=>[x[0],x]));
-  // نفس الاختيارات بكلام يناسب الحالة: حصة لسه ما جاتش، أو درس أنا اللي بتعلّمه
-  const SOON={excused:["الطالب اعتذر","ما تتحسبش عليه"],paid:["إلغاء وتتحسب","اعتذر متأخر مثلًا"],unpaid:["إلغاء وما تتحسبش","تتعوّض بعدين"]};
-  const SOON_GROUP={paid:["إلغاء وتتحسب","تتخصم من الباقة"],unpaid:["إلغاء وما تتحسبش","تتعوّض بعدين"]};
-  const LEARN={done:["حضرتها ✓","الدرس اتاخد"],absent:["فاتتني","ما حضرتش"],unpaid:["اتلغت","الدرس نفسه ما اتعملش"]};
-  const LEARN_SOON={absent:["مش هحضرها","الدرس شغال من غيري"],unpaid:["هتتلغى","الدرس نفسه مش هيتعمل"]};
-  const RAW_TO_KEY={completed:"done",cancelled_counted:"absent",cancelled_unpaid:"unpaid",free:"free",rescheduled:"move"};
-  const NAMES={completed:"تمت",free:"مجانية",rescheduled:"اتأجلت",default:""};
-  function statusModel(c,H){
-    const p=H.params()||{};
-    const o=H.findOccurrence(p);
-    const st=c.state||{};
-    const close=()=>H.back();
-    if(!o)return {title:"الحصة مش موجودة",sub:"يمكن اتمسحت أو اتغيّر ميعادها.",opts:[],why:[],hasAsk:false,hasWhy:false,canEdit:false,canRoll:false,isMove:false,hasConflict:false,hasCurrent:false,hasNote:false,showFoot:true,face:{},
-      statusHasRecap:false,note:"",setNote:()=>{},cancel:close,cancelLabel:"رجوع",footClass:"st-foot one",showSave:false,saveLabel:"",saveOff:"true",hasError:false,save:close};
-    const L=o.lesson,start=toMin(o.time),end=start+(o.duration||L.duration||60),raw=H.rawStatus(o),teach=L.type==="teach",group=teach&&L.studentType==="group";
-    const zone=H.studentTime(o),recorded=raw!=="default",kind=recorded?o.record?.attendanceKind||RAW_TO_KEY[raw]||"":"";
-    const over=H.ended(o),soon=!over&&!(H.started&&H.started(o));
-    const reasons=teach?(soon?(group?["paid","unpaid"]:["excused","paid","unpaid"]):group?["paid","unpaid"]:["absent","excused","paid","unpaid"]):["absent","unpaid"];
-    // سبب متسجل من زمان ومش في القايمة دي (زي «غاب» على حصة اتنقلت لبكرة) بيفضل ظاهر
-    if(kind&&OPT[kind]&&!["done","free","move"].includes(kind)&&!reasons.includes(kind))reasons.unshift(kind);
-    const asked=p.initialAction==="move"?"move":p.initialAction==="miss"?"_miss":reasons.includes(p.initialAction)?p.initialAction:"";
-    const base=(kind==="move"?"":kind)||(over&&!group?"done":"");
-    const sel=st.v2s!=null?st.v2s:asked||base;
-    const isMove=sel==="move",missOpen=!isMove&&(sel==="_miss"||reasons.includes(sel));
-    const words=teach?(soon?(group?SOON_GROUP:SOON):{}):(soon?LEARN_SOON:LEARN);
-    const mk=k=>{const t=words[k]||[OPT[k][1],OPT[k][2]];return {l:t[0],d:t[1],open:"false",sel:String(sel===k),pick:()=>c.setState({v2s:k,v2err:""})}};
-    const why=reasons.map(mk);
-    // قبل الميعاد: الأسباب نفسها هي الاختيارات. بعده: اتدرست ولا لأ، والسبب تحتها
-    const opts=soon?why:[mk("done"),{l:teach?"ماحصلتش ✕":"ما حضرتهاش ✕",d:missOpen?"اختار السبب تحت":teach&&!group?"غياب أو إلغاء":teach?"اتلغت":"فاتتني أو اتلغت",sel:String(sel==="_miss"),open:String(missOpen),
-      pick:()=>c.setState({v2s:missOpen?sel:"_miss",v2err:""})}].concat(teach?[mk("free")]:[]);
-    const newDate=st.v2date||(o.date<H.today()?H.today():H.addDays(o.date,1));
-    const newTime=st.v2time||o.time;
-    const scope=L.singleSession?"once":st.v2scope||"once";
-    const problem=isMove?H.moveProblem(o,newDate,newTime,scope):null;
-    // الميعاد مشغول؟ نقترح أقرب وقت فاضي في نفس اليوم بدل ما يدوّر عليه بنفسه (بيتحسب مرة لكل ميعاد)
-    const sameSlot=newDate===o.date&&newTime===o.time,freeKey=[newDate,newTime,scope,H.nowTime?.()].join("|");
-    if(problem&&!sameSlot&&c.__freeKey!==freeKey){c.__freeKey=freeKey;c.__freeAt=H.nearestFree?.(o,newDate,newTime,scope)||""}
-    const freeAt=problem&&!sameSlot?c.__freeAt||"":"";
-    const note=st.v2note!=null?st.v2note:(o.record&&o.record.note)||"";
-    const chosen=OPT[sel];
-    const canSave=!!chosen&&!problem&&!st.v2busy;
-    const doneText={done:"اتسجّلت ",free:"اتسجّلت مجانية ",move:"اتنقلت "}[sel]||"اتسجّل إلغاء ";
-    const commit=async(status,text,extra)=>{
-      if(st.v2busy)return;
-      c.setState({v2busy:true,v2err:""});
-      const ok=await H.saveOccurrence(o,status,Object.assign({date:newDate,time:newTime,note,scope},extra));
-      if(ok)H.savedAndClose(text,["status","desk-status"]);else c.setState({v2busy:false,v2err:"ما اتحفظش. اتأكد من الاتصال وجرّب تاني."});
-    };
-    const what=(teach?"حصة ":"درس ")+lessonTitle(L);
-    const save=()=>{
-      if(!chosen||problem)return;
-      const text=isMove?doneText+what+" "+(scope==="weekly"?"كل أسبوع يوم "+H.dayName(newDate):"ليوم "+fmtDay(newDate,{weekday:"long",day:"numeric",month:"long"}))+" الساعة "+h12(toMin(newTime)):
-        (["absent","excused"].includes(sel)&&!soon?(teach?"اتسجّل غياب ":"اتسجّل غيابك عن "):doneText)+what;
-      return commit(chosen[3],text,{attendanceKind:sel});
-    };
-    const scopes=[["once","المرة دي بس"],["weekly","كل أسبوع"]].map(([k,l])=>({l,sel:String(scope===k),pick:()=>c.setState({v2scope:k})}));
-    const packageText=(()=>{const P=window.parent&&window.parent.MawaeidiPackage,i=H.pkg?H.pkg(L):null;if(!i)return "";
-      const place=P?.sessionPlace?P.sessionPlace(L.billing,i,o.date,o.time):"";
-      return {in:" · الحصة "+P?.sessionNumber(i,o.date,o.time)+" من "+i.size+" في الباقة",old:" · في باقة قديمة",before:" · قبل أول يوم في الباقة",after:" · بعد آخر حصة في الباقة",skipped:" · مش محسوبة من الباقة"}[place]||""})();
-    return {
-      title:what,canEdit:true,
-      statusHasRecap:!soon&&!isMove&&!!H.recaps?.eligible(o),openRecap:()=>H.recaps.open(o,document.body),
-      editSeries:()=>{if(!st.v2busy)H.go("lesson-form",{l:L.id,fromStatus:true})},
-      // تلات زراير فوق: تعديل، نقل الميعاد، حذف (الحذف بدوستين، والحصة بتروح سلة المحذوفات)
-      moveOn:String(isMove),moveTile:()=>{if(!st.v2busy)c.setState({v2s:isMove?base:"move",v2err:""})},
-      moveOnce:()=>c.setState({v2s:"move",v2scope:"once"}),
-      delNote:st.v2del?"":L.singleSession?"الحصة دي":"بكل مواعيدها",moveNote:L.singleSession?"ليوم أو ساعة تانية":"مرة أو كل أسبوع",
-      face:U.faceOf(H,L),delLabel:st.v2del?(L.singleSession?"دوس تاني للحذف":"دوس تاني، هتتحذف بكل مواعيدها"):"حذف",delClass:st.v2del?"del sure":"del",
-      delTile:()=>{if(st.v2busy)return;
-        if(!st.v2del){c.setState({v2del:true});clearTimeout(c.__delT);c.__delT=setTimeout(()=>c.setState({v2del:false}),4000);return}
-        clearTimeout(c.__delT);c.setState({v2busy:true});
-        Promise.resolve(H.trashLesson(L.id)).then(ok=>{if(ok)H.savedAndClose("راحت "+what+" لسلة المحذوفات",["status","desk-status"]);else c.setState({v2busy:false,v2del:false,v2err:"مقدرناش نحذف الحصة، جرّب تاني"})})},
-      sub:fmtDay(o.date,{weekday:"long"})+" "+Number(o.date.slice(8))+" "+fmtDay(o.date,{month:"long"})+" · "+h12(start,Math.floor(start/720)%2!==Math.floor(end/720)%2)+"–"+h12(end)+(detailsText(o)?" · "+detailsText(o):"")+(zone?" · "+zone.time+" في "+zone.label:"")+packageText,
-      hasCurrent:recorded||!!H.autoDone?.(o),current:recorded?"الحالة دلوقتي: "+(raw.startsWith("cancelled_")?U.labelFor(H,o):teach?NAMES[raw]:raw==="completed"?"حضرتها":NAMES[raw]):H.autoDone?.(o)?"اتحسبت لوحدها بعد يومين من غير تسجيل":"",
-      canReset:recorded,reset:()=>commit("automatic","رجعت "+what+" زي ما كانت"),
-      canRoll:group&&!soon&&!isMove,rollLabel:"كشف حضور الطلاب",openRoll:()=>H.go("attendance",{l:L.id,d:o.date,t:o.time}),
-      hasAsk:!isMove,ask:soon?(teach?"الحصة دي مش هتتعمل؟":"مش هتحضر الدرس ده؟"):teach?"الحصة دي اتعملت؟":"حضرت الدرس ده؟",
-      opts,optsClass:opts.length===3?"st-opts three":"st-opts",why,hasWhy:!soon&&missOpen,
-      isMove,canWeekly:!L.singleSession,newDate,newTime,setDate:e=>c.setState({v2date:e.target.value}),setTime:e=>c.setState({v2time:e.target.value}),newTimeLabel:timeLabel(newTime),openTime:timeOpener(newTime,e=>c.setState({v2time:e.target.value}),"الساعة الجديدة"),
-      xMoveScopes:scopes,xMoveNote:L.singleSession?"اختار الموعد الجديد للحصة.":scope==="once"?"هتتنقل الحصة دي بس، والجدول الأسبوعي يفضل زي ما هو.":"الميعاد هيتغيّر في كل الأسابيع الجاية.",
-      hasConflict:!!problem,conflictText:problem||"",
-      hasFree:!!freeAt,freeLabel:freeAt?"أقرب وقت فاضي: "+h12(toMin(freeAt)):"",useFree:()=>c.setState({v2time:freeAt}),
-      hasNote:!!chosen,notePh:isMove?"مثلًا: الطالب طلب يأجلها":missOpen||soon?"مثلًا: اعتذر قبلها بساعة":"أي حاجة تحب تفتكرها",
-      note,setNote:e=>c.setState({v2note:e.target.value}),
-      cancel:close,cancelLabel:chosen||sel==="_miss"?"رجوع":"إغلاق",
-      showSave:!!chosen||sel==="_miss",showFoot:!!chosen||sel==="_miss",footClass:"st-foot",
-      save,saveLabel:st.v2busy?"بيتحفظ…":isMove?"انقل الميعاد":sel==="_miss"?"اختار السبب الأول":soon?"إلغاء الحصة دي":"حفظ",saveOff:String(!canSave),
-      hasError:!!st.v2err,errorText:st.v2err||""
-    };
-  }
-  A.status=(c,d,H)=>H.ready()?statusModel(c,H):null;
-  A["desk-status"]=A.status;
 })();
 
 // ===== كشف حضور المجموعة (موبايل: attendance، كمبيوتر: desk-attendance) =====

@@ -11,13 +11,13 @@ for(const asset of ["river.js","river.css","type.css","scene.js","scene.css","mo
  const request=bridge.split('"').find(s=>s.startsWith("./"+asset+"?v="));
  assert.ok(request&&source.includes('"./v2/'+request.slice(2)+'"'),asset+" cache version must match the browser request");
 }
-for(const name of ["home","desktop","world","desk-world","students","desk-students","trash","desk-trash","desk-reminders","att-groups","desk-att-groups","att-group","desk-att-group","add","desk-add","lesson-form","desk-lesson","desk-backup","desk-report","packages","desk-packages","money","desk-money","student-profile","desk-profile"]){
+for(const name of ["home","desktop","status","desk-status","world","desk-world","students","desk-students","trash","desk-trash","desk-reminders","att-groups","desk-att-groups","att-group","desk-att-group","add","desk-add","lesson-form","desk-lesson","desk-backup","desk-report","packages","desk-packages","money","desk-money","student-profile","desk-profile"]){
  const html=fs.readFileSync(path.join(__dirname,"../v2/D-"+name+".dc.html"),"utf8");
  for(const [,file] of html.matchAll(/href="\.\/([\w-]+\.css\?v=\d+)"/g)){
   assert.ok(source.includes('"./v2/'+file+'"'),name+" uses a different stylesheet than the offline cache: "+file);
  }
 }
-for(const page of ["week-room.js","money.js"]){
+for(const page of ["week-room.js","money.js","status.js"]){
  const request=bridge.split('"').find(s=>s.startsWith("./"+page+"?v="));
  assert.ok(request&&source.includes('"./v2/'+request.slice(2)+'"'),page+" cache version must match the browser request");
 }

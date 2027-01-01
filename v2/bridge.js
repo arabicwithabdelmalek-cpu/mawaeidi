@@ -165,6 +165,8 @@ html.still-loading::after{content:"";position:fixed;z-index:99;top:0;inset-inlin
   }
   new MutationObserver(fit).observe(document.documentElement,{childList:true,subtree:true});
 
+  // القفل بـEsc أو بالسحب أو بالضغط برّه: النافذة اللي بتحفظ وهي بتتقفل بتحط دالتها في v2Close
+  const shut=()=>(window.v2Close||host.back)();
   // نافذة فوق الصفحة: نخفي الصفحة التجريبية اللي ورا النافذة في ملف التصميم، ونسيب التعتيم والنافذة بس
   if(asSheet){
     document.documentElement.classList.add("v2-sheet");
@@ -193,11 +195,11 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
     const run=()=>{const r=document.getElementById("v2root")||document.querySelector('div[dir="rtl"]');if(r){if(r.style.background!=="transparent")r.style.background="transparent";prune(r)}};
     new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
     // أي نافذة من تحت لازم تتقفل بـEsc أو بالضغط على التعتيم اللي وراها
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&host){e.preventDefault();host.back()}});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&host&&!e.defaultPrevented){e.preventDefault();shut()}});
     document.addEventListener("click",e=>{
       const el=e.target;if(!host||!el||el.nodeType!==1||el.closest("[role=dialog],[role=alertdialog],[role=region],button,a,input,select,textarea"))return;
       const st=el.getAttribute("style")||"";
-      if(/inset:\s*0/.test(st)&&/position:\s*(absolute|fixed)/.test(st))host.back();
+      if(/inset:\s*0/.test(st)&&/position:\s*(absolute|fixed)/.test(st))shut();
     });
   }
 
@@ -225,7 +227,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   document.addEventListener("touchmove",e=>{if(!swipe)return;const dy=e.touches[0].clientY-swipe.y;if(dy>0)swipe.d.style.transform="translateY("+dy+"px)"},{passive:true});
   document.addEventListener("touchend",e=>{
     if(!swipe)return;const dy=(e.changedTouches[0]?.clientY||0)-swipe.y,d=swipe.d;swipe=null;
-    if(dy>70){host.back();return}
+    if(dy>70){shut();return}
     d.style.transform="";
   });
 
@@ -275,7 +277,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
       if(restored)queueMicrotask(()=>c.setState(restored));
       window.v2Snapshot=drafts=>{
         const cursor=/^(v2day|v2wk|v2d|v2m|mode|kind|v2src|v2cancel|v2extra)$/;
-        const editable=/^(quick|quickDays|a_(?!busy$|fail$|err$|joinErr$)\w+|lf|lfAtt|lfMem|lfAdd|v2s|v2note|v2scope|v2time|v2date|v2marks)$/;
+        const editable=/^(quick|quickDays|a_(?!busy$|fail$|err$|joinErr$)\w+|lf|lfAtt|lfMem|lfAdd|v2s|v2a|v2pay|v2note|v2noteOn|v2scope|v2time|v2date|v2marks)$/;
         const entries=Object.entries(c.state||{}).filter(([k])=>cursor.test(k)||(drafts&&editable.test(k)));
         return entries.length?JSON.parse(JSON.stringify(Object.fromEntries(entries))):null;
       };
@@ -303,6 +305,7 @@ html.v2-sheet [role=dialog],html.v2-sheet [role=alertdialog]{animation:v2SheetUp
   else if(/^(profile|student-(profile|form|account|followups|import)|students-(filter|summary))$/.test(page))extra="./students2.js?v=10";
   else if(/^(notif-settings|event-editor|week-settings|sync-conflict|backup-export|restore-flow|account-security)$/.test(page))extra="./rest.js?v=10";
   else if(page==="week")extra="./week-room.js?v=2";
+  else if(page==="status")extra="./status.js?v=1";
   document.write('<link rel="stylesheet" href="./type.css?v=1"><link rel="stylesheet" href="./river.css?v=11"><link rel="stylesheet" href="./shell.css?v=2"><link rel="stylesheet" href="./feel.css?v=3"><link rel="stylesheet" href="./scene.css?v=2"><link rel="stylesheet" href="./motion.css?v=1"><script src="./scene.js?v=3"><\/script><script src="./motion.js?v=2"><\/script><script src="./time-picker.js?v=2"><\/script><script src="./river.js?v=7"><\/script><script src="./screens.js?v=68"><\/script>'+
     (extra?'<script src="'+extra+'"><\/script>':''));
 })();

@@ -73,7 +73,9 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
       const row=v.rows.find(r=>r.isRow&&r.name==="ياسين");
       assert.match(row.metaDesk,/آخر حصة في الباقة/);
       assert.match(v.nextMeta,/آخر حصة في الباقة/);
-      assert.equal(v.hasPkgEnd,true);assert.match(v.pkgEndTitle,/^باقة سارة خلصت: جدّد ولا وقّف الحصص؟$/);
+      assert.equal(v.hasPkgEnd,true);assert.equal(v.pkgEndTitle,"باقة سارة خلصت");
+      // الباقة الجديدة بتبدأ لوحدها مع أول حصة بتتسجل، فالكارت خبر مش سؤال
+      assert.match(v.pkgEndText,/^اتخصم 2 من 2، وآخر حصة كانت الجمعة، 18 ديسمبر\. الباقة الجديدة هتبدأ من حصة /);
       // «اتدرست / ماحصلتش» للفردي: الحصة اللي إمبارح بس مستنية (اللي عدّى عليها يومين اتحسبت)
       assert.equal(v.pendingCount,1);
       const p=v.pendingList[0];
@@ -84,8 +86,8 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     // بعد الباقة: حصة ياسين الأسبوع الجاي
     const c=component({v2day:D(4)}),v=A.home(c,{},H);
     assert.match(v.rows.find(r=>r.isRow&&r.name==="ياسين").meta,/بعد الباقة/);
-    // جدّد / وقّف / بعدين
-    let v2=A.home(component(),{},H);v2.pkgEndRenew({});await new Promise(r=>setImmediate(r));assert.deepEqual(H.renewed,["l-sara","renew",2]);
+    // وقّف الحصص / تمام
+    const v2=A.home(component(),{},H);await v2.pkgEndPause({});assert.deepEqual(H.renewed.slice(0,2),["l-sara","pause"]);
     v2.pkgEndLater({});assert.equal(A.home(component(),{},H).hasPkgEnd,false,"later hides it");
   }
   // 2: صفحة الحضور
@@ -206,7 +208,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
   }
   // القوالب: كل اسم جديد في القوالب له قيمة في الشاشة
   for(const f of ["D-home","D-desktop"]){const s=fs.readFileSync(require.resolve("../v2/"+f+".dc.html"),"utf8");
-    for(const k of ["hasFirstSteps","firstSteps","firstStepsText","hasPkgEnd","pkgEndTitle","pkgEndText","pkgEndRenew","pkgEndRenewLabel","pkgEndPause","pkgEndLater","hasPkgEndErr","pkgEndErr","r.miss","p.miss","session.miss"])assert.ok(s.includes("{{"+k+"}}"),f+" "+k);
+    for(const k of ["hasFirstSteps","firstSteps","firstStepsText","hasPkgEnd","pkgEndTitle","pkgEndText","pkgEndPause","pkgEndLater","hasPkgEndErr","pkgEndErr","r.miss","p.miss","session.miss"])assert.ok(s.includes("{{"+k+"}}"),f+" "+k);
     assert.ok(!/\.excused\}\}/.test(s),f+" no excused button")}
   for(const f of ["D-add","D-desk-add"]){const s=fs.readFileSync(require.resolve("../v2/"+f+".dc.html"),"utf8");
     for(const k of ["canJoin","joinOpts","joinHint","notJoin"])assert.ok(s.includes("{{"+k+"}}"),f+" "+k)}

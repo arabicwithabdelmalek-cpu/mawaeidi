@@ -158,7 +158,7 @@
     return result;
   }
   function setFocus(M){
-    if(!valid(M)||M.c.__savingQuick||M.c.__marking)return;
+    if(!valid(M)||M.c.__savingQuick)return;
     M.focus=!M.focus;
     if(M.focus)M.returnDate=M.sel;
     const date=M.focus?M.today:M.returnDate;
@@ -195,7 +195,6 @@
         history:()=>group?roll(M,o):person(M,row.name,stats,studentFor(L)),
         absence:stats?.absent>=2?(stats.absent===2?"غاب مرتين في 30 يوم":"غياب متكرر · "+stats.absent+" في 30 يوم"):""
       });
-      if(row.showAtt&&group)row.att=()=>roll(M,o);
     }
     const focused=M.focus;
     const shortDay=!focused&&p.agenda&&p.pending&&p.notes&&p.order[2]==="agenda"&&
@@ -294,7 +293,7 @@
     if(!box)return;
     const {main,error,close}=box;
     let prefs=preferences(M.prefs);
-    const labels={pending:"الحضور الفردي",notes:"الملاحظات",agenda:"الأيام السبعة القادمة",brief:"ملخص اليوم",week:"شريط الأسبوع",motion:"حركة مشهد النيل والصفحة"};
+    const labels={pending:"تسجيل الحصص",notes:"الملاحظات",agenda:"الأيام السبعة القادمة",brief:"ملخص اليوم",week:"شريط الأسبوع",motion:"حركة مشهد النيل والصفحة"};
     function toggle(k){
       const label=node("label","option-toggle"),check=node("input");
       check.type="checkbox";check.checked=prefs[k];check.onchange=()=>{prefs[k]=check.checked};

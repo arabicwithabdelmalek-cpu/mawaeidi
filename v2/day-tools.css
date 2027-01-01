@@ -136,8 +136,8 @@
  .river-page .lesson-info .slot-copy small{font-size:calc(13px + var(--type-step))}
  .river-page .today-slot .lesson-info .river-face{--size:33px}
  .river-page .today-slot .slot-actions>span,.river-page .today-slot .slot-actions>button{min-height:35px}
- .river-page .today-slot .mark-actions{width:100%}
- .river-page .today-slot .mark-actions button{padding-inline:6px}
+ .river-page .today-slot :is(.mark-actions,.mark-done){width:100%}
+ .river-page .today-slot :is(.mark-actions,.mark-done) button{padding-inline:6px}
 }
 @container table (max-width:330px){
  .river-page .lesson-info{gap:5px}

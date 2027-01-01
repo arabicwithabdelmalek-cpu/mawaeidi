@@ -1,0 +1,109 @@
+/* الجدول على شكل أوضة المدرس (week-room.js) */
+[data-screen=desk-week] main{background:linear-gradient(115deg,transparent 0 30%,rgb(255 255 255/.34) 30% 39%,transparent 39% 43%,rgb(255 255 255/.26) 43% 58%,transparent 58%),linear-gradient(#efe1cd,#f7efe6 65%)}
+[data-screen=week] #v2root{background:linear-gradient(#efe1cd,#f7efe6 65%)!important}
+:root[style*="color-scheme: dark"] body[data-screen=desk-week] main,:root[style*="color-scheme: dark"][data-screen=desk-week] main{background:none}
+:is(:root[style*="color-scheme: dark"] [data-screen=week],:root[style*="color-scheme: dark"][data-screen=week]) #v2root{background:var(--paper)!important}
+.dw-p0{--t:color-mix(in srgb,#c9a66b 26%,var(--card))}.dw-p1{--t:color-mix(in srgb,#7f8fbe 26%,var(--card))}
+.dw-p2{--t:color-mix(in srgb,#3c9286 23%,var(--card))}.dw-p3{--t:color-mix(in srgb,#b8707f 23%,var(--card))}.dw-p4{--t:color-mix(in srgb,#7d9a4b 25%,var(--card))}
+.dw button{font-family:inherit;cursor:pointer}
+.dw-panel{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--panel-shadow,none)}
+.dw-top{display:flex;align-items:center;gap:12px;margin:0 6px 14px}
+.dw-top h2{margin:0;font:700 28px/1.3 "Reem Kufi",sans-serif;color:var(--brand)}
+.dw-top>span{font-size:15px;color:var(--muted);margin-inline-end:auto}
+.dw-add{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--brand);font-size:14px;font-weight:700}
+.dw-keys{display:flex;flex-wrap:wrap;gap:6px 14px}
+.dw-key{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.dw-key i{width:14px;height:14px;border-radius:5px;background:var(--t);border:1px solid color-mix(in srgb,var(--t) 60%,var(--muted));box-sizing:border-box}
+
+/* الصورة */
+.dw-pic{position:relative;box-sizing:border-box;overflow:hidden;background:#e8cfa6 0 50%/cover;color:#1d2b3e;display:flex;flex-direction:column}
+.dw-pic>:is(b,span){position:relative;z-index:1}
+.dw-pic>b{font:700 26px/1.35 "Reem Kufi",sans-serif}.dw-pic>span{font-size:15px;font-weight:600}
+.dw [data-sky=day]{background-image:url(assets/room/week-day.webp)}.dw [data-sky=dusk]{background-image:url(assets/room/week-dusk.webp)}
+.dw [data-sky=night]{background-color:#1d2c45;background-image:url(assets/room/week-night.webp)}.dw [data-sky=rest]{background-image:url(assets/room/week-rest.webp)}
+.dw-pic[data-sky=night]{color:#fbf0d9}
+.dw-pic svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-linecap:round}
+.dw-win{flex:none;display:block;width:42px;height:52px;border-radius:21px 21px 6px 6px;background:#e8cfa6 -14px 0/120px auto no-repeat}
+.dw-birds{stroke:#5b6b80;stroke-width:7}.dw-pic[data-sky=dusk] .dw-birds{stroke:#7a3e22}
+.dw-water{stroke:#fff;stroke-width:7}.dw-pic[data-sky=dusk] .dw-water{stroke:#ffe2a6}.dw-pic[data-sky=night] .dw-water{stroke:#8fb0e6}
+.dw-stars{fill:#fff3cf}.dw-steam{stroke:#fff;stroke-width:11}
+.dw-pic:not([data-sky=night]) :is(.dw-stars,.dw-lamp),.dw-pic:is([data-sky=night],[data-sky=rest]) :is(.dw-birds,.dw-boat),.dw-pic[data-sky=rest] .dw-water{display:none}
+.dw-pic[data-sky=rest] .dw-steam{transform:translate(40px,-55px)}
+@keyframes dw-birds{0%{transform:translate(-90px,40px);opacity:0}12%,80%{opacity:1}100%{transform:translate(330px,-60px);opacity:0}}
+@keyframes dw-wing{50%{transform:scaleY(.25)}}
+@keyframes dw-water{from{transform:translateX(-14px);opacity:.1}to{transform:translateX(14px);opacity:.75}}
+@keyframes dw-star{50%{opacity:.15}}
+@keyframes dw-lamp{50%{opacity:.65}}
+@keyframes dw-boat{from{transform:translateX(70px)}to{transform:translateX(-50px)}}
+@keyframes dw-steam{0%{opacity:0;transform:translateY(26px)}40%{opacity:.65}100%{opacity:0;transform:translateY(-34px)}}
+/* بخطوات صغيرة علشان البطارية */
+.dw-birds{animation:dw-birds 20s steps(160) infinite}
+.dw-birds path{transform-box:fill-box;transform-origin:50% 100%;animation:dw-wing 1s steps(4) infinite}
+.dw-birds path:nth-child(2),.dw-water path:nth-child(2){animation-delay:-.6s}
+.dw-water path{animation:dw-water 5s steps(20) infinite alternate}
+.dw-stars circle{animation:dw-star 5s steps(5) infinite}.dw-stars circle:nth-child(2n){animation-delay:-2s}.dw-stars circle:nth-child(3n){animation-delay:-3.4s}
+.dw-lamp{animation:dw-lamp 5s steps(10) infinite}.dw-boat{animation:dw-boat 30s steps(240) infinite alternate}
+.dw-steam path{opacity:0;animation:dw-steam 5s steps(40) infinite}.dw-steam path+path{animation-delay:-2.5s}
+
+/* حصة في اليوم المفتوح */
+.dw-row{width:100%;min-height:60px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px 12px;border:0;border-radius:14px;background:var(--t);color:var(--text);text-align:start;line-height:1.5}
+.dw-row>b{flex:none;min-width:58px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dw-row>span:nth-child(2){flex:1;min-width:0;display:block;overflow-wrap:anywhere}
+.dw-row strong{display:block;font-size:16px}.dw-row small{display:block;font-size:13px;color:var(--muted)}
+.dw-row em{font-style:normal;font-size:12px;font-weight:700;padding:1px 8px;margin-inline-start:6px;border-radius:99px;background:color-mix(in srgb,var(--gold) 24%,var(--card))}
+.dw-go{flex:none;min-height:36px;display:grid;place-items:center;padding:0 12px;border-radius:10px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:700}
+.dw-said{flex:none;max-width:84px;font-size:13px;font-weight:700;text-align:end}
+.dw :is(.dw-row,.dw-chip).next{background:var(--ink);color:var(--on-ink)}
+.dw-row.next small{color:color-mix(in srgb,var(--on-ink) 82%,transparent)}.dw-row.next .dw-go{background:var(--gold2);color:#1d2b3e}
+.dw-row.next em{background:color-mix(in srgb,var(--on-ink) 18%,transparent)}
+.dw-row.now{box-shadow:inset 0 0 0 2px var(--gold)}
+.dw-row.off strong,.dw-chip.off b{text-decoration:line-through}.dw-row.off,.dw-chip.off{background:color-mix(in srgb,var(--t) 45%,var(--card));color:var(--muted)}
+.dw-none{flex:1;min-height:60px;border:0;border-radius:14px;background:none;color:var(--muted);font-size:14px;font-weight:600}
+
+/* كمبيوتر */
+.dw-open{padding:16px}
+.dw-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dw-part{display:flex;flex-direction:column;min-width:0;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--paper) 70%,var(--card))}
+.dw-part .dw-pic{flex:none;height:clamp(150px,20vh,196px);padding:16px 20px}
+.dw-list{flex:1;display:flex;flex-direction:column;gap:8px;padding:10px}
+.dw-rest{height:clamp(220px,34vh,330px);border-radius:18px;padding:40px 52px}
+.dw-rest>b{font-size:38px}
+.dw-week{overflow:hidden}
+.dw-line{display:grid;grid-template-columns:112px repeat(7,minmax(0,1fr));border-top:1px solid var(--line2)}
+.dw-line.dw-head{border:0}
+.dw-head button{min-height:56px;border-radius:0;padding:6px 4px;border:0;background:none;color:var(--text);line-height:1.4}
+.dw-head b{display:block;font-size:15px}.dw-head span{font-size:13px;color:var(--muted)}
+.dw-head button.today{background:var(--soft)}.dw-head button.open{background:var(--ink);color:var(--on-ink)}.dw-head button.open span{color:inherit}
+.dw-head button:not(.open):hover{background:var(--soft-fill,var(--soft))}
+.dw-when{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:14px;color:var(--brand)}
+.dw-cell{position:relative;min-width:0;min-height:76px;box-sizing:border-box;padding:7px 6px;border-inline-start:1px solid var(--line2);display:flex;flex-direction:column;justify-content:center;gap:5px}
+.dw-cell.on{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.dw-chip{width:100%;min-height:30px;box-sizing:border-box;border:0;border-radius:9px;padding:4px 8px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;background:var(--t);color:var(--text);font-size:13px;line-height:1.5;text-align:start}
+.dw-chip b{overflow-wrap:anywhere;min-width:0}.dw-chip span{font-variant-numeric:tabular-nums}
+.dw-chip.wait::after{content:"";flex:none;align-self:center;margin-inline-start:auto;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.dw-chip:hover,.dw-row:hover{filter:brightness(.97)}
+.dw-cell .addcell{position:absolute;inset:6px;border:0;border-radius:10px;background:none;color:var(--learn);font-size:13px}
+
+/* موبايل */
+.dw-stack{display:flex;flex-direction:column;gap:8px;padding:12px 16px 24px}
+.dw-day{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;scroll-margin:12px;flex:none}
+.dw-day.open{border-color:var(--ink)}
+.dw-bar{width:100%;min-height:52px;box-sizing:border-box;padding:8px 14px;border:0;background:none;color:var(--brand);display:flex;align-items:center;gap:8px;text-align:start}
+.today>.dw-bar{background:var(--soft)}
+.dw-bar b{font-size:16px}.dw-bar>span{font-size:13px;color:var(--muted)}.dw-bar>span:nth-child(2){flex:1}.dw-bar>span:last-child{min-width:54px;text-align:end}
+.dw-bar .dw-win{width:26px;height:34px;border-radius:13px 13px 4px 4px;background-size:76px auto;background-position:-9px 0}
+.dw-stack .dw-pic{height:176px;padding:20px 18px}.dw-stack .dw-pic>b{font-size:28px}
+.dw-body{padding:10px;display:flex;flex-direction:column;gap:12px}
+.dw-group{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:start}
+.dw-group>div:first-child{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--brand)}
+.dw-group>div:last-child{display:flex;flex-direction:column;gap:7px}
+.dw-stack .dw-row{flex-wrap:nowrap;gap:10px}.dw-stack .dw-row>b{display:none}
+.dw-range{font-weight:600}
+.dw-foot{display:flex;gap:8px}.dw-foot button{flex:1}
+
+@keyframes dw-a{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dw-b{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.dw-a :is(.dw-part,.dw-rest),.dw-stack .dw-a>div{animation:dw-a .5s cubic-bezier(.22,1,.36,1) both}
+.dw-b :is(.dw-part,.dw-rest),.dw-stack .dw-b>div{animation:dw-b .5s cubic-bezier(.22,1,.36,1) both}
+.dw-part:nth-child(2){animation-delay:.06s!important}.dw-part:nth-child(3){animation-delay:.12s!important}
+@media(prefers-reduced-motion:reduce){.dw *{animation:none!important}.dw-steam path{opacity:.4}}

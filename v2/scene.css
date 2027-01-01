@@ -1,74 +1,54 @@
-/* خلفية الصفحات (scene.js). الألوان كلها طالعة من ألوان الواجهة، فاتح وداكن. */
-.scene{
-  --sky:color-mix(in srgb,var(--soft) 70%,#a9dfe8);--haze:color-mix(in srgb,var(--paper) 72%,#ffd07a);
-  --far:color-mix(in srgb,var(--ink) 20%,#f3dcb4);--near:color-mix(in srgb,var(--ink) 34%,#c4dfd8);
-  --water:color-mix(in srgb,var(--soft) 62%,#7cc6cb);--sail:#fffaf0;--lamp:#f6c766;--cloud:#fff;
-  position:absolute;z-index:0;top:0;left:0;right:248px;height:210px;overflow:hidden;pointer-events:none;
-  color:color-mix(in srgb,var(--ink) 60%,#6d9a98);
-  background:linear-gradient(var(--sky),var(--haze) 72%);
-  -webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)
-}
+/* خلفية الصفحات (scene.js): أوضة المدرس على النيل */
+.scene{--wall:#f1dcb8;--wood:#8a5226;position:absolute;z-index:0;top:0;left:0;right:248px;height:236px;overflow:hidden;pointer-events:none;background:linear-gradient(var(--wall) 60%,var(--wood) 60%);
+  -webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+.scene[data-room=dusk]{--wall:#e9b077;--wood:#713511}.scene[data-room=night]{--wall:#1d2c45;--wood:#3a200f}
 .rail-small .scene{right:72px}
-/* ضباب خفيف ورا العنوان علشان الكلام يفضل واضح */
-.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,color-mix(in srgb,var(--paper) 72%,transparent) 12%,transparent 46%)}
-.scene svg{position:absolute;inset:0;width:100%;height:100%;fill:currentColor}
-.scene[data-sky=dawn]{--sky:color-mix(in srgb,var(--soft) 66%,#f3c6c0);--haze:color-mix(in srgb,var(--paper) 60%,#ffc98f);--far:color-mix(in srgb,var(--ink) 20%,#f2cdb8)}
-.scene[data-sky=dusk]{--sky:color-mix(in srgb,var(--soft) 58%,#d9a3a0);--haze:color-mix(in srgb,var(--paper) 46%,#ffb765);--far:color-mix(in srgb,var(--ink) 26%,#eebd9a);--near:color-mix(in srgb,var(--ink) 44%,#dcb9a2);--water:color-mix(in srgb,var(--soft) 55%,#e0a987);color:color-mix(in srgb,var(--ink) 74%,#a07a78)}
-.scene[data-sky=night]{--sky:color-mix(in srgb,var(--soft) 55%,#7f9bd0);--haze:color-mix(in srgb,var(--paper) 76%,#cfd3ee);--far:color-mix(in srgb,var(--ink) 34%,#c6cde6);--near:color-mix(in srgb,var(--ink) 52%,#b3c0de);--water:color-mix(in srgb,var(--soft) 52%,#7c9bcb);--cloud:#eef1fb;color:color-mix(in srgb,var(--ink) 80%,#7084a2)}
-.scene:not([data-sky=night]) .sc-moon,.scene[data-sky=night] .sc-sun{display:none}
-.sc-sun{fill:#f5bf59}.scene[data-sky=dusk] .sc-sun{fill:#ef9a4d;transform:translateY(34px)}.scene[data-sky=dawn] .sc-sun{transform:translateY(40px)}
-.sc-glow{opacity:.2}.sc-moon{fill:#fff8de}
-.sc-cloud{fill:var(--cloud);opacity:.75}
-.sc-far{fill:var(--far);opacity:.75}.sc-near{fill:var(--near)}.sc-water{fill:var(--water)}
-.sc-ripple{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;opacity:.6}
-.sc-sail{fill:var(--sail)}.sc-lamp{fill:var(--lamp)}.sc-shade{fill:#0b1220;opacity:.16}
-.sc-beam{fill:#ffe9a8;opacity:.35}.scene:not([data-sky=night]) .sc-beam{opacity:.12}
-:root[style*="color-scheme: dark"] .scene{--sky:color-mix(in srgb,var(--paper) 62%,#2c4674);--haze:color-mix(in srgb,var(--paper) 82%,#5b6c96);--far:color-mix(in srgb,var(--paper) 62%,#55688f);--near:color-mix(in srgb,var(--paper) 54%,#41557f);--water:color-mix(in srgb,var(--paper) 66%,#385583);--cloud:#61729a;--sail:#d9dfed;color:color-mix(in srgb,var(--paper) 72%,#000)}
-:root[style*="color-scheme: dark"] .scene .sc-sun{display:none}
-:root[style*="color-scheme: dark"] .scene .sc-moon{display:block}
-:root[style*="color-scheme: dark"] .scene .sc-cloud{opacity:.35}
-:root[style*="color-scheme: dark"] .scene .sc-ripple{opacity:.18}
+.room{position:absolute;left:0;bottom:16px;width:max(100%,1288px);aspect-ratio:2560/600}
+.room img,.room svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.room svg{fill:none;stroke-linecap:round}
+.rm-birds{stroke:#5b6b80;stroke-width:5}.scene[data-room=dusk] .rm-birds{stroke:#7a3e22}
+.rm-water{stroke:#fff;stroke-width:5;opacity:.75}.scene[data-room=dusk] .rm-water{stroke:#ffe2a6}.scene[data-room=night] .rm-water{stroke:#8fb0e6;opacity:.35}
+.rm-stars{fill:#fff3cf}.rm-steam{stroke:#fff;stroke-width:8}
+.scene:not([data-room=night]) :is(.rm-stars,.rm-lamp),.scene[data-room=night] .rm-birds{display:none}
 
-@keyframes sc-sail{from{transform:translateX(-60px)}to{transform:translateX(1500px)}}
-@keyframes sc-drift{from{transform:translateX(-70px)}to{transform:translateX(70px)}}
-@keyframes sc-bob{from{transform:rotate(-1.6deg)}to{transform:translateY(1.5px) rotate(1.6deg)}}
-@keyframes sc-star{50%{opacity:.25}}
-@keyframes sc-lamp{0%,90%,100%{opacity:1}95%{opacity:.55}}
-@keyframes sc-ripple{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
-@keyframes sc-sway{from{transform:rotate(-2.5deg)}to{transform:rotate(3deg)}}
-@keyframes sc-beam{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
-@keyframes sc-birds{from{transform:translate(-26px,5px)}to{transform:translate(34px,-7px)}}
-.sc-sailor{animation:sc-sail 380s steps(1520) var(--clock) infinite}
-.sc-cloud.a{animation:sc-drift 60s steps(240) var(--clock) infinite alternate}
-.sc-cloud.b{animation:sc-drift 80s steps(320) var(--clock) infinite alternate-reverse}
-.sc-ripple{animation:sc-ripple 8s steps(32) var(--clock) infinite alternate}
-.sc-bob{animation:sc-bob 4s steps(16) infinite alternate}.sc-bob.b{animation-duration:4s;animation-direction:alternate-reverse}
-.sc-star{animation:sc-star 5s steps(5) infinite}
-.sc-lamp{animation:sc-lamp 10s steps(2) infinite}
-.sc-reed{animation:sc-sway 5s steps(20) infinite alternate}
-.sc-beam{transform-origin:622px 66px;animation:sc-beam 10s steps(40) infinite alternate}
-.sc-birds{animation:sc-birds 16s steps(64) infinite alternate}
-/* الحركة بخطوات صغيرة (4 في الثانية، وكلهم في نفس اللحظة) بدل 60 رسمة، علشان البطارية، وبتقف لما المنظر يختفي */
+@keyframes rm-birds{0%{transform:translate(-160px,40px);opacity:0}10%,82%{opacity:1}100%{transform:translate(430px,-70px);opacity:0}}
+@keyframes rm-wing{50%{transform:scaleY(.25)}}
+@keyframes rm-water{from{transform:translateX(-16px);opacity:.15}to{transform:translateX(16px);opacity:.9}}
+@keyframes rm-star{50%{opacity:.15}}
+@keyframes rm-lamp{50%{opacity:.65}}
+@keyframes rm-steam{0%{opacity:0;transform:translateY(22px)}40%{opacity:.6}100%{opacity:0;transform:translateY(-30px)}}
+/* بخطوات صغيرة علشان البطارية، وبتقف لما المنظر يختفي */
+.rm-birds{animation:rm-birds 30s steps(240) var(--clock) infinite}
+.rm-wing{transform-box:fill-box;transform-origin:50% 100%;animation:rm-wing 1s steps(4) infinite}
+.rm-water path{animation:rm-water 5s steps(20) infinite alternate}.rm-water .b{animation-direction:alternate-reverse}
+.rm-stars circle{animation:rm-star 5s steps(5) infinite}
+.rm-lamp{animation:rm-lamp 5s steps(10) infinite}
+.rm-steam path{opacity:0;animation:rm-steam 5s steps(40) infinite}.rm-steam .b{animation-delay:-2.5s}
 .scene.rest *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.sc-sailor{transform:translateX(930px)}}
+@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.rm-steam path{opacity:.4}}
+
+/* بالليل العنوان على حيطة غامقة */
+html.has-scene header:first-child div:has(>h1)>*,html.has-scene header:first-child :is(h1,div:has(h1)>:is(p,span)){transition:color .2s}
+html.scene-night header:first-child :is(h1,.open-finder){color:#fbf0d9!important}
+html.scene-night header:first-child div:has(h1)>:is(p,span){color:#cdd6e6!important}
 
 /* الصفحة فوق المنظر، والعنوان ليه مساحة يبان فيها */
 html.has-scene body{position:relative;background:var(--paper)}
 html.has-scene :is(#v2root,div[dir=rtl]:has(>main)){position:relative;z-index:1;background:transparent!important}
 @media(min-width:1024px){
   html.has-scene main{padding-top:30px!important}
-  html.has-scene main header:first-child{min-height:108px;align-items:flex-start!important}
+  html.has-scene main header:first-child{min-height:134px;align-items:flex-start!important}
 }
 @media(max-width:1023px){
-  .scene,.rail-small .scene{right:0;height:172px;position:fixed}
-  .scene svg{width:calc(100% + 40px)}
-  .sc-sun,.sc-moon{translate:130px -18px}
-  .sc-place[data-place=temple]{translate:-96px 0}
-  .scene::after{background:linear-gradient(to left,color-mix(in srgb,var(--paper) 70%,transparent) 20%,transparent 78%)}
-  html.has-scene #v2root{--drop:30px}
+  .scene,.rail-small .scene{right:0;height:170px;position:fixed}
+  .room{width:max(100%,392px);aspect-ratio:1920/830;bottom:0}
+  .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,var(--wall) 44%,transparent 62%);opacity:.8}
+  html.has-scene #v2root{--drop:44px}
   html.has-scene #v2root>header,html.has-scene #v2root>.scroll>header{padding-bottom:calc(8px + var(--drop))!important}
-  html.has-scene #v2root>div[style*="top: 84px"]{top:calc(84px + var(--drop))!important}
+  html.has-scene #v2root>div:is([style*="top: 84px"],[style*="top:84px"],[style*="inset: 84px"]){top:calc(84px + var(--drop))!important}
 }
+/* عناوين الأقسام ماتقعدش على خشب المكتب */
+html.has-scene:is([data-scene=account],[data-scene=account-m]) header:first-child{margin-bottom:22px}
 html.has-scene .pf-top{margin-bottom:44px}
 @media(max-width:1023px){html.has-scene .pf-top{margin-bottom:26px}}
 /* الصندوق المنقط كان شفاف، والمنظر بيبان من وراه */

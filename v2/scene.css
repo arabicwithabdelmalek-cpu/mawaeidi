@@ -1,0 +1,55 @@
+/* خلفية الصفحات (scene.js): أوضة المدرس على النيل */
+.scene{--wall:#f1dcb8;--wood:#8a5226;position:absolute;z-index:0;top:0;left:0;right:248px;height:236px;overflow:hidden;pointer-events:none;background:linear-gradient(var(--wall) 60%,var(--wood) 60%);
+  -webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+.scene[data-room=dusk]{--wall:#e9b077;--wood:#713511}.scene[data-room=night]{--wall:#1d2c45;--wood:#3a200f}
+.rail-small .scene{right:72px}
+.room{position:absolute;left:0;bottom:16px;width:max(100%,1288px);aspect-ratio:2560/600}
+.room img,.room svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.room svg{fill:none;stroke-linecap:round}
+.rm-birds{stroke:#5b6b80;stroke-width:5}.scene[data-room=dusk] .rm-birds{stroke:#7a3e22}
+.rm-water{stroke:#fff;stroke-width:5;opacity:.75}.scene[data-room=dusk] .rm-water{stroke:#ffe2a6}.scene[data-room=night] .rm-water{stroke:#8fb0e6;opacity:.35}
+.rm-stars{fill:#fff3cf}.rm-steam{stroke:#fff;stroke-width:8}
+.scene:not([data-room=night]) :is(.rm-stars,.rm-lamp),.scene[data-room=night] .rm-birds{display:none}
+
+@keyframes rm-birds{0%{transform:translate(-160px,40px);opacity:0}10%,82%{opacity:1}100%{transform:translate(430px,-70px);opacity:0}}
+@keyframes rm-wing{50%{transform:scaleY(.25)}}
+@keyframes rm-water{from{transform:translateX(-16px);opacity:.15}to{transform:translateX(16px);opacity:.9}}
+@keyframes rm-star{50%{opacity:.15}}
+@keyframes rm-lamp{50%{opacity:.65}}
+@keyframes rm-steam{0%{opacity:0;transform:translateY(22px)}40%{opacity:.6}100%{opacity:0;transform:translateY(-30px)}}
+/* بخطوات صغيرة علشان البطارية، وبتقف لما المنظر يختفي */
+.rm-birds{animation:rm-birds 30s steps(240) var(--clock) infinite}
+.rm-wing{transform-box:fill-box;transform-origin:50% 100%;animation:rm-wing 1s steps(4) infinite}
+.rm-water path{animation:rm-water 5s steps(20) infinite alternate}.rm-water .b{animation-direction:alternate-reverse}
+.rm-stars circle{animation:rm-star 5s steps(5) infinite}
+.rm-lamp{animation:rm-lamp 5s steps(10) infinite}
+.rm-steam path{opacity:0;animation:rm-steam 5s steps(40) infinite}.rm-steam .b{animation-delay:-2.5s}
+.scene.rest *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.rm-steam path{opacity:.4}}
+
+/* بالليل العنوان على حيطة غامقة */
+html.has-scene header:first-child div:has(>h1)>*,html.has-scene header:first-child :is(h1,div:has(h1)>:is(p,span)){transition:color .2s}
+html.scene-night header:first-child :is(h1,.open-finder){color:#fbf0d9!important}
+html.scene-night header:first-child div:has(h1)>:is(p,span){color:#cdd6e6!important}
+
+/* الصفحة فوق المنظر، والعنوان ليه مساحة يبان فيها */
+html.has-scene body{position:relative;background:var(--paper)}
+html.has-scene :is(#v2root,div[dir=rtl]:has(>main)){position:relative;z-index:1;background:transparent!important}
+@media(min-width:1024px){
+  html.has-scene main{padding-top:30px!important}
+  html.has-scene main header:first-child{min-height:134px;align-items:flex-start!important}
+}
+@media(max-width:1023px){
+  .scene,.rail-small .scene{right:0;height:170px;position:fixed}
+  .room{width:max(100%,392px);aspect-ratio:1920/830;bottom:0}
+  .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,var(--wall) 44%,transparent 62%);opacity:.8}
+  html.has-scene #v2root{--drop:44px}
+  html.has-scene #v2root>header,html.has-scene #v2root>.scroll>header{padding-bottom:calc(8px + var(--drop))!important}
+  html.has-scene #v2root>div:is([style*="top: 84px"],[style*="top:84px"],[style*="inset: 84px"]){top:calc(84px + var(--drop))!important}
+}
+/* عناوين الأقسام ماتقعدش على خشب المكتب */
+html.has-scene:is([data-scene=account],[data-scene=account-m]) header:first-child{margin-bottom:22px}
+html.has-scene .pf-top{margin-bottom:44px}
+@media(max-width:1023px){html.has-scene .pf-top{margin-bottom:26px}}
+/* الصندوق المنقط كان شفاف، والمنظر بيبان من وراه */
+html.has-scene section[style*="dashed"]{background:var(--card)}

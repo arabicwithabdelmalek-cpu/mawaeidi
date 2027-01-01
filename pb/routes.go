@@ -206,6 +206,8 @@ func handleRPC(e *core.RequestEvent) error {
 		result, err = adminSupportPreview(e.App, user.Id, argString(args, "p_target"), argString(args, "p_reason"))
 	case "mawaeidi_admin_support_history":
 		result, err = adminSupportHistory(e.App, user.Id, argInt(args, "p_limit", 20))
+	case "mawaeidi_admin_board":
+		result, err = adminBoard(e.App, user.Id, args)
 	case "mawaeidi_admin_credentials":
 		result, err = adminCredentials(e.App, user.Id, args)
 	default:

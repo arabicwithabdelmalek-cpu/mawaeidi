@@ -5,14 +5,21 @@
     {id:"preview-only",name:"عبد الملك عادل",email:"preview@example.invalid",created_at:"2026-01-04T10:00:00Z"},
     {id:"u-sara",name:"سارة أحمد",email:"sara@example.com",created_at:"2026-09-02T10:00:00Z"},
     {id:"u-omar",name:"عمر خالد",email:"omar@example.com",created_at:"2026-10-11T10:00:00Z"},
-    {id:"u-mona",name:"",email:"mona@example.com",created_at:"2026-12-03T10:00:00Z"}];
+    {id:"u-mona",name:"",email:"mona@example.com",created_at:"2026-12-03T10:00:00Z"},
+    {id:"u-doaa",name:"دعاء محمود",email:"doaa@example.com",created_at:"2026-09-20T10:00:00Z"},
+    {id:"u-saeed",name:"محمد سعيد",email:"saeed@example.com",created_at:"2026-10-28T10:00:00Z"},
+    {id:"u-ibrahim",name:"مركز إبراهيم لتعليم العربية",email:"ibrahim.center@example.com",created_at:"2026-11-15T10:00:00Z"},
+    {id:"u-afaf",name:"عفاف حسن",email:"afaf@example.com",created_at:"2026-12-20T10:00:00Z"}];
   const sessions=[];
   const add=(u,ago,secs,ct,ver)=>sessions.push({user_id:u,started_at:iso(now-ago),last_seen_at:iso(now-ago+secs*1000),active_seconds:secs,client_type:ct,app_version:ver||""});
   for(let i=0;i<30;i++){add("preview-only",i*day+3600e3,1500,i%3?"web":"android","2.0.0-beta.30");if(i%2===0)add("u-sara",i*day+7200e3,900,"android","2.0.0-beta.27");if(i%5===0)add("u-omar",i*day+5000e3,600,"web")}
+  for(const [id,gap,secs,ago] of [["u-doaa",3,1100,90e3],["u-saeed",4,420,4*day],["u-ibrahim",6,2400,9*day]])for(let i=0;i*gap*day+ago<30*day;i++)add(id,i*gap*day+ago,i?secs:60,"web");
   add("u-mona",12*day,300,"android","2.0.0-beta.21");
   const usage={uid:"preview-only",ok:true,at:now-120e3,users,sessions};
   const ok=data=>({ok:true,data});
+  let board={order:[],fav:["u-sara","u-doaa"],sort:"recent"};
   Object.assign(H,{
+    adminBoard:()=>board,adminBoardSet:async p=>{board={...board,...p};H.notify();return true},
     isAdmin:()=>true,adminUsage:()=>usage,
     adminList:()=>ok(users.map(u=>Object.assign({},u,{is_owner:u.id==="preview-only",is_admin:u.id==="preview-only"}))),
     adminVersions:()=>ok([{user_id:"preview-only",client_type:"android",last_seen_at:iso(now-300e3),app_version:"2.0.0-beta.30"},{user_id:"preview-only",client_type:"web",last_seen_at:iso(now-3600e3),app_version:""},

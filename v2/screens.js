@@ -133,12 +133,26 @@
     return {done,cancelled,total,text:"الشهر ده: "+(done===1?"حصة واحدة":done===2?"حصتين":done+(done>=3&&done<=10?" حصص":" حصة"))+" اتدرست · "+cancelled+" اتلغت"};
   }
   window.V2U.monthLine=monthLine;window.V2U.isMonthly=isMonthly;
+  // صورة الحصة: المجموعة، أو الطالب من ملفه
+  function faceOf(H,L,studentFor=window.V2U.studentResolver(H.students?.()||[])){
+    const group=L.studentType==="group";
+    const student=!group&&L.type==="teach"&&studentFor(L);
+    if(group)window.V2U.refreshGroupPhoto?.(H,L);
+    // ملف الطالب الأول، وصورة الحصة القديمة بس لو ملفه من غير صورة
+    const own=student&&(student.photo_url||pickedAvatar(student.id)||pickedPhoto(student.id));
+    const key=!own&&(pickedAvatar(L.id)||pickedPhoto(L.id))?L.id:student?.id||L.student_id||L.id;
+    return face(student?.first_name||L.name,key,student?.photo_url,group);
+  }
+  window.V2U.faceOf=faceOf;
   // ===== اليوم (موبايل: home، كمبيوتر: desktop) — نفس البيانات للاتنين =====
   function countdownAt(timer,seconds){
     const left=Math.max(0,timer.atMinute-seconds);
     const h=Math.floor(left/3600),m=Math.floor(left%3600/60),sec=left%60;
     return {
-      countdown:(h?h+":":"")+pad(m)+":"+pad(sec),
+      // أكتر من ساعة: «14 س 20 د» من غير ثواني. آخر ساعة بس هي اللي بتعد بالثانية
+      countLong:timer.atMinute>3600,countShort:timer.atMinute<=3600,
+      hoursLeft:String(Math.floor(timer.atMinute/3600)),minutesLeft:String(Math.floor(timer.atMinute%3600/60)),hasMinutesLeft:timer.atMinute%3600>=60,
+      countdown:pad(Math.floor(left/60))+":"+pad(sec),
       countAria:(timer.ongoing?"تنتهي بعد ":"تبدأ بعد ")+(h?h+" ساعة و":"")+m+" دقيقة و"+sec+" ثانية",
       waitPct:Math.max(0,Math.min(100,100-left/timer.total*100)).toFixed(2)+"%"
     };
@@ -166,7 +180,7 @@
         const clock=document.querySelector(".upcoming .count-value");
         if(clock){
           const value=countdownAt(c.__countdown,now.getSeconds());
-          const text=clock.querySelector("bdi .sc-interp")||clock.querySelector("bdi");
+          const text=value.countShort&&(clock.querySelector("bdi .sc-interp")||clock.querySelector("bdi"));
           if(text&&text.textContent!==value.countdown)text.textContent=value.countdown;
           clock.setAttribute("aria-label",value.countAria);
           const fill=document.querySelector(".upcoming .wait-track>div");
@@ -249,15 +263,7 @@
     });
 
     const studentFor=window.V2U.studentResolver(H.students?.()||[]);
-    const faceFor=L=>{
-      const group=L.studentType==="group";
-      const student=!group&&L.type==="teach"&&studentFor(L);
-      if(group)window.V2U.refreshGroupPhoto?.(H,L);
-      // ملف الطالب الأول، وصورة الحصة القديمة بس لو ملفه من غير صورة
-      const own=student&&(student.photo_url||pickedAvatar(student.id)||pickedPhoto(student.id));
-      const key=!own&&(pickedAvatar(L.id)||pickedPhoto(L.id))?L.id:student?.id||L.student_id||L.id;
-      return face(student?.first_name||L.name,key,student?.photo_url,group);
-    };
+    const faceFor=L=>faceOf(H,L,studentFor);
     const occ=H.occurrences(sel);
     const active=occ.filter(o=>!H.inactive(o));
     // الباقة على الحصة: «آخر حصة في الباقة» علشان تفكّر الطالب بالتجديد، و«بعد الباقة» لحد ما تجدّد
@@ -451,8 +457,13 @@
         row.showAtt=true;
         if(H.rawStatus(o)==="default")row.showChip=row.showChipDesk=false;
         row.showNext=false;
-        row.attLabel=isNext?"كشف الحضور":"الحضور";
       }
+      // الفردي زي المجموعة: زرار «الحضور» من قبل الميعاد، وبيفتح نافذة الحصة. بعد ما تخلص بيبقى مكانه «اتدرست / ماحصلتش»
+      if(!learn&&L.studentType!=="group"&&L.attendance!=="off"&&!ended&&!H.inactive(o)&&H.rawStatus(o)==="default"){
+        row.showAtt=true;row.showNext=false;
+        row.att=e=>{stop(e);openStatus(H,o)()};
+      }
+      row.attLabel="الحضور";
       row.nextText="القادمة";
       const roster=rolls.get(uid(o));
       const fullRoll=roster&&roster.every(x=>countedOutcome(x.status))&&roster.length>=(L.groupStudents?.length||0);
@@ -465,7 +476,8 @@
         const until=following?toMin(following.time):0;
         if((!isToday||busyUntil>nowMin)&&until-busyUntil>=15&&!hasEvent(busyUntil,until)){
           row.free=true;row.dropTime=hhmm(busyUntil);
-          row.window=intervalText(until-busyUntil)+" فراغ · "+h12(busyUntil)+" – "+h12(until);
+          row.freeText=intervalText(until-busyUntil)+" فراغ";row.freeHours=h12(busyUntil,Math.floor(busyUntil/720)!==Math.floor(until/720))+" – "+h12(until);
+          row.window=row.freeText+" · "+row.freeHours;
           row.add=quickInGap(busyUntil,until);
         }
       }
@@ -985,25 +997,26 @@
     const srcNames=[...new Set(byDay.flat().map(srcKey))];
     if(!srcNames.includes("خاص"))srcNames.unshift("خاص");
     const srcs=srcNames.map((k,i)=>({label:k,dot:k==="خاص"?"var(--gold)":"var(--ink)",sel:String(srcOn[k]!==false),
-      pick:()=>c.setState({v2src:Object.assign({},c.state.v2src||{},{[k]:srcOn[k]===false})}),
-      style:srcOn[k]!==false?"border:1px solid #B9C0CB;background:var(--card);color:var(--text)":"border:1px dashed var(--line);background:transparent;color:var(--muted)"}));
+      pick:()=>c.setState({v2src:Object.assign({},c.state.v2src||{},{[k]:srcOn[k]===false})})}));
     const all=byDay.flat().filter(o=>!H.inactive(o));
     const teach=all.filter(o=>o.lesson.type==="teach").reduce((a,o)=>a+(o.lesson.duration||60),0);
     const learnM=all.filter(o=>o.lesson.type==="learn").reduce((a,o)=>a+(o.lesson.duration||60),0);
-    let busiest=-1,bc=0;byDay.forEach((l,i)=>{const n=l.filter(o=>!H.inactive(o)).length;if(n>bc){bc=n;busiest=i}});
     const hrs=m=>m===60?"ساعة":m===120?"ساعتين":U.hmLong(m);
-    const weekSummary=all.length?countAr(all.length)+" "+(wk===0?"هذا الأسبوع":"في الأسبوع ده")+(teach?": تدريس "+hrs(teach):"")+(learnM?(teach?"، ":": ")+"ودراسة "+hrs(learnM):"")+"."+(busiest>=0&&bc>1?" أكتر يوم زحمة "+fmtDay(keys[busiest],{weekday:"long"})+".":""):"";
+    const weekSummary=all.length?[countAr(all.length),teach?hrs(teach)+" تدريس":"",learnM?hrs(learnM)+" دراسة":""].filter(Boolean).join(" · "):"";
     const cancelCount=byDay.flat().filter(o=>cancelled(H,o)).length;
     const weekEmpty=!byDay.flat().length;
+    const changed=srcNames.filter(k=>srcOn[k]===false).length+(onlyCancelled?1:0)+(full?1:0);
     const appts=U.appointments(H,keys);
-    return {addDate:keys[base.dayIdx],...appts,emptyWeekTitle:appts.hasAppointments?"مواعيد شخصية فقط":"أسبوع فاضي",
+    return {hasKinds:mixed||kind!=="all",hasSrcs:srcNames.length>1,hasCancelled:cancelCount>0||onlyCancelled,
+      filterOpen:!!st.v2filter,filterAria:String(!!st.v2filter),filterToggle:()=>c.setState({v2filter:!c.state.v2filter}),filterClose:()=>c.setState({v2filter:false}),
+      filterKey:e=>{if(e.key==="Escape"&&c.state.v2filter){e.preventDefault();c.setState({v2filter:false})}},
+      filterOn:changed>0,filterCount:String(changed),filterReset:()=>c.setState({v2src:{},v2cancel:false,mode:"compact"}),
+      addDate:keys[base.dayIdx],...appts,emptyWeekTitle:appts.hasAppointments?"مواعيد شخصية فقط":"أسبوع فاضي",
       emptyWeekText:appts.hasAppointments?"مفيش حصص الأسبوع ده. مواعيدك الشخصية ظاهرة فوق.":"مفيش حصص الأسبوع ده. استمتع بوقتك، أو ضيف حصة.",
       rows,days,srcs,xWkRange:range+(wk===0?" · هذا الأسبوع":wk===1?" · الأسبوع الجاي":wk===-1?" · الأسبوع اللي فات":""),
       wkPrev:()=>c.setState({v2wk:wk-1,v2extra:[]}),wkNext:()=>c.setState({v2wk:wk+1,v2extra:[]}),wkNow:()=>c.setState({v2wk:0,v2extra:[]}),
-      xWkFull:!weekEmpty,xWkEmpty:weekEmpty,weekSummary,
-      cancelCount:String(cancelCount),cancelSel:String(onlyCancelled),cancelToggle:()=>c.setState({v2cancel:!onlyCancelled}),
-      cancelStyle:onlyCancelled?"background:var(--ink)!important;color:var(--on-ink)!important;border-color:var(--ink)!important":"",
-      hint:full?"كل ساعات اليوم ظاهرة، والخانات الفاضية وقتك الفاضي. دوس على أي خانة عشان تضيف حصة.":"ظاهر بس الساعات اللي فيها حصص. دوس على «+ ساعة» عشان تفتح ساعة فاضية وتضيف فيها."};
+      otherWeek:wk!==0,xWkFull:!weekEmpty,xWkEmpty:weekEmpty,weekSummary,
+      cancelCount:String(cancelCount),cancelSel:String(onlyCancelled),cancelToggle:()=>c.setState({v2cancel:!onlyCancelled})};
   };
 })();
 
@@ -1043,8 +1056,8 @@
     ["free","اتدرست مجانًا","تجربة أو هدية، ما تتحسبش","free"],["move","انقلها لوقت تاني","المرة دي أو كل أسبوع","rescheduled"]];
   const OPT=Object.fromEntries(OPTS.map(x=>[x[0],x]));
   // نفس الاختيارات بكلام يناسب الحالة: حصة لسه ما جاتش، أو درس أنا اللي بتعلّمه
-  const SOON={excused:["الطالب اعتذر","ما تتحسبش"],paid:["هتتلغى وتتحسب","اعتذر متأخر مثلًا"],unpaid:["هتتلغى وما تتحسبش","تتعوّض بعدين"]};
-  const SOON_GROUP={paid:["هتتلغى وتتحسب","تتخصم من الباقة"],unpaid:["هتتلغى وما تتحسبش","تتعوّض بعدين"]};
+  const SOON={excused:["الطالب اعتذر","ما تتحسبش عليه"],paid:["إلغاء وتتحسب","اعتذر متأخر مثلًا"],unpaid:["إلغاء وما تتحسبش","تتعوّض بعدين"]};
+  const SOON_GROUP={paid:["إلغاء وتتحسب","تتخصم من الباقة"],unpaid:["إلغاء وما تتحسبش","تتعوّض بعدين"]};
   const LEARN={done:["حضرتها ✓","الدرس اتاخد"],absent:["فاتتني","ما حضرتش"],unpaid:["اتلغت","الدرس نفسه ما اتعملش"]};
   const LEARN_SOON={absent:["مش هحضرها","الدرس شغال من غيري"],unpaid:["هتتلغى","الدرس نفسه مش هيتعمل"]};
   const RAW_TO_KEY={completed:"done",cancelled_counted:"absent",cancelled_unpaid:"unpaid",free:"free",rescheduled:"move"};
@@ -1054,7 +1067,7 @@
     const o=H.findOccurrence(p);
     const st=c.state||{};
     const close=()=>H.back();
-    if(!o)return {title:"الحصة مش موجودة",sub:"يمكن اتمسحت أو اتغيّر ميعادها.",opts:[],why:[],hasAsk:false,hasWhy:false,canEdit:false,canRoll:false,isMove:false,hasConflict:false,hasCurrent:false,hasNote:false,
+    if(!o)return {title:"الحصة مش موجودة",sub:"يمكن اتمسحت أو اتغيّر ميعادها.",opts:[],why:[],hasAsk:false,hasWhy:false,canEdit:false,canRoll:false,isMove:false,hasConflict:false,hasCurrent:false,hasNote:false,showFoot:true,face:{},
       statusHasRecap:false,note:"",setNote:()=>{},cancel:close,cancelLabel:"رجوع",footClass:"st-foot one",showSave:false,saveLabel:"",saveOff:"true",hasError:false,save:close};
     const L=o.lesson,start=toMin(o.time),end=start+(L.duration||60),raw=H.rawStatus(o),teach=L.type==="teach",group=teach&&L.studentType==="group";
     const zone=H.studentTime(o),recorded=raw!=="default",kind=recorded?o.record?.attendanceKind||RAW_TO_KEY[raw]||"":"";
@@ -1108,7 +1121,8 @@
       // تلات زراير فوق: تعديل، نقل الميعاد، حذف (الحذف بدوستين، والحصة بتروح سلة المحذوفات)
       moveOn:String(isMove),moveTile:()=>{if(!st.v2busy)c.setState({v2s:isMove?base:"move",v2err:""})},
       moveOnce:()=>c.setState({v2s:"move",v2scope:"once"}),
-      delLabel:st.v2del?(L.singleSession?"دوس تاني للحذف":"دوس تاني، هتتحذف بكل مواعيدها"):"حذف",delClass:st.v2del?"del sure":"del",
+      delNote:st.v2del?"":L.singleSession?"الحصة دي":"بكل مواعيدها",moveNote:L.singleSession?"ليوم أو ساعة تانية":"مرة أو كل أسبوع",
+      face:U.faceOf(H,L),delLabel:st.v2del?(L.singleSession?"دوس تاني للحذف":"دوس تاني، هتتحذف بكل مواعيدها"):"حذف",delClass:st.v2del?"del sure":"del",
       delTile:()=>{if(st.v2busy)return;
         if(!st.v2del){c.setState({v2del:true});clearTimeout(c.__delT);c.__delT=setTimeout(()=>c.setState({v2del:false}),4000);return}
         clearTimeout(c.__delT);c.setState({v2busy:true});
@@ -1117,7 +1131,7 @@
       hasCurrent:recorded||!!H.autoDone?.(o),current:recorded?"الحالة دلوقتي: "+(raw.startsWith("cancelled_")?U.labelFor(H,o):teach?NAMES[raw]:raw==="completed"?"حضرتها":NAMES[raw]):H.autoDone?.(o)?"اتحسبت لوحدها بعد يومين من غير تسجيل":"",
       canReset:recorded,reset:()=>commit("automatic","رجعت "+what+" زي ما كانت"),
       canRoll:group&&!soon&&!isMove,rollLabel:"كشف حضور الطلاب",openRoll:()=>H.go("attendance",{l:L.id,d:o.date,t:o.time}),
-      hasAsk:!isMove,ask:soon?"الحصة لسه ما جاتش.":teach?"الحصة دي اتعملت؟":"حضرت الدرس ده؟",askNote:soon?"لو مش هتحصل اختار السبب:":"",
+      hasAsk:!isMove,ask:soon?(teach?"الحصة دي مش هتتعمل؟":"مش هتحضر الدرس ده؟"):teach?"الحصة دي اتعملت؟":"حضرت الدرس ده؟",
       opts,optsClass:opts.length===3?"st-opts three":"st-opts",why,hasWhy:!soon&&missOpen,
       isMove,canWeekly:!L.singleSession,newDate,newTime,setDate:e=>c.setState({v2date:e.target.value}),setTime:e=>c.setState({v2time:e.target.value}),newTimeLabel:timeLabel(newTime),openTime:timeOpener(newTime,e=>c.setState({v2time:e.target.value}),"الساعة الجديدة"),
       xMoveScopes:scopes,xMoveNote:L.singleSession?"اختار الموعد الجديد للحصة.":scope==="once"?"هتتنقل الحصة دي بس، والجدول الأسبوعي يفضل زي ما هو.":"الميعاد هيتغيّر في كل الأسابيع الجاية.",
@@ -1126,7 +1140,7 @@
       hasNote:!!chosen,notePh:isMove?"مثلًا: الطالب طلب يأجلها":missOpen||soon?"مثلًا: اعتذر قبلها بساعة":"أي حاجة تحب تفتكرها",
       note,setNote:e=>c.setState({v2note:e.target.value}),
       cancel:close,cancelLabel:chosen||sel==="_miss"?"رجوع":"إغلاق",
-      showSave:!!chosen||sel==="_miss",footClass:chosen||sel==="_miss"?"st-foot":"st-foot one",
+      showSave:!!chosen||sel==="_miss",showFoot:!!chosen||sel==="_miss",footClass:"st-foot",
       save,saveLabel:st.v2busy?"بيتحفظ…":isMove?"انقل الميعاد":sel==="_miss"?"اختار السبب الأول":soon?"إلغاء الحصة دي":"حفظ",saveOff:String(!canSave),
       hasError:!!st.v2err,errorText:st.v2err||""
     };

@@ -256,7 +256,7 @@
 .today-slot[data-phase=ended]{--dot:color-mix(in srgb,var(--muted) 45%,var(--card))}
 .today-slot[data-phase=ended] .slot-copy bdi,.today-slot[data-phase=ended] .slot-time{color:var(--dim)}
 .today-slot[data-phase=inactive] .slot-time{text-decoration:line-through;color:var(--muted)}
-.today-slot[data-phase=next]{--dot:var(--gold);background:color-mix(in srgb,var(--gold2) 10%,var(--card))}
+.today-slot[data-phase=next]{--dot:var(--ink);background:color-mix(in srgb,var(--soft) 34%,var(--card))}
 .today-slot[data-phase=live]{--dot:var(--success);background:var(--success-wash)}
 .today-slot[data-phase=live]::after{box-shadow:0 0 0 4px color-mix(in srgb,var(--success) 16%,transparent)}
 .today-slot button.slot-open{display:flex;align-items:center;gap:15px;flex:1 1 200px;min-width:0;min-height:46px;color:var(--brand)}
@@ -271,8 +271,9 @@
   min-height:40px;border:0;border-radius:12px;gap:5px;line-height:1.5
 }
 .slot-actions .slot-study{background:var(--tint);color:var(--learn)}
-.slot-roll,.rest-add,.quick-dialog button.quick-submit{color:var(--on-ink);background:var(--ink)}
-.day-now{background:var(--wash);font-size:14px;color:var(--dim);--dot:var(--ink);padding-block:9px;gap:6px 10px}
+.rest-add,.quick-dialog button.quick-submit,.today-slot:is([data-phase=next],[data-phase=live],[data-phase=ended]) .slot-roll{color:var(--on-ink);background:var(--ink)}
+.slot-roll{color:var(--brand);background:var(--soft)}
+.day-now{background:var(--card);font-size:14px;color:var(--dim);--dot:var(--ink);padding-block:9px;gap:6px 10px}
 .day-now b{color:var(--brand);white-space:nowrap}
 .day-now i{flex:1;min-width:8px;height:1px;background:var(--edge)}
 .day-now span:empty{display:none}
@@ -438,14 +439,17 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 .progress-line{position:absolute;inset:auto 0 -3px;height:3px;border-radius:5px;background:var(--edge);overflow:hidden}
 .progress-line i{height:100%;display:block;background:var(--gold);border-radius:5px;transition:width .35s ease-out}
 .day-table-head button{gap:5px}
-.day-table button:is(.lesson-more,.previous-toggle,.free-break),.day-now button,.day-table .filter-row button,.day-pending button.batch-open,.day-finale button.tomorrow-link,.back-now{
+.day-table button:is(.lesson-more,.previous-toggle,.free-break),.day-now button,.day-table .filter-row button,.day-pending button.batch-open,.day-finale button.tomorrow-link{
  font-size:14px;cursor:pointer;border:0;color:var(--brand);background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;border-radius:10px;line-height:1.55;min-height:36px;padding:3px 9px
 }
 .day-table .lesson-more{margin-inline-end:-6px}
 .day-table .previous-toggle,.day-table .free-break{width:100%;border-radius:0!important;min-height:42px!important;border-top:1px solid var(--soft)!important}
 .previous-toggle b{background:var(--wash);border-radius:8px;padding:0 8px}
 .previous-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
-.timeline .free-break{position:relative;color:var(--dim)!important;font-size:13px!important}
+.timeline .free-break{position:relative;justify-content:flex-start!important;gap:12px!important;padding:0 var(--inset)!important;padding-inline-start:calc(var(--rail) + 19px)!important;color:var(--dim)!important;font-size:14px!important;font-weight:500!important}
+.free-break .free-hours{color:var(--brand);font-weight:600;white-space:nowrap}
+.free-break b,.day-now button b{color:var(--learn);font-size:14px;font-weight:600;white-space:nowrap}
+.free-break b{margin-inline-start:auto}
 .timeline .free-break:after{display:none}
 .day-now button{font-size:13px;min-height:30px;background:var(--card)}
 .day-now button svg,.free-break svg,.tomorrow-link svg,.batch-open svg{color:var(--learn);flex:none}
@@ -473,10 +477,6 @@ html:has(dialog.quick-dialog[open]){overflow:hidden}
 .day-finale p{color:var(--dim);font-size:15px}
 .day-finale button.tomorrow-link{background:var(--tint);margin-top:10px}
 .day-notice>svg{flex:none;color:var(--gold2)}
-button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);border-radius:30px;min-height:42px;box-shadow:0 4px 18px #0002;font-family:inherit;padding:4px 17px;z-index:12;white-space:nowrap}
-.back-now[hidden],.river-page:has(.day-notice) .back-now{display:none}
-/* على الكمبيوتر برضه دايرة في هامش الصفحة: ما بتغطيش أي حصة */
-@media(min-width:1024px){button.back-now{left:1px;transform:none;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%}.back-now span{display:none}}
 @media(hover:hover){
  .day-table button:is(.previous-toggle,.free-break,.lesson-more):hover,.day-now button:hover,.day-agenda button.agenda-day:hover,.day-strip button[role=tab]:not([aria-selected=true]):hover,.day-metrics button:hover,.day-pending button.batch-open:hover{background:var(--tint);color:var(--brand)}
  .slot-open:hover .slot-copy bdi{color:var(--learn)}
@@ -489,10 +489,6 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  .day-metrics{width:100%}
  .day-metrics>span>button{min-height:34px}
  .day-finale{margin:16px 20px 0}
- /* دايرة في هامش الصفحة، عشان ما تغطيش الكلام. مساحة اللمس 44 */
- button.back-now{bottom:calc(100px + env(safe-area-inset-bottom));left:2px;transform:none;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%}
- button.back-now::after{content:"";position:absolute;inset:-4px;border-radius:50%}
- .back-now span{display:none}
 }
 @container table (max-width:600px){
  .today-slot{padding-inline-end:14px}
@@ -528,7 +524,6 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 }
 @media(min-width:1024px){
  .day-now button{padding-inline:12px}
- .day-now button::after{content:"إضافة حصة";font-weight:500;color:var(--learn)}
 }
 :root[data-color-scheme=dark] :is(.day-table,.today-panel){
  --success:color-mix(in srgb,#68c997 54%,var(--text));
@@ -572,7 +567,7 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 .river-page .pending-name bdi,.river-page .slot-copy bdi{line-height:1.5;overflow-wrap:anywhere}
 .river-page .lesson-info{min-width:0}
 .river-page .today-slot[data-phase=next]:not([data-conflict=true]){
- box-shadow:inset -3px 0 var(--gold)
+ box-shadow:inset -3px 0 var(--ink)
 }
 .river-page .day-table .slot-hours :is(.slot-time,small){font-variant-numeric:tabular-nums;line-height:1.45}
 .river-page .today-slot .slot-copy{min-width:0}
@@ -594,11 +589,14 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
  font-size:13px;line-height:1.5;color:#e5ebf3;text-align:center;white-space:nowrap
 }
 .upcoming .count-value{
- display:inline-flex;align-items:baseline;line-height:1.24!important;
+ display:inline-flex;align-items:baseline;gap:4px;line-height:1.24!important;
  font:inherit;font-size:28px;letter-spacing:0!important
 }
+.upcoming .count-value b{font-weight:700}
+.upcoming .count-value small{font-size:.55em;font-weight:600}
+.upcoming .count-value small+b{margin-inline-start:6px}
 .upcoming .count-value bdi{
- font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:500;
+ font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:700;
  font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate
 }
 .upcoming .next-student{font-weight:600!important;line-height:1.4!important}
@@ -614,7 +612,7 @@ button.back-now{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);b
 }
 @media(min-width:1024px){
  .river-page .upcoming{padding:20px 24px!important;gap:18px!important}
- .upcoming .count-value{font-size:36px!important}
+ .upcoming .count-value{font-size:42px!important}
  .upcoming .next-clock{gap:4px}
  .river-page .today-header{align-items:stretch}
 }

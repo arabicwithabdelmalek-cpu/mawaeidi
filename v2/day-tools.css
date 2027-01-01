@@ -56,7 +56,6 @@
 .river-page .today-slot button.lesson-more svg{width:18px}
 .river-page .today-slot .move-grip{position:absolute;right:calc(var(--rail) - 14px);top:50%;translate:0 -50%;width:28px;height:36px;z-index:1;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;color:var(--sub);background:var(--card);border:1px solid var(--rim);border-radius:8px}
 .river-page .today-slot:has(.move-grip)::after{display:none}
-.river-page .today-slot[data-phase=next] .move-grip{background:var(--honey);color:var(--learn)}
 .river-page .today-slot[data-phase=live]{border-inline-start:3px solid var(--sage)}
 .river-page .today-slot[data-phase=live]::after{width:10px;height:10px;background:var(--sage)}
 .river-page .today-slot[data-conflict=true]{background:color-mix(in srgb,var(--bad) 5%,var(--card));box-shadow:inset -3px 0 0 var(--bad)}
@@ -65,8 +64,6 @@
 .slot-copy .time-conflict{color:var(--bad)}
 .slot-copy .absence-hint{color:var(--learn)}
 .slot-copy svg{flex:none}
-.river-page .day-table .free-break{width:100%;min-height:39px!important;background:linear-gradient(90deg,transparent 5%,var(--mist),transparent 95%);color:var(--sub)!important}
-.river-page .free-break svg,.river-page .day-now button svg{border-radius:50%;padding:2px;background:var(--honey);width:14px;height:14px}
 .day-notes .panel-heading{margin-bottom:9px}
 .day-notes .task-count{font:600 13px var(--digit);color:var(--learn)}
 .river-page .note-entry{gap:6px;padding:4px 6px 4px 4px;background:var(--mist);border:1px solid var(--rim);border-radius:12px}
@@ -89,7 +86,7 @@
 .day-notes [role=alert],.day-dialog .panel-error{display:block;color:var(--bad);font-size:14px;line-height:1.6;margin-top:7px}
 .day-dialog .panel-error:empty{display:none}
 @media(hover:hover){
- .river-page .day-controls button:not([aria-pressed=true]):hover,.river-page .week-range button:hover,.note-row .task-edit:hover,.river-page .today-slot button.lesson-more:hover,.river-page .move-grip:hover,.river-page .day-table .free-break:hover{background:var(--honey);color:var(--brand)}
+ .river-page .day-controls button:not([aria-pressed=true]):hover,.river-page .week-range button:hover,.note-row .task-edit:hover,.river-page .today-slot button.lesson-more:hover,.river-page .move-grip:hover{background:var(--honey);color:var(--brand)}
 }
 .river-page .day-table{scroll-margin-top:58px}
 .river-page[data-sidebar=false] .day-side,.river-page[data-sidebar=false] .mobile-extra{display:none}
@@ -108,7 +105,6 @@
  .river-page .day-brief svg{width:18px}
  .river-page .note-entry input{font-size:16px}
  .river-page .day-table{scroll-margin-top:54px}
- .river-page[data-focus=true] .back-now{bottom:24px}
  .river-page .mobile-extra{gap:20px}
 }
 @media(max-width:620px){
@@ -142,7 +138,6 @@
  .river-page .today-slot .slot-actions>span,.river-page .today-slot .slot-actions>button{min-height:35px}
  .river-page .today-slot .mark-actions{width:100%}
  .river-page .today-slot .mark-actions button{padding-inline:6px}
- .river-page .day-now button::after{display:none}
 }
 @container table (max-width:330px){
  .river-page .lesson-info{gap:5px}

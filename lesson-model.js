@@ -14,6 +14,9 @@ const MAX_NOTIFICATION_LEAD=1440;
 const MAX_NOTIFICATION_LEADS=5;
 const MAX_SLOT_TEXT=120;
 const SESSION_RECORD_STATUSES=["default","completed","cancelled_unpaid","cancelled_counted","free","rescheduled"];
+// ليه الحصة ما اتدرستش، جنب «تتحسب ولا لأ» (الحالة نفسها): teacher أنا لغيتها، students الطلاب لغوا، absent غاب، excused غاب بعذر.
+// paid = الطلاب لغوا وتتحسب. و«غاب» وتتحسب من غير سبب مكتوب، زي النسخ القديمة بالظبط.
+const OUTCOME_KINDS={cancelled_counted:["paid","excused"],cancelled_unpaid:["excused","teacher","students","absent"]};
 function textValue(value){return typeof value==="string"?value:""}
 function validTimeZone(...args){return root.MawaeidiScheduleTime.validTimeZone(...args)}
 function validDateKey(...args){return root.MawaeidiScheduleTime.validDateKey(...args)}
@@ -58,8 +61,7 @@ function normalizeSessionRecords(value){
     if(note)record.note=note;
     if(status==="completed"&&item.viaRoll===true)record.viaRoll=true;
     // Keep the scheduling/billing status compatible with older clients.
-    if((status==="cancelled_counted"&&item.attendanceKind==="paid")||
-       (status==="cancelled_unpaid"&&item.attendanceKind==="excused"))record.attendanceKind=item.attendanceKind;
+    if(OUTCOME_KINDS[status]?.includes(item.attendanceKind))record.attendanceKind=item.attendanceKind;
     if(kind==="base"&&status==="rescheduled"&&/^[A-Za-z0-9_-]{1,120}$/.test(textValue(item.replacementId)))record.replacementId=textValue(item.replacementId);
     if(kind==="replacement"){record.sourceDate=sourceDate;record.sourceTime=sourceTime}
     records.push(record);
@@ -70,18 +72,20 @@ function normalizeSessionRecords(value){
 }
 // الحساب: شهري، أو باقة عدد حصص من تاريخ معيّن (الباقة للحصة كلها، والمجموعة بتشاركها)
 const DATE_KEY_RE=/^\d{4}-\d{2}-\d{2}$/;
+// auto = الباقة دي بدأت لوحدها بعد ما اللي قبلها خلصت
+const started=value=>value.auto===true?{auto:true}:{};
 function normalizeBilling(value){
   if(!value||typeof value!=="object")return null;
   // سجل الباقات القديمة بيفضل حتى لو الحساب بقى شهري أو «من غير»
   const history=(Array.isArray(value.history)?value.history:[]).filter(h=>h&&DATE_KEY_RE.test(textValue(h.start))&&DATE_KEY_RE.test(textValue(h.end))&&Number(h.size)>=1&&Number(h.size)<=100)
-    .slice(-24).map(h=>({start:h.start,end:h.end,size:Math.round(Number(h.size)),...(TIME_RE.test(h.startTime)?{startTime:h.startTime}:{})}));
+    .slice(-24).map(h=>({start:h.start,end:h.end,size:Math.round(Number(h.size)),...(TIME_RE.test(h.startTime)?{startTime:h.startTime}:{}),...started(h)}));
   const kept=history.length?{history}:{};
   if(value.mode==="monthly")return {mode:"monthly",...kept};
   if(value.mode==="none")return history.length?{mode:"none",history}:null;
   if(value.mode!=="package")return null;
   const size=Math.round(Number(value.size)),start=textValue(value.start);
   if(!(size>=1&&size<=100)||!DATE_KEY_RE.test(start)||!validDateKey(start))return null;
-  return {mode:"package",size,start,...(TIME_RE.test(value.startTime)?{startTime:value.startTime}:{}),...kept};
+  return {mode:"package",size,start,...(TIME_RE.test(value.startTime)?{startTime:value.startTime}:{}),...started(value),...kept};
 }
 // إيقاف الحصة (الطالب «واقف»): فترات من/لحد. «لحد» فاضية = لسه واقفة.
 // الحصة في الفترة دي ما بتظهرش في الجدول ولا التنبيهات، والباقة بتتجمد.

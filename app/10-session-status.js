@@ -84,22 +84,23 @@ function toggleSessionRescheduleFields(){
 }
 // A complete group roll confirms one lesson, independently of the students'
 // individual marks. Never override an explicit cancellation or a free lesson.
-async function saveAttendanceRoll(userId,lessonId,session,students,topic){
+// plan: الجدول اللي هيتحفظ مع الكشف جاهز من بره (null = الكشف بس)، و settle بيكمّل تعديل الحصة قبل الحفظ.
+async function saveAttendanceRoll(userId,lessonId,session,students,topic,{plan,settle=lesson=>lesson}={}){
   if(!cloudReady||!userId||currentUser?.id!==userId||!scheduleWriteAllowed())return {ok:false,reason:"account"};
   const seq=sessionSequence;
-  const o=datedOccurrencesForDate(session.date,lessons).find(o=>o.lesson.id===lessonId&&o.time===session.time&&
+  const o=plan===undefined&&datedOccurrencesForDate(session.date,lessons).find(o=>o.lesson.id===lessonId&&o.time===session.time&&
     (o.sourceDate||o.date)===session.sourceDate&&(o.sourceTime||o.time)===session.sourceTime);
   const complete=students.length>0&&students.every(s=>["present","absent","excused"].includes(s.status));
   const roll={lesson_id:lessonId,source_date:session.sourceDate,source_time:session.sourceTime,
     session_date:session.date,session_time:session.time,topic:String(topic||"").slice(0,2000),students,revision:session.revision+1};
-  let next=null;
+  let next=plan||null;
   if(o&&o.lesson.studentType==="group"&&occurrenceHasStarted(o)&&
     (complete&&occurrenceRawStatus(o)==="default"||!complete&&o.record?.viaRoll)){
     const context={date:o.date,time:o.time,kind:o.kind,recordId:o.recordId};
     const updated=lessonWithSessionStatus(o.lesson,context,complete?"completed":"automatic","","",o.record?.note||"");
     const mark=updated.sessionRecords.find(r=>r.kind===o.kind&&r.date===o.date&&r.time===o.time);
     if(complete&&mark)mark.viaRoll=true;
-    next=lessons.map(l=>l.id===lessonId?updated:l);
+    next=lessons.map(l=>l.id===lessonId?settle(updated):l);
   }
   saveInFlight=true;
   try{
@@ -107,9 +108,9 @@ async function saveAttendanceRoll(userId,lessonId,session,students,topic){
       ...(next?{p_lessons:next,p_expected_lessons:lastCloudLessons}:{})});
     if(currentUser?.id!==userId||sessionSequence!==seq)return {ok:false,reason:"account"};
     if(error)throw error;
-    if(data?.status!=="saved")return {ok:false,reason:"changed"};
+    if(data?.status!=="saved")return {ok:false,reason:plan&&data?.status==="conflict"?"conflict":"changed"};
     if(next){
-      lessons=next;
+      if(!plan)lessons=next;
       lastCloudLessons=cloneBackupValue(next);
       lastCloudUpdatedAt=data.updated_at;
     }

@@ -38,7 +38,9 @@
   }
 
   // hidden: false = the sheet as counted, true = only the days hidden from it, "all" = both.
-  function monthlySessions({group, lesson, records, start, end, hidden = false}){
+  // held = الحصة اللي اتسجلت «اتدرست» ومفيش كشف ليها: كل طلابها حاضرين. والحصة اللي autoDone(o) بترجّع ليها
+  // true اتحسبت لوحدها من غير تسجيل، فما بتبقاش مستنية (ولا بتدخل في نسبة الحضور).
+  function monthlySessions({group, lesson, records, start, end, hidden = false, held = false, autoDone = null}){
     const schedule = root.MawaeidiScheduleTime;
     const state = root.MawaeidiSessionState;
     const moved = replacements(lesson);
@@ -79,6 +81,10 @@
 
     const names = roster(lesson?.groupStudents);
     const hiddenDays = hiddenKeys(lesson);
+    const rollOf = occurrence => {
+      const students = occurrence.saved?.students || names;
+      return held ? root.MawaeidiAnswer.assume(students.length ? students : names, occurrence.record?.status) : students;
+    };
     return [...visible.entries()].filter(([id]) => hidden === "all" || hiddenDays.has(id) === hidden).map(([id, occurrence]) => ({
       id,
       date: occurrence.date,
@@ -88,9 +94,12 @@
       schedule: scheduled.get(id),
       status: occurrence.record?.status || "default",
       cancelled: cancelledStatuses.includes(occurrence.record?.status),
+      reason: occurrence.record?.attendanceKind || "",
+      ...(held && ["completed","free"].includes(occurrence.record?.status) ? {held: true} : {}),
+      ...(autoDone && scheduled.has(id) && autoDone(scheduled.get(id)) ? {auto: true} : {}),
       hiddenReason: hiddenDays.get(id) || "",
       topic: occurrence.saved?.topic || "",
-      students: occurrence.saved?.students || names,
+      students: rollOf(occurrence),
       revision: occurrence.saved?.revision || 0
     })).sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
   }
@@ -114,7 +123,7 @@
   }
 
   function needsRecording(session, today, time="23:59"){
-    return !session.cancelled && (session.date < today || (session.date === today && session.time <= time)) &&
+    return !session.cancelled && !session.auto && !session.held && (session.date < today || (session.date === today && session.time <= time)) &&
       (!session.students.length || session.students.some(student => !Object.hasOwn(statuses, student.status)));
   }
 
@@ -161,5 +170,5 @@
       students: [...students.values()].sort((a,b) => a.name.localeCompare(b.name,"ar"))};
   }
 
-  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, hiddenKeys, recordKey, monthlySessions, sessionCounts, markedCount, attendanceRate, needsRecording, studentAbsences, weeklyAttendance, summarize});
+  root.MawaeidiAttendanceModel = Object.freeze({statuses, studentNames, roster, hiddenKeys, recordKey, monthlySessions, sessionCounts, markedCount, attendanceRate, needsRecording, studentAbsences, weeklyAttendance, summarize});
 })(typeof window !== "undefined" ? window : globalThis);

@@ -43,20 +43,26 @@
   const ctxOf=o=>({lessonId:o.lesson.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId});
   const openStatus=(H,o)=>()=>H.go("status",{l:o.lesson.id,d:o.date,t:o.time,kind:o.kind,recordId:o.recordId||""});
   const stop=e=>{if(e&&e.stopPropagation)e.stopPropagation()};
-  // Presence comes from an explicit mark, never from elapsed time. A cancelled
-  // slot can still be an absence. Older untagged counted records follow Home.
+  // الحضور بييجي من علامة متسجلة، مش من مجرد إن الوقت عدّى. «غاب» و«غاب بعذر» غياب حتى لو ما اتحسبتش من الباقة،
+  // و«إنت لغيتها» و«الطلاب لغوا» إلغاء مش غياب. التسجيل القديم من غير سبب بيفضل بكلامه القديم.
   function attendance(H,o){
-    const raw=H.rawStatus(o),kind=o.record?.attendanceKind;
-    const individual=o.lesson.type==="teach"&&o.lesson.studentType!=="group";
-    if(raw==="cancelled_counted"&&(!individual||kind==="paid"))return "paid";
-    if(raw==="cancelled_unpaid"&&(!individual||kind!=="excused"))return "unpaid";
+    const raw=H.rawStatus(o),kind=o.record?.attendanceKind||"";
+    const teach=o.lesson.type==="teach",individual=teach&&o.lesson.studentType!=="group";
     if(raw==="rescheduled")return "rescheduled";
-    if(!individual||!H.ended(o))return "";
-    return raw==="completed"?"present":raw==="cancelled_counted"?"absent":raw==="cancelled_unpaid"?"excused":"";
+    const counted=raw==="cancelled_counted";
+    if(counted||raw==="cancelled_unpaid"){
+      if(teach&&(kind==="teacher"||kind==="students"))return kind;
+      if(!individual)return !counted?"unpaid":teach?"students":"paid";
+      if(counted?kind==="paid":kind!=="excused"&&kind!=="absent")return counted?"paid":"unpaid";
+      return !H.ended(o)?"":kind==="excused"?"excused":"absent";
+    }
+    return individual&&H.ended(o)&&raw==="completed"?"present":"";
   }
-  const outcomeText={present:"اتدرست",absent:"غاب",excused:"غاب بعذر",paid:"اتلغت مدفوعة",unpaid:"اتلغت من غير دفع",rescheduled:"اتأجلت"};
+  const outcomeText={present:"اتدرست",absent:"غاب",excused:"غاب بعذر",teacher:"إنت لغيتها",students:"الطلاب لغوا",paid:"اتلغت مدفوعة",unpaid:"اتلغت من غير دفع",rescheduled:"اتنقلت"};
   const countedOutcome=s=>s==="present"||s==="absent"||s==="excused";
-  const labelFor=(H,o)=>outcomeText[attendance(H,o)]||outcomeText[o.record?.attendanceKind]||(H.rawStatus(o)==="cancelled_counted"?"غاب":"اتلغت");
+  const calledOff=s=>s==="teacher"||s==="students"||s==="paid"||s==="unpaid";
+  const labelFor=(H,o)=>o.lesson.type==="learn"?H.rawStatus(o)==="cancelled_counted"?"فاتتك":"اتلغت":
+    outcomeText[attendance(H,o)]||outcomeText[o.record?.attendanceKind]||(H.rawStatus(o)==="cancelled_counted"?"غاب":"اتلغت");
   function attendanceHistory(H,date,current=H.occurrences(date)){
     const result=current.slice();
     const seen=new Set(current.map(o=>JSON.stringify([o.lesson.id,o.kind,o.time])));
@@ -79,7 +85,7 @@
         open:()=>e.id?H.eventEditor(e.id):H.go("reminders")}));
     return {hasAppointments:!!rows.length,appointments:rows};
   }
-  window.V2U={timeOpener,timeLabel,detailsText,briefDetails,appointments,attendanceHistory,attendance,countedOutcome,outcomeText,labelFor,pad,toMin,h12,durText,hm,hmLong,countAr,waitAr,fmtDay,lessonTitle,placeOf,ctxOf,openStatus,stop,iso,shortTitle,autoCounted};
+  window.V2U={timeOpener,timeLabel,detailsText,briefDetails,appointments,attendanceHistory,attendance,countedOutcome,calledOff,outcomeText,labelFor,pad,toMin,h12,durText,hm,hmLong,countAr,waitAr,fmtDay,lessonTitle,placeOf,ctxOf,openStatus,stop,iso,shortTitle,autoCounted};
 
   // صورة جاهزة اختارها المعلم للطالب أو للحصة (محفوظة على الجهاز)
   function pickedAvatar(key){try{const v=key&&localStorage.getItem("mawaeidi.v2.avatar."+key);return /^avatar-(\d|1[0-2])$/.test(v||"")?v:""}catch{return ""}}
@@ -397,7 +403,7 @@
       if(raw==="cancelled_counted")return["background:color-mix(in srgb,var(--bad) 10%,var(--card));color:var(--bad)",labelFor(H,o)];
       if(raw==="cancelled_unpaid")return["background:var(--learn-bg);color:var(--learn)",labelFor(H,o)];
       if(raw==="free")return["background:var(--soft);color:var(--brand)","مجانية"];
-      if(raw==="rescheduled")return["background:var(--line2);color:var(--muted)","اتأجلت"];
+      if(raw==="rescheduled")return["background:var(--line2);color:var(--muted)","اتنقلت"];
       if(needs(o))return["background:var(--learn-bg);color:var(--learn)","مستنية تسجيل"];
       if(autoCounted(H,o))return["background:var(--soft);color:var(--brand)","اتحسبت لوحدها"];
       return["background:var(--soft);color:var(--brand)","تمت"];
@@ -836,7 +842,7 @@
     if(raw==="completed")return[group||L.type==="learn"?"تمت":"اتدرست","var(--brand)"];
     if(raw==="cancelled_counted"||raw==="cancelled_unpaid")return[U.labelFor(H,o),"var(--bad)"];
     if(raw==="free")return["مجانية","var(--brand)"];
-    if(raw==="rescheduled")return["اتأجلت","var(--muted)"];
+    if(raw==="rescheduled")return["اتنقلت","var(--muted)"];
     if(autoCounted(H,o))return["اتحسبت لوحدها","var(--brand)"];
     if(H.ended(o))return L.type==="teach"&&!group||H.rollWaiting?.(o)?["مستنية تسجيل","var(--learn)"]:["تمت","var(--brand)"];
     if(H.status(o)==="ongoing")return["دلوقتي","var(--learn)"];
@@ -934,7 +940,7 @@
 (function(){
   const A=window.V2A,U=window.V2U;
   const {pad,toMin,h12,fmtDay,lessonTitle,openStatus,countAr,timeOpener,timeLabel,detailsText,briefDetails,durText,autoCounted}=U;
-  const cancelled=(H,o)=>["paid","unpaid"].includes(U.attendance(H,o));
+  const cancelled=(H,o)=>U.calledOff(U.attendance(H,o));
   A["desk-week"]=(c,d,H)=>{
     if(!H.ready())return null;
     const base=window.V2WeekBase(c,H);
@@ -975,7 +981,7 @@
             else if(raw==="completed"){status=L.studentType==="group"||learn?"تمت":"اتدرست";stColor="var(--brand)"}
             else if(raw==="cancelled_counted"||raw==="cancelled_unpaid"){status=U.labelFor(H,o);stColor="var(--bad)"}
             else if(raw==="free"){status="مجانية";stColor="var(--brand)"}
-            else if(raw==="rescheduled"){status="اتأجلت";stColor="var(--muted)"}
+            else if(raw==="rescheduled"){status="اتنقلت";stColor="var(--muted)"}
             else if(autoCounted(H,o)){status="اتحسبت";stColor="var(--muted)"}
             else if(H.ended(o)){status=L.type==="teach"&&L.studentType!=="group"||H.rollWaiting?.(o)?"مستنية تسجيل":"تمت";stColor=status==="تمت"?"var(--brand)":"var(--learn)"}
             else if(H.status(o)==="ongoing"){status="دلوقتي";stColor="var(--learn)"}

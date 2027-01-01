@@ -35,10 +35,28 @@ function packageInfo(lesson,today,opts){
   const waiting=typeof waitingFn==="function"?sessions.filter(o=>statusOf(o)==="default"&&!ended(o)&&waitingFn(o)).length:0;
   const last=sessions[sessions.length-1]||null,full=!!last&&sessions.length===b.size,finished=used>=b.size;
   // حصص اتدرست بعد ما الباقة خلصت ولسه ما اتجددتش
-  const extra=finished&&full?sessionsAfter(lesson,last,today,occurrences).filter(o=>isUsed(o,ended)||waitingFn?.(o)):[];
+  const after=full?sessionsAfter(lesson,last,today,occurrences):[],extra=finished?after.filter(o=>isUsed(o,ended)||waitingFn?.(o)):[];
   return {size:b.size,start:b.start,used,waiting,left:Math.max(0,b.size-used),skipped,
     end:full?last.date:"",endTime:full?last.time:"",
-    finished,extra:extra.map(o=>({date:o.date,time:o.time})),sessions:sessions.map(o=>({date:o.date,time:o.time}))};
+    // going = المعلم سجّل بنفسه حصة بعد الآخر، يعني الطالب كمّل
+    finished,going:after.some(o=>USED.includes(statusOf(o))),extra:extra.map(o=>({date:o.date,time:o.time})),sessions:sessions.map(o=>({date:o.date,time:o.time}))};
+}
+// الباقة خلصت والطالب كمّل: أول حصة اتسجلت بعدها بتبدأ باقة جديدة بنفس العدد لوحدها.
+// حصة اتحسبت من غير ما حد يسجلها ما بتبدأش باقة، عشان الطالب اللي بطّل ما يتحسبش عليه حاجة.
+// ولو اتراجع عن الحصة اللي بدأتها، الباقة الجديدة بتتشال والقديمة بترجع زي ما كانت.
+function settle(lesson,today,opts){
+  let next=lesson;
+  for(let b=next.billing;b?.mode==="package"&&b.auto&&b.history?.length;b=next.billing){
+    if(packageSessions(next,b,opts.occurrences).sessions.some(o=>USED.includes(statusOf(o))))break;
+    const {end,...was}=b.history[b.history.length-1],history=b.history.slice(0,-1);
+    next={...next,billing:{mode:"package",...was,...(history.length?{history}:{})}};
+  }
+  for(let i=0;i<24;i++){
+    const info=packageInfo(next,today,opts);
+    if(!info?.going)break;
+    next={...next,billing:{...renewBilling(next,info,info.size,today),auto:true}};
+  }
+  return next;
 }
 function sessionsAfter(lesson,last,until,occurrences){
   const out=[];
@@ -65,7 +83,7 @@ function startAfter(lesson,end,endTime){
   const next=endTime&&root.MawaeidiSessionState?.datedOccurrencesForDate(end,[lesson]).find(o=>o.time>endTime&&counts(o));
   return next?{start:end,startTime:next.time}:{start:addDays(end,1)};
 }
-const closed=(b,end)=>(b.history||[]).concat([{start:b.start,end,size:b.size,...(b.startTime?{startTime:b.startTime}:{})}]).slice(-24);
+const closed=(b,end)=>(b.history||[]).concat([{start:b.start,end,size:b.size,...(b.startTime?{startTime:b.startTime}:{}),...(b.auto?{auto:true}:{})}]).slice(-24);
 function renewBilling(lesson,info,size,today){
   const b=lesson.billing,end=info&&info.end?info.end:today;
   return {mode:"package",size:Math.round(Number(size))||b.size,...startAfter(lesson,end,info?.endTime),history:closed(b,end)};
@@ -96,7 +114,7 @@ function shiftPackages(before,after){
     if(old[i+1].start===startAfter(before,wasEnd.date,wasEnd.time).start||list[i+1].start<=end.date)begin(list[i+1],startAfter(after,end.date,end.time));
   }
   const now=list.pop();
-  return {...after,billing:{mode:"package",size:b.size,start:now.start,...(now.startTime?{startTime:now.startTime}:{}),history:list}};
+  return {...after,billing:{mode:"package",size:b.size,start:now.start,...(now.startTime?{startTime:now.startTime}:{}),...(b.auto?{auto:true}:{}),history:list}};
 }
-root.MawaeidiPackage=Object.freeze({packageInfo,packageSessions,isUsed,counts,sessionNumber,sessionPlace,renewBilling,closeBilling,shiftPackages,addDays});
+root.MawaeidiPackage=Object.freeze({packageInfo,packageSessions,isUsed,counts,sessionNumber,sessionPlace,renewBilling,settle,closeBilling,shiftPackages,addDays});
 })(typeof window!=="undefined"?window:globalThis);

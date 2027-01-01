@@ -15,7 +15,8 @@ function setup(rows){
 }
 const tick=()=>new Promise(done=>setTimeout(done,5));
 const session=(date,extra={})=>({lesson:{id:"g",type:"teach",studentType:"group",...extra},date,time:"18:00"});
-const group=(active=true)=>[{lessonId:"g",active,records:[{session_date:"2026-12-16",session_time:"18:00:00"}]}];
+const group=(active=true)=>[{lessonId:"g",active,records:[{session_date:"2026-12-16",session_time:"18:00:00",students:[{name:"سارة",status:"present"}]},
+  {session_date:"2026-12-09",session_time:"18:00:00",students:[{name:"سارة",status:"present"},{name:"آدم",status:""}]}]}];
 (async()=>{
   let t=setup(group());
   assert.equal(t.rollWaiting(session("2026-12-23")),false,"قبل ما الكشوف تتحمّل ما نقولش إنها ناقصة");
@@ -23,6 +24,7 @@ const group=(active=true)=>[{lessonId:"g",active,records:[{session_date:"2026-12
   assert.equal(t.notified(),1);
   assert.equal(t.rollWaiting(session("2026-12-23")),true);
   assert.equal(t.rollWaiting(session("2026-12-16")),false,"الحصة اللي ليها كشف مش مستنية");
+  assert.equal(t.rollWaiting(session("2026-12-09")),true,"كشف ناقص فيه طالب = لسه مستنية");
   assert.equal(t.rollWaiting(session("2026-12-23",{studentType:"private"})),false);
   assert.equal(t.calls(),1,"الشهر بيتحمّل مرة واحدة");
   t.setWait(false);assert.equal(t.rollWaiting(session("2026-12-23")),false);

@@ -105,7 +105,7 @@
   function soloKind(H,o){
     const raw=H.rawStatus(o),said={completed:"present",free:"free",cancelled_counted:"absent",cancelled_unpaid:"excused",rescheduled:""}[raw];
     if(said===undefined)return H.autoDone?.(o)?"auto":H.ended(o)?"wait":"next";
-    return said&&["paid","unpaid"].includes(U.attendance(H,o))?"cancel":said;
+    return said&&U.calledOff(U.attendance(H,o))?"cancel":said;
   }
   // حصص كل الفردي في شهر، بتتحسب مرة واحدة للكل: رقم الحصة في الجدول ← حصصها
   const soloMemo=new WeakMap();

@@ -64,6 +64,7 @@ const APP_SHELL=[
   "./schedule-time.js?v=4",
   "./lesson-model.js?v=12",
   "./session-state.js?v=7",
+  "./lesson-answer.js?v=1",
   "./package-model.js?v=4",
   "./money-model.js?v=1",
   "./world-clock-model.js?v=1",

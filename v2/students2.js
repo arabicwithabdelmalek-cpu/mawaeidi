@@ -157,7 +157,7 @@
       pauseText:own.length===1?"وقّف حصته كمان":own.length===2?"وقّف حصتينه كمان":"وقّف حصصه كمان ("+own.length+")",
       // اللي متسجل جوه كل جزء مقفول، عشان ما يفتحوش علشان يعرف
       studyHint:[known(sf.current_level),known(sf.study_type),known(sf.course_book),known(sf.institute)].filter(Boolean).slice(0,3).join(" · ")||"المستوى والكتاب ونوع الدراسة",
-      contactHint:[sf.whatsapp&&"واتساب",sf.telegram&&"تيليجرام",sf.email&&"إيميل",sf.login_password&&"كلمة سر"].filter(Boolean).join(" · ")||"واتساب وإيميل وحسابه على الموقع",
+      contactHint:[sf.email&&"إيميل",sf.username&&"اسم المستخدم",sf.login_password&&"كلمة سر"].filter(Boolean).join(" · ")||"البريد واسم المستخدم وكلمة السر",
       levels:opts.levels.filter(x=>x!=="غير محدد").map(l=>({l,sel:String(sf.current_level===l),st:CHIP(sf.current_level===l),pick:act(()=>setField("current_level",sf.current_level===l?"غير محدد":l))})),
       studyTypes:opts.studyTypes.map(v=>({v,l:v==="غير محدد"?"مش محدد":v})),
       countries:(opts.countries||[]).map(x=>({v:x.name})),

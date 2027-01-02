@@ -56,8 +56,15 @@
 .river-page .today-slot button.lesson-more svg{width:18px}
 .river-page .today-slot .move-grip{position:absolute;right:calc(var(--rail) - 14px);top:50%;translate:0 -50%;width:28px;height:36px;z-index:1;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;color:var(--sub);background:var(--card);border:1px solid var(--rim);border-radius:8px}
 .river-page .today-slot:has(.move-grip)::after{display:none}
-.river-page .today-slot[data-phase=live]{border-inline-start:3px solid var(--sage)}
-.river-page .today-slot[data-phase=live]::after{width:10px;height:10px;background:var(--sage)}
+/* الشريط الأخضر ظل مش إطار، عشان الوقت والنقطة يفضلوا على نفس خط باقي الحصص */
+.river-page .today-slot[data-phase=live]{box-shadow:inset -3px 0 0 var(--sage)}
+.river-page .today-slot[data-phase=live]::after{background:var(--sage)}
+/* «الآن» والحصة الجارية حتة واحدة، بنقطة واحدة على الخط */
+.river-page .day-now:has(+.today-slot[data-phase=live]){background:var(--success-wash);box-shadow:inset -3px 0 0 var(--sage);padding-bottom:0}
+.river-page .day-now:has(+.today-slot[data-phase=live])::after{display:none}
+.river-page .day-now:has(+.today-slot[data-phase=live]) i{visibility:hidden}
+.river-page .day-now+.today-slot[data-phase=live]{border-top:0;padding-top:11px}
+.slot-copy .time-left i:empty{display:none}
 .river-page .today-slot[data-conflict=true]{background:color-mix(in srgb,var(--bad) 5%,var(--card));box-shadow:inset -3px 0 0 var(--bad)}
 .slot-copy :is(.time-conflict,.time-left,.absence-hint){display:flex;gap:4px;align-items:center;line-height:1.5;font:600 calc(13px + var(--type-step))/1.5 var(--digit)}
 .slot-copy .time-left{color:var(--sage)}
@@ -130,6 +137,12 @@
  .river-page .today-slot[data-phase=next] .slot-actions:not(:has(button)){display:none}
  .river-page .today-slot .move-grip{top:calc(var(--row-gap) + 23px);height:44px;width:25px;right:calc(var(--rail) - 12px)}
  .river-page .timeline{--rail:18px}
+ /* الزرار بينزل تحت، فالنقطة تفضل جنب الوقت مش في نص الصف */
+ .river-page .lesson-info .slot-hours{align-self:flex-start}
+ .river-page .today-slot::after{top:calc(var(--row-gap) + 19px)}
+ .river-page .day-now+.today-slot[data-phase=live]::after{top:29px}
+ .river-page .timeline>.today-slot:last-child::before{bottom:auto;height:calc(var(--row-gap) + 23px)}
+ .river-page .timeline>.today-slot:first-child::before{top:calc(var(--row-gap) + 23px)}
  .river-page .today-slot,.river-page .day-now{padding-inline-start:37px}
  .river-page .lesson-info .slot-hours{min-width:57px}
  .river-page .slot-hours b.slot-time{font-size:calc(14px + var(--type-step))}

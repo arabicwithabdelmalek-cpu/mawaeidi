@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=82";
+    frame.src="./v2/D-"+name+".dc.html?v=83";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -250,7 +250,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=82&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=83&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -1392,10 +1392,28 @@
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return "denied";
     try{return await testNotificationNow()?"ok":"error"}catch{return "error"}
   }
-  // الرنّ وانت فاتح الموقع: نفس مواعيد التنبيهات، وبس لو التنبيهات شغالة على الجهاز ده
+  // المنبه على الجهاز ده: شغال لو إشعاراته شغالة، أو لو المدرس شغّله والمتصفح مانع الإشعارات (بيرن والموقع مفتوح بس)
+  const RING_KEY="mawaeidi.v2.alarmOn";
+  const ringSaved=()=>{try{return localStorage.getItem(RING_KEY)==="1"}catch{return false}};
+  function alarmOn(){const st=notifState();return !!(st&&st.ready)||!window.MawaeidiNative?.isNative&&ringSaved()}
+  // ok=اتنفّذ، full=هيوصل والموقع مقفول كمان، text=السبب لو لأ
+  async function alarmSwitch(on,leads){
+    if(VIEWING)return {ok:false,text:PV_RO};
+    if(!on){
+      const st=notifState();
+      if(!st||st.ready){const r=await notifDisable();if(!r.ok)return r}
+      try{localStorage.removeItem(RING_KEY)}catch{}
+      notify();return {ok:true};
+    }
+    const r=await notifEnable(leads);
+    try{localStorage.setItem(RING_KEY,"1")}catch{if(!r.ok)return r}
+    notify();
+    return {ok:true,full:!!r.ok,text:r.ok?"":r.text};
+  }
+  // الرنّ وانت فاتح الموقع: نفس مواعيد التنبيهات، وبس لو المنبه شغال على الجهاز ده
   function ringAlerts(){
     if(VIEWING||!frame||!cloudReady||window.MawaeidiNative?.isNative)return null;
-    const st=notifState();if(!st||!st.ready)return null;
+    if(!alarmOn())return null;
     return upcomingAlerts().map(a=>{
       const left=a.lead===0?"":a.lead===1440?" بكرة":" بعد "+notificationLeadText(a.lead);
       const name=a.event?a.name:/^(مجموع|حصة|درس)/.test(a.name)?a.name:"حصة "+a.name;
@@ -1934,7 +1952,7 @@
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
     trashLoad,trashRestore,trashPurge,trashPurgeMany,historyLoad,historyRestore,
     eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,
-    notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifAsk,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
+    notifState,alarmOn,alarmSwitch,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifAsk,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),maxLeads:()=>MAX_NOTIFICATION_LEADS,detailsForSlot:(l,s)=>detailsForSlot(l,s),
     defaultLeads:()=>(notifCache&&notifCache.leads)||savedNotificationLeads(),alarm:window.MawaeidiAlarm||null,
     worldInfo,

@@ -16,9 +16,11 @@ const input=v=>({target:{value:v}});
 let ns={ready:false,enabled:false,permission:"default",leads:[10]},prefs={kind:"all",time:"full",canc:true},conflict=null;
 const events=[{id:"e1",title:"دكتور",date:"2026-12-22",time:"19:00",location:"",meeting_url:"",notes:"",reminder_leads:[60],revision:1}];
 const calls={go:[],back:0,enable:[],disable:0,leads:[],save:[],remove:[],dl:0,reload:0,later:0};
+let ringing=false;
 const H={ready:()=>true,params:()=>H.p||{},go:(n,p)=>calls.go.push([n,p||{}]),back:()=>calls.back++,today:()=>"2026-12-17",
   notifState:()=>ns,leadOptions:()=>[5,10,15,30,60],
   notifEnable:async l=>{calls.enable.push(l);return {ok:true}},notifDisable:async()=>{calls.disable++;return {ok:true}},
+  alarmOn:()=>!!(ns&&ns.ready)||ringing,alarmSwitch:async(on,l)=>{if(!on){ringing=false;return ns&&ns.ready?H.notifDisable():{ok:true}}ringing=true;const r=await H.notifEnable(l);return {ok:true,full:r.ok,text:r.text}},
   notifSaveLeads:async l=>{calls.leads.push(l);return {ok:true,saved:true}},testNotification:async()=>"ok",notifTestServer:async()=>({ok:false,text:"لسه مجرّب"}),
   eventFind:id=>events.find(e=>e.id===id)||null,eventSave:async(id,d)=>{calls.save.push([id,d]);return d.title==="x"?{ok:false,text:"مشكلة"}:{ok:true}},
   eventRemove:async id=>{calls.remove.push(id);return {ok:true}},instant:(d,t)=>Date.parse(d+"T"+t+":00+02:00"),
@@ -43,6 +45,10 @@ const view=(name,c)=>A[name](c,{},H);
   lead("قبلها بـ5 دقايق").pick();assert.match(view("notif-settings",c).rmErr,/5 تنبيهات/);
   v=view("notif-settings",c);
   v.flip(ev);await tick();same(calls.enable.pop(),[180,80,60,10,0]);
+  // المتصفح مانع الإشعارات: المنبه شغال وانت فاتح الموقع بس، والسبب مكتوب
+  ns={...ns,permission:"denied"};v=view("notif-settings",c);
+  assert.equal(v.onStr,"true");assert.equal(v.half,true);assert.equal(v.halfCan,false);assert.match(v.halfText,/حاظر/);assert.equal(v.testOff,"true");
+  v.flip(ev);await tick();assert.equal(view("notif-settings",c).onStr,"false");assert.equal(calls.disable,0);
   ns={ready:true,enabled:true,permission:"granted",leads:[5,10,60]};c=component();v=view("notif-settings",c);
   assert.equal(v.onStr,"true");assert.equal(v.testOff,"false");assert.equal(v.props[0].state,"شغال");
   v.testServer(ev);await tick();v=view("notif-settings",c);assert.equal(v.msg,"لسه مجرّب");

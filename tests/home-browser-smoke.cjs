@@ -115,7 +115,7 @@ async function ownerRefresh(browser,origin){
   resume();
   await page.waitForSelector("#v2Splash",{state:"detached"});
   const sidebar=frame.locator("aside.sidebar");
-  assert.equal(await sidebar.locator(".sidebar-tool").count(),2);
+  assert.equal(await sidebar.locator(".sidebar-tool").count(),3);
   assert.equal(await frame.locator(".day-metrics > span").count(),4);
   assert.equal(await frame.locator(".agenda-day").count(),7);
   for(const width of [1077,1078,1536]){

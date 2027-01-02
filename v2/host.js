@@ -1861,7 +1861,7 @@
     asked=VIEWING?null:askLink(location.search);
     // الرابط بيتنضف على طول، فتحديث الصفحة ما يجاوبش تاني
     if(/[?&]ask=/.test(location.search))history.replaceState(null,"",location.pathname);
-    if(!VIEWING)navigator.serviceWorker?.addEventListener?.("message",event=>{
+    if(!VIEWING&&typeof navigator!=="undefined")navigator.serviceWorker?.addEventListener?.("message",event=>{
       const q=event.data?.type==="mawaeidi-ask"?askLink(event.data.search):null;
       if(!q)return;
       event.ports?.[0]?.postMessage("ok");
@@ -2042,7 +2042,7 @@
     const quick=!!asked&&Array.isArray(lessons)&&lessons.length>0;
     if(quick)markOnboarded();
     load(variant(quick?"home":"splash"));
-    setTimeout(tidyQuestions,4000);
+    window.setTimeout?.(tidyQuestions,4000);
   }
   // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}

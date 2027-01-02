@@ -45,6 +45,7 @@ function setup({active=true,records=[]}={}){
     const datedOccurrencesForDate=(d,list=lessons)=>S.datedOccurrencesForDate(d,list),occurrenceHasStarted=()=>true;
     const autoDone=o=>occurrenceRawStatus(o)==="default"&&o.date<"2026-12-31",awaiting=o=>occurrenceRawStatus(o)==="default"&&o.date<=env.today&&!autoDone(o);
     const isGroupLesson=l=>l.studentType==="group",withStudentIds=(id,list)=>list,attendanceMonth=env.month;
+    const tidyQuestions=()=>{env.log.tidy=(env.log.tidy||0)+1};
     const notify=()=>{env.log.notify++},render=()=>{env.log.render++},flash=text=>{env.log.flash.push(text)};
     const showScheduleConflict=()=>{env.log.conflict++},scheduleWriteAllowed=()=>{if(saveInFlight)env.log.alerts++;return !saveInFlight&&!pendingScheduleConflict};
     const refreshFromCloud=async()=>{await 0;lessons=env.clone(env.server.lessons);lastCloudLessons=env.clone(env.server.lessons);return true};
@@ -72,7 +73,7 @@ const onServer=(t,id,date=today)=>S.datedOccurrencesForDate(date,t.server.lesson
   assert.equal(marks(t.rollOf(t.o("g"))),"present,present");
   assert.equal(await saved,true);
   assert.deepEqual([t.server.saves,t.server.rollCalls,onServer(t,"g"),marks(t.server.rolls[0]),t.server.rolls[0].revision],[1,1,"completed","present,present",1]);
-  assert.equal(status(t,"g"),"completed");
+  assert.equal(status(t,"g"),"completed");assert.equal(t.log.tidy,1,"its notification leaves this device");
   // غاب واحد: الكشف بس، والجدول ما بيتبعتش تاني
   const gone=list=>list.map(s=>({...s,status:s.name==="هالة"?"excused":"present"}));
   assert.equal(await t.answer(t.o("g"),yes,{students:gone(t.rollOf(t.o("g")).students)}),true);

@@ -43,7 +43,7 @@ const M2=window.MawaeidiStudentLink,see=(c,h=H)=>window.V2A.add(c,{},h),tap=(lis
     schedules:[{day:"الأحد",time:"19:30"}],billing:{mode:"package",size:8,start:"2026-12-06"}},saved=[];
   const G={...H,lessons:()=>[team],groups:()=>M2.groupList([team],students),saveLesson:async(...a)=>{saved.push(a);return true},weekDays:()=>["السبت","الأحد"],pkg:()=>null,closed:[],savedAndClose(t){this.closed.push(t)}};
   c=component({a_kind:"group",a_days:{2:true},a_time:600});v=see(c,G);
-  assert.equal(v.gs.map(g=>g.n+" | "+g.t+" | "+g.on).join(),"مجموعة 11 | الأحد 7:30 م | false");assert.equal(v.showTeam,false);assert.equal(v.saveDisabled,"true");
+  assert.equal(v.gs.map(g=>g.n+" | "+g.t+" | "+g.on).join(),"مجموعة 11 | الأحد 7:30\u00a0م | false");assert.equal(v.showTeam,false);assert.equal(v.saveDisabled,"true");
   v.gs[0].pick();v=see(c,G);assert.equal(v.notJoin,false,"same lesson, same package");assert.equal(v.saveLabel,"حفظ الحصة");
   assert.equal(v.team.map(m=>m.n+":"+m.on).join(),"أكبر:true,يوسف حسن:true");assert.match(v.summarySub,/^مجموعة 11 · طالبين · ساعة · Zoom$/);
   tap(v.team,"يوسف حسن").tap();v=see(c,G);assert.equal(v.teamOutText,"هيخرج من المجموعة: يوسف حسن");

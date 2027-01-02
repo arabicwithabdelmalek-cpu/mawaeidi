@@ -1396,7 +1396,7 @@
     if(!i){const m=e.lessons?.length&&window.V2U.monthLine(H,e.lessons);return m?{hasPkg:true,pkgPill:m.text,pkgStyle:"background:var(--line2);color:var(--muted)"}:{hasPkg:false,pkgPill:"",pkgStyle:""}}
     const low=i.finished||i.left<=2;
     return {hasPkg:true,pkgPill:i.finished?"الباقة خلصت · جدّدها":"فاضل "+sessWord(i.left)+" من "+i.size,
-      pkgStyle:i.finished?"background:var(--bad-bg);color:var(--bad)":low?"background:color-mix(in srgb,var(--gold2) 40%,var(--card));color:var(--brand)":"background:var(--soft);color:var(--muted)"};
+      pkgStyle:i.finished?"background:var(--bad-bg);color:var(--bad)":low?"background:color-mix(in srgb,var(--gold2) 40%,var(--card));color:var(--text)":"background:var(--soft);color:var(--muted)"};
   }
   // «بيدرس / واقف» على الكارت: حالي ⇄ متوقف مؤقتًا (نفس حالة الطالب في ملفه)
   function activeBits(H,c,e,prev){
@@ -1913,7 +1913,7 @@
     const live=g.lessons.filter(L=>!H.lessonPaused?.(L)),by=new Map();
     for(const L of live)for(const x of L.singleSession?[{day:H.dayName(L.singleSession.date),time:L.singleSession.time}]:L.schedules||[])by.set(x.time,(by.get(x.time)||[]).concat(x.day));
     const week=H.weekDays?.()||[],short=d=>d.replace(/^ال/,"");by.forEach(days=>days.sort((a,b)=>week.indexOf(a)-week.indexOf(b)));
-    const times=[...by].map(([t,days])=>(days.length>1?days.map(short).join(" و"):days[0])+" "+h12(toMin(t))).join("، ");
+    const times=[...by].map(([t,days])=>(days.length>1?days.map(short).join(" و"):days[0])+" "+h12(toMin(t)).replace(" ","\u00a0")).join("، ");
     return [center,g.lessons.length&&!live.length?"واقفة مؤقتًا":times||"لسه مالهاش مواعيد"].filter(Boolean).join(" · ");
   }
   // أكتر من 8 مربعات: اللي متعلّم (pin) ومعاه أول كام واحدة، والباقي ورا «كل المجموعات»

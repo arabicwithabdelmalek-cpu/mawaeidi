@@ -105,6 +105,7 @@ function kind(t){
   if(/^(حضر|حاضر|الكل حاضر|إعادة الكل حاضر|أيوه، اتدرست|كلهم اتدرسوا|اتدرست$)/.test(tx))return'present';
   if(/^(بعذر|معتذر|غاب بعذر|الطالب اعتذر)/.test(tx))return'excused';
   if(/^(غاب|غائب)/.test(tx))return'absent';
+  if(t.closest('.st-ppl'))return /حاضر$/.test(tx)?'absent':'present';
   if(/^تراجع/.test(tx)||/^تراجع/.test(al))return'undo';
   if(/^(حذف|شيل)/.test(tx)||/^(حذف|شيل)/.test(al))return'remove';
   if(/^جرّب إشعار/.test(tx))return'remind';

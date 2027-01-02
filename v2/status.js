@@ -38,9 +38,11 @@
 
     // ===== الإجابة =====
     const home=shifted?{date:was.date,time:was.time}:{};
+    // ما اتحفظتش: النافذة بترجع زي ما كانت وهي اللي بتقول، رسالة الموقع بتبقى وراها
+    const told=sent=>{Promise.resolve(sent).then(ok=>{if(!ok&&!viewing)set({v2err:FAIL})});return sent};
     const say=(next,more={})=>{
       set({v2a:null,v2err:"",v2del:false});
-      return H.answer(o,next,{...(next.mode==="move"?{}:home),...(group&&next.held==="yes"&&roll.state==="ok"?{students}:{}),...more});
+      return told(H.answer(o,next,{...(next.mode==="move"?{}:home),...(group&&next.held==="yes"&&roll.state==="ok"?{students}:{}),...more}));
     };
     const answerOf=(held,why="",mode="",free=false)=>({held,free,why,mode});
     const sayYes=()=>{if(base.held==="yes")set({v2a:null});else say(answerOf("yes"))};
@@ -68,7 +70,7 @@
       const spot=to.a.mode==="move"?to.to:to.moved?{date:to.date,time:to.time}:null;
       return H.answer(now,to.a.held?to.a:null,{...(to.students?{students:to.students}:{}),...(spot?{date:spot.date,time:spot.time}:{})});
     };
-    const undo=()=>{set({v2a:null,v2pay:null,v2err:"",v2del:false});return shifted?H.answer(o,answerOf("no","me","move"),{date:was.date,time:was.time}):restore(o,{a:X.NONE})};
+    const undo=()=>{set({v2a:null,v2pay:null,v2err:"",v2del:false});return told(shifted?H.answer(o,answerOf("no","me","move"),{date:was.date,time:was.time}):restore(o,{a:X.NONE}))};
 
     // ===== مين غاب؟ =====
     const studentFor=U.studentResolver(H.students?.()||[]),askWho=a.held==="yes"&&group&&roll.state==="ok";

@@ -21,21 +21,23 @@ const yes={held:"yes",free:false,why:"",mode:""},me={held:"no",free:false,why:"m
 function setup({active=true,records=[]}={}){
   const server={lessons:clone([group,solo]),rolls:clone(records),saves:0,rollCalls:0,fail:"",hold:null};
   const log={notify:0,render:0,flash:[],alerts:0,conflict:0};
-  const wait=async()=>{if(server.hold)await server.hold;if(server.fail==="net")throw new Error("offline")};
+  // net: النت فاصل. once: فصل مرة ورجع. lost: اتحفظ على السيرفر والرد ما وصلش
+  const wait=async()=>{if(server.hold)await server.hold;if(server.fail==="once"){server.fail="";throw new Error("offline")}if(server.fail==="net")throw new Error("offline")};
   const save=(expected,next)=>{if(JSON.stringify(expected)!==JSON.stringify(server.lessons))return false;server.lessons=clone(next);server.saves++;return true};
+  const reply=()=>{if(server.fail==="lost"){server.fail="";throw new Error("no reply")}};
   const cloud={
     rpc:async(name,{p_roll:r,p_lessons,p_expected_lessons})=>{
       server.rollCalls++;await wait();
       const old=server.rolls.find(x=>x.lesson_id===r.lesson_id&&x.source_date===r.source_date&&x.source_time===r.source_time);
       if((old?.revision||0)+1!==r.revision)return {data:{status:"changed"}};
       if(p_lessons&&!save(p_expected_lessons,p_lessons))return {data:{status:"conflict"}};
-      server.rolls=server.rolls.filter(x=>x!==old).concat(clone(r));
+      server.rolls=server.rolls.filter(x=>x!==old).concat(clone(r));reply();
       return {data:{status:"saved",revision:r.revision,updated_at:"now"}};
     },
     from:()=>{const q={};const row=()=>({data:server.rolls.map(clone)[0]||null});for(const k of ["select","eq","in"])q[k]=()=>q;q.maybeSingle=async()=>row();return q}
   };
   const month=async()=>{await tick();return [{lessonId:"g",name:"مجموعة 11",active,records:clone(server.rolls)}]};
-  const env={cloud,log,server,month,save,wait,clone,today};
+  const env={cloud,log,server,month,save,wait,reply,clone,today};
   const api=new Function("env","S","L","P",`
     let lessons=env.clone(env.server.lessons),lastCloudLessons=env.clone(env.server.lessons),lastCloudUpdatedAt="";
     let currentUser={id:"u"},cloudReady=true,saveInFlight=false,pendingScheduleConflict=null,sessionSequence=1,attendanceWorkspace=null;
@@ -48,12 +50,12 @@ function setup({active=true,records=[]}={}){
     const tidyQuestions=()=>{env.log.tidy=(env.log.tidy||0)+1};
     const notify=()=>{env.log.notify++},render=()=>{env.log.render++},flash=text=>{env.log.flash.push(text)};
     const showScheduleConflict=()=>{env.log.conflict++},scheduleWriteAllowed=()=>{if(saveInFlight)env.log.alerts++;return !saveInFlight&&!pendingScheduleConflict};
-    const refreshFromCloud=async()=>{await 0;lessons=env.clone(env.server.lessons);lastCloudLessons=env.clone(env.server.lessons);return true};
+    const refreshFromCloud=async()=>{await 0;if(env.server.fail==="net")return false;lessons=env.clone(env.server.lessons);lastCloudLessons=env.clone(env.server.lessons);return true};
     async function persist(silent,att,again){
       const draft=env.clone(lessons),expected=lastCloudLessons;saveInFlight=true;
       try{await env.wait();if(!env.save(expected,draft)){if(again)return "conflict";pendingScheduleConflict={};return false}
-        lastCloudLessons=draft;return true}
-      catch{pendingScheduleConflict={reason:"unconfirmed"};return false}finally{saveInFlight=false}
+        env.reply();lastCloudLessons=draft;return true}
+      catch{if(again)return "unknown";pendingScheduleConflict={reason:"unconfirmed"};return false}finally{saveInFlight=false}
     }
     ${code}
     return {answer,answerAll,rollOf,rollStamp:()=>rollStamp,commit,write,rollMonth,lessons:()=>lessons,setLessons:x=>{lessons=x},resolve:()=>{pendingScheduleConflict=null},
@@ -122,11 +124,20 @@ const onServer=(t,id,date=today)=>S.datedOccurrencesForDate(date,t.server.lesson
   assert.deepEqual([onServer(t,"s"),t.o("s","2027-01-04")?.kind],["rescheduled","replacement"]);
   await t.answer(t.o("s"),null);assert.deepEqual([onServer(t,"s"),t.o("s","2027-01-04")],["default",undefined]);
 
-  // النت وقع: الحصة بترجع زي ما كانت
-  t=setup();t.server.fail="net";assert.equal(await t.answer(t.o("s"),yes),false);
-  assert.deepEqual([status(t,"s"),onServer(t,"s")],["default","default"]);
-  t.resolve();assert.equal(await t.answer(t.o("g"),yes),false);assert.deepEqual([status(t,"g"),t.log.flash.length],["default",1]);
-  t.server.fail="";assert.equal(await t.answer(t.o("g"),yes),true);
+  // النت فاصل: الحصة بترجع زي ما كانت برسالة واحدة، من غير نافذة تعارض. وأول ما يرجع الإجابة بتتحفظ
+  t=setup();t.rollMonth("2027-01");await tick(5);t.server.fail="net";
+  for(const [i,id] of ["s","g"].entries()){
+    assert.equal(await t.answer(t.o(id),yes),false);
+    assert.deepEqual([status(t,id),onServer(t,id),t.log.flash.length,t.log.conflict],["default","default",i+1,0]);
+  }
+  t.server.fail="";for(const id of ["s","g"]){assert.equal(await t.answer(t.o(id),yes),true);assert.equal(onServer(t,id),"completed")}
+  // فصل لحظة: بتتحفظ لوحدها من تاني محاولة. والرد ضاع بعد ما اتحفظت: ما بتتحفظش مرتين، والكشف بيبان زي ما اتسجل
+  for(const fail of ["once","lost"])for(const id of ["s","g"]){
+    t=setup();t.rollMonth("2027-01");await tick(5);const one=list=>list.map((s,i)=>({...s,status:i?"absent":"present"}));
+    t.server.fail=fail;assert.equal(await t.answer(t.o(id),yes,id==="g"?{students:one(t.rollOf(t.o("g")).students)}:{}),true,fail+" "+id);
+    assert.deepEqual([status(t,id),onServer(t,id),t.server.saves,t.log.flash.length,t.log.conflict],["completed","completed",1,0,0],fail+" "+id);
+    if(id==="g")assert.deepEqual([marks(t.rollOf(t.o("g"))),marks(t.server.rolls[0]),t.server.rolls[0].revision],["present,absent","present,absent",1],fail);
+  }
 
   // جهاز تاني غيّر الجدول أو الكشف: الإجابة بتتحط على النسخة الجديدة من غير نافذة تعارض
   for(const id of ["s","g"]){

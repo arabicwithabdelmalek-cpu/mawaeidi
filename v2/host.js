@@ -967,23 +967,28 @@
     if(fresh||!saved&&rec){
       const {data,error}=await cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",currentUser.id).eq("lesson_id",L.id).eq("source_date",o.sourceDate).in("source_time",[o.sourceTime,o.sourceTime+":00"]).maybeSingle();
       if(error)throw error;
-      saved=data||null;
+      saved=data||null;if(saved)keepRoll(currentUser.id,saved);
     }
     const before=saved?.students?.length?saved.students:AM().roster(L.groupStudents),students=rollWith(before,ask.roll);
     if(!students.length||before.every((s,i)=>(s.status||"")===students[i].status)&&(saved||ask.roll.clear))return {};
     return {session:{...o,revision:Number(saved?.revision)||0},students,topic:saved?.topic||""};
   }
-  async function rollSave(user,ask,plan,next){
-    const students=withStudentIds(ask.lessonId,plan.students),s=plan.session;
-    let res=null;
-    try{res=await saveAttendanceRoll(user,ask.lessonId,s,students,plan.topic,{plan:next})}catch(error){console.error("[v2] roll",error)}
-    if(!res?.ok)return res?.reason==="conflict"||res?.reason==="changed"?res.reason:false;
-    const row={lesson_id:ask.lessonId,source_date:s.sourceDate,source_time:s.sourceTime,session_date:s.date,session_time:s.time,topic:plan.topic,students,revision:s.revision};
-    const keep=rows=>rows.map(g=>g.lessonId===ask.lessonId?{...g,records:g.records.filter(r=>r!==rollRecord(g,s)).concat(row)}:g);
-    const entry=rollCache.get(user+":"+s.date.slice(0,7));
+  // الكشف المحفوظ بيدخل في كشوف الشهر المتحمّلة
+  function keepRoll(user,roll){
+    const hm=t=>String(t||"").slice(0,5),row={...roll,source_time:hm(roll.source_time),session_time:hm(roll.session_time)};
+    const at={date:row.session_date,time:row.session_time,sourceDate:row.source_date,sourceTime:row.source_time};
+    const keep=rows=>rows.map(g=>g.lessonId===row.lesson_id?{...g,records:g.records.filter(r=>r!==rollRecord(g,at)).concat(row)}:g);
+    const entry=rollCache.get(user+":"+at.date.slice(0,7));
     if(entry?.loading)entry.later.push(keep);
     if(entry?.rows)entry.rows=keep(entry.rows);
     rollStamp++;attendanceWorkspace?.reset();
+  }
+  async function rollSave(user,ask,plan,next){
+    const students=withStudentIds(ask.lessonId,plan.students),s=plan.session;
+    let res=null;
+    try{res=await saveAttendanceRoll(user,ask.lessonId,s,students,plan.topic,{plan:next})}catch(error){console.error("[v2] roll",error);return "unknown"}
+    if(!res?.ok)return res?.reason==="conflict"||res?.reason==="changed"?res.reason:false;
+    keepRoll(user,{lesson_id:ask.lessonId,source_date:s.sourceDate,source_time:s.sourceTime,session_date:s.date,session_time:s.time,topic:plan.topic,students,revision:s.revision});
     return true;
   }
   const nap=ms=>new Promise(done=>setTimeout(done,ms));
@@ -1010,7 +1015,8 @@
           base=sent;
         }
         if(res===true)base=sent;
-        if((res==="conflict"||res==="changed")&&++tries<3){if(res==="conflict")await refreshFromCloud(true);continue}
+        // نسخة أحدث على السيرفر، أو النت فصل قبل الرد: بنجيب آخر جدول، والإجابة بتتحط عليه لو مش فيه
+        if(res!==true&&res!==false&&++tries<3&&(res==="changed"||await refreshFromCloud(true)||res==="conflict"))continue;
       }
       if(res===true){
         tries=0;

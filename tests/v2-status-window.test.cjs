@@ -183,6 +183,17 @@ const warm=async t=>{t.H.money();t.H.rollMonth("2027-01");await tick(12)};
   // القالبين نفس النافذة، وكل اسم فيهم ليه قيمة
   const body=f=>cut(read("v2/"+f),'<div class="st-root"',"</x-dc>");assert.equal(body("D-status.dc.html"),body("D-desk-status.dc.html"));
   t=setup();await warm(t);w=open(t,"g");const keys=new Set(Object.keys(w.view()));
+  // ===== النت فاصل: النافذة بترجع زي ما كانت وبتقول إنها ما اتحفظتش، والمحاولة اللي بعدها بتمسح الكلام =====
+  for(const [id,undo] of [["g",false],["s",false],["g",true]]){
+    t=setup();await warm(t);w=open(t,id);if(undo)await w.does("sayYes");
+    t.server.fail=true;await w.does(undo?"undo":"sayYes");await tick(40);v=w.view();
+    assert.deepEqual([v.hasError,v.errorText,v.yes,record(t,id)],[true,"ما اتحفظش. راجع الاتصال وجرّب تاني.",String(undo),undo?"completed":""],id+" "+undo);
+    t.server.fail=false;await w.does(undo?"undo":"sayYes");v=w.view();
+    assert.deepEqual([v.hasError,v.yes,record(t,id)],[false,String(!undo),undo?"":"completed"],id+" "+undo);
+  }
+  // «ادخل حسابه»: الحفظ مرفوض برسالته هو، مش بسبب الاتصال
+  t=setup({viewing:true});t.H.answer=async()=>false;w=open(t,"s");w.view().sayYes?.();await tick(25);v=w.view();
+  assert.deepEqual([v.hasError,record(t,"s"),t.server.saves],[false,"",0]);
   const holes=[...body("D-status.dc.html").matchAll(/\{\{\s*([A-Za-z]\w*)[\s}.]/g)].map(m=>m[1]).filter(k=>!["true","false","p","o","y","x","t"].includes(k));
   const lazy=["payTitle","paySide","priceText","priceCur","priceOff","partCur","payErrText"];
   assert.deepEqual([...new Set(holes)].filter(k=>!keys.has(k)&&!lazy.includes(k)),[]);

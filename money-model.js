@@ -89,13 +89,14 @@ function periods(lesson,rows,env,months=[]){
     p.begun=p.sessions.some(used);p.finished=!p.current||p.sessions.length>=p.size&&p.sessions.every(used);
   }
   // باقة اتقفلت قبل ما تكمل (الحساب اتغيّر): المطلوب اللي اتدرس منها بس
+  for(const p of out)p.taught=p.sessions.filter(used).length;
   for(const p of out)p.due=p.kind==="package"&&!p.current&&p.sessions.length<p.size?round(p.price*p.sessions.length/p.size):p.price;
   return out.sort((a,c)=>a.start.localeCompare(c.start)||(a.kind==="package"?-1:1));
 }
 const WHEN=["end","late"];
 const lastWhen=rows=>rows.reduce((when,r)=>WHEN.includes(r.detail)?r.detail:when,"");
 // الفترة اللي لسه ما اتدفعتش: late متأخر، end هيدفع في آخرها، soon لسه ما بدأتش
-const dueKind=p=>p.finished?"late":p.when==="end"?"end":p.begun?"late":"soon";
+const DUE=["late","end","soon"],dueKind=p=>p.finished?"late":p.when==="end"?"end":p.begun?"late":"soon";
 const nearest=(list,date)=>list.reduce((best,p)=>!best||days(p.start,date)<=days(best.start,date)?p:best,null);
 // سعر كل حصة لوحدها، ومجموعهم هو سعر الباقة بالظبط (من غير كسور للمبالغ الكبيرة)
 function sessionValues(p){
@@ -133,7 +134,7 @@ function account(lesson,allRows,env,months){
   const rows=cleanRows(allRows),list=periods(lesson,rows,env,months);
   return {periods:list,...settle(list,rows,lesson.id)};
 }
-// تقرير شهر: اللي دخل، واللي لسه، وحصص الشهر بسعرها
+// تقرير شهر: اللي دخل، واللي لسه (المتأخر لوحده، واللي هيدفع في الآخر لوحده)، وحصص الشهر بسعرها
 function monthReport(lessons,allRows,ym,env){
   const rows=cleanRows(allRows),last=monthEnd(ym),report={ym,received:{},payments:[],unpaid:[],due:{},covers:{},lessons:[],value:{},usedValue:{}};
   report.payments=rows.filter(r=>r.kind==="payment"&&monthOf(r.on_date)===ym).sort((a,b)=>byDate(b,a));
@@ -141,9 +142,9 @@ function monthReport(lessons,allRows,ym,env){
   for(const lesson of lessons){
     if(lesson.type!=="teach"||!lesson.billing&&!rows.some(r=>r.lesson_id===lesson.id&&r.kind==="price"))continue;
     const {periods:list,covers}=account(lesson,rows,env,[ym]),open=list.filter(p=>p.left>0&&p.start<=last);
-    for(const code of new Set(open.map(p=>p.currency))){
-      const mine=open.filter(p=>p.currency===code),left=round(mine.reduce((n,p)=>n+p.left,0));
-      report.unpaid.push({lessonId:lesson.id,currency:code,left,periods:mine});add(report.due,code,left);
+    for(const code of new Set(open.map(p=>p.currency)))for(const kind of DUE){
+      const mine=open.filter(p=>p.currency===code&&dueKind(p)===kind),left=round(mine.reduce((n,p)=>n+p.left,0));
+      if(mine.length){report.unpaid.push({lessonId:lesson.id,currency:code,kind,left,periods:mine});add(report.due,code,left)}
     }
     Object.assign(report.covers,covers);
     const row={lessonId:lesson.id,count:0,used:0,free:0,value:{},usedValue:{},parts:[]};
@@ -161,7 +162,7 @@ function monthReport(lessons,allRows,ym,env){
     if(row.parts.length)report.lessons.push(row);
   }
   const size=row=>Object.values(row.value).reduce((a,b)=>a+b,0);
-  report.unpaid.sort((a,b)=>a.periods[0].start.localeCompare(b.periods[0].start));
+  report.unpaid.sort((a,b)=>DUE.indexOf(a.kind)-DUE.indexOf(b.kind)||a.periods[0].start.localeCompare(b.periods[0].start));
   report.lessons.sort((a,b)=>size(b)-size(a));
   return report;
 }

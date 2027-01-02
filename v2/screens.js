@@ -181,7 +181,8 @@
     if(!M||H.money?.().state!=="ready")return null;
     const list=H.moneyAccount(L).periods,p=list.find(x=>x.current&&x.price),name=p&&M.currencyName(p.currency);
     if(!p)return null;
-    return {paid:!(p.left>0),text:M.formatAmount(p.price)+" "+name+" · "+(!(p.left>0)?"اتدفعت":p.paid>0?"لسه "+M.formatAmount(p.left)+" "+name:"لسه ما اتدفعتش")};
+    const kind=M.dueKind(p),last=p.kind==="package"?"الباقة":"الشهر";
+    return {paid:!(p.left>0),text:M.formatAmount(p.price)+" "+name+" · "+(!(p.left>0)?"اتدفعت":p.paid>0?"لسه "+M.formatAmount(p.left)+" "+name:kind==="late"?"متأخر":kind==="end"?"الدفع في آخر "+last:"لسه ما اتدفعتش")};
   };
   // الكلام تحت زرار «تسجيل الحضور والغياب»، واحد في الإضافة والتعديل
   function attNote(group,on){

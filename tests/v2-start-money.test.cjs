@@ -7,7 +7,7 @@ const T=global.MawaeidiScheduleTime,L=global.MawaeidiLessonModel,S=global.Mawaei
 const hostCode=fs.readFileSync(path.join(__dirname,"../v2/host.js"),"utf8");
 const cut=(a,b)=>{const i=hostCode.indexOf(a),j=hostCode.indexOf(b,i);assert.ok(i>0&&j>i,a);return hostCode.slice(i,j)};
 const real=new Function("env",`with(env){${cut("  function withPast(","  async function addLesson(")}${cut("  const MONEY=","  async function trashLesson(")}
-  return {withPast,money,moneyLoad,moneyRefresh,moneyWrite,moneyReport,moneyAccount,moneyPriceOf,moneyPrice,moneyAfterLesson}}`);
+  return {withPast,money,moneyLoad,moneyRefresh,moneyWrite,moneyReport,moneyAccount,moneyPriceOf,moneyPrice,moneyWhen,moneyAfterLesson}}`);
 
 const store=new Map(),localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
 const win={MawaeidiPackage:P,MawaeidiMoney:M,MawaeidiLessonModel:L,MawaeidiAnswer:global.MawaeidiAnswer};win.parent=win;
@@ -117,10 +117,11 @@ const event=value=>({target:{value}});
     assert.equal(v.moneyReady,true);assert.equal(win.V2C(H).hasMoneyNav,true);assert.equal(v.hasValueTotal,false,"no price yet, no misleading zero");
     assert.ok(v.rows.every(r=>r.noPrice));
     // السعر من الصفحة
-    const row=name=>view().rows.find(r=>r.name.includes(name)),due=name=>view().dues.find(r=>r.name.includes(name));
+    const row=name=>view().rows.find(r=>r.name.includes(name)),due=(name,kind)=>view().dues.flatMap(g=>g.rows.map(r=>({...r,part:g.kind}))).find(r=>r.name.includes(name)&&(!kind||r.part===kind));
     row("رسول").open();row("رسول").f.save();assert.match(row("رسول").f.err,/اكتب السعر أرقام/);
     row("رسول").f.setAmount(event("1200"));row("رسول").f.save();await wait(20);
     assert.equal(row("رسول").amount,"1,000");assert.match(row("رسول").sub,/^10 حصص من باقة 12 · حصتين في ديسمبر$/);assert.equal(due("رسول").amount,"1,200");
+    assert.deepEqual(plain(view().dues.map(g=>[g.kind,g.title,g.total])),[["late","متأخر",""]],"one part: its total is the total above");assert.equal(due("رسول").sub,"باقة 12 حصة من 28 ديسمبر · اتدرس منها 1");
     // استلام جزء، والباقي بيفضل
     due("رسول").open();assert.equal(due("رسول").f.amount,"1200");assert.equal(due("رسول").f.date,"2027-01-01");
     due("رسول").f.setAmount(event("٨٠٠"));due("رسول").f.save();await wait(20);
@@ -141,12 +142,19 @@ const event=value=>({target:{value}});
     await H.moneyPrice(H.lessons()[2],{kind:"package",start:"2026-12-08",amount:1500,currency:"EGP"});
     due("النحو").open();due("النحو").f.setPayer(event("ليو"));assert.equal(due("النحو").f.amount,"750");due("النحو").f.save();await wait(20);
     assert.match(due("النحو").sub,/دفع 750 من 1,500 \(ليو\)/);
+    // «هيدفعوا في آخر الباقة»: بتتنقل لقسمها من غير ما مبلغ يتكتب، و«تراجع» بيرجّعها
+    due("النحو").open();assert.equal(due("النحو").f.shiftLabel,"هيدفعوا في آخر الباقة");due("النحو").f.shift();await wait(20);
+    assert.deepEqual(plain(view().dues.map(g=>[g.title,g.total,g.rows.length])),[["متأخر","500 جنيه",1],["هيدفعوا في آخر الباقة","750 جنيه",1]]);assert.equal(view().duesTotal,"1,250 جنيه");
+    assert.equal(H.flashes.at(-1)[0],"مجموعة «النحو» · الدفع في آخر الباقة");assert.equal(H.db.rows.filter(r=>r.kind==="payment").length,2);
+    due("النحو").open();assert.equal(due("النحو").f.shiftLabel,"خلّيهم متأخرين");due("النحو").f.cancel();
+    await H.flashes.at(-1)[1].run();assert.equal(due("النحو").part,"late");
+    await H.moneyWhen(H.lessons()[2],{kind:"package",start:"2026-12-08",when:"end"});assert.match(due("النحو","end").sub,/^باقة 8 حصص · دفع 750 من 1,500/);
     // الشهري بعملة تانية: كل عملة لوحدها
     await H.moneyPrice(H.lessons()[1],{kind:"month",start:"2026-12-01",amount:50,currency:"USD"});v=view();
-    assert.match(v.duesTotal,/100 دولار/);assert.match(due("سارة").sub,/شهر ديسمبر وشهر يناير/);assert.deepEqual(plain(v.inTotals.map(x=>x.n+" "+x.cur)),["1,450 جنيه"]);
+    assert.match(v.duesTotal,/100 دولار/);assert.equal(due("سارة","late").sub,"شهر ديسمبر");assert.equal(due("سارة","soon").sub,"شهر يناير");assert.equal(view().dues.at(-1).title,"لسه ما بدأوش");assert.deepEqual(plain(v.inTotals.map(x=>x.n+" "+x.cur)),["1,450 جنيه"]);
     // «استلمت فلوس»: تغيير الطالب بيغيّر المبلغ المقترح والعملة، إلا لو المبلغ اتكتب بالإيد
     view().addPay();view().newF.setWho(event("l1"));assert.equal(view().newF.amount,"500");
-    view().newF.setWho(event("l2"));assert.deepEqual([view().newF.amount,view().newF.cur],["100","USD"]);
+    view().newF.setWho(event("l2"));assert.deepEqual([view().newF.amount,view().newF.cur],["50","USD"],"the late month first");
     view().newF.setAmount(event("30"));view().newF.setWho(event("l1"));assert.equal(view().newF.amount,"30");view().newF.cancel();
     // شهر قديم: تغيير السعر ما يمسّش اللي بعده
     v.prevMonth();v=view();assert.equal(v.inTitle,"دخل لي في ديسمبر");assert.equal(v.prevOff,"true");assert.equal(v.away,true);

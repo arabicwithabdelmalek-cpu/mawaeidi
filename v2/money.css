@@ -62,7 +62,11 @@
 .mo-none{margin:10px 0 0;font-size:14px;line-height:1.8;color:var(--muted)}
 .mo-list{display:flex;flex-direction:column;margin-top:10px}
 .mo-item{border-top:1px solid var(--line2)}
-.mo-dues .mo-list{margin-top:4px}
+.mo-dues .mo-list{margin-top:0}
+.mo-part{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px;padding:6px 0;font-size:14px;font-weight:700;line-height:1.7;color:var(--muted)}
+.mo-part h3{margin:0;font:inherit}
+.mo-part[data-kind=late]{color:var(--bad)}
+.mo-list+.mo-part{margin-top:14px}
 .mo-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;border:0;background:none;color:var(--text);text-align:start;cursor:pointer}
 .mo-who{flex:1;min-width:0;display:flex;flex-direction:column}
 .mo-who b{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
@@ -99,6 +103,7 @@
  .mo-month button{width:48px}
  .mo-when{grid-template-columns:minmax(0,1fr)}
  .mo-foot .main{flex:1}
+ .mo-foot .shift{flex:1 0 100%;padding:0}
  /* الموبايل: المبلغ فوق زرار «استلمت» عشان الاسم ياخد سطره */
  .mo-dues .mo-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;padding:10px 0}
  .mo-dues :is(.river-face,.mo-who){grid-row:1/3}

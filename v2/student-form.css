@@ -2,6 +2,10 @@
 .stf-card,.stf-more{border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .stf-card{padding:18px;display:flex;flex-direction:column;gap:16px}
 .stf-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+/* واتساب وتيليجرام جنب بعض: على عواميد البيانات في الكمبيوتر، ونص ونص على الموبايل */
+.stf-pair{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}
+.stf-pair .f{min-width:0}.stf-pair input{width:100%;min-width:0}
+@media (min-width:350px) and (max-width:620px){.stf-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 .stf-more{flex:none}.stf-more summary{list-style:none;min-height:58px;padding:0 18px;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--brand)}
 .stf-more summary::-webkit-details-marker{display:none}
 .stf-more summary b{flex:none;font-size:16px}.stf-more summary>span{flex:1;min-width:0;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

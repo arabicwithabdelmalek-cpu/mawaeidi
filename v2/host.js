@@ -590,9 +590,16 @@
   }
   // نموذج الطالب والاستيراد والسجل: نفس سجل الطلاب القديم وقواعده (من غير نوافذه)
   const registry=()=>typeof studentsWorkspace!=="undefined"&&studentsWorkspace&&studentsWorkspace.saveDraft?studentsWorkspace:null;
-  async function studentSave(id,draft,options){
-    const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
-    const result=await r.saveDraft(id||null,draft,options||{});
+  // ملفات الطلاب بتتحفظ واحد ورا التاني، عشان صورة ملف ما تروحش لملف تاني بيتحفظ معاه
+  let fileTurn=Promise.resolve();
+  const saveFile=(id,draft,options)=>{
+    const run=fileTurn.then(()=>registry()?registry().saveDraft(id||null,draft,options||{}):{ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."});
+    fileTurn=run.then(()=>{},()=>{});return run;
+  };
+  // options.groups: أرقام حصص المجموعات اللي اختارها المعلم في ملف الطالب، فبيدخل كشفها ويطلع من الباقي
+  async function studentSave(id,draft,{groups,...options}={}){
+    const result=await saveFile(id,draft,options);
+    if(result?.ok&&Array.isArray(groups)&&!await studentGroups([{id:result.student.id,lessons:groups}]))result.groupFailed=true;
     // الطالب رجع «بيدرس»: حصصه اللي كانت واقفة معاه بترجع زي ما كانت
     try{
       if(result&&result.ok&&id&&draft&&typeof draft.status==="string"&&!["متوقف مؤقتًا","سابق"].includes(draft.status)){
@@ -611,14 +618,14 @@
   // السيرفر بيطلب اسم مستخدم لكل طالب (ومايتكررش). الطالب اللي بيتعمل من شاشة الحصة أو الربط
   // بياخد اسمه نفسه، ولو موجود بنزوّد رقم: «كريم»، «كريم 2»…
   async function createStudent(draft,options){
-    const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
+    if(!registry())return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
     const base=String(draft.first_name||"").trim().slice(0,100)||"طالب";
     const taken=new Set(studentsList().map(s=>String(s.username||"").trim().toLowerCase()));
     let n=1,res=null;
     for(let tries=0;tries<8;tries++){
       let name=n===1?base:base+" "+n;
       while(taken.has(name.toLowerCase())){n++;name=base+" "+n}
-      res=await r.saveDraft(null,Object.assign({},draft,{username:name}),options||{});
+      res=await saveFile(null,Object.assign({},draft,{username:name}),options);
       if(res&&res.ok)return res;
       if(!/اسم المستخدم/.test(String(res&&res.message||"")))return res;
       taken.add(name.toLowerCase());n++;
@@ -659,7 +666,32 @@
   const linkSkips=()=>{try{const v=JSON.parse(localStorage.getItem(SKIP_KEY())||"[]");return Array.isArray(v)?v:[]}catch{return []}};
   function linkReview(){
     if(VIEWING||!SL()||!currentUser||studentsLoadedFor!==currentUser.id)return [];
-    try{return SL().review(lessons,studentsList(),linkSkips())}catch{return []}
+    try{const skip=linkSkips(),list=studentsList();return SL().review(lessons,list,skip).concat(SL().offRoll(lessons,list,skip,currentDateKey()))}catch{return []}
+  }
+  // ===== المجموعات: اللي في ملف الطالب هي اللي في الجدول وفي كشف الحضور (قواعدها في student-link.js) =====
+  const groups=()=>SL()?SL().groupList(lessons,studentsList(),currentDateKey()):[];
+  // picks: [{id,lessons}]: الطالب بيدخل كشف الحصص دي، ويطلع من باقي حصص المجموعات
+  async function studentGroups(picks){
+    if(VIEWING||!SL())return false;
+    const list=studentsList(),today=currentDateKey(),put=now=>SL().setGroups(now,list,picks,today);
+    return put(lessons)===lessons||write(put);
+  }
+  // «يوسف في مجموعة 11؟»: on بيحطه في كشفها، وoff بيشيله منها ومن ملفه
+  async function groupMember(id,key,on){
+    const list=studentsList(),s=list.find(x=>x.id===id),g=groups().find(x=>x.key===key);if(!s||!g)return false;
+    const ids=g.lessons.map(l=>l.id),rest=lessons.filter(l=>isGroupLesson(l)&&!ids.includes(l.id)&&SL().membersOf(l,list).includes(id)).map(l=>l.id);
+    if(!await studentGroups([{id,lessons:on?rest.concat(ids):rest}]))return false;
+    const names=SL().groupsIn(s.study_group,x=>x===g.id),next=names.filter(n=>SL().groupId(n)!==g.id).concat(on?[g.name]:[]);
+    if(names.length===next.length&&on)return true;
+    const saved=await saveFile(id,{study_group:SL().groupsText(next)});notify();return !!saved?.ok;
+  }
+  // حصة المجموعة اتحفظت: ملفات طلابها بتتعدّل وراها. الحصة هي الأساس، فلو ملف اتعطل مفيش حاجة بتضيع
+  async function groupFiles(before,lessonId,shown){
+    try{
+      const changes=!VIEWING&&SL()&&registry()?SL().fileChanges(before,lessons,studentsList(),lessonId,shown):[];
+      for(const {id,...draft} of changes)await saveFile(id,draft);
+      if(changes.length)notify();
+    }catch(error){console.warn("[v2] group files",error)}
   }
   // «مش طالب»: الاسم ده مايتسألش عنه تاني على الجهاز ده
   function linkSkip(lessonId,name){
@@ -728,13 +760,16 @@
     for(const m of past?.marks||[])next=lessonWithSessionStatus(next,{lessonId:next.id,date:m.date,time:m.time,kind:m.kind||"base",recordId:m.recordId||""},m.status,"","",m.note||"",m.why||"");
     return next;
   }
-  async function addLesson(raw,startOn="",track=true,past=null){
+  async function addLesson(raw,startOn="",track=true,past=null,shown=[]){
     const lesson=buildLesson(raw);
     if((!lesson.schedules.length&&!lesson.singleSession)||!lesson.name||duplicateTime(lesson))return null;
     // المجموعة الجديدة: تسجيل الحضور بيتفعّل معاها، إلا لو المعلم اختار من غيره وهو بيضيفها
     if(track&&lesson.type==="teach"&&lesson.studentType==="group")
-      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn,past)?lesson:null;
-    return await commit([...lessons,withPast(lesson,past,startOn)])?lesson:null;
+      return await saveLesson(lesson,{lessonId:lesson.id,name:lesson.name,enabled:true,existing:false},false,startOn,past,shown)?lesson:null;
+    const before=lessons;
+    if(!await commit([...lessons,withPast(lesson,past,startOn)]))return null;
+    if(isGroupLesson(lesson))groupFiles(before,lesson.id,shown);
+    return lesson;
   }
 
   // تعديل حصة: نفس مسار الحفظ بتاع المحرر القديم (ومعاه إعداد الحضور للمجموعات)
@@ -742,13 +777,16 @@
     try{return currentUser&&attendanceWorkspace?!!await attendanceWorkspace.configuration(currentUser.id,lessonId):false}
     catch(error){console.warn("[v2] attendance config",error);return null}
   }
-  async function saveLesson(lesson,attendanceChange,resume=false,startOn="",past=null){
+  async function saveLesson(lesson,attendanceChange,resume=false,startOn="",past=null,shown=[]){
     if(duplicateTime(lesson))return false;
     if(resume){lesson=changePause(lesson,false);if(conflicts(lesson).length)return false}
+    let before=lessons;
     if(!await write(now=>{
-      lesson=withPast(window.MawaeidiLessonModel.reviseSchedule(now.find(l=>l.id===lesson.id),lesson),past,startOn);
-      return now.some(l=>l.id===lesson.id)?now.map(l=>l.id===lesson.id?lesson:l):[...now,lesson];
+      before=now;lesson=withPast(window.MawaeidiLessonModel.reviseSchedule(now.find(l=>l.id===lesson.id),lesson),past,startOn);
+      const next=now.some(l=>l.id===lesson.id)?now.map(l=>l.id===lesson.id?lesson:l):[...now,lesson];
+      return isGroupLesson(lesson)&&SL()?.spread?SL().spread(now,next,lesson.id,studentsList(),currentDateKey()):next;
     },attendanceChange||null))return false;
+    if(isGroupLesson(lesson)||isGroupLesson(before.find(l=>l.id===lesson.id)))groupFiles(before,lesson.id,shown);
     // تشغيل الحضور لمجموعة قديمة بيبدأ من النهارده، مش من أول الشهر
     if(!startOn&&attendanceChange?.fresh&&!await attendanceSince(lesson.id,currentDateKey()))flashNote="بس كشف الحضور ممكن يبدأ من أول الشهر.";
     if(startOn&&isGroupLesson(lesson)&&!await attendanceSince(lesson.id,startOn))flashNote="بس كشف الحضور لسه من تاريخه القديم، حدّد بداية الحصة تاني من التعديل.";
@@ -1818,7 +1856,7 @@
     students:studentsList,
     refreshStudents,
     studentsReady:()=>!!currentUser&&studentsLoadedFor===currentUser.id,
-    hideSession,unhideSession,lessonStart:l=>window.MawaeidiLessonModel.lessonStart(l),followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,linking:()=>!!linking,
+    hideSession,unhideSession,lessonStart:l=>window.MawaeidiLessonModel.lessonStart(l),followups,followupAdd,followupChange,studentSave,studentTrash,studentCommitImport,linkReview,linkPick,linkSkip,linkStatus,linkRetry,studentsFor,groups,groupMember,studentGroups,linking:()=>!!linking,
     studentHistory:id=>registry()?registry().history(id):Promise.reject(new Error("unavailable")),
     studentPlanImport:file=>registry()?registry().planImport(file):Promise.resolve({ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."}),
     studentCsvTemplate:()=>registry()?registry().csvTemplate():"",
@@ -1884,7 +1922,7 @@
     const no=()=>{pvViewOnly();return Promise.resolve(false)};
     const noObj=()=>{pvViewOnly();return Promise.resolve({ok:false,text:PV_RO,message:PV_RO,reason:"view"})};
     ["commit","answer","answerAll","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
-      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete","moneyWrite","moneyPrice","moneyWhen","paySet","moneyAfterLesson"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
+      "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","groupMember","studentGroups","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete","moneyWrite","moneyPrice","moneyWhen","paySet","moneyAfterLesson"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
       "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();

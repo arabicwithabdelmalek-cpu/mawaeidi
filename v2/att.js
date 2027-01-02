@@ -305,7 +305,7 @@
         sub:L.billing?.mode==="monthly"?"متابعة شهرية":"من غير متابعة",open:e=>{prevent(e);H.go("lesson-form",{l:L.id,billing:"package"})}}));
     return {goBack:e=>{prevent(e);H.back()},noPkgs:!packages.length,
       pkgSummary:packages.length?window.V2C(H).pkgNavText:"بتتابع الحصص المدفوعة مقدمًا",
-      pkgSections:[["خلصت ومستنية تجديد",done],["شغالة",running],["موقوفة",paused]].filter(x=>x[1].length).map(([t,cards])=>({title:t+" · "+cards.length,cards})),
+      pkgSections:[["خلصت",done],["شغالة",running],["موقوفة",paused]].filter(x=>x[1].length).map(([t,cards])=>({title:t+" · "+cards.length,cards})),
       freeLessons:free,hasFree:!!free.length,
       hasPkgErr:!!st.pkgErr,pkgErr:st.pkgErr||""};
   }

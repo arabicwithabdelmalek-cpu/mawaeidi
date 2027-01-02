@@ -98,7 +98,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     // الباقات ليها قسم لوحدها، و«الشهري» في «الحضور» للمجموعات بس
     const pk=A.packages(component(),{},H),cards=pk.pkgSections.flatMap(x=>x.cards);
     assert.equal(v.packages.some(k=>k.name==="ياسين"),false,"packages live in their own section");
-    assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت ومستنية تجديد · 1,شغالة · 1");
+    assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت · 1,شغالة · 1");
     const nav=window.V2C(H);assert.equal(nav.hasPkgNav,true);assert.equal(nav.pkgDueCount,"1");
     cards.find(k=>k.name==="سارة").renew();await new Promise(r=>setImmediate(r));assert.equal(H.renewed.join(),"l-sara,renew,2");
     const yasCard=cards.find(k=>k.name==="ياسين");

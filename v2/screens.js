@@ -94,7 +94,7 @@
     const M=moneyRules(),R=answerRules(),m=spot?.money,k=spot?.pack;
     if(!M||!R||!m||!k||H.viewing?.()||k.where!=="in"||!R.counts(R.read(o))||m.period.kind!=="package"||!m.period.current)return null;
     if(m.period.sessions.slice(0,m.index).some(s=>H.rawStatus(s)!=="default"))return null;
-    if(!m.price&&(!k.renewed||!H.money().rows.length))return null;
+    if(!m.price&&!k.renewed)return null;
     return {m,k,owed:!m.price||m.period.left>0};
   }
   // نتيجة الحصة بكلمتين جنب زرارها: «حضر 2 من 3» للمجموعة، «اتدرست» للفردي، أو سبب إنها ما اتعملتش

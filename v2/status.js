@@ -124,11 +124,9 @@
     const pay=payModel();
     function payModel(){
       const off={askPay:false,needPrice:false,pays:[],payPart:false,payLater:false,laters:[],payErr:false,payRest:"",partText:"",setPart:()=>{},savePart:()=>{},setPrice:()=>{},savePrice:()=>{},flush:()=>{}};
-      const m=spot.money,k=spot.pack,w=st.v2pay||{};
-      if(!M||!m||!k||viewing||k.where!=="in"||!X.counts(base)||m.period.kind!=="package"||!m.period.current)return off;
-      // بيتسأل مرة واحدة: مع أول حصة في الباقة
-      if(m.period.sessions.slice(0,m.index).some(s=>H.rawStatus(s)!=="default"))return off;
-      if(!m.price&&!k.renewed)return off;
+      const ask=M&&U.payAsk(H,o,spot),w=st.v2pay||{};
+      if(!ask)return off;
+      const {m,k}=ask;
       const rows=H.money().rows,row=c.__payId&&rows.find(r=>r.id===c.__payId)||null;
       if(m.price&&!(m.period.left>0)&&!row&&!w.kind)return off;
       const side=(k.renewed?"باقة جديدة · ":"باقة ")+sizeWord(k.size);

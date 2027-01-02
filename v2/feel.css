@@ -62,3 +62,8 @@ html.v2-sheet.closing body :is([role=dialog],[role=alertdialog]){animation:sheet
   .ask-all{padding:0;border:0}
   .pkg-ended-do button{flex:1;padding:0 10px}
 }
+/* خانة المنبه في إضافة الحصة */
+.alarm-box{border:1px solid var(--line);border-radius:16px}
+.alarm-box .more-toggle{border:0}
+.alarm-box .more-toggle>svg{flex:none}
+.alarm-in{display:flex;flex-direction:column;gap:10px;padding:0 14px 14px}

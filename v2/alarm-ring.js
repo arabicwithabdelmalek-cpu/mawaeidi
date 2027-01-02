@@ -60,7 +60,9 @@
     setTimeout(()=>box.remove(),RING_MS+30000);
   }
   async function ring(a){const ok=await play(a.sound||main(),{loop:true});banner({title:a.title,detail:a.detail},!ok)}
-  // alerts() بترجع null لو التنبيهات مقفولة على الجهاز ده
+  // تجربة المنبه: نفس الرنّة ونفس الشريط بتوع الحصة
+  const test=()=>ring({title:"المنبه شغال كده",detail:"نغمة «"+nameOf(main())+"»"});
+  // alerts() بترجع null لو المنبه مقفول على الجهاز ده
   function start(alerts){source={alerts};if(!timer)timer=setInterval(()=>tick(),15000);tick()}
-  window.MawaeidiAlarm={tones:TONES,nameOf,main,setMain,play,stop,start,tick,isPlaying:()=>!!audio};
+  window.MawaeidiAlarm={tones:TONES,nameOf,main,setMain,play,stop,test,start,tick,isPlaying:()=>!!audio};
 })();

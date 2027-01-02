@@ -1797,7 +1797,7 @@
     const err=t=>setUI({err:t});
     const toggle=m=>{
       const has=leads.includes(m);
-      if(has&&leads.length===1)return err(base?"لازم يفضل تنبيه واحد على الأقل.":"لازم تنبيه واحد على الأقل. لو مش عايز تنبيه اختار «من غير تنبيه».");
+      if(has&&leads.length===1)return err(base?"لازم يفضل تنبيه واحد على الأقل.":"لازم تنبيه واحد على الأقل. لو مش عايزه يرن اختار «من غير منبه».");
       if(!has&&leads.length>=max)return err("5 تنبيهات بالكتير للحصة. شيل واحد الأول.");
       setUI({err:""});put({leads:has?leads.filter(x=>x!==m):leads.concat(m).sort((a,b)=>b-a)});
     };
@@ -1816,10 +1816,15 @@
     const toneRow=(id,name,row)=>({name,on:String(cur===id),st:cur===id?"border-color:var(--ink);background:var(--line2)":"border-color:var(--line);background:var(--card)",
       dot:cur===id?"border:5px solid var(--ink)":"border:2px solid var(--line)",
       pick:()=>{put({sound:id});hear(id||(al&&al.main()),row)},play:()=>hear(id||(al&&al.main()),row),playLabel:(ui.playing===row?"إيقاف ":"اسمع ")+name,playing:ui.playing===row,still:ui.playing!==row});
+    // المنبه مقفول على الجهاز ده: بنقولها في خانة الحصة، وبنشغّله من مكانها
+    const devOff=!base&&v.mode!=="off"&&!!H.alarmOn&&!!(H.notifState&&H.notifState())&&!H.alarmOn();
     return {
-      rmModes:base?[]:[["default","زي إعداداتي"],["custom","أحددها أنا"],["off","من غير تنبيه"]].map(([k,l])=>({l,on:String(v.mode===k),st:v.mode===k?SEG_ON:SEG_OFF,
+      rmBoxOpen:!!ui.box,rmBoxStr:String(!!ui.box),rmBoxFlip:()=>{if(ui.box&&al)al.stop();setUI({box:!ui.box,playing:"",err:""})},
+      rmBoxText:v.mode==="off"?"من غير منبه":devOff?"مقفول على الجهاز ده":[(v.mode==="default"?"الأساسي: ":"")+leadsText(v.mode==="default"?(H.defaultLeads?H.defaultLeads():[]):leads),al?al.nameOf(cur||al.main()):""].filter(Boolean).join(" · "),
+      rmDevOff:devOff,rmDevOn:()=>{Promise.resolve(H.alarmSwitch(true)).then(r=>setUI({err:r&&r.ok?"":(r&&r.text)||""}))},
+      rmModes:base?[]:[["default","زي الأساسي"],["custom","أحدده أنا"],["off","من غير منبه"]].map(([k,l])=>({l,on:String(v.mode===k),st:v.mode===k?SEG_ON:SEG_OFF,
         pick:()=>{setUI({err:"",adding:false});put(k==="custom"&&!leads.length?{mode:k,leads:(H.defaultLeads?H.defaultLeads():[15]).slice()}:{mode:k})}})),
-      rmDefault:v.mode==="default",rmDefText:"هنفكّرك "+leadsText(H.defaultLeads?H.defaultLeads():[])+". دي إعدادات التنبيهات على الجهاز ده.",
+      rmDefault:v.mode==="default",rmDefText:"هيرن "+leadsText(H.defaultLeads?H.defaultLeads():[])+". ده المنبه الأساسي، وبيتغيّر لكل الحصص من صفحة «المنبه».",
       rmCustom:custom,rmHasSound:v.mode!=="off"&&!!al,
       rmChips:[...new Set(RM_QUICK.concat(leads))].sort((a,b)=>b-a).map(m=>{const on=leads.includes(m);return {l:(on?"✓ ":"")+leadPhrase(m),on:String(on),st:on?ON:OFF,pick:()=>toggle(m)}}),
       rmCount:leads.length===1?"تنبيه واحد":leads.length===2?"تنبيهين":leads.length+" تنبيهات",
@@ -1827,7 +1832,7 @@
       rmN:n,rmNSet:e=>setUI({n:e.target.value,err:""}),rmNKey:e=>{if(e.key==="Enter"){e.preventDefault();add()}},
       rmUnits:[["m","دقيقة"],["h","ساعة"]].map(([k,l])=>({l,on:String(unit===k),st:unit===k?SEG_ON:SEG_OFF,pick:()=>setUI({unit:k,err:""})})),rmAdd:add,
       rmHasErr:!!ui.err,rmErr:ui.err||"",
-      rmSoundTitle:base?"صوت المنبه الأساسي":"صوت المنبه للحصة دي",
+      rmSoundTitle:base?"نغمة المنبه الأساسية":"نغمة المنبه للحصة دي",
       rmSoundName:cur&&al?al.nameOf(cur):base?mainName:"الأساسي ("+mainName+")",
       rmSoundsOpen:!!ui.sounds,rmSoundsStr:String(!!ui.sounds),rmSoundsFlip:()=>{if(al)al.stop();setUI({sounds:!ui.sounds,playing:""})},rmSoundsWord:ui.sounds?"قفل":"تغيير",
       rmTones:!al?[]:(base?[]:[toneRow("","الصوت الأساسي ("+mainName+")","main")]).concat(al.tones.map(t=>toneRow(t.id,t.name,t.id))),
@@ -2280,7 +2285,7 @@
     const moreOpen=st.a_more??!teach;
     const moreText=joining?(subj||"مادة الميعاد الجديد"):[subj,place,startInfo.ok&&st.a_past&&!future?"بدأت قبل كده":"",
       teach?(bill.mode==="package"?"باقة حصص":bill.mode==="monthly"?"حساب شهري":"من غير حساب"):"",
-      remind.mode==="default"?"التنبيه المعتاد":remind.mode==="off"?"من غير تنبيه":"تنبيه "+leadsText(remind.leads)].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(" · ");
     return {
       whats:[["lesson","حصة"],["student","طالب"],["event","موعد"]].map(([k,label])=>({label,on:String(k==="lesson"),style:k==="lesson"?SEG_ON:SEG_OFF,
         pick:()=>{if(k==="student")H.studentTool("new");else if(k==="event")H.eventEditor()}})),
@@ -3002,7 +3007,7 @@
       roleLine:(H.isAdmin()?"مدير":"معلّم")+" · "+(si.state==="error"?"محتاج مراجعة المزامنة":si.state==="saving"?"بيتحفظ دلوقتي":"متزامن"),
       mLessons:String(n),mHours:String(Math.round(mins/60)),mStudents:String(active),
       pvNext:next?iso(lessonTitle(next.lesson))+" · "+h12(toMin(next.time)):"مفيش حصة جاية",
-      notifSub:!ns?"بنتأكد…":(ns.leads&&ns.leads.length?leadsText(ns.leads)+" · ":"")+(ns.ready?"مفعّلة":"مش مفعّلة على الجهاز ده"),
+      notifSub:!ns?"بنتأكد…":!(H.alarmOn?H.alarmOn():ns.ready)?"مقفول على الجهاز ده":[leadsText(ns.leads),H.alarm?H.alarm.nameOf(H.alarm.main()):""].filter(Boolean).join(" · "),
       baseZoneText:((be&&(CITY_AR[base]||be.city||be.country))||base)+" (UTC"+(off>=0?"+":"−")+Math.floor(Math.abs(off)/60)+(Math.abs(off)%60?":"+pad(Math.abs(off)%60):"")+")",
       lastBackupText:last?"آخر نسخة: "+fmtDay(new Date(last).toISOString().slice(0,10),{weekday:"long",day:"numeric",month:"long"}):"لسه ما نزّلتش نسخة من الجهاز ده",
       appVersion:apk.native?"التطبيق متثبت":(apk.version?"الإصدار \u2066"+apk.version.split(" · ")[0]+"\u2069":"آخر إصدار"),

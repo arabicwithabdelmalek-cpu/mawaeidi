@@ -12,22 +12,27 @@
   const msgVals=(st)=>({hasMsg:!!st.msg,msg:st.msg||"",msgBg:st.msgBad?"var(--bad-bg)":"var(--soft)",msgColor:st.msgBad?"var(--bad)":"var(--brand)",
     toastOn:!!st.x_toast,toast:st.x_toast||""});
 
-  // ===== تنبيهات الحصص =====
+  // ===== المنبه (تنبيهات الحصص) =====
   function notifModel(c,H){
     const st=c.state||{},set=o=>c.setState(o),toast=toaster(c);
     const ns=H.notifState();
-    const loading=!ns,on=!!(ns&&ns.ready);
+    const loading=!ns,full=!!(ns&&ns.ready),on=H.alarmOn?H.alarmOn():full;
     const blockedPerm=ns&&ns.permission==="denied";
-    const leads=st.myLeads||(ns&&ns.leads)||[10];
+    const leads=st.myLeads||(ns&&ns.leads)||(H.defaultLeads?H.defaultLeads():[10]);
     const say=(msg,bad)=>set({msg,msgBad:!!bad});
     const flip=act(()=>{
-      if(st.busy||loading)return;
+      if(st.busy)return;
       set({busy:true,msg:""});
-      (on?H.notifDisable():H.notifEnable(leads)).then(r=>{
+      H.alarmSwitch(!on,leads).then(r=>{
         set({busy:false});
-        if(r&&r.ok)toast(on?"✓ اتقفلت التنبيهات على الجهاز ده":"✓ اتفعّلت التنبيهات على الجهاز ده");else say((r&&r.text)||"حصلت مشكلة، جرّب تاني.",true);
+        if(r&&r.ok)toast(on?"✓ المنبه اتقفل على الجهاز ده":"✓ المنبه شغال على الجهاز ده");else say((r&&r.text)||"حصلت مشكلة، جرّب تاني.",true);
       });
     });
+    // شغال بس المتصفح مانع الإشعارات: بيرن والموقع مفتوح، والسبب مكتوب
+    const half=!loading&&on&&!full;
+    const halfFix=act(()=>{if(st.busy)return;set({busy:true,msg:""});H.notifEnable(leads).then(r=>{set({busy:false});
+      if(r&&r.ok)toast("✓ هيوصلك والموقع مقفول كمان");else say((r&&r.text)||"حصلت مشكلة، جرّب تاني.",true)})});
+    const testRing=act(()=>{Promise.resolve(H.alarm.test()).catch(()=>{})});
     // السؤال بعد الحصة: الزرار بيتغيّر على طول، ولو ما اتحفظش بيرجع
     const askOn=st.myAsk??(ns?.ask!=="off");
     const askFlip=act(()=>{
@@ -37,12 +42,12 @@
     });
     const saveLeads=next=>{
       set({myLeads:next,msg:""});
-      H.notifSaveLeads(next).then(r=>{if(r&&r.ok)toast(r.saved?"✓ اتحفظت مواعيد التنبيه":"✓ هتتطبق لما تفعّل التنبيهات");else say((r&&r.text)||"مقدرناش نحفظ.",true)});
+      H.notifSaveLeads(next).then(r=>{if(r&&r.ok)toast(r.saved?"✓ اتحفظ وقت المنبه":on?"✓ اتحفظ وقت المنبه":"✓ هيتطبق لما تشغّل المنبه");else say((r&&r.text)||"مقدرناش نحفظ.",true)});
     };
     // نفس قسم التنبيهات بتاع الحصة، بس بيحفظ مواعيد وصوت الجهاز ده
     const remind=U.remindUI(c,H,{mode:null,leads,sound:H.alarm?H.alarm.main():""},o=>{
       if(st.busy)return;
-      if(o.sound){if(H.alarm.setMain(o.sound))toast("✓ بقى ده الصوت الأساسي على الجهاز ده");else say("المتصفح منع حفظ الصوت على الجهاز ده.",true)}
+      if(o.sound){if(H.alarm.setMain(o.sound))toast("✓ بقت دي النغمة الأساسية على الجهاز ده");else say("المتصفح منع حفظ الصوت على الجهاز ده.",true)}
       if(o.leads)saveLeads(o.leads);
     });
     const testDevice=act(()=>{if(st.busy)return;H.testNotification().then(r=>{
@@ -51,15 +56,17 @@
       else if(r!=="native")say("مقدرناش نبعت إشعار تجربة على الجهاز ده.",true)})});
     const testServer=act(()=>{if(st.busy)return;set({busy:true});H.notifTestServer().then(r=>{set({busy:false});
       if(r&&r.ok)say("✓ السيرفر بعت التنبيه. بص على الإشعارات خلال لحظات.");else say((r&&r.text)||"الاختبار ما وصلش.",true)})});
-    const stateText=loading?"بنقرا إعداد الجهاز ده…":st.busy?"لحظة…":on?"مفعّلة على الجهاز ده":ns.requiresInstall?"على iPhone افتح مواعيدي من أيقونة الشاشة الرئيسية":blockedPerm?"المتصفح حاظر الإشعارات، اسمح بيها من إعدادات الموقع":"متوقفة على الجهاز ده";
+    const stateText=loading?"بنقرا إعداد الجهاز ده…":st.busy?"لحظة…":full?"شغال، وبيوصلك والموقع مقفول كمان":on?"بيرن وانت فاتح مواعيدي بس":"مقفول على الجهاز ده";
     const P=[["صوت الجهاز والموقع مقفول","نفس صوت إشعارات الموبايل"],["اهتزاز","لو الجهاز بيدعمه"],["يشتغل والتطبيق مقفول","التنبيه بيوصل من السيرفر"]];
-    return {back:act(()=>H.back()),onStr:String(on),flip,track:TRACK(on),blocked:!loading&&!on,stateText,stateColor:on?"var(--brand)":"var(--bad)",
-      askShow:on&&!ns.native,askStr:String(askOn),askFlip,askTrack:TRACK(askOn),
+    return {back:act(()=>H.back()),onStr:String(on),flip,track:TRACK(on),blocked:!loading&&!on,half,halfFix,halfCan:half&&!blockedPerm&&!ns.requiresInstall,canRing:!!(H.alarm&&H.alarm.test),testRing,
+      halfText:!half?"":"عشان يوصلك والموقع مقفول: "+(ns.requiresInstall?"على iPhone افتح مواعيدي من أيقونته على الشاشة الرئيسية وشغّل المنبه من هناك.":blockedPerm?"المتصفح حاظر الإشعارات، اسمح بيها من إعدادات الموقع وارجع هنا.":"اسمح بالإشعارات."),
+      stateText,stateColor:on?"var(--brand)":"var(--bad)",
+      askShow:full&&!ns.native,askStr:String(askOn),askFlip,askTrack:TRACK(askOn),
       ...remind,
       // دول خصائص التنبيه نفسه مش إعدادات، فبيظهروا شغالين لما التنبيهات شغالة
       // خصائص التنبيه نفسه، مش إعدادات: بتتظهر كسطور معلومات
-      props:P.map(([l,sub])=>({l,sub,state:on?"شغال":"مع التنبيهات",color:on?"var(--brand)":"var(--muted)"})),
-      testDevice,testServer,testOff:String(!on||!!st.busy),...msgVals(st)};
+      props:P.map(([l,sub])=>({l,sub,state:full?"شغال":"مع الإشعارات",color:full?"var(--brand)":"var(--muted)"})),
+      testDevice,testServer,testOff:String(!full||!!st.busy),...msgVals(st)};
   }
   A["notif-settings"]=(c,d,H)=>H.ready()?notifModel(c,H):null;
   A["desk-notif-settings"]=A["notif-settings"];

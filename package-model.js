@@ -23,6 +23,10 @@ function packageSessions(lesson,pack,occurrences){
   }
   return {sessions,skipped};
 }
+// أول حصة اتسجلت إنها اتاخدت (أو اتحسبت) بعد يوم معيّن. الباقة الجديدة بتبدأ منها بدل الصفر
+function firstRecorded(lesson,after=""){
+  return (lesson?.sessionRecords||[]).filter(r=>USED.includes(r.status)&&r.date>after).map(r=>r.date).sort()[0]||"";
+}
 function packageInfo(lesson,today,opts){
   const b=lesson&&lesson.billing;
   if(!b||b.mode!=="package")return null;
@@ -116,5 +120,5 @@ function shiftPackages(before,after){
   const now=list.pop();
   return {...after,billing:{mode:"package",size:b.size,start:now.start,...(now.startTime?{startTime:now.startTime}:{}),...(b.auto?{auto:true}:{}),history:list}};
 }
-root.MawaeidiPackage=Object.freeze({packageInfo,packageSessions,isUsed,counts,sessionNumber,sessionPlace,renewBilling,settle,closeBilling,shiftPackages,addDays});
+root.MawaeidiPackage=Object.freeze({packageInfo,packageSessions,isUsed,counts,sessionNumber,sessionPlace,firstRecorded,renewBilling,settle,closeBilling,shiftPackages,addDays});
 })(typeof window!=="undefined"?window:globalThis);

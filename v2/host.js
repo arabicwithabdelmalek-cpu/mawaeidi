@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=83";
+    frame.src="./v2/D-"+name+".dc.html?v=84";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -250,7 +250,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=83&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=84&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -803,10 +803,15 @@
       return isGroupLesson(lesson)&&SL()?.spread?SL().spread(now,next,lesson.id,studentsList(),currentDateKey()):next;
     },attendanceChange||null))return false;
     if(isGroupLesson(lesson)||isGroupLesson(before.find(l=>l.id===lesson.id)))groupFiles(before,lesson.id,shown);
-    // تشغيل الحضور لمجموعة قديمة بيبدأ من النهارده، مش من أول الشهر
-    if(!startOn&&attendanceChange?.fresh&&!await attendanceSince(lesson.id,currentDateKey()))flashNote="بس كشف الحضور ممكن يبدأ من أول الشهر.";
+    // تشغيل الحضور لمجموعة قديمة: من أول حصة متسجلة أو أول الباقة، وإلا من النهارده (مش من أول الشهر)
+    if(!startOn&&attendanceChange?.fresh&&!await attendanceSince(lesson.id,rollsFrom(lesson,attendanceChange.since)))flashNote="بس كشف الحضور ممكن يبدأ من أول الشهر.";
     if(startOn&&isGroupLesson(lesson)&&!await attendanceSince(lesson.id,startOn))flashNote="بس كشف الحضور لسه من تاريخه القديم، حدّد بداية الحصة تاني من التعديل.";
     render();return true;
+  }
+  // الكشف والباقة لازم يعدّوا نفس الحصص، فالكشف بيبدأ مع الأقدم فيهم
+  function rollsFrom(lesson,since=""){
+    const b=lesson.billing,packs=b?.mode==="package"?[b.start]:[],P=window.MawaeidiPackage;
+    return [since,P?.firstRecorded(lesson,(b?.history||[]).map(h=>h.end).sort().pop()||"")||"",...packs,currentDateKey()].filter(Boolean).sort()[0];
   }
   // كشف المجموعة بيبدأ من يوم بداية الحصة، عشان الأسابيع اللي فاتت تظهر وتتسجل
   async function attendanceSince(lessonId,start){
@@ -851,6 +856,30 @@
     const info=P.packageInfo(lesson,today,{occurrences:(d,list)=>datedOccurrencesForDate(d,list),ended:o=>autoDone(o),waiting:o=>awaiting(o)});
     pkgCache.set(lesson,{slot,info});return info;
   }
+  // كل باقات الحصة بالترتيب، القديمة وبعدها الحالية، وحصص كل واحدة. عشان كشف الحضور يتقسم عليها
+  const packCache=new WeakMap();
+  function packs(lesson){
+    const P=window.MawaeidiPackage,b=lesson?.billing;
+    if(!P||!b)return [];
+    const today=currentDateKey(),slot=today+"|"+Math.floor(Date.now()/60000),hit=packCache.get(lesson);
+    if(hit&&hit.slot===slot)return hit.list;
+    const on=(d,list)=>datedOccurrencesForDate(d,list),key=o=>o.date+"|"+o.time,list=(b.history||[]).map(h=>{
+      const sessions=P.packageSessions(lesson,h,on).sessions.filter(o=>o.date<=h.end);
+      return {start:h.start,end:h.end,size:h.size,current:false,used:sessions.length,keys:sessions.map(key)};
+    });
+    const info=pkg(lesson);
+    if(info)list.push({start:info.start,end:info.end,size:info.size,current:true,used:info.used,left:info.left,waiting:info.waiting,finished:info.finished,keys:info.sessions.map(key)});
+    packCache.set(lesson,{slot,list});return list;
+  }
+  // أول كشف محفوظ فيه حضور للمجموعة: الكشوف القديمة بتتحسب من الباقة حتى لو الحصة نفسها ما اتعلّمتش
+  async function attendanceFirst(lessonId){
+    try{
+      const userId=cloudReady?currentUser?.id:null,model=window.MawaeidiAttendanceModel;if(!userId||!model)return "";
+      const {data,error}=await cloud.from(ATT_SESSIONS).select("session_date,students").eq("user_id",userId).eq("lesson_id",lessonId).order("session_date").range(0,9);
+      if(error)throw error;
+      return (data||[]).find(r=>(r.students||[]).some(s=>Object.hasOwn(model.statuses,s.status)))?.session_date||"";
+    }catch(error){console.warn("[v2] first roll",error);return ""}
+  }
   // أول يوم في الباقة تلقائي: ميعاد أول حصة جاية للحصة دي (ولو مفيش مواعيد: النهارده)
   function firstUpcoming(raw){
     const t=currentDateKey();
@@ -890,8 +919,7 @@
     if(!L||!isGroupLesson(L)||L.type!=="teach")return false;
     if(!await saveLesson(L,{lessonId:L.id,name:L.name,enabled:true,existing:true}))return false;
     // من غير كده السيرفر بيبدأ الكشف من أول الشهر، فتظهر حصص قديمة مستنية تسجيل
-    const today=currentDateKey();
-    if(!await attendanceSince(id,since&&since<today?since:today))return false;
+    if(!await attendanceSince(id,rollsFrom(L,since)))return false;
     attendanceReset();notify();return true;
   }
   async function pkgRenew(id,size){
@@ -1737,15 +1765,19 @@
   }
   const ATT_FIELDS="lesson_id,source_date,source_time,session_date,session_time,topic,students,revision";
   const isGroupLesson=lesson=>!!lesson&&lesson.studentType==="group"&&lesson.type==="teach";
-  async function attendanceGroups(ym){
+  // الكشف كله على بعضه: من أول يوم تسجيل أو أول كشف محفوظ (وبحد أقصى 3 سنين)
+  function sheetStart(group,records,today){
+    const first=[group?.active_since||"",...records.map(r=>r.session_date),...records.map(r=>r.source_date)].filter(Boolean).sort()[0]||today,limit=addDaysToDateKey(today,-1096);
+    return first<limit?limit:first>today?today:first;
+  }
+  async function attendanceGroups(){
     const userId=cloudReady?currentUser?.id:null,model=window.MawaeidiAttendanceModel;
-    if(!userId||!model||!/^\d{4}-\d{2}$/.test(ym))throw new Error("attendance_unavailable");
+    if(!userId||!model)throw new Error("attendance_unavailable");
     const pages=attendancePager(userId,sessionSequence);
     const groups=await pages(()=>cloud.from(ATT_GROUPS).select("lesson_id,name,active_since").eq("user_id",userId).order("lesson_id"));
     const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId)
       .order("source_date").order("source_time").order("lesson_id"));
-    const {start,end}=monthBounds(ym),today=currentDateKey(),time=currentTimeKey();
-    const lastYm=new Date(Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(5,7))-2,1)).toISOString().slice(0,7);
+    const today=currentDateKey(),time=currentTimeKey();
     const byLesson=new Map();
     for(const record of records){if(!byLesson.has(record.lesson_id))byLesson.set(record.lesson_id,[]);byLesson.get(record.lesson_id).push(record)}
     const ids=[...new Set(groups.map(g=>g.lesson_id).concat([...byLesson.keys()]))];
@@ -1754,28 +1786,21 @@
       const lesson=lessons.find(item=>item.id===id)||null;
       const saved=byLesson.get(id)||[];
       const active=!!group.active_since&&isGroupLesson(lesson);
-      const sessions=model.monthlySessions({group,lesson,records:saved,start,end,held:true,autoDone});
+      const sessions=model.monthlySessions({group,lesson,records:saved,start:sheetStart(group,saved,today),end:today,held:true,autoDone});
       const summary=model.summarize(sessions,today,active?lesson.groupStudents:[],time);
       const overall={present:0,excused:0,absent:0,unrecorded:0};
       const hidden=model.hiddenKeys(lesson);
       const recorded=saved.filter(r=>!hidden.has(model.recordKey(r))&&Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
       recorded.forEach(r=>{const counts=model.sessionCounts({students:r.students});for(const k in overall)overall[k]+=counts[k]});
       const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
-      // آخر شهر قبل ده فيه كشوف: عشان أول ما شهر جديد يبدأ، اللي اتسجل قبله يفضل باين
-      const older=recorded.map(r=>r.session_date.slice(0,7)).filter(m=>m<ym).sort().pop();
-      let before=null;
-      for(const m of active?[...new Set([lastYm,older].filter(Boolean))].sort().reverse():[]){
-        const list=model.monthlySessions({group,lesson,records:saved,...monthBounds(m),held:true,autoDone});
-        const count=list.filter(s=>!s.cancelled&&model.markedCount(model.sessionCounts(s))).length;
-        if(count){before={ym:m,count,rate:model.summarize(list,today,lesson.groupStudents,time).rate};break}
-      }
       const last=saved[saved.length-1];
       const roster=active?model.studentNames(lesson.groupStudents).length:(last&&Array.isArray(last.students)?last.students.length:0);
       return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,summary,
-        saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,before,lastDate:last?last.session_date:"",roster};
+        saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,lastDate:last?last.session_date:"",roster};
     }).filter(g=>g.active||g.saved);
   }
-  async function attendanceGroup(lessonId,start,end){
+  // من غير start: الكشف كله من أوله، لحد أول حصة جاية
+  async function attendanceGroup(lessonId,start="",end=""){
     const userId=cloudReady?currentUser?.id:null,model=window.MawaeidiAttendanceModel;
     if(!userId||!model||!lessonId)return {state:"error"};
     try{
@@ -1786,8 +1811,9 @@
       const origins=[...new Set((lesson?.sessionRecords||[]).filter(r=>r.kind==="replacement"&&r.date>=start&&r.date<=end).map(r=>r.sourceDate))];
       const filters=[`and(source_date.gte.${start},source_date.lte.${end})`,`and(session_date.gte.${start},session_date.lte.${end})`];
       if(origins.length)filters.push(`source_date.in.(${origins.join(",")})`);
-      const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId).eq("lesson_id",lessonId)
-        .or(filters.join(",")).order("source_date").order("source_time"));
+      const records=await pages(()=>{const q=cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId).eq("lesson_id",lessonId);
+        return (start?q.or(filters.join(",")):q).order("source_date").order("source_time")});
+      if(!start){start=sheetStart(group,records,currentDateKey());end=addDaysToDateKey(currentDateKey(),31)}
       if(!group&&!records.length)return {state:"missing"};
       const row=group||{lesson_id:lessonId,name:"",active_since:null};
       const active=!!row.active_since&&isGroupLesson(lesson);
@@ -1984,7 +2010,7 @@
     latestApk:()=>latestApk.val,checkLatestApk,copyText,deviceReport,
     previewStart,previewEnd:()=>previewEnd(),previewing:()=>VIEWING?{id:viewId()}:null,
     lessons:()=>lessons,
-    pkg,pkgRenew,packageAction,attendanceEnable,viewing:()=>VIEWING,autoDone,awaiting,rollMonth,rollFailed,rollRetry,firstUpcoming,pauseLessons,lessonPaused,
+    pkg,packs,attendanceFirst,pkgRenew,packageAction,attendanceEnable,viewing:()=>VIEWING,autoDone,awaiting,rollMonth,rollFailed,rollRetry,firstUpcoming,pauseLessons,lessonPaused,
     occurrences:date=>datedOccurrencesForDate(date,lessons),occurrencesOf:(date,lesson)=>datedOccurrencesForDate(date,[lesson]),
     status:o=>occurrenceStatus(o),
     rawStatus:o=>occurrenceRawStatus(o),

@@ -167,7 +167,7 @@
     if(shown)keepCover("v2Leaving");
     else if(frame.src){const hidden=frame;frame=createFrame();hidden.remove()}
     shown=false;
-    frame.src="./v2/D-"+name+".dc.html?v=81";
+    frame.src="./v2/D-"+name+".dc.html?v=82";
     if(cover||/splash$/.test(name)){
       // الشبكة بطيئة: خط رفيع فوق يقول إن الصفحة جاية
       if(cover)slowTimer=window.setTimeout?.(()=>cover?.contentDocument?.documentElement.classList.add("still-loading"),450);
@@ -250,7 +250,7 @@
     sheet=document.createElement("iframe");
     sheet.id="v2Sheet";sheet.title="مواعيدي";
     sheet.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483002;background:transparent;color-scheme:normal";
-    sheet.src="./v2/D-"+name+".dc.html?v=81&sheet=1";
+    sheet.src="./v2/D-"+name+".dc.html?v=82&sheet=1";
     // لوحة المفاتيح (Esc وTab) تشتغل جوه النافذة على طول
     sheet.onload=function(){if(sheet===this)this.contentWindow?.focus()};
     document.body.appendChild(sheet);
@@ -1727,6 +1727,7 @@
     const records=await pages(()=>cloud.from(ATT_SESSIONS).select(ATT_FIELDS).eq("user_id",userId)
       .order("source_date").order("source_time").order("lesson_id"));
     const {start,end}=monthBounds(ym),today=currentDateKey(),time=currentTimeKey();
+    const lastYm=new Date(Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(5,7))-2,1)).toISOString().slice(0,7);
     const byLesson=new Map();
     for(const record of records){if(!byLesson.has(record.lesson_id))byLesson.set(record.lesson_id,[]);byLesson.get(record.lesson_id).push(record)}
     const ids=[...new Set(groups.map(g=>g.lesson_id).concat([...byLesson.keys()]))];
@@ -1742,10 +1743,18 @@
       const recorded=saved.filter(r=>!hidden.has(model.recordKey(r))&&Array.isArray(r.students)&&r.students.some(x=>Object.hasOwn(model.statuses,x.status)));
       recorded.forEach(r=>{const counts=model.sessionCounts({students:r.students});for(const k in overall)overall[k]+=counts[k]});
       const recent=recorded.slice(-8).map(r=>{const counts=model.sessionCounts({students:r.students});return {date:r.session_date,rate:model.attendanceRate(counts)}});
+      // آخر شهر قبل ده فيه كشوف: عشان أول ما شهر جديد يبدأ، اللي اتسجل قبله يفضل باين
+      const older=recorded.map(r=>r.session_date.slice(0,7)).filter(m=>m<ym).sort().pop();
+      let before=null;
+      for(const m of active?[...new Set([lastYm,older].filter(Boolean))].sort().reverse():[]){
+        const list=model.monthlySessions({group,lesson,records:saved,...monthBounds(m),held:true,autoDone});
+        const count=list.filter(s=>!s.cancelled&&model.markedCount(model.sessionCounts(s))).length;
+        if(count){before={ym:m,count,rate:model.summarize(list,today,lesson.groupStudents,time).rate};break}
+      }
       const last=saved[saved.length-1];
       const roster=active?model.studentNames(lesson.groupStudents).length:(last&&Array.isArray(last.students)?last.students.length:0);
       return {lessonId:id,name:(active&&lesson.name)||group.name||lesson?.name||"",lesson,group,active,sessions,summary,
-        saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,lastDate:last?last.session_date:"",roster};
+        saved:saved.length,recorded:recorded.length,overallRate:model.attendanceRate(overall),recent,before,lastDate:last?last.session_date:"",roster};
     }).filter(g=>g.active||g.saved);
   }
   async function attendanceGroup(lessonId,start,end){

@@ -223,12 +223,15 @@
     const src=tab==="active"?active:archive;
     const groups=src.map(g=>{
       const isActive=tab==="active",t=g.summary;
-      const pct=isActive?t.rate:g.overallRate,wait=isActive?due.get(g.lessonId)||0:0;
+      // أول الشهر وقبل أول كشف فيه: بنعرض ونفتح آخر شهر فيه كشوف، عشان ما يبانش إن الحضور اختفى
+      const b=isActive&&g.before||null,back=b&&t.rate==null?b:null,old=b?monthName(b.ym)+(ymDiff(b.ym,ym)>11?" "+b.ym.slice(0,4):"")+": "+countAr(b.count):"";
+      const pct=back?back.rate:isActive?t.rate:g.overallRate,wait=isActive?due.get(g.lessonId)||0:0;
       const sched=isActive?scheduleText(g.lesson):"";
       const meta=studentsAr(g.roster)+(isActive?(sched?" · "+sched:""):(g.lastDate?" · آخر كشف "+dateText(g.lastDate):""));
-      const done=isActive?(t.complete?countAr(t.complete)+" اتسجلت":"لسه مفيش كشوف الشهر ده")+(t.cancelled?" · "+t.cancelled+" اتلغت":""):sheetsAr(g.saved);
+      const now=t.complete?countAr(t.complete)+" اتسجلت":"";
+      const done=isActive?(back?old+" اتسجلت":now||"لسه مفيش كشوف الشهر ده")+(!back&&t.cancelled?" · "+t.cancelled+" اتلغت":"")+(b&&!back?" · "+old:""):sheetsAr(g.saved);
       const recent=g.recent.length?g.recent:[];
-      return {pctW:(pct||0)+"%",short:isActive?(t.complete?countAr(t.complete)+" اتسجلت":"لسه مفيش كشوف")+(wait?" · "+wait+" مستنية":""):sheetsAr(g.saved),
+      return {pctW:(pct||0)+"%",short:isActive?(back?old+" اتسجلت":now||"لسه مفيش كشوف")+(wait?" · "+wait+" مستنية":"")+(b&&!back?" · "+old:""):sheetsAr(g.saved),
         name:title(g.name),meta,pct:pctText(pct),done,wait:wait?waitAr(wait):"",hasWait:wait>0,
         badge:isActive?"التسجيل شغال":"أرشيف",
         badgeSt:isActive?"background: var(--soft); color: var(--brand)":"background: var(--paper); color: var(--muted); border: 1px solid var(--line)",
@@ -241,7 +244,7 @@
         del:e=>{prevent(e);if(e&&e.stopPropagation)e.stopPropagation();if(st.gBusy)return;
           if(st.gDel!==g.lessonId){c.setState({gDel:g.lessonId,gErr:""});clearTimeout(c.__gdT);c.__gdT=setTimeout(()=>c.setState({gDel:""}),4000);return}
           c.setState({gBusy:true});Promise.resolve(H.attendanceGroupDelete(g.lessonId)).then(ok=>{c.setState({gBusy:false,gDel:"",gErr:ok?"":"ما اتمسحتش. اتأكد من النت وجرّب تاني."});if(ok){again(c,"v2gg");c.setState({v2gg:null})}})},
-        open:e=>{prevent(e);H.attState.l=g.lessonId;H.attState.ym=isActive?ym:(g.lastDate||"").slice(0,7)||ym;H.go("att-group",{l:g.lessonId,ym:H.attState.ym})}};
+        open:e=>{prevent(e);H.attState.l=g.lessonId;H.attState.ym=back?back.ym:isActive?ym:(g.lastDate||"").slice(0,7)||ym;H.go("att-group",{l:g.lessonId,ym:H.attState.ym})}};
     });
     let tabNote="";
     if(!data.rows)tabNote="بنحمّل المجموعات…";

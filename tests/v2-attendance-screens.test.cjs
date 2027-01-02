@@ -90,6 +90,19 @@ async function test(){
     assert.equal(calls.loads,before+1);assert.equal(view(name,c).loadFailed,false);assert.equal(view(name,c).groups.length,1);
   }
 
+  // شهر جديد لسه ما اتسجلش فيه حاجة: آخر شهر فيه كشوف يفضل باين ويتفتح هو، وبعد أول تسجيل الشهر الجديد يرجع الأساس
+  const load=H.attendanceGroups,bare={present:0,excused:0,absent:0,complete:0,pending:0,cancelled:0,rate:null,students:[]};
+  for(const name of ["att-groups","desk-att-groups"])for(const [summary,ym,pct,short,done] of [
+    [bare,"2026-11","80%","نوفمبر: 5 حصص اتسجلت","نوفمبر: 5 حصص اتسجلت"],
+    [{...bare,present:2,complete:1,rate:100},"2026-12","100%","حصة واحدة اتسجلت","حصة واحدة اتسجلت · نوفمبر: 5 حصص"]]){
+    H.attendanceGroups=async m=>(await load(m)).slice(0,1).map(g=>({...g,summary,before:{ym:"2026-11",count:5,rate:80}}));
+    const c=component({tab:"active"});view(name,c);await tick();
+    const g=view(name,c).groups[0];
+    assert.equal(g.pct,pct);assert.equal(g.done,done);assert.ok(g.short.startsWith(short.trim()),g.short);assert.match(g.short,/نوفمبر: 5 حصص/);
+    calls.go.length=0;g.open({preventDefault(){}});same(calls.go[0],["att-group",{l:"g",ym}]);
+  }
+  H.attendanceGroups=load;
+
   // كشف شهر المجموعة
   H.p={l:"g",ym:"2026-12"};
   for(const name of ["att-group","desk-att-group"]){

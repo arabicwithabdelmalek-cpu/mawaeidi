@@ -28,6 +28,13 @@
         if(r&&r.ok)toast(on?"✓ اتقفلت التنبيهات على الجهاز ده":"✓ اتفعّلت التنبيهات على الجهاز ده");else say((r&&r.text)||"حصلت مشكلة، جرّب تاني.",true);
       });
     });
+    // السؤال بعد الحصة: الزرار بيتغيّر على طول، ولو ما اتحفظش بيرجع
+    const askOn=st.myAsk??(ns?.ask!=="off");
+    const askFlip=act(()=>{
+      if(st.busy)return;
+      set({myAsk:!askOn,msg:""});
+      H.notifAsk(!askOn).then(r=>{if(r&&r.ok)toast(askOn?"✓ مش هيسألك بعد الحصص على الجهاز ده":"✓ هيسألك بعد كل حصة");else{set({myAsk:askOn});say((r&&r.text)||"مقدرناش نحفظ.",true)}});
+    });
     const saveLeads=next=>{
       set({myLeads:next,msg:""});
       H.notifSaveLeads(next).then(r=>{if(r&&r.ok)toast(r.saved?"✓ اتحفظت مواعيد التنبيه":"✓ هتتطبق لما تفعّل التنبيهات");else say((r&&r.text)||"مقدرناش نحفظ.",true)});
@@ -47,6 +54,7 @@
     const stateText=loading?"بنقرا إعداد الجهاز ده…":st.busy?"لحظة…":on?"مفعّلة على الجهاز ده":ns.requiresInstall?"على iPhone افتح مواعيدي من أيقونة الشاشة الرئيسية":blockedPerm?"المتصفح حاظر الإشعارات، اسمح بيها من إعدادات الموقع":"متوقفة على الجهاز ده";
     const P=[["صوت الجهاز والموقع مقفول","نفس صوت إشعارات الموبايل"],["اهتزاز","لو الجهاز بيدعمه"],["يشتغل والتطبيق مقفول","التنبيه بيوصل من السيرفر"]];
     return {back:act(()=>H.back()),onStr:String(on),flip,track:TRACK(on),blocked:!loading&&!on,stateText,stateColor:on?"var(--brand)":"var(--bad)",
+      askShow:on&&!ns.native,askStr:String(askOn),askFlip,askTrack:TRACK(askOn),
       ...remind,
       // دول خصائص التنبيه نفسه مش إعدادات، فبيظهروا شغالين لما التنبيهات شغالة
       // خصائص التنبيه نفسه، مش إعدادات: بتتظهر كسطور معلومات

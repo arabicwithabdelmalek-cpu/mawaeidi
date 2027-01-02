@@ -76,7 +76,7 @@ function notificationSettingsMarkup({supported,configured,requiresInstall=false,
     </div>`;
 }
 async function readNotificationState(){
-  const base={supported:notificationSupport(),configured:vapidKeyIsConfigured(),requiresInstall:isIOS()&&!isStandalone(),permission:"default",enabled:false,leads:savedNotificationLeads(),error:""};
+  const base={supported:notificationSupport(),configured:vapidKeyIsConfigured(),requiresInstall:isIOS()&&!isStandalone(),permission:"default",enabled:false,leads:savedNotificationLeads(),ask:"",error:""};
   if(!base.supported||base.requiresInstall)return base;
   base.permission=Notification.permission;
   try{
@@ -85,12 +85,13 @@ async function readNotificationState(){
     base.enabled=false;
     if(base.permission==="granted"&&subscription&&cloud&&currentUser){
       const {data,error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
-        .select("lead_minutes,lead_minutes_list")
+        .select("lead_minutes,lead_minutes_list,ask_mode")
         .eq("user_id",currentUser.id)
         .eq("endpoint",subscription.endpoint)
         .maybeSingle();
       if(error)throw error;
       base.enabled=Boolean(data);
+      base.ask=data?.ask_mode||"";
       if(base.enabled)base.leads=rememberNotificationLeads(data?.lead_minutes_list?.length?data.lead_minutes_list:data?.lead_minutes?[data.lead_minutes]:[]);
     }
   }catch(error){

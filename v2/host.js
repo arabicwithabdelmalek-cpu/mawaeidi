@@ -200,6 +200,7 @@
     const focused=!!cover&&document.activeElement===cover;
     cover?.remove();cover=null;
     if(focused&&!sheet)frame.contentWindow.focus();
+    if(asked)runAsked();
   }
   function showPill(on){
     if(on&&!pill){
@@ -1024,7 +1025,7 @@
       lost.forEach(ask=>ask.waiters.forEach(done=>done(false)));
     }
     base=mine=null;flushing=null;
-    if(good)render();
+    if(good){render();tidyQuestions()}
     else{notify();if(!pendingScheduleConflict)flash("ما اتحفظش. راجع الاتصال وجرّب تاني.",null,true)}
   }
   // list = [{o, a, students?, date?, time?, note?}]
@@ -1223,14 +1224,16 @@
     return {base,saved};
   }
   // التذكيرات: المواعيد الفردية (mawaeidi_events) + التنبيهات المتوقعة + حالة الجهاز
-  let notifCache=null,notifAt=0,notifLoading=false;
+  let notifCache=null,notifAt=0,notifLoading=false,askTried=false;
   function notifState(){
     if(!notifLoading&&Date.now()-notifAt>30000){
       notifLoading=true;
       const native=Boolean(window.MawaeidiNative?.isNative);
       Promise.resolve().then(()=>native?window.MawaeidiNative.getAlarmState():readNotificationState()).then(st=>{
         const ready=native?Boolean(st.available&&st.enabled&&st.notificationsAllowed&&st.exactAlarmAllowed):Boolean(st.enabled&&st.permission==="granted"&&!st.error);
-        notifCache={native,ready,enabled:!!st.enabled,permission:st.permission||"",requiresInstall:!!st.requiresInstall,supported:st.supported!==false,leads:normalizeNotificationLeads(st.leads||savedNotificationLeads())};
+        notifCache={native,ready,ask:native?"":st.ask||"",enabled:!!st.enabled,permission:st.permission||"",requiresInstall:!!st.requiresInstall,supported:st.supported!==false,leads:normalizeNotificationLeads(st.leads||savedNotificationLeads())};
+        // السؤال بعد الحصة شغال من الأول على أي جهاز تنبيهاته شغالة، والمدرس يقدر يقفله من الإعدادات
+        if(ready&&!native&&!st.ask&&!askTried){askTried=true;notifAsk(true)}
       }).catch(()=>{notifCache={native:false,ready:false,enabled:false,error:true,leads:savedNotificationLeads()}})
         .finally(()=>{notifLoading=false;notifAt=Date.now();notify()});
     }
@@ -1417,7 +1420,7 @@
       if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
       stage="cloud";
       await storePushSubscription(subscription,chosen);
-      updateNotificationMenuStatus(true);
+      updateNotificationMenuStatus(true);askTried=false;
       return {ok:true};
     }catch(error){
       console.error("[v2] enable notifications",{stage,name:error?.name,message:error?.message});
@@ -1430,23 +1433,33 @@
     const ok=await disableNotifications(true);notifReset();
     return ok?{ok:true}:{ok:false,text:"مقدرناش نوقف التنبيهات، جرّب تاني."};
   }
+  // إعداد الجهاز ده بس: سطر الاشتراك بتاعه. false = الجهاز مش مشترك
+  async function notifDevice(change){
+    const registration=await getAppWorker();
+    const subscription=await registration?.pushManager.getSubscription();
+    if(!subscription||Notification.permission!=="granted"||!cloud||!currentUser)return false;
+    const {data:existing,error:lookupError}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).select("id").eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint).maybeSingle();
+    if(lookupError)throw lookupError;
+    if(!existing?.id)return false;
+    const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
+      .update({...change,timezone:SCHEDULE_TIMEZONE,updated_at:new Date().toISOString()})
+      .eq("user_id",currentUser.id).eq("id",existing.id);
+    if(error)throw error;
+    return true;
+  }
   async function notifSaveLeads(leads){
     const list=normalizeNotificationLeads(leads);
     if(!list.length||list.length>MAX_NOTIFICATION_LEADS)return {ok:false,text:"اختار من تنبيه لـ "+MAX_NOTIFICATION_LEADS+"."};
     rememberNotificationLeads(list);
-    try{
-      const registration=await getAppWorker();
-      const subscription=await registration?.pushManager.getSubscription();
-      if(!subscription||Notification.permission!=="granted"||!cloud||!currentUser)return {ok:true,saved:false};
-      const {data:existing,error:lookupError}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE).select("id").eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint).maybeSingle();
-      if(lookupError)throw lookupError;
-      if(!existing?.id)return {ok:true,saved:false};
-      const {error}=await cloud.from(PUSH_SUBSCRIPTIONS_TABLE)
-        .update({lead_minutes:Math.min(...list),lead_minutes_list:list,timezone:SCHEDULE_TIMEZONE,updated_at:new Date().toISOString()})
-        .eq("user_id",currentUser.id).eq("id",existing.id);
-      if(error)throw error;
-      return {ok:true,saved:true};
-    }catch(error){console.error("[v2] save leads",error);return {ok:false,text:"مقدرناش نحفظ مواعيد التنبيه، اتأكد من النت."}}
+    try{return {ok:true,saved:await notifDevice({lead_minutes:Math.min(...list),lead_minutes_list:list})}}
+    catch(error){console.error("[v2] save leads",error);return {ok:false,text:"مقدرناش نحفظ مواعيد التنبيه، اتأكد من النت."}}
+    finally{notifReset()}
+  }
+  // «اتاخدت؟» بعد كل حصة، ومرة بالليل للي ما اتسجلش (السيرفر بيبعتها للأجهزة اللي طلبتها بس)
+  async function notifAsk(on){
+    if(VIEWING)return {ok:false,text:PV_RO};
+    try{return {ok:await notifDevice({ask_mode:on?"on":"off"}),text:"شغّل التنبيهات على الجهاز ده الأول."}}
+    catch(error){console.error("[v2] question switch",error);return {ok:false,text:"مقدرناش نحفظ الإعداد، اتأكد من النت."}}
     finally{notifReset()}
   }
   async function notifTestServer(){
@@ -1837,6 +1850,54 @@
   function previewEnd(){if(VIEWING)pvLeave()}
   // راجعين من «ادخل حسابه»: نفتح صفحة الحساب ده في لوحة الإدارة
   let backToAdmin=(()=>{try{const id=new URLSearchParams(location.search).get("admin")||"";return /^[A-Za-z0-9_-]{6,64}$/.test(id)?id:""}catch{return ""}})();
+  // ===== الإشعار بيسأل «اتاخدت؟»، والدوسة عليه بتجاوب =====
+  // بتوصل من رابط الفتح (الموقع كان مقفول)، أو برسالة من sw.js (الموقع مفتوح)، وبتتنفذ أول ما الصفحة تظهر
+  function askLink(search){
+    const p=new URLSearchParams(search),q=Object.fromEntries(["ask","u","l","d","t"].map(key=>[key,p.get(key)||""]));
+    return /^(?:yes|no|open|all|list)$/.test(q.ask)&&validDateKey(q.d)&&TIME_RE.test(q.t)&&/^[\w-]{1,64}$/.test(q.u)&&/^[\w-]{0,120}$/.test(q.l)?q:null;
+  }
+  let asked=null;
+  try{
+    asked=VIEWING?null:askLink(location.search);
+    // الرابط بيتنضف على طول، فتحديث الصفحة ما يجاوبش تاني
+    if(/[?&]ask=/.test(location.search))history.replaceState(null,"",location.pathname);
+    if(!VIEWING)navigator.serviceWorker?.addEventListener?.("message",event=>{
+      const q=event.data?.type==="mawaeidi-ask"?askLink(event.data.search):null;
+      if(!q)return;
+      event.ports?.[0]?.postMessage("ok");
+      asked=q;runAsked();
+    });
+  }catch(error){console.warn("[v2] question link",error)}
+  function runAsked(){
+    const q=asked,U=q&&shown&&frame&&!inLegacy&&cloudReady&&enabled()&&!TRANSIENT.has(current)?frame.contentWindow?.V2U:null;
+    if(!U?.recordTaught)return;
+    asked=null;
+    if(q.u!==currentUser?.id)return;
+    if(q.ask==="list"){go("attendance");return}
+    const H=window.MawaeidiV2,mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),rows=datedOccurrencesForDate(q.d,lessons);
+    if(q.ask==="all"){
+      const left=rows.filter(o=>U.waits(H,o)&&mins(o.time)+(Number(o.duration||o.lesson.duration)||60)<=mins(q.t));
+      if(left.length)U.recordTaught(H,left);else flash("الحصص دي متسجلة");
+      return;
+    }
+    const same=rows.filter(o=>o.lesson.id===q.l&&o.time===q.t),o=same.find(x=>U.waits(H,x))||same[0];
+    if(!o){flash("الحصة دي ما بقتش في الجدول.",null,true);return}
+    if(q.ask==="yes"&&U.waits(H,o))U.recordTaught(H,[o]);
+    else if(q.ask==="yes"&&/^(?:completed|free)$/.test(occurrenceRawStatus(o)))flash(U.answerText(H,o));
+    else if(q.ask==="no"&&U.waits(H,o))U.openMiss(H,o);
+    else U.openStatus(H,o)();
+  }
+  // اللي اتجاوب عليه من جوه الموقع، إشعاره بيتشال من الجهاز ده
+  async function tidyQuestions(){
+    if(VIEWING||!currentUser)return;
+    try{
+      const registration=serviceWorkerRegistration||await navigator.serviceWorker?.getRegistration?.();
+      for(const note of await registration?.getNotifications?.()||[]){
+        const q=note.data?.ask;if(!q||q.u!==currentUser?.id)continue;
+        if(!datedOccurrencesForDate(q.d,lessons).some(o=>o.lesson.type==="teach"&&awaiting(o)&&(q.k==="day"||o.lesson.id===q.l&&o.time===q.t)))note.close();
+      }
+    }catch(error){console.warn("[v2] notifications",error)}
+  }
   function adminReturn(){
     if(!backToAdmin||!isAdmin||!frame)return false;
     const id=backToAdmin;backToAdmin="";
@@ -1858,7 +1919,7 @@
     lastBackup:()=>{try{return currentUser?localStorage.getItem("mawaeidi.v2.lastBackup."+currentUser.id):null}catch{return null}},
     trashLoad,trashRestore,trashPurge,trashPurgeMany,historyLoad,historyRestore,
     eventFind,eventSave,eventRemove,conflictInfo,conflictDownload,conflictReload,conflictLater,weekPrefs,setWeekPrefs,
-    notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
+    notifState,upcomingAlerts,eventsList,testNotification,notifEnable,notifDisable,notifSaveLeads,notifAsk,notifTestServer,scheduleZone:()=>SCHEDULE_TIMEZONE,
     leadOptions:()=>NOTIFICATION_LEAD_OPTIONS.slice(),maxLeads:()=>MAX_NOTIFICATION_LEADS,detailsForSlot:(l,s)=>detailsForSlot(l,s),
     defaultLeads:()=>(notifCache&&notifCache.leads)||savedNotificationLeads(),alarm:window.MawaeidiAlarm||null,
     worldInfo,
@@ -1939,7 +2000,7 @@
     ["commit","answer","answerAll","setStatus","setStatuses","saveOccurrence","addLesson","saveLesson","trashLesson","studentTrash",
       "historyRestore","trashRestore","trashPurge","trashPurgeMany","hideSession","unhideSession","followupAdd","followupChange","notifSaveLeads","restoreRun","linkPick","studentsFor","groupMember","studentGroups","pkgRenew","pauseLessons","packageAction","attendanceEnable","attendanceGroupDelete","moneyWrite","moneyPrice","moneyWhen","paySet","moneyAfterLesson"].forEach(k=>{if(typeof api[k]==="function")api[k]=no});
     ["studentSave","studentCommitImport","eventSave","eventRemove","attendanceSave","attendanceSaveSession","saveName",
-      "changePassword","changeEmail","notifEnable","notifDisable","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
+      "changePassword","changeEmail","notifEnable","notifDisable","notifAsk","notifTestServer"].forEach(k=>{if(typeof api[k]==="function")api[k]=noObj});
     api.pickAvatar=()=>pvViewOnly();api.removeAvatar=()=>pvViewOnly();
     if(typeof persist==="function")persist=async()=>{pvViewOnly();return false};
   }
@@ -1977,7 +2038,11 @@
     document.documentElement.style.overflow="hidden";
     stack.length=0;params={};inLegacy=false;
     // الحركة في كل فتحة وتحديث، وخطوات التعريف مرة واحدة لكل حساب على الجهاز.
-    load(variant("splash"));
+    // اللي فاتح من سؤال في إشعار بيدخل على طول
+    const quick=!!asked&&Array.isArray(lessons)&&lessons.length>0;
+    if(quick)markOnboarded();
+    load(variant(quick?"home":"splash"));
+    setTimeout(tidyQuestions,4000);
   }
   // تسجيل الدخول مشترك بين الحسابات، فلا نعتمد على آخر مستخدم للجهاز.
   try{localStorage.removeItem("mawaeidi.v2.device")}catch{}
@@ -2032,6 +2097,6 @@
     }
   }
   listeners.add(sync);
-  setInterval(()=>{sync();watchLegacy()},1000);
+  setInterval(()=>{sync();watchLegacy();if(asked)runAsked()},1000);
   setInterval(watchLegacy,400);
 })();

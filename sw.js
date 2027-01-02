@@ -196,6 +196,8 @@ self.addEventListener("push",event=>{
   let data={};
   try{data=event.data?.json()||{}}catch{data={body:event.data?.text()||"لديك حصة قريبة."}}
   const title=data.title||"موعد حصة قريب";
+  // «الحصة دي اتاخدت؟»: السيرفر بيبعت السؤال وزرارينه (pb/ask.go)
+  const ask=data.ask&&typeof data.ask==="object"?data.ask:null;
   const options={
     body:data.body||"افتح مواعيدي لمراجعة التفاصيل.",
     icon:"./icons/icon-192.png?v=2",
@@ -208,14 +210,46 @@ self.addEventListener("push",event=>{
     vibrate:[220,120,220],
     requireInteraction:true,
     timestamp:Number(data.timestamp)||Date.now(),
-    data:{url:data.url||"./"},
-    actions:[{action:"open",title:"فتح الجدول"}]
+    data:{url:data.url||"./",...(ask?{ask}:{})},
+    actions:Array.isArray(data.actions)&&data.actions.length?data.actions.slice(0,2):[{action:"open",title:"فتح الجدول"}]
   };
-  event.waitUntil(self.registration.showNotification(title,options));
+  event.waitUntil((async()=>{
+    await self.registration.showNotification(title,options);
+    // سؤال آخر اليوم بيجمع الحصص اللي فاضلة، فالأسئلة القديمة عنها بتتشال
+    if(ask?.k!=="day")return;
+    try{for(const old of await self.registration.getNotifications())if(old.data?.ask?.k==="one"&&old.data.ask.d===ask.d)old.close()}catch{/* Not supported here. */}
+  })());
 });
+
+// An open window records the answer itself, without reloading. No reply means that it is gone,
+// still loading or an older version: then the link carries the answer.
+function handOver(client,search){
+  return new Promise(done=>{
+    const channel=new MessageChannel(),timer=setTimeout(()=>done(false),1500);
+    channel.port1.onmessage=()=>{clearTimeout(timer);done(true)};
+    client.postMessage({type:"mawaeidi-ask",search},[channel.port2]);
+  });
+}
+async function answerQuestion(ask,action){
+  const day=ask.k==="day",query=new URLSearchParams({ask:(day?["all","list"]:["yes","no"]).includes(action)?action:day?"list":"open"});
+  for(const key of ["u","l","d","t"])if(ask[key])query.set(key,ask[key]);
+  const scope=new URL(self.registration.scope),search="?"+query,link=new URL("./"+search,scope).href;
+  // The main page only: not admin.html, and not «ادخل حسابه», which shows someone else's account.
+  const open=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(client=>{
+    const url=new URL(client.url);
+    return url.origin===scope.origin&&[scope.pathname,scope.pathname+"index.html"].includes(url.pathname)&&!url.searchParams.has("view");
+  });
+  const client=open.find(item=>item.focused)||open.find(item=>item.visibilityState==="visible")||open[0];
+  if(!client)return self.clients.openWindow(link);
+  try{await client.focus()}catch{/* The window still gets the answer. */}
+  if(await handOver(client,search))return;
+  try{await client.navigate(link)}catch{return self.clients.openWindow(link)}
+}
 
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
+  const ask=event.notification.data?.ask;
+  if(ask){event.waitUntil(answerQuestion(ask,event.action));return}
   const target=new URL(event.notification.data?.url||"./",self.registration.scope).href;
   event.waitUntil(
     self.clients.matchAll({type:"window",includeUncontrolled:true}).then(async clients=>{

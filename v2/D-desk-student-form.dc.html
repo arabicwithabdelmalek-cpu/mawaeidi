@@ -5,6 +5,7 @@
 <title>مواعيدي — بيانات الطالب</title>
 <link rel="stylesheet" href="./pages.css?v=7">
 <link rel="stylesheet" href="./student-form.css?v=3">
+<link rel="stylesheet" href="./group-pick.css?v=1">
 <script src="./bridge.js?v=77"></script>
 <script src="./support.js"></script>
 </head>
@@ -70,6 +71,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <label class="f">اسم العائلة<input type="text" value="{{f_last_name}}" onInput="{{set_last_name}}" maxlength="{{max_last_name}}"></label>
 <label class="f">البلد<input type="text" list="v2countries" autocomplete="off" placeholder="ابحث عن الدولة" value="{{f_country}}" onInput="{{set_country}}" maxlength="{{max_country}}"></label>
 <label class="f">واتساب<input type="tel" dir="ltr" value="{{f_whatsapp}}" onInput="{{set_whatsapp}}" maxlength="{{max_whatsapp}}"></label>
+<div class="gp" role="group" aria-label="المجموعة"><div class="gp-h"><b>المجموعة</b></div><div class="gp-g wide"><sc-for list="{{gs}}" as="g" hint-placeholder-count="3"><button type="button" role="checkbox" aria-checked="{{g.on}}" onClick="{{g.pick}}"><b>{{g.n}}</b><small>{{g.t}}</small><sc-if value="{{g.tick}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></sc-if></button></sc-for><sc-if value="{{gMore}}" hint-placeholder-val="{{ false }}"><button type="button" class="all" onClick="{{gAll}}">{{gAllText}}</button></sc-if><sc-if value="{{gPlain}}" hint-placeholder-val="{{ true }}"><button type="button" class="new" onClick="{{gNew}}">+ مجموعة جديدة</button></sc-if><sc-if value="{{gTyping}}" hint-placeholder-val="{{ false }}"><input class="gp-in" type="text" maxlength="120" autocomplete="off" placeholder="اسم المجموعة" aria-label="اسم المجموعة" value="{{gText}}" onInput="{{gType}}" onKeyDown="{{gKey}}" onBlur="{{gPut}}"></sc-if></div></div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700; color: var(--brand)">حالته</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{statuses}}" as="s" hint-placeholder-count="3"><button type="button" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="min-height: 44px; padding: 0 18px; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; {{s.st}}">{{s.l}}</button></sc-for></div>
 <sc-if value="{{askPause}}" hint-placeholder-val="{{ false }}"><button type="button" class="stf-pause" role="switch" aria-checked="{{pauseOn}}" onClick="{{pauseToggle}}"><i aria-hidden="true"></i><span><b>{{pauseText}}</b><small>هتختفي من الجدول وتنبيهاتها تقف لحد ما يرجع.</small></span></button></sc-if></div>
@@ -79,7 +81,6 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <div class="stf-g">
 <label class="f">نوع الدراسة<select value="{{f_study_type}}" onChange="{{set_study_type}}"><sc-for list="{{studyTypes}}" as="o"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
 <label class="f">الكتاب أو الدورة<input type="text" value="{{f_course_book}}" onInput="{{set_course_book}}" maxlength="{{max_course_book}}"></label>
-<label class="f">المجموعة<input type="text" value="{{f_study_group}}" onInput="{{set_study_group}}" maxlength="{{max_study_group}}"></label>
 <label class="f">الجهة أو المعهد<input type="text" value="{{f_institute}}" onInput="{{set_institute}}" maxlength="{{max_institute}}"></label>
 <label class="f">بدأ معاك من<input type="date" value="{{f_joined_on}}" onInput="{{set_joined_on}}" maxlength="{{max_joined_on}}"></label>
 <label class="f">لغة التواصل<input type="text" value="{{f_communication_language}}" onInput="{{set_communication_language}}" maxlength="{{max_communication_language}}"></label>

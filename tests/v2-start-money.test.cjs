@@ -57,7 +57,7 @@ function host(list,{today="2027-01-01",now="23:30",students=[],viewing=false}={}
     saveLesson:async(x,change,resume,startOn,past)=>{const old=lessons.find(y=>y.id===x.id);save(api.withPast(H.reviseSchedule(old,x),past,startOn));return true},
     addLesson:async(raw,startOn,track,past)=>{const x=H.buildLesson(raw);save(api.withPast(x,past,startOn));return x},
     closed:[],savedAndClose:(...a)=>H.closed.push(a),flashes:[],flash:(...a)=>H.flashes.push(a),go:(...a)=>{H.dest=a},
-    students:()=>students,studentsReady:()=>true,studentFilter:()=>({}),studentsFor:async list=>list.map(x=>x.id||"new-student"),studentSave:async()=>({ok:true}),linkReview:()=>[],linkStatus:()=>({}),
+    students:()=>students,groups:()=>ctx.window.MawaeidiStudentLink.groupList(H.lessons(),students,today),studentsReady:()=>true,studentFilter:()=>({}),studentsFor:async list=>list.map(x=>x.id||"new-student"),studentSave:async()=>({ok:true}),linkReview:()=>[],linkStatus:()=>({}),
     followups:async()=>[],attendanceMonth:async()=>[],attModel:()=>global.MawaeidiAttendanceModel,attState:{},attendanceGroups:async()=>[],avatarUrl:()=>""};
   return H;
 }

@@ -80,4 +80,34 @@ assert.deepEqual(S.offRoll(lessons,students,["g1|#s3"],"2027-01-02").map(x=>x.st
 // حصة لسه ما اتربطتش: مجموعتين في الملف بيتعرفوا
 const pending=S.link([{id:"p",type:"teach",studentType:"group",name:"محادثة",groupStudents:[]}],students).lessons[0];
 assert.deepEqual(pending.studentIds,["s5","s7"]);
-console.log("student groups: OK");
+// مجموعات طالب واحد: اللي هو فيها وبعدها اللي في ملفه، والواقف بنفس مربع المجموعة
+const list2=S.groupList(lessons,students);
+const keys=id=>S.teamsOf(students.find(s=>s.id===id),list2).map(g=>g.key);
+assert.deepEqual(keys("s4"),["النحو"]);assert.ok(keys("s6").length<=1);
+assert.deepEqual(S.teamsOf(st("z1","واقف","","مجموعة ١١؛ جديدة",{status:"متوقف مؤقتًا"}),list2).map(g=>[g.key,g.lessons.length]),[["11",1],["جديده",0]]);
+// «النحو» في الملف وهو في كشف «النحو المستوى الأول»: مجموعة واحدة. واللي مش في الكشف ملفه بيفضل بيقول مجموعته
+const longer=[group("n1","مجموعة النحو المستوى الأول",["a1"],["علي"])],pair=[st("a1","علي","","النحو"),st("a2","عمر","","النحو")],near=S.groupList(longer,pair);
+assert.deepEqual(near.map(g=>[g.name,g.ids]),[["مجموعة النحو المستوى الأول",["a1"]],["النحو",["a2"]]]);
+assert.deepEqual(S.teamsOf(pair[0],near).map(g=>g.name),["مجموعة النحو المستوى الأول"]);
+
+// host.js: أكتر من طالب بيدخلوا أو بيخرجوا مرة واحدة، والمستوردين بيدخلوا كشف مجموعتهم
+const fs=require("node:fs"),code=fs.readFileSync(require.resolve("../v2/host.js"),"utf8");
+const cut=(a,b)=>{const i=code.indexOf(a),j=code.indexOf(b,i);assert.ok(i>0&&j>i,a);return code.slice(i,j)};
+const api=new Function("env",`with(env){${cut("  const groups=()=>SL()","  // حصة المجموعة اتحفظت")}${cut("  async function studentCommitImport(","\n  }\n")+"\n  }"}\nreturn {groups,groupMember,studentGroups,studentCommitImport}}`);
+(async()=>{
+  const env={VIEWING:null,lessons:[group("g1","مجموعة 11",["p1"],["كريم"]),group("g2","النحو",["p2"],["هالة"])],files:[st("p1","كريم","","مجموعة 11"),st("p2","هالة","","النحو؛ مجموعة 11"),st("p3","يوسف","","مجموعة ١١")],
+    writes:0,saved:[],SL:()=>S,studentsList:()=>env.files,isGroupLesson:L=>L.studentType==="group",currentDateKey:()=>"2027-01-02",notify(){},
+    write:async put=>{env.writes++;env.lessons=put(env.lessons);return true},
+    saveFile:async(id,draft)=>{env.saved.push(id);env.files=env.files.map(s=>s.id===id?{...s,...draft}:s);return {ok:true}},
+    registry:()=>({commitImport:async()=>{env.files=env.files.concat(st("p4","سلمى","","النحو"),st("p5","راشد","","النحو",{status:"سابق"}),st("p6","نور","","محادثة"));return {ok:true,count:3}}})};
+  const h=api(env);
+  assert.equal(await h.groupMember(["p2","p3"],"11",true),true);
+  assert.equal(env.writes,1,"one save for everyone");assert.deepEqual(env.lessons[0].groupStudents,["كريم","هالة","يوسف"]);assert.deepEqual(env.lessons[1].studentIds,["p2"],"the other group keeps its student");
+  assert.deepEqual(env.saved,[],"their files already say so");
+  assert.equal(await h.groupMember(["p2","p3"],"11",false),true);
+  assert.deepEqual(env.lessons[0].studentIds,["p1"]);assert.deepEqual(env.files.slice(1).map(s=>[s.study_group,s.study_type||""]),[["النحو","مجموعة"],["","غير محدد"]]);
+  assert.equal((await h.studentCommitImport()).ok,true);
+  assert.deepEqual(env.lessons[1].groupStudents,["هالة","سلمى"],"only who studies now joins");assert.deepEqual(env.lessons[0].studentIds,["p1"]);
+  assert.equal(await h.groupMember("nobody","11",true),false);
+  console.log("student groups: OK");
+})().catch(error=>{console.error(error);process.exit(1)});

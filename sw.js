@@ -56,6 +56,7 @@ const APP_SHELL=[
   "./v2/status.js?v=1",
   "./v2/profile.css?v=3",
   "./v2/student-form.css?v=3",
+  "./v2/group-pick.css?v=1",
   "./v2/world.css?v=2",
   "./students/index.html",
   "./students/student-registry.css?v=14",

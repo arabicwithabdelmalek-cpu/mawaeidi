@@ -676,14 +676,19 @@
     const list=studentsList(),today=currentDateKey(),put=now=>SL().setGroups(now,list,picks,today);
     return put(lessons)===lessons||write(put);
   }
-  // «يوسف في مجموعة 11؟»: on بيحطه في كشفها، وoff بيشيله منها ومن ملفه
-  async function groupMember(id,key,on){
-    const list=studentsList(),s=list.find(x=>x.id===id),g=groups().find(x=>x.key===key);if(!s||!g)return false;
-    const ids=g.lessons.map(l=>l.id),rest=lessons.filter(l=>isGroupLesson(l)&&!ids.includes(l.id)&&SL().membersOf(l,list).includes(id)).map(l=>l.id);
-    if(!await studentGroups([{id,lessons:on?rest.concat(ids):rest}]))return false;
-    const names=SL().groupsIn(s.study_group,x=>x===g.id),next=names.filter(n=>SL().groupId(n)!==g.id).concat(on?[g.name]:[]);
-    if(names.length===next.length&&on)return true;
-    const saved=await saveFile(id,{study_group:SL().groupsText(next)});notify();return !!saved?.ok;
+  // «يوسف في مجموعة 11؟» (واحد أو أكتر): on بيحطهم في كشفها، وoff بيشيلهم منها ومن ملفاتهم
+  async function groupMember(who,key,on){
+    const list=studentsList(),g=groups().find(x=>x.key===key),mates=[].concat(who).map(id=>list.find(x=>x.id===id)).filter(Boolean);
+    if(!g||!mates.length)return false;
+    const ids=g.lessons.map(l=>l.id),rest=lessons.filter(l=>isGroupLesson(l)&&!ids.includes(l.id)).map(l=>({id:l.id,who:SL().membersOf(l,list)}));
+    if(!await studentGroups(mates.map(s=>({id:s.id,lessons:rest.filter(l=>l.who.includes(s.id)).map(l=>l.id).concat(on?ids:[])}))))return false;
+    let ok=true;
+    for(const s of mates){
+      const names=SL().groupsIn(s.study_group,x=>x===g.id),next=names.filter(n=>SL().groupId(n)!==g.id);
+      if((next.length<names.length)===!!on)continue;
+      if(!(await saveFile(s.id,SL().filed(s,on?next.concat(g.name):next)))?.ok)ok=false;
+    }
+    notify();return ok;
   }
   // حصة المجموعة اتحفظت: ملفات طلابها بتتعدّل وراها. الحصة هي الأساس، فلو ملف اتعطل مفيش حاجة بتضيع
   async function groupFiles(before,lessonId,shown){
@@ -739,7 +744,17 @@
     }
     return ids;
   }
-  async function studentCommitImport(){const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};const res=await r.commitImport();notify();return res}
+  async function studentCommitImport(){
+    const r=registry();if(!r)return {ok:false,message:"سجل الطلاب مش جاهز، حدّث الصفحة."};
+    const had=new Set(studentsList().map(s=>s.id)),res=await r.commitImport();
+    // الطلاب الجداد اللي مجموعتهم ليها حصص في الجدول بيدخلوا كشفها على طول
+    if(res?.ok&&SL()&&!VIEWING){
+      const teams=groups(),picks=studentsList().filter(s=>!had.has(s.id)&&!["سابق","متوقف مؤقتًا"].includes(s.status))
+        .map(s=>({id:s.id,lessons:SL().teamsOf(s,teams).flatMap(g=>g.lessons.map(l=>l.id))})).filter(p=>p.lessons.length);
+      if(picks.length)await studentGroups(picks);
+    }
+    notify();return res;
+  }
 
   // إضافة حصة جديدة: نفس شكل الحصة اللي بيعملها محرر الحصص القديم
   function buildLesson(raw){

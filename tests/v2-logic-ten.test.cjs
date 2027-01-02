@@ -4,11 +4,11 @@
 const assert=require("node:assert/strict");
 const vm=require("node:vm"),fs=require("node:fs");
 const monthRolls=require("./helpers/month-rolls.cjs");
-require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../package-model.js");
+require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../package-model.js");require("../v2/student-link.js");
 const T=global.MawaeidiScheduleTime,M=global.MawaeidiLessonModel,S=global.MawaeidiSessionState,P=global.MawaeidiPackage;
 const store=new Map();
 const localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
-const window={MawaeidiPackage:P};window.parent=window;
+const window={MawaeidiPackage:P,MawaeidiStudentLink:global.MawaeidiStudentLink};window.parent=window;
 const ctx={window,console,setTimeout,clearTimeout,localStorage,Intl,Date,Math,JSON,Promise};
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),ctx);
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/att.js"),"utf8"),ctx);
@@ -119,7 +119,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     const run=(day,time)=>A.students(component(),{},host([G(day,time)],people)).rows;
     const r=run(dn(1),"18:00");
     assert.equal(r.map(x=>x.name).join(),"بدر,أنس,زيد,آدم,يوسف,سامي");
-    assert.equal(r.filter(x=>x.secHead).map(x=>x.secTitle).join(),"مجموعة «الصرف»,مجموعة «النحو»,فردي");
+    assert.equal(r.filter(x=>x.secHead).map(x=>x.secTitle).join(),"مجموعة «الصرف»,مجموعة النحو,فردي");
     assert.match(r[1].secMeta,/^طالبين · بكرة/);
     assert.equal(run(dn(5),"09:00").map(x=>x.name).join(),r.map(x=>x.name).join(),"order does not follow the schedule");
   }

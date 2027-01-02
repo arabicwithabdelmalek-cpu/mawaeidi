@@ -55,6 +55,11 @@
   }
   const groupsText=names=>(names||[]).reduce((t,n)=>!t?String(n).slice(0,160):(t+GLUE+n).length>160?t:t+GLUE+n,"");
   const says=(s,name)=>{const id=groupId(name);return !!id&&groupsIn(s.study_group,x=>x===id).some(n=>groupId(n)===id)};
+  // اللي بيتكتب في ملف الطالب لما مجموعاته تتغيّر
+  function filed(s,names){
+    const type=String(s.study_type||"").trim(),kind=names.length?(!type||type==="غير محدد"?"مجموعة":""):type==="مجموعة"?"غير محدد":"";
+    return {study_group:groupsText(names),...(kind?{study_type:kind}:{})};
+  }
 
   // بيرجع {student} لو طالب واحد بس، {many:[...]} لو أكتر من واحد،
   // {maybe:[...]} لو الاسم الأول بس هو اللي زي طالب عندك («أحمد من باكو» و«أحمد»)، أو null لو مفيش
@@ -146,6 +151,8 @@
   const isGroup=L=>teach(L)&&L.studentType==="group";
   const away=s=>["سابق","متوقف مؤقتًا"].includes(String(s.status||"").trim());
   const gone=(L,today)=>!!L.singleSession&&L.singleSession.date<today;
+  // مكتوب في ملفه «النحو» وهو في كشف «النحو المستوى الأول»: نفس المجموعة، مش واحدة تانية
+  const nearBy=(s,name,list)=>{const key=groupKey(name);return list.some(g=>g.lessons.length&&g.ids.includes(s.id)&&sameGroup(groupKey(g.name),key))};
   function membersOf(L,students,resolve){
     if(Array.isArray(L.studentIds)&&L.studentIds.length){const here=new Set(students.map(s=>s.id));return L.studentIds.filter(id=>here.has(id))}
     return idsFor(L,students,resolve||resolver(students));
@@ -166,10 +173,20 @@
     const scheduled=new Set(byId.keys());
     for(const s of students||[])for(const name of groupsIn(s.study_group,x=>scheduled.has(x))){
       const id=groupId(name),list=byId.get(id);
-      if(list?.some(g=>g.ids.includes(s.id))||away(s))continue;
+      if(list?.some(g=>g.ids.includes(s.id))||away(s)||!scheduled.has(id)&&nearBy(s,name,out))continue;
       (list?list[0]:put({id,key:id,name,lessons:[],ids:[]})).ids.push(s.id);
     }
     return out;
+  }
+  // مجموعات الطالب ده من القايمة: اللي هو فيها، وبعدها أي اسم تاني مكتوب في ملفه (طالب واقف مثلًا مش محسوب في ids)
+  function teamsOf(s,list){
+    const mine=list.filter(g=>g.ids.includes(s.id)),ids=new Set(list.map(g=>g.id));
+    for(const name of groupsIn(s.study_group,x=>ids.has(x))){
+      const id=groupId(name),there=list.find(g=>g.id===id);
+      if(mine.some(g=>g.id===id)||!there?.lessons.length&&nearBy(s,name,mine))continue;
+      mine.push(there||{id,key:id,name,lessons:[],ids:[s.id]});
+    }
+    return mine;
   }
   // اسم الطالب في كشف المجموعة ممكن يكون «كريم» وملفه «كريم حسن»
   function rollNames(L,s,students){
@@ -239,15 +256,16 @@
     const a=members(before,to||from),b=members(after,to);
     if(from===to&&a.size===b.size&&[...a].every(x=>b.has(x))&&shown.every(x=>b.has(x)))return [];
     const live=new Set(after.filter(isGroup).map(L=>groupId(L.name))),has=x=>live.has(x)||x===from;
+    const teams=after.filter(L=>isGroup(L)&&!L.singleSession&&groupId(L.name)).map(L=>({id:groupId(L.name),name:cleanName(L.name),ids:membersOf(L,students,resolve)}));
     const out=[];
     for(const s of students){
       const names=groupsIn(s.study_group,has),at=names.findIndex(n=>groupId(n)===to||groupId(n)===from);
       if(!b.has(s.id)&&(at<0||!a.has(s.id)&&!shown.includes(s.id)))continue;
       const next=names.filter(n=>{const id=groupId(n);return id!==to&&!(id===from&&!live.has(from))});
       if(b.has(s.id))next.splice(at<0?next.length:Math.min(at,next.length),0,cleanName(now.name));
-      const text=groupsText(next);if(text===groupsText(names))continue;
-      const type=String(s.study_type||"").trim(),kind=next.length?(!type||type==="غير محدد"?"مجموعة":""):type==="مجموعة"?"غير محدد":"";
-      out.push({id:s.id,study_group:text,...(kind?{study_type:kind}:{})});
+      // ومعاها باقي مجموعاته اللي في الجدول، لو ملفه لسه مش كاتبها
+      for(const t of teams)if(t.ids.includes(s.id)&&!next.some(n=>groupId(n)===t.id))next.push(t.name);
+      if(groupsText(next)!==groupsText(names))out.push({id:s.id,...filed(s,next)});
     }
     return out;
   }
@@ -268,5 +286,5 @@
     return "مجموعة "+(list.length<=2?list.join(" و"):list.slice(0,2).join("، ")+" و"+(list.length-2===1?"واحد كمان":(list.length-2)+" كمان"));
   }
   root.MawaeidiStudentLink=Object.freeze({nrm,cleanName,fullName,personName,skel,resolver,plan,link,review,groupNames,groupTitle,pending,
-    groupId,groupsIn,groupsText,says,membersOf,groupList,people,setGroups,spread,fileChanges,offRoll});
+    groupId,groupsIn,groupsText,says,filed,membersOf,groupList,teamsOf,people,setGroups,spread,fileChanges,offRoll});
 })(typeof window!=="undefined"?window:globalThis);

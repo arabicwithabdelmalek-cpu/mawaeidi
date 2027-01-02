@@ -1,11 +1,11 @@
 const CACHE_PREFIX="mawaeidi-shell-";
-const CACHE_NAME=CACHE_PREFIX+"v207";
+const CACHE_NAME=CACHE_PREFIX+"v208";
 const APP_SHELL=[
   "./",
   "./index.html",
   "./pb-compat.js?v=4",
-  "./v2/student-link.js?v=1",
-  "./v2/host.js?v=81",
+  "./v2/student-link.js?v=2",
+  "./v2/host.js?v=82",
   "./v2/time-picker.js?v=2",
   "./v2/alarm-ring.js?v=1",
   "./v2/assets/alarms/bells.mp3?v=1",
@@ -15,11 +15,11 @@ const APP_SHELL=[
   "./v2/assets/alarms/classic.mp3?v=1",
   "./v2/assets/alarms/digital.mp3?v=1",
   "./v2/assets/alarms/calm.mp3?v=1",
-  "./v2/tools.js?v=4",
+  "./v2/tools.js?v=5",
   "./v2/tools.css?v=4",
-  "./v2/today.css?v=16",
-  "./v2/day-tools.css?v=7",
-  "./v2/day-tools.js?v=5",
+  "./v2/today.css?v=17",
+  "./v2/day-tools.css?v=8",
+  "./v2/day-tools.js?v=6",
   "./v2/assets/nile.svg?v=1",
   "./v2/assets/river-days.svg?v=1",
   "./v2/type.css?v=1",
@@ -40,7 +40,7 @@ const APP_SHELL=[
   "./v2/river.js?v=7",
   "./v2/river.css?v=11",
   "./v2/shell.css?v=2",
-  "./v2/feel.css?v=3",
+  "./v2/feel.css?v=4",
   "./v2/week-room.css?v=1",
   "./v2/week-room.js?v=2",
   "./v2/scene.css?v=2",
@@ -50,11 +50,13 @@ const APP_SHELL=[
   "./v2/roster.css?v=6",
   "./v2/pages.css?v=7",
   "./v2/solo.css?v=1",
-  "./v2/money.css?v=1",
-  "./v2/money.js?v=1",
-  "./v2/status.css?v=5",
+  "./v2/money.css?v=2",
+  "./v2/money.js?v=2",
+  "./v2/status.css?v=6",
+  "./v2/status.js?v=1",
   "./v2/profile.css?v=3",
   "./v2/student-form.css?v=3",
+  "./v2/group-pick.css?v=1",
   "./v2/world.css?v=2",
   "./students/index.html",
   "./students/student-registry.css?v=14",
@@ -62,28 +64,29 @@ const APP_SHELL=[
   "./backup-manager.js?v=4",
   "./schedule-concurrency.js?v=1",
   "./schedule-time.js?v=4",
-  "./lesson-model.js?v=12",
+  "./lesson-model.js?v=13",
   "./session-state.js?v=7",
-  "./package-model.js?v=4",
-  "./money-model.js?v=1",
+  "./lesson-answer.js?v=1",
+  "./package-model.js?v=5",
+  "./money-model.js?v=2",
   "./world-clock-model.js?v=1",
-  "./attendance-model.js?v=5",
+  "./attendance-model.js?v=6",
   "./attendance.js?v=5",
   "./attendance.css?v=4",
-  "./app/01-config.js?v=52",
-  "./app/02-state.js?v=52",
-  "./app/03-dialogs-install.js?v=52",
-  "./app/04-world-clock.js?v=52",
-  "./app/05-notifications.js?v=52",
-  "./app/06-history-trash.js?v=52",
-  "./app/07-backup.js?v=52",
-  "./app/08-auth-sync.js?v=52",
-  "./app/09-time-format.js?v=52",
-  "./app/10-session-status.js?v=52",
-  "./app/11-schedule-views.js?v=52",
-  "./app/12-week-view.js?v=52",
-  "./app/13-lesson-editor.js?v=52",
-  "./app/14-boot.js?v=52",
+  "./app/01-config.js?v=53",
+  "./app/02-state.js?v=53",
+  "./app/03-dialogs-install.js?v=53",
+  "./app/04-world-clock.js?v=53",
+  "./app/05-notifications.js?v=53",
+  "./app/06-history-trash.js?v=53",
+  "./app/07-backup.js?v=53",
+  "./app/08-auth-sync.js?v=53",
+  "./app/09-time-format.js?v=53",
+  "./app/10-session-status.js?v=53",
+  "./app/11-schedule-views.js?v=53",
+  "./app/12-week-view.js?v=53",
+  "./app/13-lesson-editor.js?v=53",
+  "./app/14-boot.js?v=53",
   "./lesson-recap.js?v=3",
   "./styles/lesson-recap.css?v=1",
   "./events.js?v=3",
@@ -193,6 +196,8 @@ self.addEventListener("push",event=>{
   let data={};
   try{data=event.data?.json()||{}}catch{data={body:event.data?.text()||"لديك حصة قريبة."}}
   const title=data.title||"موعد حصة قريب";
+  // «الحصة دي اتاخدت؟»: السيرفر بيبعت السؤال وزرارينه (pb/ask.go)
+  const ask=data.ask&&typeof data.ask==="object"?data.ask:null;
   const options={
     body:data.body||"افتح مواعيدي لمراجعة التفاصيل.",
     icon:"./icons/icon-192.png?v=2",
@@ -205,14 +210,46 @@ self.addEventListener("push",event=>{
     vibrate:[220,120,220],
     requireInteraction:true,
     timestamp:Number(data.timestamp)||Date.now(),
-    data:{url:data.url||"./"},
-    actions:[{action:"open",title:"فتح الجدول"}]
+    data:{url:data.url||"./",...(ask?{ask}:{})},
+    actions:Array.isArray(data.actions)&&data.actions.length?data.actions.slice(0,2):[{action:"open",title:"فتح الجدول"}]
   };
-  event.waitUntil(self.registration.showNotification(title,options));
+  event.waitUntil((async()=>{
+    await self.registration.showNotification(title,options);
+    // سؤال آخر اليوم بيجمع الحصص اللي فاضلة، فالأسئلة القديمة عنها بتتشال
+    if(ask?.k!=="day")return;
+    try{for(const old of await self.registration.getNotifications())if(old.data?.ask?.k==="one"&&old.data.ask.d===ask.d)old.close()}catch{/* Not supported here. */}
+  })());
 });
+
+// An open window records the answer itself, without reloading. No reply means that it is gone,
+// still loading or an older version: then the link carries the answer.
+function handOver(client,search){
+  return new Promise(done=>{
+    const channel=new MessageChannel(),timer=setTimeout(()=>done(false),1500);
+    channel.port1.onmessage=()=>{clearTimeout(timer);done(true)};
+    client.postMessage({type:"mawaeidi-ask",search},[channel.port2]);
+  });
+}
+async function answerQuestion(ask,action){
+  const day=ask.k==="day",query=new URLSearchParams({ask:(day?["all","list"]:["yes","no"]).includes(action)?action:day?"list":"open"});
+  for(const key of ["u","l","d","t"])if(ask[key])query.set(key,ask[key]);
+  const scope=new URL(self.registration.scope),search="?"+query,link=new URL("./"+search,scope).href;
+  // The main page only: not admin.html, and not «ادخل حسابه», which shows someone else's account.
+  const open=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(client=>{
+    const url=new URL(client.url);
+    return url.origin===scope.origin&&[scope.pathname,scope.pathname+"index.html"].includes(url.pathname)&&!url.searchParams.has("view");
+  });
+  const client=open.find(item=>item.focused)||open.find(item=>item.visibilityState==="visible")||open[0];
+  if(!client)return self.clients.openWindow(link);
+  try{await client.focus()}catch{/* The window still gets the answer. */}
+  if(await handOver(client,search))return;
+  try{await client.navigate(link)}catch{return self.clients.openWindow(link)}
+}
 
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
+  const ask=event.notification.data?.ask;
+  if(ask){event.waitUntil(answerQuestion(ask,event.action));return}
   const target=new URL(event.notification.data?.url||"./",self.registration.scope).href;
   event.waitUntil(
     self.clients.matchAll({type:"window",includeUncontrolled:true}).then(async clients=>{

@@ -442,7 +442,9 @@ async function logout(){
   closeDrawer();closeToolDialog();render();showAuth();
   setAuthMessage("تم تسجيل الخروج.");
 }
-async function persist(silent=false,attendanceChange=null){
+// again: اللي بيحفظ هيجيب أحدث جدول ويعيد تعديله عليه بنفسه، فمن غير نافذة: التعارض بيرجّع "conflict"،
+// ولو النت فصل ومش عارفين الحفظ وصل ولا لأ بيرجّع "unknown".
+async function persist(silent=false,attendanceChange=null,again=false){
   if(!cloud||!currentUser||!cloudReady){
     if(!silent)alert("لم يكتمل الاتصال بحسابك بعد.");
     return false;
@@ -468,6 +470,7 @@ async function persist(silent=false,attendanceChange=null){
     const result=await window.MawaeidiScheduleSync.save(client,expected,draft);
     if(sequence!==sessionSequence||currentUser?.id!==ownerId)return false;
     if(result.status==="conflict"){
+      if(again)return "conflict";
       pendingScheduleConflict={userId:ownerId,draft,downloaded:false};
       showScheduleConflict();
       return false;
@@ -481,6 +484,7 @@ async function persist(silent=false,attendanceChange=null){
     const missing=/schedule_guard_unavailable|PGRST202|42883|function .* does not exist/i.test(
       String(error?.code||"")+" "+String(error?.message||""));
     if(sequence!==sessionSequence||currentUser?.id!==ownerId)return false;
+    if(again&&!missing){setSync("error","تعذّر الحفظ");return "unknown"}
     pendingScheduleConflict={userId:ownerId,draft,downloaded:false,reason:missing?"guard_unavailable":"unconfirmed"};
     showScheduleConflict();
     return false;

@@ -2,7 +2,8 @@
 // ملاحظات فيديو 31 ديسمبر: حاجات كانت بتتقطع على شاشات اللابتوب (عرض 1024 لحد 1735)
 const assert=require("node:assert/strict"),test=require("node:test"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const read=f=>fs.readFileSync(path.join(__dirname,"..","v2",f),"utf8");
-const window={};
+require("../lesson-answer.js");
+const window={MawaeidiAnswer:global.MawaeidiAnswer};window.parent=window;
 vm.runInNewContext(read("screens.js"),{window,console,setTimeout,clearTimeout,Intl,Date});
 const U=window.V2U;
 
@@ -39,10 +40,13 @@ test("اسم فيه إنجليزي بيتعزل قبل الساعة، والعر
   assert.equal(U.iso("آدم"),"آدم");
 });
 
-test("مجموعة مالهاش كشف ناقص ما يتكتبش عليها «اتحسبت لوحدها»",()=>{
-  const group={lesson:{studentType:"group"}},solo={lesson:{}};
-  assert.equal(U.autoCounted({autoDone:()=>true,rollWaiting:()=>false},group),false);
-  assert.equal(U.autoCounted({autoDone:()=>true,rollWaiting:()=>true},group),true);
-  assert.equal(U.autoCounted({autoDone:()=>true,rollWaiting:()=>false},solo),true);
+test("مجموعة كشفها كامل ما يتكتبش عليها «اتحسبت لوحدها»",()=>{
+  const group={lesson:{type:"teach",studentType:"group"}},solo={lesson:{type:"teach"}};
+  const roll=(state,...marks)=>({autoDone:()=>true,rollOf:()=>({state,students:marks.map(status=>({status}))})});
+  assert.equal(U.autoCounted(roll("ok","present","absent"),group),false);
+  assert.equal(U.autoCounted(roll("ok","present",""),group),true);
+  assert.equal(U.autoCounted(roll("loading"),group),false,"never guess before the roll arrives");
+  assert.equal(U.autoCounted(roll("off"),group),true);
+  assert.equal(U.autoCounted({autoDone:()=>true},solo),true);
   assert.equal(U.autoCounted({autoDone:()=>false},solo),false);
 });

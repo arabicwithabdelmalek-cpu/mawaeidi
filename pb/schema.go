@@ -329,6 +329,8 @@ func ensureSchema(app core.App) error {
 		&core.TextField{Name: "timezone", Max: 100},
 		&core.NumberField{Name: "lead_minutes"},
 		&core.JSONField{Name: "lead_minutes_list", MaxSize: 4096},
+		// «الحصة دي اتاخدت؟» after each lesson: "on", "off", or empty for devices that never asked for it
+		&core.TextField{Name: "ask_mode", Max: 8},
 		&core.TextField{Name: "created_at", Max: 64},
 		&core.TextField{Name: "updated_at", Max: 64},
 	}, []string{

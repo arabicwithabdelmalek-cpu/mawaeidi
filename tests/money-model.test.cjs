@@ -30,6 +30,18 @@ assert.deepEqual([part.received,part.unpaid[0].left,part.unpaid[0].periods[0].pa
 const full=rows.concat(pay("rasul","2027-01-01",800),pay("rasul","2027-01-05",400));
 assert.deepEqual([report([r],full,"2027-01").unpaid,report([r],full,"2026-12").received,report([r],full,"2026-12").unpaid],[[],{},[]]);
 
+// «لسه ما اتدفعتش» متقسمة: المتأخر لوحده، واللي هيدفع في الآخر لوحده، واللي لسه ما بدأش
+{
+  const ends=[{...price("rasul","2026-12-28",1200),detail:"end"}];
+  assert.deepEqual(report([r],rows,"2027-01").unpaid.map(d=>[d.kind,d.periods[0].taught]),[["late",3]],"27, 28 December and 1 January; the excused day does not count");
+  assert.deepEqual(report([r],ends,"2027-01").unpaid.map(d=>d.kind),["end"]);
+  const two=lesson({id:"two",name:"جون",schedules:[{day:"الأحد",time:"16:00"}],billing:{mode:"package",size:2,start:"2026-12-27",history:[{start:"2026-12-13",size:2,end:"2026-12-20"}]}});
+  const both=report([two],[{...price("two","2026-12-13",300),detail:"end"}],"2027-01");
+  assert.deepEqual(both.unpaid.map(d=>[d.kind,d.left,d.periods.length]),[["late",300,1],["end",300,1]],"a finished package is late even for who pays at the end");assert.deepEqual(both.due,{EGP:600});
+  const unborn=lesson({id:"later",name:"مريم",schedules:[{day:"الأحد",time:"18:00"}],billing:{mode:"package",size:4,start:"2027-01-03"}});
+  assert.deepEqual(report([unborn,two,r],rows.concat(price("later","2027-01-03",500),price("two","2026-12-13",300)),"2027-01").unpaid.map(d=>[d.lessonId,d.kind]),[["two","late"],["rasul","late"],["later","soon"]]);
+}
+
 // نص هنا ونص هناك
 const half=lesson({id:"half",name:"ياسين",schedules:[{day:"الأحد",time:"16:00"},{day:"الأربعاء",time:"16:00"}],billing:{mode:"package",size:8,start:"2026-12-16"}});
 const halfRows=[price("half","2026-12-16",800)];

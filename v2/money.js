@@ -50,7 +50,7 @@
       set({mForm:null});H.flash(text,undo);
     };
     const common=()=>({cur:f.cur,curs:currencies,setCur:e=>put({cur:e.target.value}),amount:f.amount,setAmount:e=>put({amount:e.target.value,typed:true}),
-      hasErr:!!f.err,err:f.err||"",cancel:e=>{prevent(e);if(!f.busy)close()},saveLabel:f.busy?"بيتحفظ…":"حفظ",busy:String(!!f.busy),canDelete:false,delLabel:"",del:()=>{}});
+      hasErr:!!f.err,err:f.err||"",cancel:e=>{prevent(e);if(!f.busy)close()},saveLabel:f.busy?"بيتحفظ…":"حفظ",busy:String(!!f.busy),canDelete:false,delLabel:"",del:()=>{},canShift:false,shiftLabel:"",shift:()=>{}});
     function payForm(){
       const L=byId.get(f.lesson),amount=api.parseAmount(f.amount),names=L?.studentType==="group"?(L.groupStudents||[]).map(U.cleanName||String).filter(Boolean):[];
       const title=L?nameOf(L):f.title||"";
@@ -89,14 +89,24 @@
         sub:[r.detail,names.length?"عن "+join(names.slice(0,3)):L?.billing&&L.billing.mode!=="none"?"مقدّم":"",dayText(r.on_date),r.note].filter(Boolean).join(" · "),
         on,exp:String(on),f:on?payForm():{},open:e=>{prevent(e);open({key,kind:"edit",id:r.id,lesson:r.lesson_id,title:r.title,amount:String(r.amount),cur:r.currency,date:r.on_date,detail:r.detail,note:r.note})}};
     });
-    const dues=report.unpaid.filter(d=>byId.has(d.lessonId)).map(d=>{
-      const L=byId.get(d.lessonId),key="d"+d.lessonId+d.currency,on=f?.key===key,one=d.periods.length===1?d.periods[0]:null,paid=d.periods.find(x=>x.paid>0);
+    const byKind=report.unpaid.filter(d=>byId.has(d.lessonId)),sumOf=list=>Object.entries(list.reduce((t,d)=>({...t,[d.currency]:api.round((t[d.currency]||0)+d.left)}),{})).map(([code,n])=>amountText(n,code)).join(" و");
+    const dueRow=d=>{
+      const L=byId.get(d.lessonId),key="d"+d.lessonId+d.currency+d.kind,on=f?.key===key,one=d.periods.length===1?d.periods[0]:null,paid=d.periods.find(x=>x.paid>0),live=d.periods.find(x=>!x.finished);
       const group=L.studentType==="group",from=group?unique(box.rows.filter(r=>r.kind==="payment"&&r.lesson_id===L.id&&r.detail&&d.periods.some(x=>(report.covers[r.id]||[]).includes(x))).map(r=>r.detail)):[];
-      const what=one?periodName(one)+(one.kind==="package"?" من "+dayText(one.start):""):d.periods.length>3?d.periods.length+(d.periods.every(x=>x.kind==="month")?" شهور":" فترات"):join(d.periods.map(periodName));
-      return {name:nameOf(L),face:faceFor(L),amount:api.formatAmount(d.left),cur:api.currencyName(d.currency),
-        sub:[extraName(L),what,paid?"دفع "+api.formatAmount(paid.paid)+" من "+api.formatAmount(paid.due)+(from.length?" ("+from.join("، ")+")":""):""].filter(Boolean).join(" · "),
-        on,exp:String(on),f:on?payForm():{},open:e=>{prevent(e);const n=group?(L.groupStudents||[]).length:0;open({key,kind:"pay",id:H.newId(),lesson:L.id,amount:String(d.left),left:d.left,share:n>1?Math.min(d.left,M().round(d.periods[0].due/n)):0,cur:d.currency})}};
-    });
+      const what=one?periodName(one)+(one.kind==="package"&&d.kind!=="end"?" من "+dayText(one.start):""):d.periods.length>3?d.periods.length+(d.periods.every(x=>x.kind==="month")?" شهور":" فترات"):join(d.periods.map(periodName));
+      // الباقة وصلت لفين: دفع كام منها، أو اتدرس منها كام، أو آخر حصة فيها إمتى
+      const where=paid?"دفع "+api.formatAmount(paid.paid)+" من "+api.formatAmount(paid.due)+(from.length?" ("+from.join("، ")+")":""):!one?"":d.kind==="end"?one.kind==="package"&&one.end?"آخر حصة "+fmtDay(one.end,{weekday:"long",day:"numeric",month:"long"}):""
+        :one.finished?one.kind==="package"&&one.end?"خلصت "+dayText(one.end):"":one.taught?"اتدرس منه"+(one.kind==="package"?"ا":"")+" "+one.taught:"";
+      // «هيدفع في آخر الباقة» ⇄ «متأخر»: من غير ما يتكتب مبلغ
+      const last=live?.kind==="month"?"الشهر":"الباقة",to=d.kind==="end"?"late":"end",put=when=>H.moneyWhen(L,{kind:live.kind,start:live.start,when});
+      const shift=!live?{}:{canShift:true,shiftLabel:to==="end"?(group?"هيدفعوا":"هيدفع")+" في آخر "+last:group?"خلّيهم متأخرين":"خلّيه متأخر",shift:e=>{prevent(e);
+        run(()=>put(to),nameOf(L)+" · "+(to==="end"?"الدفع في آخر "+last:"متأخر"),{label:"تراجع",done:"رجع زي ما كان",fail:"ما قدرناش نرجّعه. راجع الاتصال وجرّب تاني.",run:()=>put(to==="end"?"late":"end")})}};
+      return {name:nameOf(L),face:faceFor(L),amount:api.formatAmount(d.left),cur:api.currencyName(d.currency),sub:[extraName(L),what,where].filter(Boolean).join(" · "),
+        on,exp:String(on),f:on?{...payForm(),...shift}:{},open:e=>{prevent(e);const n=group?(L.groupStudents||[]).length:0;open({key,kind:"pay",id:H.newId(),lesson:L.id,amount:String(d.left),left:d.left,share:n>1?Math.min(d.left,M().round(d.periods[0].due/n)):0,cur:d.currency})}};
+    };
+    const endWord=list=>{const kinds=new Set(list.flatMap(d=>d.periods.map(x=>x.kind)));return "هيدفعوا في "+(kinds.size>1?"الآخر":kinds.has("month")?"آخر الشهر":"آخر الباقة")};
+    const parts=["late","end","soon"].map(kind=>({kind,list:byKind.filter(d=>d.kind===kind)})).filter(x=>x.list.length);
+    const dues=parts.map(x=>({kind:x.kind,title:x.kind==="late"?"متأخر":x.kind==="end"?endWord(x.list):"لسه ما بدأوش",total:parts.length>1?sumOf(x.list):"",rows:x.list.map(dueRow)}));
     const rows=report.lessons.map(r=>{
       const L=byId.get(r.lessonId),parts=r.parts,now=parts[parts.length-1].period,key="v"+L.id,on=f?.key===key,priced=Object.entries(r.value);
       const pack=parts.filter(x=>x.period.kind==="package"),solo=parts.length===1?parts[0]:null;

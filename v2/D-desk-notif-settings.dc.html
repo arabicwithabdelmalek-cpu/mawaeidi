@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>مواعيدي — تنبيهات الحصص</title>
-<script src="./bridge.js?v=77"></script>
+<script src="./bridge.js?v=78"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -47,6 +47,7 @@ div[style*="overflow-y: auto"][style*="flex-direction: column"]>*{flex-shrink:0}
 <section style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
 <button type="button" role="switch" aria-checked="{{onStr}}" onClick="{{flip}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0; border: 0; background: none; font-family: inherit; text-align: right; cursor: pointer; color: var(--text)"><span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">التنبيهات على الجهاز ده</b><span style="font-size: 13px; color: {{stateColor}}">{{stateText}}</span></span><span aria-hidden="true" style="width: 46px; height: 28px; flex: none; border-radius: 999px; padding: 3px; box-sizing: border-box; display: flex; {{track}}"><span style="width: 22px; height: 22px; border-radius: 50%; background: #fff"></span></span></button>
 <sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}"><div role="note" style="padding: 10px 12px; border-radius: 12px; background: var(--learn-bg); color: var(--learn); font-size: 13px; font-weight: 600">مش هيوصلك تنبيه قبل حصصك على الجهاز ده. لو المتصفح سألك، اختار «سماح».</div></sc-if>
+<sc-if value="{{askShow}}" hint-placeholder-val="{{ false }}"><button type="button" role="switch" aria-checked="{{askStr}}" onClick="{{askFlip}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line2); background: none; font-family: inherit; text-align: right; cursor: pointer; color: var(--text)"><span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">اسألني بعد كل حصة</b><span style="font-size: 13px; color: var(--muted)">«اتاخدت؟» أول ما تخلص، ومرة بالليل للي ما اتسجلش</span></span><span aria-hidden="true" style="width: 46px; height: 28px; flex: none; border-radius: 999px; padding: 3px; box-sizing: border-box; display: flex; {{askTrack}}"><span style="width: 22px; height: 22px; border-radius: 50%; background: #fff"></span></span></button></sc-if>
 </section>
 <section style="padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
 <div><b style="font-size: 15px; color: var(--brand)">مواعيد التنبيه</b><div style="font-size: 13px; color: var(--muted)">لحد 5 تنبيهات لكل حصة، وأي وقت تحبه. وتقدر تغيّرها لحصة معينة من تعديلها.</div></div>

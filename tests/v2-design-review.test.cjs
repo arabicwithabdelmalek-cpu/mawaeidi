@@ -17,7 +17,7 @@ for(const f of phone){
 }
 const screens=read("screens.js");
 assert(screens.includes("shownByDay[i].filter(o=>!H.inactive(o)).length"),"desktop week counts must skip cancelled lessons");
-assert(screens.includes("const allPresent=async"),"all-present action missing");
+assert(screens.includes("const allPresent="),"all-present action missing");
 assert(screens.includes("goToday:()=>c.setState({v2wk:0,v2d:null})"),"phone week today button missing");
 assert(!screens.includes('"تأكيد؟"'),"old confirm label left");
 // lessonTitle: no «» around a name that already has quotes

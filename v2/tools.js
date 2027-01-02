@@ -101,10 +101,28 @@
     if(action==="export"){studentsWorkspace.exportByIds(ids);return}
     if(!["status","study_group"].includes(action))return;
     if(currentSection!=="students")setSection("students");
-    const options=action==="status"?[...byId("swStatus").options].map(o=>({v:o.value,l:o.text})):null;
-    choose("تعديل "+ids.length+" من الطلاب",options?"الحالة":"اسم المجموعة",options,null,async value=>{
-      if(!await studentsWorkspace.bulkChange(ids,action,value))return false;
+    const title="تعديل "+ids.length+" من الطلاب";
+    if(action==="status"){
+      choose(title,"الحالة",[...byId("swStatus").options].map(o=>({v:o.value,l:o.text})),null,async value=>{
+        if(!await studentsWorkspace.bulkChange(ids,action,value))return false;
+        onSaved();H.notify();return true;
+      });
+      return;
+    }
+    // النقل لمجموعة عندك بيدخّلهم كشف حصصها كمان، ويخرّجهم من كشف مجموعتهم القديمة
+    const S=window.MawaeidiStudentLink,groups=H.groups(),move=async(name,lessons)=>{
+      if(!await studentsWorkspace.bulkChange(ids,action,name))return false;
+      if(!await H.studentGroups(ids.map(id=>({id,lessons}))))throw new Error("roll");
       onSaved();H.notify();return true;
+    };
+    const named=()=>choose(title,"اسم المجموعة الجديدة",null,null,value=>{
+      const name=S.cleanName(value.replace(/؛/g," ")),g=groups.find(x=>x.id===S.groupId(name));
+      return move(g?g.name:name,g?g.lessons.map(L=>L.id):[]);
+    });
+    if(!groups.length){named();return}
+    choose(title,"المجموعة",groups.map(g=>({v:g.key,l:g.name})).concat({v:"+",l:"مجموعة جديدة…"}),null,async key=>{
+      if(key==="+"){setTimeout(named,0);return true}
+      const g=groups.find(x=>x.key===key);return move(g.name,g.lessons.map(L=>L.id));
     });
   }
   function eventEditor(id,date,time){

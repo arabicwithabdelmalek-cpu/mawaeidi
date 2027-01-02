@@ -23,6 +23,9 @@ const testPushLessonID = "__push_delivery_test__"
 const maxReminderLead = 1440
 const maxReminderLeads = 5
 
+// A reminder has three minutes to get out. The evening question could retry for hours.
+const maxPushAttempts = 6
+
 var defaultReminderLeads = []int{60, 15}
 
 var weekdayArabic = map[time.Weekday]string{
@@ -382,6 +385,13 @@ func runReminderTick(app core.App) {
 				}
 			}
 		}
+
+		// 3. «الحصة دي اتاخدت؟» after each lesson, and in the evening for the ones left
+		if !subLost && subRec.GetString("ask_mode") == askModeOn {
+			sendQuestions(app, subRec, userLessons, windowEnd, loc, appURL, func(payload []byte, ttl int) (int, error) {
+				return deliverWebPush(subRec, payload, ttl, pub, priv, sub)
+			})
+		}
 	}
 
 	cutoff := baseMinute.Add(-40 * 24 * time.Hour).Format(time.RFC3339)
@@ -697,7 +707,7 @@ func claimReminder(app core.App, subID, lessonID string, occ time.Time, lead int
 	)
 	if existing != nil {
 		status := existing.GetString("status")
-		canRetry := status == "failed"
+		canRetry := status == "failed" && existing.GetInt("attempt_count") < maxPushAttempts
 		if status == "pending" {
 			if claimed, err := time.Parse(time.RFC3339Nano, existing.GetString("claimed_at")); err == nil && time.Since(claimed) > 3*time.Minute {
 				canRetry = true

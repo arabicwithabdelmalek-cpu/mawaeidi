@@ -18,7 +18,7 @@ assert.equal(makeDraftName(()=>"mawaeidi-unsaved-schedule-2026.zip"),
 const sandbox={window:{}};
 vm.runInNewContext(moduleJs,sandbox);
 const api=sandbox.window.MawaeidiScheduleSync;
-const start=app.indexOf("async function persist(silent=false,attendanceChange=null){");
+const start=app.indexOf("async function persist(silent=false,attendanceChange=null,again=false){");
 const stop=app.indexOf("function getOccurrences(",start);
 assert.ok(start>=0&&stop>start);
 const source=app.slice(start,stop);

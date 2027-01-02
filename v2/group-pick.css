@@ -1,0 +1,31 @@
+/* اختيار المجموعة وطلابها: في ملف الطالب، وفي إضافة حصة */
+.gp{--tint:color-mix(in srgb,var(--soft) 45%,var(--card));grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:8px;font-family:"IBM Plex Sans Arabic",sans-serif}
+.gp :is(button,input){font-family:inherit;box-sizing:border-box}
+.gp button{cursor:pointer}
+.gp-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px;line-height:1.5;color:var(--brand)}
+.gp-h span{font-size:14px;color:var(--muted)}
+.stf-g .gp-h{font-size:13px}
+.gp[data-bad=true] .gp-h b{color:var(--bad)}
+.gp-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(62px,auto);gap:8px}
+.gp-g.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.gp-g button{position:relative;min-width:0;padding:8px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);text-align:start;overflow-wrap:anywhere}
+.gp-g b{display:block;font-size:15px;line-height:1.5}
+.gp-g small{display:block;font-size:13px;line-height:1.5;color:var(--muted)}
+.gp-g svg{position:absolute;inset-inline-end:12px;top:12px}
+.gp-g button[aria-checked=true]{border-color:var(--ink);background:var(--ink);color:var(--on-ink)}
+.gp-g button[aria-checked=true] b{padding-inline-end:22px}
+.gp-g button[aria-checked=true] small{color:inherit;opacity:.86}
+.gp-g .new{border-style:dashed;border-color:var(--gold);color:var(--brand);font-size:15px;font-weight:700;text-align:center}
+.gp-g .all{color:var(--brand);font-size:15px;font-weight:700;text-align:center}
+.gp-in{width:100%;min-width:0;min-height:62px;padding:0 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--card);color:var(--text);font-size:16px}
+/* طلاب المجموعة */
+.gp-s{display:flex;flex-wrap:wrap;gap:8px}
+.gp-s button{max-width:100%;min-height:46px;display:flex;align-items:center;gap:8px;padding-block:5.5px;padding-inline:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);font-size:15px;font-weight:700;line-height:1.4;text-align:start;overflow-wrap:anywhere}
+.gp-s button[aria-pressed=true]{border-color:var(--ink);background:var(--tint)}
+.gp-s .river-face{--size:32px;font-size:14px}
+.gp-s .plus{padding-inline:16px;border-style:dashed;border-color:var(--gold);background:none;color:var(--brand)}
+.gp-s .gp-in{flex:1 1 180px;min-height:46px;border-radius:999px}
+@media(prefers-reduced-motion:no-preference){.gp-g button,.gp-s button{transition:background-color .15s,border-color .15s,color .15s}}
+.gp-more{padding:10px;border-radius:16px;background:var(--line2)}
+.gp-more:empty{display:none}
+.gp-note{font-size:13px;line-height:1.6;font-weight:600;color:var(--bad)}

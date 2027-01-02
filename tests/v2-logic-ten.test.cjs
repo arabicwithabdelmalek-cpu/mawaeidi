@@ -3,11 +3,12 @@
 // «اتدرست / ماحصلتش»، ميعاد لحصة الطالب، رسالة التعارض، «توقف حصصه كمان؟»، نهاية الباقة، الشهري، أول مرة.
 const assert=require("node:assert/strict");
 const vm=require("node:vm"),fs=require("node:fs");
-require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../package-model.js");
+const monthRolls=require("./helpers/month-rolls.cjs");
+require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../package-model.js");require("../v2/student-link.js");
 const T=global.MawaeidiScheduleTime,M=global.MawaeidiLessonModel,S=global.MawaeidiSessionState,P=global.MawaeidiPackage;
 const store=new Map();
 const localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
-const window={MawaeidiPackage:P};window.parent=window;
+const window={MawaeidiPackage:P,MawaeidiStudentLink:global.MawaeidiStudentLink};window.parent=window;
 const ctx={window,console,setTimeout,clearTimeout,localStorage,Intl,Date,Math,JSON,Promise};
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),ctx);
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/att.js"),"utf8"),ctx);
@@ -49,7 +50,7 @@ function host(lessonsIn,studentsIn){
     go:(...a)=>{H.dest=a},studentTool:a=>{H.tool=a},attendanceMonth:async()=>[],attModel:()=>({}),attState:{},
     attendanceGroups:async()=>[],linkReview:()=>[],linkStatus:()=>({}),
   };
-  return H;
+  return monthRolls(H);
 }
 // ياسين: باقة 6 حصص، 3 اتدرسوا، واحدة عدّى عليها 3 أيام من غير تسجيل (تتحسب لوحدها)، وواحدة إمبارح (مستنية)، وحصة النهارده آخر حصة
 const yas={id:"l-yas",name:"ياسين",type:"teach",duration:60,studentIds:["st-yas"],
@@ -73,7 +74,9 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
       const row=v.rows.find(r=>r.isRow&&r.name==="ياسين");
       assert.match(row.metaDesk,/آخر حصة في الباقة/);
       assert.match(v.nextMeta,/آخر حصة في الباقة/);
-      assert.equal(v.hasPkgEnd,true);assert.match(v.pkgEndTitle,/^باقة سارة خلصت: جدّد ولا وقّف الحصص؟$/);
+      assert.equal(v.hasPkgEnd,true);assert.equal(v.pkgEndTitle,"باقة سارة خلصت");
+      // الباقة الجديدة بتبدأ لوحدها مع أول حصة بتتسجل، فالكارت خبر مش سؤال
+      assert.match(v.pkgEndText,/^اتخصم 2 من 2، وآخر حصة كانت الجمعة، 18 ديسمبر\. الباقة الجديدة هتبدأ من حصة /);
       // «اتدرست / ماحصلتش» للفردي: الحصة اللي إمبارح بس مستنية (اللي عدّى عليها يومين اتحسبت)
       assert.equal(v.pendingCount,1);
       const p=v.pendingList[0];
@@ -84,18 +87,18 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     // بعد الباقة: حصة ياسين الأسبوع الجاي
     const c=component({v2day:D(4)}),v=A.home(c,{},H);
     assert.match(v.rows.find(r=>r.isRow&&r.name==="ياسين").meta,/بعد الباقة/);
-    // جدّد / وقّف / بعدين
-    let v2=A.home(component(),{},H);v2.pkgEndRenew({});await new Promise(r=>setImmediate(r));assert.deepEqual(H.renewed,["l-sara","renew",2]);
+    // وقّف الحصص / تمام
+    const v2=A.home(component(),{},H);await v2.pkgEndPause({});assert.deepEqual(H.renewed.slice(0,2),["l-sara","pause"]);
     v2.pkgEndLater({});assert.equal(A.home(component(),{},H).hasPkgEnd,false,"later hides it");
   }
   // 2: صفحة الحضور
   {
     const H=host([yas,sara,omar],studs),v=A["att-groups"](component(),{},H);
-    assert.equal(v.solo.length,1,"only the lesson inside the two days");
+    assert.equal(v.todo.length,1,"only the lesson inside the two days");
     // الباقات ليها قسم لوحدها، و«الشهري» في «الحضور» للمجموعات بس
     const pk=A.packages(component(),{},H),cards=pk.pkgSections.flatMap(x=>x.cards);
     assert.equal(v.packages.some(k=>k.name==="ياسين"),false,"packages live in their own section");
-    assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت ومستنية تجديد · 1,شغالة · 1");
+    assert.equal(pk.pkgSections.map(x=>x.title).join(),"خلصت · 1,شغالة · 1");
     const nav=window.V2C(H);assert.equal(nav.hasPkgNav,true);assert.equal(nav.pkgDueCount,"1");
     cards.find(k=>k.name==="سارة").renew();await new Promise(r=>setImmediate(r));assert.equal(H.renewed.join(),"l-sara,renew,2");
     const yasCard=cards.find(k=>k.name==="ياسين");
@@ -116,7 +119,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     const run=(day,time)=>A.students(component(),{},host([G(day,time)],people)).rows;
     const r=run(dn(1),"18:00");
     assert.equal(r.map(x=>x.name).join(),"بدر,أنس,زيد,آدم,يوسف,سامي");
-    assert.equal(r.filter(x=>x.secHead).map(x=>x.secTitle).join(),"مجموعة «الصرف»,مجموعة «النحو»,فردي");
+    assert.equal(r.filter(x=>x.secHead).map(x=>x.secTitle).join(),"مجموعة «الصرف»,مجموعة النحو,فردي");
     assert.match(r[1].secMeta,/^طالبين · بكرة/);
     assert.equal(run(dn(5),"09:00").map(x=>x.name).join(),r.map(x=>x.name).join(),"order does not follow the schedule");
   }
@@ -206,7 +209,7 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
   }
   // القوالب: كل اسم جديد في القوالب له قيمة في الشاشة
   for(const f of ["D-home","D-desktop"]){const s=fs.readFileSync(require.resolve("../v2/"+f+".dc.html"),"utf8");
-    for(const k of ["hasFirstSteps","firstSteps","firstStepsText","hasPkgEnd","pkgEndTitle","pkgEndText","pkgEndRenew","pkgEndRenewLabel","pkgEndPause","pkgEndLater","hasPkgEndErr","pkgEndErr","r.miss","p.miss","session.miss"])assert.ok(s.includes("{{"+k+"}}"),f+" "+k);
+    for(const k of ["hasFirstSteps","firstSteps","firstStepsText","hasPkgEnd","pkgEndTitle","pkgEndText","pkgEndPause","pkgEndLater","hasPkgEndErr","pkgEndErr","r.miss","p.miss","session.miss"])assert.ok(s.includes("{{"+k+"}}"),f+" "+k);
     assert.ok(!/\.excused\}\}/.test(s),f+" no excused button")}
   for(const f of ["D-add","D-desk-add"]){const s=fs.readFileSync(require.resolve("../v2/"+f+".dc.html"),"utf8");
     for(const k of ["canJoin","joinOpts","joinHint","notJoin"])assert.ok(s.includes("{{"+k+"}}"),f+" "+k)}

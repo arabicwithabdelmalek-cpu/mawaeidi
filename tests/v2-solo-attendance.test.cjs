@@ -2,9 +2,9 @@
 // قسم «الفردي» في صفحة الحضور، وكشف شهر كل طالب فردي.
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
-require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../package-model.js");
+require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../package-model.js");require("../lesson-answer.js");
 const {MawaeidiScheduleTime:T,MawaeidiLessonModel:M,MawaeidiSessionState:S,MawaeidiPackage:P}=globalThis;
-const window={MawaeidiPackage:P};window.parent=window;
+const window={MawaeidiPackage:P,MawaeidiAnswer:globalThis.MawaeidiAnswer};window.parent=window;
 const ctx={window,console:{...console,error(){}},setTimeout,clearTimeout,Intl,Date,localStorage:{getItem:()=>null,setItem(){},removeItem(){}}};
 for(const f of ["screens","att"])vm.runInNewContext(fs.readFileSync(require.resolve("../v2/"+f+".js"),"utf8"),ctx);
 const A=window.V2A,tick=()=>new Promise(r=>setImmediate(r));
@@ -26,7 +26,8 @@ function host(raw,{today="2026-12-20",now="14:00",students=[]}={}){
     params:()=>H.p||{},go:(name,p)=>{H.went=[name,plain(p||{})]},back(){},flash:t=>{H.said=t},
     saveLesson:async L=>{H.saved=L;if(H.fail)return false;lessons=lessons.map(x=>x.id===L.id?M.normalizeLesson(L):x);return true},
     packageAction:async(...a)=>{H.action=a;return !H.fail},pauseLessons:async(...a)=>{H.paused=plain(a);return !H.fail},
-    setStatus:async(...a)=>{H.marked=plain(a);if(H.fail)return false;lessons=lessons.map(L=>L.id===a[0].lessonId?S.lessonWithSessionStatus(L,a[0],a[1]):L);return true}
+    answerAll:list=>{H.marked=plain(list.map(({o,a})=>[o.lesson.id,o.date,o.time,a]));if(H.fail)return Promise.resolve(false);
+      for(const {o} of list)lessons=lessons.map(L=>L.id===o.lesson.id?S.lessonWithSessionStatus(L,{lessonId:L.id,date:o.date,time:o.time,kind:o.kind,recordId:o.recordId||""},"completed"):L);return Promise.resolve(true)}
   };
   return H;
 }
@@ -121,10 +122,10 @@ const students=[{id:"s1",first_name:"سارة",photo_url:"https://x.test/sara.jp
     c.state={};H.p={l:"solo",who:"s:s2",ym:"2026-12"};v=sheet();
     const wait=v.soloSessions.find(x=>x.wait);assert.equal(wait.day,"19");assert.deepEqual([v.stats[3].cls,v.stats[3].s],["due","مستنية"]);assert.match(wait.title,/ياسين/);
     wait.miss();assert.equal(H.went[0],"status");assert.equal(H.went[1].initialAction,"miss");
-    H.fail=true;wait.done();await tick();v=sheet();assert.equal(v.hasSoloErr,true);assert.equal(v.stats[3].v,"1");
+    H.said="";H.fail=true;wait.done();await tick();v=sheet();assert.equal(v.stats[3].v,"1");assert.equal(H.said,"");
     H.fail=false;v.soloSessions.find(x=>x.wait).done();await tick();v=sheet();
-    assert.deepEqual(H.marked,[{lessonId:"yas1",date:"2026-12-19",time:"12:00",kind:"base",recordId:""},"completed"]);
-    assert.equal(v.hasSoloErr,false);assert.deepEqual(plain(v.stats).map(x=>x.v),["4","0","0","0"]);
+    assert.deepEqual(H.marked,[["yas1","2026-12-19","12:00",{held:"yes",free:false,why:"",mode:""}]]);
+    assert.equal(H.said,"ياسين: اتدرست");assert.deepEqual(plain(v.stats).map(x=>x.v),["4","0","0","0"]);
 
     // طالب اتمسح أو رابط قديم: بيرجع لصفحة الحضور
     const gone=component();H.p={l:"solo",who:"s:nobody"};A[screen](gone,{},H);await new Promise(r=>setTimeout(r,5));assert.equal(H.went[0],"att-groups");

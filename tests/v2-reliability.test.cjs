@@ -2,12 +2,14 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),vm=require("node:vm");
 require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");
+const monthRolls=require("./helpers/month-rolls.cjs");
 const source=name=>fs.readFileSync(require.resolve("../v2/"+name+".js"),"utf8");
 const session=global.MawaeidiSessionState;
 const today="2026-12-10",previous="2026-12-03",ym="2026-12";
 const tick=()=>new Promise(done=>setImmediate(done));
 const component=(state={})=>({state,setState(patch){Object.assign(this.state,patch)}});
-const window={};
+require("../v2/student-link.js");
+const window={MawaeidiStudentLink:global.MawaeidiStudentLink};
 vm.runInNewContext(source("screens"),{window,console,URL,setTimeout(){},clearTimeout(){}});
 const view=(key,c,H)=>window.V2A[key](c,{},H);
 const lesson={id:"A",name:"أحمد",type:"teach",studentType:"individual",duration:30,schedules:[{day:"الخميس",time:"10:00"}]};
@@ -35,7 +37,7 @@ async function reports(){
   assert.equal(history.filter(o=>o.record?.status==="completed"&&o.time==="10:00").length,1);
  }
  for(const name of ["att-report","desk-report"]){
-  const c=component(),H={...host};
+  const c=component(),H=monthRolls({...host});
   let downloaded;
   H.downloadFile=text=>{downloaded=text;return true};
   H.attendanceMonth=async()=>{throw Error("offline")};
@@ -61,12 +63,12 @@ async function reports(){
   assert.equal(r().done,"0");assert.equal(r().abs,"1");assert.equal(r().rsPct,"0%");
  }
  for(const name of ["student-profile","desk-profile"]){
-  const c=component();view(name,c,host);await tick();
-  assert.equal(view(name,c,host).pPct,"0%");
-  const H={...host,students:()=>entries.concat({id:"other",first_name:"جون"})};
+  const c=component(),one=monthRolls({...host});view(name,c,one);await tick();
+  assert.equal(view(name,c,one).pPct,"0%");
+  const H={...one,students:()=>entries.concat({id:"other",first_name:"جون"})};
   assert.equal(view(name,c,H).pPct,"—","ambiguous names should not link by accident");
  }
- const clicked=[],H={...host,go:(n,p)=>clicked.push(p.t),
+ const clicked=[],H={...monthRolls({...host}),go:(n,p)=>clicked.push(p.t),
    occurrences:key=>key===today?["10:00","10:30"].map(time=>({lesson:{...lesson,id:time},date:key,time})):[]};
  const week=view("desk-week",component(),H);
  const cards=week.rows.flatMap(row=>row.cells||[]).flatMap(cell=>cell.cards);

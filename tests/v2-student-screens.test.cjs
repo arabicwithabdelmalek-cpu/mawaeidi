@@ -4,7 +4,8 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),vm=require("node:vm");
 const store=new Map();
 const localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
-const window={};
+require("../v2/student-link.js");
+const window={MawaeidiStudentLink:global.MawaeidiStudentLink};
 const URLx={createObjectURL:()=>"blob:x",revokeObjectURL(){}};
 const context={window,console,setTimeout,clearTimeout,Intl,Date,queueMicrotask,localStorage,URL:URLx,Promise};
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),context);
@@ -43,6 +44,7 @@ const H={
   copyText:async t=>{calls.copied.push(t);return true},studentTool:()=>{},studentBatch:()=>{},
   zoneEntry:()=>null
 };
+require("./helpers/month-rolls.cjs")(H);
 const view=(name,c)=>A[name](c,{},H);
 
 (async()=>{

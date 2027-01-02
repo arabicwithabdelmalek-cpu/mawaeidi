@@ -1,9 +1,9 @@
 "use strict";
 const assert=require("node:assert/strict");
 const vm=require("node:vm"),fs=require("node:fs");
-require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");
-const state=global.MawaeidiSessionState;
-const window={};
+require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../lesson-answer.js");
+const state=global.MawaeidiSessionState,answers=global.MawaeidiAnswer;
+const window={MawaeidiAnswer:answers};window.parent=window;
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),{window,console,setTimeout,clearTimeout});
 const A=window.V2A;
 const component=(state={})=>({state,setState(patch){Object.assign(this.state,patch)}});
@@ -22,7 +22,16 @@ function fixture(list,events=[]){
     rawStatus:state.occurrenceRawStatus,status:o=>H.started(o)&&!H.ended(o)?"ongoing":state.occurrenceRawStatus(o),
     started:o=>o.time<="11:30",ended:o=>window.V2U.toMin(o.time)+o.lesson.duration<=690,
     inactive:state.occurrenceIsInactive,eventsList:()=>events,addDays,dayName,rememberDay(){},
-    go:(...args)=>{H.destination=args}
+    go:(...args)=>{H.destination=args},
+    // زي host.js: الإجابة بتتكتب على طول، ولو الحفظ فشل الحصة بترجع زي ما كانت
+    asked:[],failSave:false,
+    answerAll(list){
+      H.asked.push(list);
+      const before=list.map(({o})=>o.record);
+      list.forEach(({o,a})=>{const put=a?answers.write(a,o.lesson):{status:"default",kind:""};o.record={...o.record,status:put.status,attendanceKind:put.kind}});
+      return Promise.resolve().then(()=>{if(H.failSave)list.forEach(({o},i)=>{o.record=before[i]});return !H.failSave});
+    },
+    flash:(text,action)=>{H.said=text;H.undo=action?.run}
   };
   return H;
 }
@@ -75,13 +84,12 @@ async function test(){
       absent.record.status="cancelled_counted";
       const group=occurrence("07:00",60,true);
       const marked=fixture([group,early,absent]);
-      marked.attendanceMonth=async()=>[{lessonId:group.lesson.id,records:[{session_date:today,session_time:"07:00:00",
-        students:[{status:"present"},{status:"absent"},{status:"excused"}]}]}];
-      const end=component();
-      A[screen](end,{},marked);
-      await new Promise(done=>setImmediate(done));
-      const recap=A[screen](end,{},marked);
-      assert.match(recap.recapRoll,/اتدرست 1 · ماحصلتش 1 · المجموعات: حضور 1 · غياب 1 · بعذر 1/);
+      // كشف المجموعة كامل من زمان وحالتها لسه «من غير تسجيل»: محسوبة حصة ومش بتتسأل تاني
+      marked.rollOf=o=>o.lesson===group.lesson?{state:"ok",students:[{status:"present"},{status:"absent"},{status:"excused"}]}:{state:"off",students:[]};
+      const recap=A[screen](component(),{},marked);
+      assert.equal(recap.recapRoll,"اتدرست 2 · ماحصلتش 1");
+      assert.deepEqual(Array.from(recap.rows.filter(r=>r.isRow),r=>[r.showAsk,r.doneText,r.doneTone,r.doneAct].join("|")),
+        ["false|حضر 1 من 3|yes|مين غاب؟","false|اتدرست|yes|عدّل","false|غاب|no|عدّل"]);
       assert.equal(recap.previousCount,3);
       assert.equal(recap.dayFinished,true);
       assert.match(recap.recapTomorrow,/راحة/);
@@ -92,18 +100,6 @@ async function test(){
       const host=fixture(items),c=component();
       host.students=()=>[{id:"s1",first_name:"سارة",photo_url:"https://example.invalid/avatar.png"}];
       const view=()=>A[screen](c,{},host);
-      let fail=true,writes=0;
-      host.setStatuses=async (contexts,status)=>{
-        writes++;
-        if(fail)return false;
-        assert.equal(contexts.length,2);
-        for(const cx of contexts){
-          const item=items.find(x=>x.time===cx.time);
-          assert.equal(cx.expectedStatus,item.record.status);
-          item.record.status=status==="automatic"?"default":status;
-        }
-        return true;
-      };
       // حصص اليوم المفتوح ليها زرايرها في الجدول، فالقسم ما بيكررهاش. مع الفلترة بيظهر الكل
       assert.equal(view().pendingList.length,0,"today's lessons are not repeated below the schedule");
       assert.equal(view().pendingVisible,"false");
@@ -118,20 +114,28 @@ async function test(){
       assert.equal(view().bulkDisabled,"true");
       view().toggleAll();view().bulkRows[1].toggle();
       await view().saveBulk();
-      assert.equal(view().showBulk,true);
-      assert.ok(view().bulkError);
-      fail=false;
-      await view().saveBulk();
       assert.equal(view().showBulk,false);
+      assert.equal(host.said,"سارة: اتسجلت حصتين");
+      assert.equal(host.asked[0].length,2);
       assert.equal(view().pendingCount,1);
-      assert.equal(view().previousCount,2);
-      assert.equal(view().showUndo,true);
-      items[0].record.status="cancelled_counted";
-      assert.equal(view().showUndo,false,"stale undo never replaces a later mark");
-      items[0].record.status="completed";
-      await view().undo();
+      assert.equal(view().canAllPresent,false,"one lesson left: its own buttons are enough");
+      // الصف اللي اتجاوب عليه بيفضل مكانه بنتيجته، و«الحصص السابقة» بتاخده لما الصفحة تتفتح تاني
+      assert.equal(view().previousCount,0);
+      assert.equal(view().rows.filter(r=>r.doneText==="اتدرست").length,2);
+      assert.equal(A[screen](component(),{},host).previousCount,2);
+      assert.equal(await host.undo(),true);
       assert.equal(view().pendingCount,3);
-      assert.equal(writes,3);
+      await view().allPresent();
+      assert.equal(host.said,"كل حصص النهارده اتسجلت");
+      assert.equal(view().manyPendingText,"كل حصص النهارده اتسجلت");
+      assert.equal(view().manyTone,"done");
+      await host.undo();
+      // الحفظ فشل: الحصص بترجع تسأل تاني، والرسالة من host.js نفسه
+      host.failSave=true;
+      const failing=view().allPresent();
+      assert.equal(view().pendingCount,0,"the answer shows before the save ends");
+      assert.equal(await failing,false);
+      assert.equal(view().pendingCount,3);
     }
     const zone=fixture([]);
     for(const [time,sky,digits,period] of [
@@ -209,37 +213,28 @@ async function test(){
     const desktop=screen==="desktop";
     assert.equal(A[desktop?"desk-week":"week"](component({v2d:4}),{},H).addDate,friday);
     assert.equal(A[desktop?"desk-month":"month"](component({v2d:11}),{},H).addDate,friday);
-    H.setStatus=async()=>false;
-    await view().markPresent();assert.ok(view().hasMarkError&&view().askOpen&&!view().askDone);
-    H.setStatus=async()=>{throw Error("offline")};
-    await view().markAbsent();assert.ok(view().hasMarkError&&view().askOpen);
-    let updates=0;
-    H.setStatus=async(ctx,status)=>{
-      ++updates;
-      const o=list.find(o=>o.time===ctx.time);
-      assert.equal(ctx.expectedStatus,o.record.status);
-      if(status==="automatic")assert.equal(ctx.expectedKind,o.record.attendanceKind);
-      o.record={status:status==="automatic"?"default":status,attendanceKind:status==="cancelled_unpaid"?"excused":""};
-      return true;
-    };
-    const v=view();
-    await Promise.all([v.markExcused(),v.markPresent()]);
-    assert.equal(updates,1);assert.equal(list[1].record.status,"cancelled_unpaid");
-    assert.ok(view().askDone&&view().askOpen&&!view().hasMarkError);
-    const changed=list[1].record;
-    list[1].record={status:"completed"};assert.equal(view().askDone,false);
-    list[1].record=changed;
+    // الصف نفسه: «اتدرست» بتتسجل بلمسة، و«ماحصلتش» بتفتح الأسباب، وبعد الإجابة بتظهر النتيجة وزرار التعديل
+    const rowAt=time=>view().rows.find(r=>r.isRow&&r.uid.includes(time));
     let stopped=false;
-    await view().undo({stopPropagation(){stopped=true}});
-    assert.ok(stopped);assert.equal(list[1].record.status,"default");
-    assert.ok(view().askOpen&&!view().askDone);
+    await rowAt("10:00").present({stopPropagation(){stopped=true}});
+    assert.ok(stopped);assert.equal(list[1].record.status,"completed");assert.equal(H.said,"حصة: اتدرست");
+    assert.deepEqual([rowAt("10:00").showAsk,rowAt("10:00").showDone,rowAt("10:00").doneText],[false,true,"اتدرست"]);
+    await H.undo();
+    assert.equal(list[1].record.status,"default");assert.equal(rowAt("10:00").showAsk,true);
+    rowAt("10:00").miss({});
+    assert.equal(H.destination[0],"status");assert.equal(H.destination[1].initialAction,"miss");
     const groups=fixture([occurrence("09:00",60,true),occurrence("11:00",60,true)]);
     const groupView=A[screen](component(),{},groups);
     assert.equal(groupView.allDone,false);
-    for(const row of groupView.rows.filter(r=>r.isRow)){
-      assert.ok(row.showAtt&&row.attLabel&&!row.showChip);
-      row.att();assert.equal(groups.destination[0],"attendance");
-    }
+    const [over,running]=groupView.rows.filter(r=>r.isRow);
+    assert.ok(over.showAsk&&!over.showAtt,"a finished group lesson asks like any other");
+    assert.ok(running.showAtt&&!running.showAsk);
+    running.att();assert.equal(groups.destination[0],"status");
+    await over.present({});
+    assert.equal(groups.asked[0][0].o.lesson.studentType,"group");
+    assert.deepEqual({...groups.asked[0][0].a},{held:"yes",free:false,why:"",mode:""});
+    groups.rollOf=()=>({state:"ok",students:[{status:"present"},{status:"present"},{status:""}]});
+    assert.equal(A[screen](component(),{},groups).rows[0].doneText,"حضروا كلهم","an untouched roll means everyone came");
     const dates=fixture([]),draft=component(),modelForDay=()=>A[screen](draft,{},dates);
     let saved;
     const modelApi=global.MawaeidiLessonModel;
@@ -250,8 +245,9 @@ async function test(){
     };
     dates.occurrences=key=>saved?state.datedOccurrencesForDate(key,[saved]):[];
     dates.lessons=()=>saved?[saved]:[];
-    dates.setStatus=async (context,status)=>{
-      saved=state.lessonWithSessionStatus(saved,context,status);return true;
+    dates.answerAll=async list=>{
+      for(const {o,a} of list)saved=state.lessonWithSessionStatus(saved,window.V2U.ctxOf(o),a?answers.write(a,saved).status:"automatic");
+      return true;
     };
     modelForDay().xQaToggle();
     assert.equal(modelForDay().weeklySelected,"true");
@@ -276,8 +272,8 @@ async function test(){
     assert.equal(modelForDay().noRows,true,"no weekly recurrence");
     await modelForDay().pendingList[0].present();
     assert.equal(modelForDay().pendingCount,0);
-    assert.ok(modelForDay().allDone&&modelForDay().showUndo);
-    await modelForDay().undo();
+    assert.ok(modelForDay().allDone);
+    await dates.undo();
     assert.equal(saved.sessionRecords.length,0);
     modelForDay().prevWeek();
     assert.equal(modelForDay().pendingCount,1);

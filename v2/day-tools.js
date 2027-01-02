@@ -158,7 +158,7 @@
     return result;
   }
   function setFocus(M){
-    if(!valid(M)||M.c.__savingQuick||M.c.__marking)return;
+    if(!valid(M)||M.c.__savingQuick)return;
     M.focus=!M.focus;
     if(M.focus)M.returnDate=M.sel;
     const date=M.focus?M.today:M.returnDate;
@@ -192,10 +192,9 @@
         remaining:live?"جارية · باقي "+U().hmLong(Math.max(0,end(o)-nowMin)):"",
         warning,conflict:String(!!warning),movable,moveLabel:"نقل حصة "+row.name,move:()=>moveDialog(M,o,sel,o.time),
         person:!!stats||group,staticFace:!stats&&!group,who:(group?"كشف حضور ":"سجل حضور ")+row.name,
-        history:()=>group?roll(M,o):person(M,row.name,stats,studentFor(L)),
+        history:()=>group?U().openStatus(H,o)():person(M,row.name,stats,studentFor(L)),
         absence:stats?.absent>=2?(stats.absent===2?"غاب مرتين في 30 يوم":"غياب متكرر · "+stats.absent+" في 30 يوم"):""
       });
-      if(row.showAtt&&group)row.att=()=>roll(M,o);
     }
     const focused=M.focus;
     const shortDay=!focused&&p.agenda&&p.pending&&p.notes&&p.order[2]==="agenda"&&
@@ -294,7 +293,7 @@
     if(!box)return;
     const {main,error,close}=box;
     let prefs=preferences(M.prefs);
-    const labels={pending:"الحضور الفردي",notes:"الملاحظات",agenda:"الأيام السبعة القادمة",brief:"ملخص اليوم",week:"شريط الأسبوع",motion:"حركة مشهد النيل والصفحة"};
+    const labels={pending:"تسجيل الحصص",notes:"الملاحظات",agenda:"الأيام السبعة القادمة",brief:"ملخص اليوم",week:"شريط الأسبوع",motion:"حركة مشهد النيل والصفحة"};
     function toggle(k){
       const label=node("label","option-toggle"),check=node("input");
       check.type="checkbox";check.checked=prefs[k];check.onchange=()=>{prefs[k]=check.checked};
@@ -370,102 +369,6 @@
     draw();
   }
 
-  async function roll(M,o){
-    const box=modal(M,"حضور "+U().lessonTitle(o.lesson),"instant-roll");
-    if(!box)return;
-    const {main,close,error,d}=box,{H}=M;
-    main.append(node("p","","جاري تحميل كشف الحضور…"));
-    const full=button("فتح الكشف الكامل","full-roll",()=>{close();H.go("attendance",{l:o.lesson.id,d:o.date,t:o.time})});
-    let context,stale=false;
-    try{context=await H.attendanceLoad(o.lesson.id,o.date,o.time)}catch{}
-    if(!valid(M)||!d.open)return;
-    const session=context?.session;
-    if(context?.state!=="ok"||session?.cancelled||!session?.students?.length){
-      const msg=context?.state==="disabled"?"المجموعة دي لسه من غير كشف حضور. فعّله بدوسة، وهيبدأ من الحصة دي.":session?.cancelled?"الحصة دي اتلغت.":context?.state==="nosession"?"مفيش كشف للحصة دي في التاريخ ده.":"تعذّر تحميل الكشف. جرّب تاني.";
-      if(context?.state==="disabled"){
-        const on=button("فعّل الحضور وابدأ الكشف","primary",async()=>{
-          if(on.disabled)return;
-          on.disabled=true;error.textContent="";on.textContent="بيتفعّل…";
-          let ok=false;try{ok=await H.attendanceEnable(o.lesson.id,o.date)}catch{}
-          if(!valid(M)||!d.open)return;
-          if(ok){close();roll(M,o);return}
-          on.disabled=false;on.textContent="فعّل الحضور وابدأ الكشف";error.textContent="ما اتفعّلش. اتأكد من الاتصال وجرّب تاني.";
-        });
-        main.replaceChildren(node("p","",msg),on);return;
-      }
-      main.replaceChildren(node("p","",msg),full);return;
-    }
-    const students=session.students.map(s=>({...s}));
-    const resolver=U().studentResolver(H.students?.()||[]);
-    const list=node("div","roster"),count=node("span","roll-count"),bar=node("div","roll-bar");
-    const labels={present:"حاضر",absent:"غائب",excused:"بعذر"};
-    const all=button("تحديد الكل حاضر","mark-everyone",()=>{
-      for(const s of students)s.status="present";
-      refresh();
-    });
-    const saveBtn=button("حفظ الحضور","primary",async()=>{
-      if(!valid(M)||d.busy||stale||!students.every(x=>labels[x.status]))return;
-      const current=H.findOccurrence({l:o.lesson.id,d:o.date,t:o.time,kind:o.kind,recordId:o.recordId||""});
-      if(!current||H.inactive(current)||current.date!==o.date||current.time!==o.time){
-        error.textContent="ميعاد الحصة اتغيّر. راجع الجدول وافتح الكشف من جديد.";return;
-      }
-      d.busy=true;error.textContent="";saveBtn.textContent="جارٍ الحفظ…";
-      d.querySelectorAll("button").forEach(b=>b.disabled=true);
-      let result;
-      try{result=await H.attendanceSave(context,students,session.topic||"")}catch{}
-      if(!valid(M))return;
-      d.busy=false;
-      if(!result?.ok){
-        d.querySelectorAll("button").forEach(b=>b.disabled=false);
-        saveBtn.textContent="حفظ الحضور";
-        if(result?.reason==="changed"){
-          stale=true;
-          error.textContent="الكشف اتعدل في مكان تاني. حمّل آخر نسخة وراجعها قبل الحفظ.";
-          saveBtn.disabled=all.disabled=true;
-          list.querySelectorAll("button").forEach(b=>b.disabled=true);
-          saveBtn.after(button("تحميل آخر نسخة","primary reload-roll",()=>{
-            if(!valid(M))return;
-            close();
-            roll(M,o);
-          }));
-        }else error.textContent="تعذّر حفظ الحضور. اختياراتك لسه موجودة، جرّب تاني.";
-        return;
-      }
-      close();
-      M.c.__attFor=null;M.c.__attendanceRequest=null;
-      update(M,{v2attYm:null});
-      notify(M,"تم حفظ حضور "+U().lessonTitle(o.lesson));
-    });
-    function refresh(){
-      const marked=students.filter(s=>labels[s.status]).length;
-      count.textContent=marked+" من "+students.length;
-      saveBtn.disabled=stale||marked!==students.length;
-      for(const [i,row] of Array.from(list.children).entries())
-        for(const b of row.querySelectorAll("[data-value]"))b.setAttribute("aria-pressed",String(b.dataset.value===students[i].status));
-    }
-    for(const s of students){
-      const row=node("div","roll-person"),id=resolver(s,o.lesson),face=U().face(s.name,id?.id||s.id,id?.photo_url);
-      const avatar=node("span","river-face",face.letter);avatar.dataset.color=face.color;
-      if(face.photo){const img=node("img");img.alt="";img.referrerPolicy="no-referrer";img.dataset.portrait=face.photo;avatar.append(img)}
-      const who=node("div","roll-who");who.append(avatar,node("bdi","",s.name));
-      const past=(context.sessions||[]).filter(x=>!x.cancelled&&x.date+x.time<o.date+o.time)
-        .map(x=>({date:x.date,status:x.students?.find(v=>v.id===s.id)?.status})).filter(x=>labels[x.status]).sort((a,b)=>b.date.localeCompare(a.date));
-      const last=past.find(x=>x.status==="present"),absences=past.filter(x=>x.status==="absent").length;
-      const options=node("div","roll-choices");
-      options.setAttribute("role","group");options.setAttribute("aria-label","حضور "+s.name);
-      for(const [k,label] of Object.entries(labels)){
-        const b=button(label,"",()=>{s.status=k;refresh()});b.dataset.value=k;options.append(b);
-      }
-      row.append(who);
-      if(past.length){
-        const rate=Math.round(100*past.filter(x=>x.status==="present").length/past.length);
-        row.append(node("small",absences>=2?"roll-warning":"","خلال الشهر · "+rate+"٪"+(last?" · آخر حضور "+dayText(last.date):"")+(absences>=2?" · غياب متكرر":"")));
-      }
-      row.append(options);list.append(row);
-    }
-    bar.append(count,all);
-    main.replaceChildren(node("p","",dayText(o.date)+" · "+time(start(o))),bar,list,saveBtn,full);refresh();
-  }
   function moveDialog(M,o,date,clock){
     const box=modal(M,"نقل "+U().lessonTitle(o.lesson),"move-lesson");
     if(!box)return;

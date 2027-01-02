@@ -2,12 +2,12 @@
 // شاشات الحضور الجديدة: قائمة المجموعات، كشف الشهر، كشف أي حصة، والتصدير.
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),vm=require("node:vm");
-require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../attendance-model.js");
+require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");require("../attendance-model.js");require("../lesson-answer.js");
 const model=globalThis.MawaeidiAttendanceModel;
 const {normalizeLesson}=globalThis.MawaeidiLessonModel;
-const {lessonWithSessionStatus}=globalThis.MawaeidiSessionState;
+const session=globalThis.MawaeidiSessionState,{lessonWithSessionStatus}=session;
 
-const window={};
+const window={MawaeidiAnswer:globalThis.MawaeidiAnswer};window.parent=window;
 const context={window,console,setTimeout,clearTimeout,Intl,Date};
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),context);
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/att.js"),"utf8"),context);
@@ -16,8 +16,11 @@ const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
 const tick=()=>new Promise(done=>setImmediate(done));
 const component=(state={})=>({state,setState(patch){this.state=Object.assign({},this.state,patch)}});
 
-// مجموعة «النحو»: الثلاثاء والسبت 6 م، من أول ديسمبر 2026. النهارده الخميس 17 ديسمبر.
-const today="2026-12-17";
+// مجموعة «النحو»: الثلاثاء والسبت 6 م، من أول ديسمبر 2026. النهارده الخميس 17 ديسمبر، 6:30 م:
+// حصة الثلاثاء 15 لسه جوه اليومين، وحصة 1 ديسمبر اللي من غير كشف اتحسبت لوحدها.
+const today="2026-12-17",now="18:30";
+const end=o=>Date.parse(o.date+"T"+o.time+":00Z")/60000+(o.duration||o.lesson.duration||60),clock=Date.parse(today+"T"+now+":00Z")/60000;
+const rawStatus=session.occurrenceRawStatus,ended=o=>end(o)<=clock,autoDone=o=>rawStatus(o)==="default"&&end(o)+2880<=clock;
 let lesson=normalizeLesson({id:"g",name:"النحو",type:"teach",studentType:"group",groupStudents:["سارة","جون"],duration:60,
   schedules:[{day:"الثلاثاء",time:"18:00"},{day:"السبت",time:"18:00"}]});
 lesson=lessonWithSessionStatus(lesson,{date:"2026-12-12",time:"18:00",kind:"base"},"cancelled_counted");
@@ -30,23 +33,27 @@ const old={lesson_id:"old",source_date:"2026-08-30",source_time:"10:00:00",sessi
   students:[{id:"x",name:"علي",status:"present",note:""}]};
 const group={lesson_id:"g",name:"النحو",active_since:"2026-12-01"};
 
-const calls={go:[],saved:[],files:[]};
+const calls={go:[],saved:[],files:[],answers:[],loads:0};let stamp=0;
 function groupResult(lessonId,start,end){
   if(lessonId!=="g")return {state:"missing"};
-  const sessions=model.monthlySessions({group,lesson,records,start,end});
-  return {state:"ok",userId:"u",group,lesson,active:true,name:"النحو",sessions,summary:model.summarize(sessions,today,lesson.groupStudents,"20:00")};
+  const sessions=model.monthlySessions({group,lesson,records,start,end,held:true,autoDone});
+  return {state:"ok",userId:"u",group,lesson,active:true,name:"النحو",sessions,summary:model.summarize(sessions,today,lesson.groupStudents,now)};
 }
 const H={
-  ready:()=>true,today:()=>today,nowTime:()=>"20:00",addDays:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
+  ready:()=>true,today:()=>today,nowTime:()=>now,lessons:()=>[lesson],occurrences:d=>session.datedOccurrencesForDate(d,[lesson]),
+  rawStatus,ended,autoDone,awaiting:o=>rawStatus(o)==="default"&&ended(o)&&!autoDone(o),inactive:session.occurrenceIsInactive,
+  rollOf:o=>({state:"ok",students:records.find(r=>r.session_date===o.date)?.students||roster}),rollStamp:()=>stamp,flash:t=>{calls.said=t},
+  answerAll:async list=>{calls.answers.push(list);return true},addDays:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
   params:()=>H.p||{},attState:{},attModel:()=>model,
   go:(name,p)=>calls.go.push([name,p||{}]),
   attendanceGroup:async(l,s,e)=>groupResult(l,s,e),
   attendanceGroups:async ym=>{
+    calls.loads++;if(H.offline)throw new Error("offline");
     const g=groupResult("g",ym+"-01",ym+"-31");
     return [{lessonId:"g",name:"النحو",lesson,group,active:true,sessions:g.sessions,summary:g.summary,saved:3,recorded:3,overallRate:83,
       recent:[{rate:100},{rate:50},{rate:100}],lastDate:"2026-12-15",roster:2},
       {lessonId:"old",name:"الصيف",lesson:null,group:{lesson_id:"old",name:"الصيف",active_since:null},active:false,sessions:[],
-        summary:model.summarize([],today,[],"20:00"),saved:1,recorded:1,overallRate:100,recent:[{rate:100}],lastDate:old.session_date,roster:1}];
+        summary:model.summarize([],today,[],now),saved:1,recorded:1,overallRate:100,recent:[{rate:100}],lastDate:old.session_date,roster:1}];
   },
   savedAndClose:(...a)=>{calls.closed=a},
   attendanceSaveSession:async(l,session,students,topic)=>{calls.saved.push({l,session,students,topic});return {ok:true}},
@@ -64,9 +71,12 @@ async function test(){
     assert.equal(v.groups.length,1);
     assert.equal(v.groups[0].name,"مجموعة «النحو»");
     assert.match(v.groups[0].meta,/طالبين · الثلاثاء والسبت 6:00 م/);
-    assert.equal(v.groups[0].hasWait,true);
-    assert.equal(v.waitText,"2");
-    assert.match(v.waitLine,/«النحو» الثلاثاء/);
+    assert.equal(v.groups[0].wait,"حصة مستنية تسجيل");assert.equal(v.groups[0].pct,"80%");
+    // حصة المجموعة المستنية بنفس زرارين الفردي
+    assert.equal(v.dueCount,"1");assert.equal(v.todoTitle,"حصة مستنية تسجيل");assert.equal(v.hasTodoAll,false);
+    same(v.todo.map(t=>[t.name,t.when,t.face.isGroup]),[["مجموعة «النحو»","الثلاثاء 15 ديسمبر · 6:00 م",true]]);
+    calls.go.length=0;v.todo[0].miss({});assert.equal(calls.go[0][0],"status");assert.equal(calls.go[0][1].initialAction,"miss");
+    calls.answers.length=0;v.todo[0].done({});same(calls.answers[0].map(x=>[x.o.date,x.a.held]),[["2026-12-15","yes"]]);
     assert.equal(v.tabs[1].l,"الأرشيف · 1");
     v.tabs[1].pick();
     const archive=view(name,c);
@@ -74,8 +84,10 @@ async function test(){
     assert.equal(archive.groups[0].done,"كشف واحد محفوظ");
     calls.go.length=0;v.groups[0].open({preventDefault(){}});
     same(calls.go[0],["att-group",{l:"g",ym:"2026-12"}]);
-    calls.go.length=0;v.openFirstWait({preventDefault(){}});
-    assert.equal(calls.go[0][0],"att-session");assert.equal(calls.go[0][1].sd,"2026-12-01");
+    // بعد أي إجابة الأرقام بتتحمّل تاني، والقديمة ظاهرة لحد ما توصل (ولو النت فصل)
+    const before=calls.loads;stamp++;assert.equal(view(name,c).groups.length,1);assert.equal(view(name,c).tabNote.includes("بنحمّل"),false);
+    H.offline=true;await new Promise(done=>setTimeout(done,560));H.offline=false;
+    assert.equal(calls.loads,before+1);assert.equal(view(name,c).loadFailed,false);assert.equal(view(name,c).groups.length,1);
   }
 
   // كشف شهر المجموعة
@@ -86,18 +98,23 @@ async function test(){
     const v=view(name,c);
     assert.equal(v.groupTitle,"مجموعة «النحو»");
     assert.equal(v.monthLabel,"ديسمبر 2026");
-    assert.equal(v.pending,"2");assert.equal(v.complete,"2");assert.equal(v.cancelled,"1");
+    assert.equal(v.pending,"1");assert.equal(v.complete,"2");assert.equal(v.cancelled,"1");
     assert.equal(v.rate,"80%");
     const jon=v.studs.find(r=>r.name==="جون");
     assert.equal(jon.a,"1");assert.equal(jon.pct,"50%");
     assert.equal(v.sessions[0].pill,"قادمة");
-    const late=v.sessions.find(s=>s.pill==="إلغاء متأخر");
+    // الملغية بسببها، واتحسبت ولا لأ
+    const late=v.sessions.find(s=>s.pill==="الطلاب لغوا");assert.equal(late.title,"اتلغت واتحسبت · 6:00 م");
     calls.go.length=0;late.menu({preventDefault(){}});assert.equal(calls.go[0][0],"status");assert.equal(calls.go[0][1].d,"2026-12-12");
     const part=v.sessions.find(s=>s.pill==="تسجيل ناقص");
-    calls.go.length=0;part.open({preventDefault(){}});
-    same(calls.go[0],["att-session",{l:"g",sd:"2026-12-15",st:"18:00",ym:"2026-12"}]);
+    // اللي لسه ما اتسجلش (أو اتحسب لوحده) بيفتح «الحصة دي اتاخدت؟»، واللي اتسجل بيفتح الكشف الكامل
+    calls.go.length=0;part.open({preventDefault(){}});assert.equal(calls.go[0][0],"status");assert.equal(calls.go[0][1].d,"2026-12-15");
+    const alone=v.sessions.find(s=>s.pill==="اتحسبت لوحدها");assert.equal(alone.day,"1");assert.equal(alone.btn,"سجّل");
+    calls.go.length=0;alone.open({preventDefault(){}});assert.equal(calls.go[0][0],"status");
+    calls.go.length=0;v.sessions.find(s=>s.day==="8").open({preventDefault(){}});
+    same(calls.go[0],["att-session",{l:"g",sd:"2026-12-08",st:"18:00",ym:"2026-12"}]);
     v.filters[1].pick();
-    assert.equal(view(name,c).sessions.length,2);
+    assert.equal(view(name,c).sessions.length,1);
     calls.go.length=0;jon.open();same(calls.go[0],["att-export",{l:"g",kind:"student",who:john.id,from:"2026-12",to:"2026-12"}]);
     view(name,c).prevMonth();assert.equal(view(name,c).monthLabel,"نوفمبر 2026");
   }

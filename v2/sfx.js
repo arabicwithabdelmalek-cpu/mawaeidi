@@ -102,9 +102,10 @@ function P(n,d){if(!on())return;var now=Date.now();if(now-last<220&&!d)return;la
 window.MW_SFX={on:on,set:function(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}if(v)P('save')},play:P};
 function kind(t){
   var tx=(t.textContent||'').replace(/\s+/g,' ').replace(/^[^\u0600-\u06FF]+/,'').trim(),al=(t.getAttribute('aria-label')||'').trim();
-  if(/^(حضر|حاضر|الكل حاضر|إعادة الكل حاضر)/.test(tx))return'present';
+  if(/^(حضر|حاضر|الكل حاضر|إعادة الكل حاضر|أيوه، اتدرست|كلهم اتدرسوا|اتدرست$)/.test(tx))return'present';
+  if(/^(بعذر|معتذر|غاب بعذر|الطالب اعتذر)/.test(tx))return'excused';
   if(/^(غاب|غائب)/.test(tx))return'absent';
-  if(/^(بعذر|معتذر)/.test(tx))return'excused';
+  if(t.closest('.st-ppl'))return /حاضر$/.test(tx)?'absent':'present';
   if(/^تراجع/.test(tx)||/^تراجع/.test(al))return'undo';
   if(/^(حذف|شيل)/.test(tx)||/^(حذف|شيل)/.test(al))return'remove';
   if(/^جرّب إشعار/.test(tx))return'remind';

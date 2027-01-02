@@ -3,7 +3,8 @@ const assert=require("node:assert/strict");
 const vm=require("node:vm"),fs=require("node:fs");
 require("../schedule-time.js");require("../lesson-model.js");require("../session-state.js");
 const state=global.MawaeidiSessionState;
-const window={};
+require("../v2/student-link.js");
+const window={MawaeidiStudentLink:global.MawaeidiStudentLink};
 vm.runInNewContext(fs.readFileSync(require.resolve("../v2/screens.js"),"utf8"),{window,console,setTimeout,clearTimeout});
 const A=window.V2A;
 const component=(state={})=>({state,setState(patch){Object.assign(this.state,patch)}});
@@ -31,6 +32,7 @@ const H={
   inactive:state.occurrenceIsInactive,attendanceMonth:async()=>[],addDays,dayName,rememberDay(){},
   buildLesson:l=>l,lessonConflicts:()=>[]
 };
+require("./helpers/month-rolls.cjs")(H);
 const view=(name,c=component())=>A[name](c,{},H);
 async function test(){
   const desktop=view("desktop");
@@ -48,11 +50,12 @@ async function test(){
     assert.equal(r.topAbs[0].n,"سارة");assert.ok(r.rsRows.some(x=>x.r==="مستنية تسجيل"));
     const c=component({x_rep:"student"});
     const group={lessonId:"g",name:"الصف",records:[{session_date:today,students:Array.from({length:14},(_,i)=>({name:"طالب "+(i+1),status:"present"}))}]};
-    c.__attFor="2026-12";c.state.v2attYm=c.__attFor;c.state.v2att=[group];
+    H.rollMonth=()=>[group];
     const choices=view(name,c);assert.equal(choices.xRepStuds.length,15);
     choices.xRepStuds.at(-1).pick();assert.equal(view(name,c).rsName,"طالب 14");
     choices.onSearch({target:{value:"طالب 13"}});assert.equal(view(name,c).rsName,"طالب 13");
     assert.equal(view(name,c).xRepStuds.length,1);
+    H.rollMonth=()=>[];
   }
   for(const name of ["home","desktop"]){
     const c=component();

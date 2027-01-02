@@ -55,6 +55,7 @@ function periods(lesson,rows,env,months=[]){
     out.push({kind:"package",start:p.start,size:p.size,sessions,end:full?last.date:p.old?p.end:"",current:!p.old});
   }
   const mine=rows.filter(r=>r.lesson_id===lesson.id&&r.kind==="price"),monthly=mine.filter(r=>r.per==="month"),priceIn=monthPrice(b,monthly);
+  const used=o=>P().isUsed(o,env.ended||(()=>false)),now=monthOf(env.today);
   const wanted=new Set(b.mode==="monthly"?months.filter(m=>MONTH_RE.test(m)):[]);
   // شهر من غير سعر: الحصص اللي بعد آخر باقة بس، اللي قبلها ما كانتش شهري
   const since=packs.map(p=>p.end||"").sort().pop()||"";
@@ -65,21 +66,37 @@ function periods(lesson,rows,env,months=[]){
   for(const ym of [...wanted].sort()){
     const price=priceIn(ym);
     if(!price?.amount&&!(b.mode==="monthly"&&months.includes(ym)))continue;
-    const sessions=[];
+    const sessions=[];let off=false;
     for(let d=ym+"-01",last=monthEnd(ym);d<=last;d=P().addDays(d,1)){
-      for(const o of env.occurrences(d,[lesson]))if(P().counts(o)&&!covered.has(o.date+"|"+o.time)&&(price?.amount||o.date>since))sessions.push(o);
+      for(const o of env.occurrences(d,[lesson])){
+        if(covered.has(o.date+"|"+o.time)||!price?.amount&&o.date<=since)continue;
+        if(P().counts(o))sessions.push(o);else if(o.record?.attendanceKind==="teacher")off=true;
+      }
     }
-    if(sessions.length)out.push({kind:"month",start:ym+"-01",month:ym,end:monthEnd(ym),sessions,current:ym===monthOf(env.today),price:price?.amount||0,currency:price?.currency||""});
+    // المعلم هو اللي لغى حصص الشهر كلها: المبلغ بيفضل زي ما هو كل شهر
+    if(sessions.length||off&&price?.amount)out.push({kind:"month",start:ym+"-01",month:ym,end:monthEnd(ym),sessions,current:ym===now,price:price?.amount||0,currency:price?.currency||"",when:lastWhen(monthly.filter(r=>monthOf(r.on_date)<=ym)),
+      begun:off||sessions.some(used),finished:ym<now});
   }
   // سعر الباقة بيمشي مع الباقة الأقرب لتاريخه (عشان لو أول يوم اتحرك)، وبيكمّل مع اللي بعدها
   const packRows=mine.filter(r=>r.per!=="month"),all=out.filter(p=>p.kind==="package");
   for(const r of packRows){const p=nearest(all,r.on_date);if(p)p.own=r}
-  let now=null;
-  for(const p of all){now=p.own||now;p.price=now?.amount||0;p.currency=now?.currency||""}
+  // ومعاه «بيدفع إمتى»: end في آخر الباقة، late كان المفروض يدفع في الأول
+  const own=[];
+  for(const p of all){
+    if(p.own)own.push(p.own);
+    const last=own[own.length-1];
+    p.price=last?.amount||0;p.currency=last?.currency||"";p.when=lastWhen(own);
+    p.begun=p.sessions.some(used);p.finished=!p.current||p.sessions.length>=p.size&&p.sessions.every(used);
+  }
   // باقة اتقفلت قبل ما تكمل (الحساب اتغيّر): المطلوب اللي اتدرس منها بس
+  for(const p of out)p.taught=p.sessions.filter(used).length;
   for(const p of out)p.due=p.kind==="package"&&!p.current&&p.sessions.length<p.size?round(p.price*p.sessions.length/p.size):p.price;
   return out.sort((a,c)=>a.start.localeCompare(c.start)||(a.kind==="package"?-1:1));
 }
+const WHEN=["end","late"];
+const lastWhen=rows=>rows.reduce((when,r)=>WHEN.includes(r.detail)?r.detail:when,"");
+// الفترة اللي لسه ما اتدفعتش: late متأخر، end هيدفع في آخرها، soon لسه ما بدأتش
+const DUE=["late","end","soon"],dueKind=p=>p.finished?"late":p.when==="end"?"end":p.begun?"late":"soon";
 const nearest=(list,date)=>list.reduce((best,p)=>!best||days(p.start,date)<=days(best.start,date)?p:best,null);
 // سعر كل حصة لوحدها، ومجموعهم هو سعر الباقة بالظبط (من غير كسور للمبالغ الكبيرة)
 function sessionValues(p){
@@ -105,11 +122,19 @@ function settle(list,rows,lessonId){
   }
   return {covers,credit};
 }
+// مكان حصة معيّنة من الحساب: الفترة اللي هي منها، ورقمها فيها، وبكام
+function sessionPart(list,date,time){
+  for(const period of list){
+    const index=period.sessions.findIndex(o=>o.date===date&&o.time===time);
+    if(index>=0)return {period,index,value:period.price?sessionValues(period)[index]:0};
+  }
+  return null;
+}
 function account(lesson,allRows,env,months){
   const rows=cleanRows(allRows),list=periods(lesson,rows,env,months);
   return {periods:list,...settle(list,rows,lesson.id)};
 }
-// تقرير شهر: اللي دخل، واللي لسه، وحصص الشهر بسعرها
+// تقرير شهر: اللي دخل، واللي لسه (المتأخر لوحده، واللي هيدفع في الآخر لوحده)، وحصص الشهر بسعرها
 function monthReport(lessons,allRows,ym,env){
   const rows=cleanRows(allRows),last=monthEnd(ym),report={ym,received:{},payments:[],unpaid:[],due:{},covers:{},lessons:[],value:{},usedValue:{}};
   report.payments=rows.filter(r=>r.kind==="payment"&&monthOf(r.on_date)===ym).sort((a,b)=>byDate(b,a));
@@ -117,18 +142,18 @@ function monthReport(lessons,allRows,ym,env){
   for(const lesson of lessons){
     if(lesson.type!=="teach"||!lesson.billing&&!rows.some(r=>r.lesson_id===lesson.id&&r.kind==="price"))continue;
     const {periods:list,covers}=account(lesson,rows,env,[ym]),open=list.filter(p=>p.left>0&&p.start<=last);
-    for(const code of new Set(open.map(p=>p.currency))){
-      const mine=open.filter(p=>p.currency===code),left=round(mine.reduce((n,p)=>n+p.left,0));
-      report.unpaid.push({lessonId:lesson.id,currency:code,left,periods:mine});add(report.due,code,left);
+    for(const code of new Set(open.map(p=>p.currency)))for(const kind of DUE){
+      const mine=open.filter(p=>p.currency===code&&dueKind(p)===kind),left=round(mine.reduce((n,p)=>n+p.left,0));
+      if(mine.length){report.unpaid.push({lessonId:lesson.id,currency:code,kind,left,periods:mine});add(report.due,code,left)}
     }
     Object.assign(report.covers,covers);
     const row={lessonId:lesson.id,count:0,used:0,free:0,value:{},usedValue:{},parts:[]};
     for(const p of list){
-      const at=p.sessions.map((o,i)=>i).filter(i=>monthOf(p.sessions[i].date)===ym);
-      if(!at.length)continue;
+      const at=p.sessions.map((o,i)=>i).filter(i=>monthOf(p.sessions[i].date)===ym),empty=p.month===ym&&!p.sessions.length;
+      if(!at.length&&!empty)continue;
       const values=p.price?sessionValues(p):[],used=at.filter(i=>P().isUsed(p.sessions[i],env.ended));
       const sum=list=>round(list.reduce((n,i)=>n+(values[i]||0),0));
-      const part={period:p,count:at.length,used:used.length,value:sum(at),usedValue:sum(used)};
+      const part={period:p,count:at.length,used:used.length,value:empty?p.price:sum(at),usedValue:sum(used)};
       row.parts.push(part);row.count+=part.count;row.used+=part.used;
       if(!p.price){row.free+=part.count;continue}
       add(row.value,p.currency,part.value);add(row.usedValue,p.currency,part.usedValue);
@@ -137,7 +162,7 @@ function monthReport(lessons,allRows,ym,env){
     if(row.parts.length)report.lessons.push(row);
   }
   const size=row=>Object.values(row.value).reduce((a,b)=>a+b,0);
-  report.unpaid.sort((a,b)=>a.periods[0].start.localeCompare(b.periods[0].start));
+  report.unpaid.sort((a,b)=>DUE.indexOf(a.kind)-DUE.indexOf(b.kind)||a.periods[0].start.localeCompare(b.periods[0].start));
   report.lessons.sort((a,b)=>size(b)-size(a));
   return report;
 }
@@ -172,5 +197,15 @@ function planPrice(lesson,allRows,env,{kind,start,amount,currency}){
   if(next&&!nextOwn&&before?.amount)out.insert.push(row(next,before.amount,before.currency));
   return out;
 }
-root.MawaeidiMoney=Object.freeze({CURRENCIES,currencyName,parseAmount,formatAmount,cleanRows,periods,account,sessionValues,monthReport,priceFor,planPrice,monthEnd,nextMonth,monthOf,round});
+// «بيدفع في آخر الباقة» أو «متأخر»: بتتكتب في صف سعر الفترة نفسها، وبتكمّل مع اللي بعدها لحد ما تتغيّر
+function planWhen(lesson,allRows,env,{kind,start,when}){
+  const rows=cleanRows(allRows).filter(r=>r.lesson_id===lesson.id&&r.kind==="price"),out={insert:[],update:[]};
+  const p=periods(lesson,rows,env,kind==="month"?[monthOf(start)]:[]).find(p=>p.kind===kind&&p.start===start);
+  if(!p?.price||!WHEN.includes(when)||p.when===when)return out;
+  const own=kind==="month"?rows.filter(r=>r.per==="month"&&monthOf(r.on_date)===monthOf(start)).pop():p.own;
+  if(own)out.update.push({id:own.id,detail:when});
+  else out.insert.push({lesson_id:lesson.id,kind:"price",per:kind==="month"?"month":"package",on_date:start,amount:p.price,currency:p.currency,detail:when});
+  return out;
+}
+root.MawaeidiMoney=Object.freeze({CURRENCIES,currencyName,parseAmount,formatAmount,cleanRows,periods,account,sessionValues,sessionPart,dueKind,monthReport,priceFor,planPrice,planWhen,monthEnd,nextMonth,monthOf,round});
 })(typeof window!=="undefined"?window:globalThis);

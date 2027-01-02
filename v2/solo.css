@@ -70,3 +70,22 @@ button.so-day{cursor:pointer;color:var(--brand)}
 .so-keys>span{display:inline-flex;align-items:center;gap:6px}
 .so-dot{width:12px;height:12px;box-sizing:border-box;border:1px solid transparent;border-radius:4px}
 @container sess (max-width:640px){.so-sess{grid-template-columns:48px minmax(0,1fr) auto;gap:8px 14px}.so-sess>.pg-end{grid-column:2/-1;justify-content:flex-start}}
+
+/* الكشف على بعضه: راس كل باقة، وعنوان الشهر الصغير */
+.sh-list{flex:none;display:flex;flex-direction:column;gap:8px}
+.sh-pack{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--soft);background:color-mix(in srgb,var(--soft) 45%,var(--card))}
+.sh-pack h3{margin:0;font-size:15px;line-height:1.6;color:var(--brand)}
+.sh-pack span,.sh-month span{font-size:13px;line-height:1.7;color:var(--muted)}
+.sh-month{padding:12px 16px 6px;border-top:1px solid var(--soft)}
+.sh-month>div{display:flex;align-items:baseline;gap:8px}
+.sh-month h3{margin:0;font-size:13px;line-height:1.6;color:var(--muted)}
+.sh-bar{display:block;height:6px;border-radius:8px;background:var(--line2);overflow:hidden}
+.sh-bar i{display:block;height:100%;border-radius:8px}
+.sh-list .sh-pack{border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.sh-list .sh-month{padding:8px 4px 0;border:0}
+.pg-card :is(.sh-pack,.sh-month){padding-inline:24px}
+.sh-offer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px dashed var(--gold);border-radius:16px;background:var(--card);font-size:14px;line-height:1.7;color:var(--text)}
+.sh-offer button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.sh-older{width:100%;min-height:48px;border:0;border-top:1px solid var(--soft);background:none;color:var(--brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.sh-seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--soft)}
+.sh-seg button{flex:1;min-height:42px;border:0;border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}

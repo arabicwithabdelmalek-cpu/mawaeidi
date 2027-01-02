@@ -46,10 +46,10 @@ const H={
   answerAll:async list=>{calls.answers.push(list);return true},addDays:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
   params:()=>H.p||{},attState:{},attModel:()=>model,
   go:(name,p)=>calls.go.push([name,p||{}]),
-  attendanceGroup:async(l,s,e)=>groupResult(l,s,e),
-  attendanceGroups:async ym=>{
+  attendanceGroup:async(l,s,e)=>groupResult(l,s||"2026-12-01",e||"2027-01-17"),
+  attendanceGroups:async()=>{
     calls.loads++;if(H.offline)throw new Error("offline");
-    const g=groupResult("g",ym+"-01",ym+"-31");
+    const g=groupResult("g","2026-12-01",today);
     return [{lessonId:"g",name:"النحو",lesson,group,active:true,sessions:g.sessions,summary:g.summary,saved:3,recorded:3,overallRate:83,
       recent:[{rate:100},{rate:50},{rate:100}],lastDate:"2026-12-15",roster:2},
       {lessonId:"old",name:"الصيف",lesson:null,group:{lesson_id:"old",name:"الصيف",active_since:null},active:false,sessions:[],
@@ -59,7 +59,7 @@ const H={
   attendanceSaveSession:async(l,session,students,topic)=>{calls.saved.push({l,session,students,topic});return {ok:true}},
   downloadFile:(text,name,type)=>{calls.files.push({text,name,type});return true}
 };
-const view=(name,c)=>A[name](c,{},H);
+const view=(name,c)=>A[name](c,{},H),rows=v=>v.parts.flatMap(x=>x.rows),plain=x=>JSON.parse(JSON.stringify(x));
 
 async function test(){
   // قائمة المجموعات
@@ -83,53 +83,40 @@ async function test(){
     assert.equal(archive.groups[0].name,"مجموعة «الصيف»");
     assert.equal(archive.groups[0].done,"كشف واحد محفوظ");
     calls.go.length=0;v.groups[0].open({preventDefault(){}});
-    same(calls.go[0],["att-group",{l:"g",ym:"2026-12"}]);
+    same(calls.go[0],["att-group",{l:"g"}]);
     // بعد أي إجابة الأرقام بتتحمّل تاني، والقديمة ظاهرة لحد ما توصل (ولو النت فصل)
     const before=calls.loads;stamp++;assert.equal(view(name,c).groups.length,1);assert.equal(view(name,c).tabNote.includes("بنحمّل"),false);
     H.offline=true;await new Promise(done=>setTimeout(done,560));H.offline=false;
     assert.equal(calls.loads,before+1);assert.equal(view(name,c).loadFailed,false);assert.equal(view(name,c).groups.length,1);
   }
 
-  // شهر جديد لسه ما اتسجلش فيه حاجة: آخر شهر فيه كشوف يفضل باين ويتفتح هو، وبعد أول تسجيل الشهر الجديد يرجع الأساس
-  const load=H.attendanceGroups,bare={present:0,excused:0,absent:0,complete:0,pending:0,cancelled:0,rate:null,students:[]};
-  for(const name of ["att-groups","desk-att-groups"])for(const [summary,ym,pct,short,done] of [
-    [bare,"2026-11","80%","نوفمبر: 5 حصص اتسجلت","نوفمبر: 5 حصص اتسجلت"],
-    [{...bare,present:2,complete:1,rate:100},"2026-12","100%","حصة واحدة اتسجلت","حصة واحدة اتسجلت · نوفمبر: 5 حصص"]]){
-    H.attendanceGroups=async m=>(await load(m)).slice(0,1).map(g=>({...g,summary,before:{ym:"2026-11",count:5,rate:80}}));
-    const c=component({tab:"active"});view(name,c);await tick();
-    const g=view(name,c).groups[0];
-    assert.equal(g.pct,pct);assert.equal(g.done,done);assert.ok(g.short.startsWith(short.trim()),g.short);assert.match(g.short,/نوفمبر: 5 حصص/);
-    calls.go.length=0;g.open({preventDefault(){}});same(calls.go[0],["att-group",{l:"g",ym}]);
-  }
-  H.attendanceGroups=load;
-
-  // كشف شهر المجموعة
+  // الكشف مالوش شهر: أول الشهر الجديد الأرقام والفتح زي ما هم
+  // كشف المجموعة على بعضه
   H.p={l:"g",ym:"2026-12"};
   for(const name of ["att-group","desk-att-group"]){
     const c=component({m:0,f:"all",v:"sheet"});
     view(name,c);await tick();
     const v=view(name,c);
     assert.equal(v.groupTitle,"مجموعة «النحو»");
-    assert.equal(v.monthLabel,"ديسمبر 2026");
+    assert.deepEqual(plain(v.parts).map(x=>[x.title,x.cls]),[["ديسمبر 2026","sh-month"]]);assert.equal(v.hasOffer,true);assert.equal(v.hasScope,false);
     assert.equal(v.pending,"1");assert.equal(v.complete,"2");assert.equal(v.cancelled,"1");
     assert.equal(v.rate,"80%");
     const jon=v.studs.find(r=>r.name==="جون");
     assert.equal(jon.a,"1");assert.equal(jon.pct,"50%");
-    assert.equal(v.sessions[0].pill,"قادمة");
+    assert.equal(rows(v)[0].pill,"قادمة");
     // الملغية بسببها، واتحسبت ولا لأ
-    const late=v.sessions.find(s=>s.pill==="الطلاب لغوا");assert.equal(late.title,"اتلغت واتحسبت · 6:00 م");
+    const late=rows(v).find(s=>s.pill==="الطلاب لغوا");assert.equal(late.title,"اتلغت واتحسبت · 6:00\u00a0م");
     calls.go.length=0;late.menu({preventDefault(){}});assert.equal(calls.go[0][0],"status");assert.equal(calls.go[0][1].d,"2026-12-12");
-    const part=v.sessions.find(s=>s.pill==="تسجيل ناقص");
+    const part=rows(v).find(s=>s.pill==="تسجيل ناقص");
     // اللي لسه ما اتسجلش (أو اتحسب لوحده) بيفتح «الحصة دي اتاخدت؟»، واللي اتسجل بيفتح الكشف الكامل
     calls.go.length=0;part.open({preventDefault(){}});assert.equal(calls.go[0][0],"status");assert.equal(calls.go[0][1].d,"2026-12-15");
-    const alone=v.sessions.find(s=>s.pill==="اتحسبت لوحدها");assert.equal(alone.day,"1");assert.equal(alone.btn,"سجّل");
+    const alone=rows(v).find(s=>s.pill==="اتحسبت لوحدها");assert.equal(alone.day,"1");assert.equal(alone.btn,"سجّل");
     calls.go.length=0;alone.open({preventDefault(){}});assert.equal(calls.go[0][0],"status");
-    calls.go.length=0;v.sessions.find(s=>s.day==="8").open({preventDefault(){}});
+    calls.go.length=0;rows(v).find(s=>s.day==="8").open({preventDefault(){}});
     same(calls.go[0],["att-session",{l:"g",sd:"2026-12-08",st:"18:00",ym:"2026-12"}]);
     v.filters[1].pick();
-    assert.equal(view(name,c).sessions.length,1);
+    assert.equal(rows(view(name,c)).length,1);
     calls.go.length=0;jon.open();same(calls.go[0],["att-export",{l:"g",kind:"student",who:john.id,from:"2026-12",to:"2026-12"}]);
-    view(name,c).prevMonth();assert.equal(view(name,c).monthLabel,"نوفمبر 2026");
   }
 
   // إخفاء يوم من الكشف: لازم سبب، والتأجيل بينقل الحصة، والفشل بيفضل في النافذة

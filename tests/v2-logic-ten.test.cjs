@@ -105,10 +105,10 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     assert.match(yasCard.line,/اتخصم 4 · حصة مستنية تسجيل · فاضل حصتين/);
     // 7: الطالب الشهري: أرقام شهره في قسم «الفردي»، والباقي له في الشهر
     const om=v.soloRows.find(k=>k.name==="عمر");
-    assert.ok(om,"monthly student");assert.equal(om.due,"2 من 3");assert.equal(om.line,"بعذر 1 · فاضل 2 في الشهر");
+    assert.ok(om,"monthly student");assert.equal(om.due,"2 من 3");assert.equal(om.line,"بعذر 1");
     assert.equal(v.packages.length,0);
-    const group=host([{...omar,studentType:"group",groupStudents:["عمر"]}],studs),monthly=A["att-groups"](component(),{},group);
-    assert.match(monthly.packages[0].line,/الشهر ده: .* اتدرست · 1 اتلغت/);assert.equal(monthly.pkgTitle,"الشهري");
+    const group=host([{...omar,studentType:"group",groupStudents:["عمر"],pauses:[{from:"2020-01-01",to:""}]}],studs),monthly=A["att-groups"](component(),{},group);
+    assert.match(monthly.packages[0].line,/الشهر ده: .* اتدرست · 1 اتلغت/);assert.equal(monthly.pkgTitle,"مجموعات واقفة مؤقتًا");
   }
   // ترتيب الطلاب: كل مجموعة وطلابها، وبعدهم الفردي، ومش بيتغيّر مع المواعيد
   {
@@ -133,8 +133,10 @@ const studs=[{id:"st-yas",first_name:"ياسين",status:"حالي"},{id:"st-sar
     assert.ok(card);assert.equal(card.hasPkg,false,"no billing pill");
     const c=component({a_type:"teach",a_name:"ليلى",a_q:"ليلى",a_days:{4:true},a_time:toMin("15:00")});
     let v=A.add(c,{},H);
-    assert.equal(v.bills.map(b=>b.label+":"+b.on).join(),"من غير:true,شهري:false,باقة حصص:false");
-    assert.equal(v.isPkg,false);assert.equal(v.billHint,"اختياري");
+    assert.equal(v.bills.map(b=>b.label+":"+b.on).join(),"من غير:false,شهري:false,باقة حصص:true");
+    assert.equal(v.isPkg,true);assert.equal(v.pkgSize,"12");
+    // واللي مش عايز باقة يختار «من غير»
+    v.bills[0].pick();v=A.add(c,{},H);assert.equal(v.isPkg,false);assert.equal(v.billHint,"اختياري");
     // تعديل: باقة تتشال، وحصة من غير حساب تفضل من غير
     H.zones=()=>[];H._params={l:"l-plain"};
     v=A["lesson-form"](component(),{},H);assert.equal(v.bills[0].on,"true");

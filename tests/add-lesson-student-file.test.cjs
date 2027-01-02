@@ -15,7 +15,7 @@ const students=[
   {id:"s4",first_name:"يوسف",last_name:"حسن",status:"حالي"},{id:"s5",first_name:"يوسف",last_name:"علي",status:"حالي"}];
 const sent=[],opened=[];
 const H={addDays:(k,n)=>{const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)},ready:()=>true,params:()=>({}),nowTime:()=>"08:00",today:()=>"2026-12-20",dayName:()=>"الأحد",lessons:()=>[],students:()=>students,
-  go:(...a)=>opened.push(a),savedAndClose(){},firstUpcoming:()=>"2026-12-20",lessonConflicts:()=>[],fmt:t=>t,alertLeads:()=>[],
+  go:(...a)=>opened.push(a),savedAndClose(){},firstUpcoming:()=>"2026-12-20",pkg:()=>null,lessonConflicts:()=>[],fmt:t=>t,alertLeads:()=>[],
   buildLesson:raw=>M.normalizeLesson({...raw,id:"n"}),normalizeLesson:M.normalizeLesson,
   studentsFor:async list=>{sent.push(list);return list.map((x,i)=>x.id||"new"+i)},addLesson:async raw=>({...raw,id:"L1"})};
 const component=state=>({state,setState(p){Object.assign(this.state,p)}});

@@ -190,6 +190,11 @@
       :on?"بعد كل حصة بتسجّل: اتدرست ولا ماحصلتش.":"الحصة بتتحسب «اتدرست» لوحدها أول ما تخلص.";
   }
   window.V2U.attNote=attNote;
+  // تشغيل الحضور: الباقة والسعر بيتكتبوا معاه، فبنفتح الحصة على خانتهم. اللي ليها حساب بتشتغل على طول
+  window.V2U.attTurnOn=(H,L,since="")=>{
+    if(L.billing&&L.billing.mode!=="none")return false;
+    H.go("lesson-form",{l:L.id,att:"on",billing:"package",focus:"bill",...(since?{since}:{})});return true;
+  };
   // وش الطالب من ملفه هو بس، بنفس الشكل في كل خانات شاشة الحصة
   function studentFace(s){const f=face(s.first_name||s.last_name||s.username,s.id,s.photo_url);return {src:f.avatar?"":f.photo,hasSrc:!!f.photo&&!f.avatar,av:f.avatar,letter:f.photo?"":f.letter}}
   window.V2U.studentFace=studentFace;window.V2U.pickedPhoto=pickedPhoto;
@@ -1075,7 +1080,7 @@
     if(!target)return Object.assign(base,{footer:"مفيش حصص مجموعات في الجدول.",hasRoll:false,noRoll:true,noRollTitle:"مفيش حصة مجموعة",noRollText:"الكشف بيظهر لحصص المجموعات اللي مفعّل لها الحضور."});
     if(att.loading)return Object.assign(base,{footer:"جاري تحميل الكشف…",hasRoll:false,noRoll:true,noRollTitle:"جاري تحميل الكشف…",noRollText:""});
     if(att.state==="disabled")return Object.assign(base,{footer:"الحضور مش متفعّل للمجموعة دي.",canActivate:true,hasRoll:false,noRoll:true,noRollTitle:"الحضور مش متفعّل للمجموعة دي",noRollText:st.v2err||"دوسة واحدة والكشف يبدأ من الحصة دي.",
-      save:async()=>{if(c.__attOn)return;c.__attOn=true;c.setState({v2err:"",v2busy:true});const ok=await H.attendanceEnable(L.id,target.date);c.__attOn=false;if(ok)c.__attKey="";c.setState({v2busy:false,v2err:ok?"":"ما اتفعّلش. اتأكد من الاتصال وجرّب تاني."})},saveLabel:st.v2busy?"بيتفعّل…":"فعّل الحضور وابدأ الكشف"});
+      save:async()=>{if(c.__attOn||window.V2U.attTurnOn(H,L,target.date))return;c.__attOn=true;c.setState({v2err:"",v2busy:true});const ok=await H.attendanceEnable(L.id,target.date);c.__attOn=false;if(ok)c.__attKey="";c.setState({v2busy:false,v2err:ok?"":"ما اتفعّلش. اتأكد من الاتصال وجرّب تاني."})},saveLabel:st.v2busy?"بيتفعّل…":"فعّل الحضور وابدأ الكشف"});
     if(att.state!=="ok")return Object.assign(base,{footer:att.state==="nosession"?"مفيش كشف للحصة دي (يمكن قبل تفعيل الحضور).":"ما قدرتش أحمّل الكشف. اتأكد من الاتصال.",hasRoll:false,noRoll:true,
       noRollTitle:att.state==="nosession"?"مفيش كشف للحصة دي":"ما قدرتش أحمّل الكشف",noRollText:att.state==="nosession"?"الكشف بيبدأ من يوم تفعيل الحضور للمجموعة.":"اتأكد من الاتصال وجرّب تاني."});
     const session=att.session;
@@ -2032,7 +2037,15 @@
   }
   // bill = {mode,size,start,history,picked,price,cur}; put = بيحفظ في حالة الشاشة؛ cand = الحصة زي ما هتتحفظ (للحساب)
   const autoStartOf=(H,cand)=>cand&&H.firstUpcoming?H.firstUpcoming(cand):H.today();
-  // أول يوم في الباقة: اللي اخترته بإيدك، وإلا بيمشي مع «بدأت إمتى» (first)، وإلا أول حصة جاية.
+  // عدد حصص آخر باقة عملتها، عشان الجديدة تبدأ بيه
+  const usualSize=H=>(H.lessons()||[]).filter(L=>L.type==="teach"&&L.billing?.mode==="package").map(L=>L.billing).sort((a,b)=>a.start.localeCompare(b.start)).pop()?.size||12;
+  const newPack=H=>({mode:"package",size:usualSize(H),start:""});
+  // أول حصة متسجلة بعد آخر باقة اتقفلت. roll = أول كشف حضور محفوظ للمجموعة
+  function recordedFrom(cand,bill,roll=""){
+    const P=pkgApi(),after=(bill.history||[]).map(h=>h.end).sort().pop()||"";
+    return [P&&cand?P.firstRecorded(cand,after):"",roll>after?roll:""].filter(Boolean).sort()[0]||"";
+  }
+  // أول يوم في الباقة: اللي اخترته بإيدك، وإلا بيمشي مع «بدأت إمتى» أو أول حصة متسجلة (first)، وإلا أول حصة جاية.
   // لو فات من البداية أكتر من باقة، الباقة الحالية هي اللي لسه ما خلصتش
   function billStart(H,bill,cand,first){
     if(bill.mode!=="package")return {start:""};
@@ -2047,28 +2060,30 @@
     return at;
   }
   // حصص اتدرست من أول الحصة لحد قبل الباقة ما تبدأ
-  function usedBefore(H,cand,at){
-    const P=pkgApi(),from=H.lessonStart(cand);let n=0;if(!P||!from||!at.start||from>=at.start)return 0;
+  // من أول الحصة، ولو بدايتها مش معروفة أو بعيدة: من أول حصة متسجلة
+  const missedFrom=(H,cand,at,recorded)=>{const from=H.lessonStart(cand);return recorded&&(!from||at.start&&H.addDays(from,120)<at.start)?recorded:from};
+  function usedBefore(H,cand,at,recorded=""){
+    const P=pkgApi(),from=missedFrom(H,cand,at,recorded);let n=0;if(!P||!from||!at.start||from>=at.start)return 0;
     if(H.addDays(from,120)<at.start)return Infinity;
     for(let k=from;k<at.start;k=H.addDays(k,1))n+=H.occurrencesOf(k,cand).filter(o=>P.isUsed(o,H.autoDone)||H.awaiting(o)).length;
     return n;
   }
   // at = billStart(...)؛ orig = الحصة المحفوظة (في التعديل)؛ moved = الباقة المحفوظة، لو بدايتها اتحركت لوحدها مع بداية الحصة
-  function billModel(H,bill,put,cand,at,{orig=null,group=false,moved=null}={}){
+  function billModel(H,bill,put,cand,at,{orig=null,group=false,moved=null,recorded="",counted=false}={}){
     const isPkg=bill.mode==="package",size=Number(bill.size)||12,start=at.start;
     const ready=cand&&((cand.schedules||[]).length||cand.singleSession),billing={mode:"package",size,start,startTime:at.startTime,history:bill.history};
     const info=isPkg&&ready?H.pkg(Object.assign({},cand,{billing})):null,mine=orig?.billing?.mode==="package"&&orig.billing.start===start;
-    const missed=info&&!bill.history?.length?usedBefore(H,cand,at):0;
+    const missed=info&&!bill.history?.length?usedBefore(H,cand,at,recorded):0;
     return {
-      bills:[["none","من غير"],["monthly","شهري"],["package","باقة حصص"]].map(([k,label])=>({label,on:String(bill.mode===k),style:bill.mode===k?ON:OFF,pick:()=>put(Object.assign({},bill,{mode:k,size}))})),
-      billHint:isPkg?"عدد الحصص المدفوعة":bill.mode==="monthly"?"بنعدّ حصص كل شهر":"اختياري",isPkg,isMonthly:bill.mode==="monthly",
+      bills:[["none","من غير"],["monthly","شهري"],["package","باقة حصص"]].map(([k,label])=>({label,on:String(bill.mode===k),style:bill.mode===k?ON:OFF,pick:()=>put(Object.assign({},bill,{mode:k,size:bill.size?size:usualSize(H),auto:false}))})),
+      billHint:isPkg?"عدد الحصص وسعرهم":bill.mode==="monthly"?"بنعدّ حصص كل شهر":"اختياري",isPkg,isMonthly:bill.mode==="monthly",
       pkgSizes:PKG_SIZES.map(n=>({label:n+" حصة",on:String(size===n),style:size===n?ON:OFF,pick:()=>put(Object.assign({},bill,{size:n}))})),
       pkgSize:String(size),pkgSizeSet:e=>{const v=Math.round(Number(e.target.value));if(v>=1&&v<=100)put(Object.assign({},bill,{size:v}))},
       pkgStart:start,pkgStartSet:e=>{const v=String(e.target.value||"");if(DAY_KEY.test(v))put(Object.assign({},bill,{start:v,startTime:undefined,picked:true}))},
-      pkgText:!isPkg?"":!info?"اختار مواعيد الحصة الأول علشان نحسب آخر حصة.":info.used||info.waiting?pkgLine(info)
+      pkgText:!isPkg?"":!info?"اختار مواعيد الحصة الأول علشان نحسب آخر حصة.":info.used||info.waiting?(counted?"حسبنا المتسجل من "+dayLong(start)+". ":"")+pkgLine(info)
         :sessWord(size)+" من "+dayLong(start)+(info.end?" · آخر حصة متوقعة "+dayLong(info.end):"")+".",
       hasMissed:!!moved||missed>0&&missed<size,missedText:moved?"أول يوم في الباقة كان "+dayLong(moved.start)+".":"فيه "+sessWord(missed)+" قبل أول يوم في الباقة.",missedLabel:moved?"رجّعه":"احسبهم من الباقة",missedQuiet:String(!!moved),
-      takeMissed:()=>put(Object.assign({},bill,moved?{start:moved.start,startTime:moved.startTime,picked:true}:{start:H.lessonStart(cand),startTime:undefined,picked:true})),
+      takeMissed:()=>put(Object.assign({},bill,moved?{start:moved.start,startTime:moved.startTime,picked:true}:{start:missedFrom(H,cand,at,recorded),startTime:undefined,picked:true})),
       pkgCanRenew:!!(mine&&info&&info.finished),
       pkgRenewLabel:(H.lessonPaused?.(cand)?"جدّد واستأنف (":"جدّد الباقة (")+sessWord(size)+" تانية)",
       pkgRenew:()=>{const P=pkgApi();if(!P||!info)return;const next=P.renewBilling(Object.assign({},cand,{billing}),info,size,H.today());
@@ -2233,7 +2248,8 @@
     // تسجيل الحضور: شغال من الأول، وتقدر توقفه وانت بتضيف
     const attOn=st.a_att!==false,attGroup=raw.studentType==="group";
     if(teach&&!attGroup&&!attOn)raw.attendance="off";
-    const bill=st.a_bill||(T&&T.billing&&T.billing.mode==="package"?{mode:"package",size:T.billing.size,start:""}:{mode:"none"});
+    // الحضور شغال: الباقة شغالة معاه، واللي مش عايزها بيختار «من غير»
+    const bill=st.a_bill||(T?.billing?.mode==="package"?{mode:"package",size:T.billing.size,start:""}:T?.billing?.mode==="monthly"?{mode:"monthly"}:teach&&attOn?newPack(H):{mode:"none"});
     const newSlots=schedules.filter(x=>!tSlots.some(y=>y.day===x.day&&y.time===x.time));
     // ميعاد زيادة بمادة مختلفة: المواعيد القديمة بتحتفظ بمادتها، والجديد بياخد مادته
     const joinLesson=joining?(()=>{
@@ -2283,9 +2299,7 @@
         return {subChips:list,hasSubChips:list.length>0,subChipsFor:eachDay?(subKey==="teacher"?"مشايخ كتبتهم قبل كده":"مواد كتبتها قبل كده")+" · "+FULL_DAYS[subAt]:subKey==="teacher"?"مشايخ كتبتهم قبل كده":"مواد كتبتها قبل كده"}})()
     };
     const moreOpen=st.a_more??!teach;
-    const moreText=joining?(subj||"مادة الميعاد الجديد"):[subj,place,startInfo.ok&&st.a_past&&!future?"بدأت قبل كده":"",
-      teach?(bill.mode==="package"?"باقة حصص":bill.mode==="monthly"?"حساب شهري":"من غير حساب"):"",
-      ].filter(Boolean).join(" · ");
+    const moreText=joining?(subj||"مادة الميعاد الجديد"):[subj,place,startInfo.ok&&st.a_past&&!future?"بدأت قبل كده":""].filter(Boolean).join(" · ");
     return {
       whats:[["lesson","حصة"],["student","طالب"],["event","موعد"]].map(([k,label])=>({label,on:String(k==="lesson"),style:k==="lesson"?SEG_ON:SEG_OFF,
         pick:()=>{if(k==="student")H.studentTool("new");else if(k==="event")H.eventEditor()}})),
@@ -2451,19 +2465,20 @@
     const orig=p.l?all.find(L=>L.id===p.l):null;
     const src=orig||(p.copy?all.find(L=>L.id===p.copy):null);
     // من قسم الباقات: «+ باقة» بيفتح التعديل والباقة متختارة
-    const withPkg=o=>p.billing==="package"&&orig&&o.bill.mode!=="package"?Object.assign(o,{bill:{mode:"package",size:12,start:"",history:o.bill.history}}):o;
+    const withPkg=o=>p.billing==="package"&&orig&&o.bill.mode!=="package"?Object.assign(o,{bill:{...newPack(H),history:o.bill.history}}):o;
     const newTime=st.lf||src||p.t?"13:00":hhmm(c.__freeStart??(c.__freeStart=freeStart(H,p.d||H.today(),60)));
-    const f=st.lf||(src?withPkg(formFromLesson(H,src,!orig)):{ty:0,name:"",members:[],center:"",link:"",rows:[{day:H.dayName(p.d||H.today()),time:p.t||newTime}],each:false,teacher:"",dur:60,zone:"",rem:"default",sound:"",notes:"",subject:"",source:"private",leads:[],bill:{mode:"none"}});
+    const f=st.lf||(src?withPkg(formFromLesson(H,src,!orig)):{ty:0,name:"",members:[],center:"",link:"",rows:[{day:H.dayName(p.d||H.today()),time:p.t||newTime}],each:false,teacher:"",dur:60,zone:"",rem:"default",sound:"",notes:"",subject:"",source:"private",leads:[],bill:newPack(H)});
     const upd=o=>set({lf:Object.assign({},f,o),lfErr:""});
     const toast=t=>{set({x_toast:t});clearTimeout(c.__xt);c.__xt=setTimeout(()=>set({x_toast:""}),2600)};
     // إعداد الحضور للمجموعة
     if(orig&&orig.studentType==="group"&&orig.type==="teach"&&c.__attFor!==orig.id){
-      c.__attFor=orig.id;H.attendanceConfig(orig.id).then(v=>set({lfAtt0:v,lfAttRead:true,lfAtt:(c.state||{}).lfAtt!=null?c.state.lfAtt:v}));
+      c.__attFor=orig.id;H.attendanceConfig(orig.id).then(v=>set({lfAtt0:v,lfAttRead:true,lfAtt:(c.state||{}).lfAtt!=null?c.state.lfAtt:p.att==="on"||v}));
+      H.attendanceFirst?.(orig.id).then(d=>{if(d)set({lfRoll:d})});
     }
     // المجموعة إعدادها في كشوف الحضور، والفردي مكتوب في الحصة نفسها (شغال لحد ما يتوقف)
     const attTracked=!!orig&&orig.studentType==="group"&&orig.type==="teach";
     const attWas=attTracked?!!st.lfAtt0:(src?src.attendance:"")!=="off";
-    const attOn=st.lfAtt!=null?!!st.lfAtt:attWas;
+    const attOn=st.lfAtt!=null?!!st.lfAtt:attWas||!!orig&&p.att==="on";
     const isLearn=f.ty===3,isGroup=f.ty===1;
     // مادة (وشيخ في «أتعلّم») لكل ميعاد، أو واحدة للحصة كلها
     const each=!!f.each&&!(orig&&orig.singleSession);
@@ -2494,8 +2509,10 @@
     // (يعني كان فيه باقات قبلها). والصندوق بيقول كانت إمتى وبيرجّعها
     const oldPkg=orig?.billing?.mode==="package"?orig.billing:null,billCand=startInfo.lesson||candidate;
     const follows=startInfo.touched&&(!oldPkg||startShown>oldPkg.start||!usedBefore(H,orig,oldPkg)||!H.pkg(Object.assign({},billCand,{billing:{mode:"package",size:Number(fBill.size)||oldPkg.size,start:startShown}}))?.finished);
-    const billAt=billStart(H,fBill,billCand,follows?startShown:""),moved=oldPkg&&follows&&!fBill.picked&&!fBill.history?.length&&billAt.start<oldPkg.start?oldPkg:null;
-    const billInfo=billModel(H,fBill,b=>upd({bill:b}),billCand,billAt,{orig,group:isGroup,moved});
+    // باقة جديدة لحصة شغالة: بتبدأ من أول حصة متسجلة. اللي كان شهري، اللي فات بتاع شهره
+    const recorded=orig?recordedFrom(billCand,fBill,st.lfRoll):"",counted=!oldPkg&&orig?.billing?.mode!=="monthly"&&!follows&&!fBill.picked&&!!recorded;
+    const billAt=billStart(H,fBill,billCand,follows?startShown:counted?recorded:""),moved=oldPkg&&follows&&!fBill.picked&&!fBill.history?.length&&billAt.start<oldPkg.start?oldPkg:null;
+    const billInfo=billModel(H,fBill,b=>upd({bill:b}),billCand,billAt,{orig,group:isGroup,moved,recorded,counted});
     if(!isLearn)raw.billing=billOut(fBill,true,billAt);
     const weekMin=durs.reduce((a,n)=>a+n,0);
     // نوع الحصة بنفس خطوات شاشة الإضافة: أدرّس/أتعلّم، وبعدين خاص/مركز، وبعدين فردي/مجموعة
@@ -2505,6 +2522,7 @@
     const types=segOf([["teach","أُدرِّس"],["learn","أتعلّم أنا"]],isLearn?"learn":"teach",k=>{if(k==="learn")upd({ty:3});else if(isLearn)upd({ty:curKind==="group"?1:curSrc==="center"?2:0})});
     const srcs=segOf([["private","خاص"],["center","مركز"]],curSrc,k=>upd({source:k,ty:f.ty===1?1:k==="center"?2:0}));
     const kinds=segOf([["individual","فردي"],["group","مجموعة"]],curKind,k=>upd(k==="group"?{ty:1,source:curSrc}:{ty:curSrc==="center"?2:0}));
+    if(p.focus==="bill"&&!c.__focBill){c.__focBill=true;setTimeout(()=>document.getElementById("v2bill")?.scrollIntoView({block:"center"}),350)}
     // «إضافة رابط» بيفتح الفورم والمؤشر في خانة الرابط على طول
     if(p.focus==="link"&&!c.__focLink){c.__focLink=true;setTimeout(()=>{const el=document.getElementById("v2link");if(el){el.scrollIntoView({block:"center"});el.focus()}},350)}
     // وش الطالب من ملفه، ولو مالوش ملف يبقى أول حرف من اسمه
@@ -2541,9 +2559,12 @@
         const was=attTracked&&attWas,off=wait||unknown,said=window.V2U.attNote(isGroup,attOn);
         return {attSwitch:String(!off&&attOn),attWait:String(off),attState:wait?"…":unknown?"مش معروف":attOn?"شغال":"متوقف",
           attNote:wait?"بنشوف حالته…":unknown?"ما قدرناش نعرف حالته. اتأكد من النت وافتح الصفحة تاني."
-            :!isGroup?said:attOn?(orig&&!was?"هيشتغل بعد ما تحفظ، وتسجّل كل طالب حاضر أو غايب من النهارده.":said)
+            :!isGroup?said:attOn?(orig&&!was?"هيشتغل بعد ما تحفظ، وتسجّل كل طالب حاضر أو غايب"+(recorded?" من "+dayLong(recorded):" من النهارده")+".":said)
             :was?"هيقف بعد ما تحفظ. الكشوف القديمة هتفضل محفوظة.":said,
-          attToggle:()=>{if(!off)set({lfAtt:!attOn})}};
+          // الباقة بتشتغل مع الحضور، وبترجع «من غير» لو رجعت قفلته قبل ما تحفظ
+          attToggle:()=>{if(off)return;
+            const bill=!attOn&&fBill.mode==="none"?{...newPack(H),history:fBill.history,auto:true}:attOn&&fBill.auto?{mode:"none",history:fBill.history}:null;
+            set({lfAtt:!attOn,...(bill?{lf:Object.assign({},f,{bill})}:{})})}};
       })(),
       center:f.center,centerType:e=>upd({center:e.target.value}),
       link:f.link,linkType:e=>upd({link:e.target.value}),
@@ -2599,7 +2620,7 @@
         const lesson=H.normalizeLesson(Object.assign({},raw,{id:orig?orig.id:H.buildLesson({name:"x",schedules:raw.schedules}).id}));
         const canTrack=lesson.studentType==="group"&&lesson.type==="teach";
         const was=!!st.lfAtt0,enabled=canTrack&&attOn;
-        const change=enabled!==was||(enabled&&orig&&lesson.name!==orig.name)?{lessonId:lesson.id,name:lesson.name,enabled,existing:!!orig,fresh:enabled&&!was&&!!orig}:null;
+        const change=enabled!==was||(enabled&&orig&&lesson.name!==orig.name)?{lessonId:lesson.id,name:lesson.name,enabled,existing:!!orig,fresh:enabled&&!was&&!!orig,since:[p.since,recorded].filter(Boolean).sort()[0]||""}:null;
         set({lfBusy:true});
         // أرقام الطلاب: للحصة الجديدة، أو للحصة اللي اتربطت قبل كده (اللي لسه ما اتربطتش بيربطها النقل التلقائي)
         const prevIds=orig&&Array.isArray(orig.studentIds)?orig.studentIds:null;
